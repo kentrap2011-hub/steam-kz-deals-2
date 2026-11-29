@@ -5,13 +5,12 @@
 
 `DIRECTOR_HANDOFF_CURRENT.md` is the required compact entry point for the next Director chat. Do not reconstruct context by broadly scanning GitHub; read the handoff + current top Board state, then inspect only exact files needed for the user's current request.
 
-## ТЕКУЩИЕ НАЗНАЧЕНИЯ — сравнение старого и Lean Dossier частично завершено, 2026-11-27
+## ТЕКУЩИЕ НАЗНАЧЕНИЯ — окончательное сравнение strict OLD против Lean, 2026-11-29
 
-- **ЧАТ 1 — свободен:** `dossier-lean-six-old-new-speed-quality-compare-01` завершён, report-only source PR #500 принят в `main@a3ff47c6619ad4b1e93c184c1eb0521efaf0f6ef` после 2/2 exact HEAD CI. Проверено 6/6 Lean и лишь 3/6 старых совпадающих full V2; в трёх сопоставимых парах Lean ≈ old в Crown Trick и Orcs Must Die!, старый лучше в Sniper Elite 5. Время полного Research→Assembly нельзя корректно сравнить.
-- **ЧАТ 2 — свободен:** историческая sandbox-приёмка 6+6 через owner Writer успешно закрыта.
-- **ЧАТ 3 — свободен:** новых подтверждённых поручений нет.
-- **Отдельный путь полного сравнения:** source-only PR #503 готовит будущие новые строгие OLD-format досье на все шесть в отдельном sandbox; это не существующие old результаты. Пока PR не принят и отдельный semantic worker не выполнил Research, качественное сравнение 6/6 и скорость полномасштабных трасс не доказаны. Не инициировать source merge или запуск этим обновлением Board.
-
+- **НОВЫЙ ЧАТ 2 — зарезервирован (ожидает запуска):** `dossier-old6-lean-final-six-quality-speed-compare-01` → `WORKER_TASK_DOSSIER_OLD6_LEAN_FINAL_SIX_QUALITY_SPEED_COMPARE_01.md`. Пользователь прямо одобрил финальное сравнение 6/6. Работник независимо читает все 12 полных текстов, оценивает игровые подробности и качество доказательств, отдельно считает лишь сопоставимые интервалы времени. Один report-only PR, никаких новых semantic запусков или production.
+- **ЧАТ 1 — свободен:** свежий старый полный strict V2 подготовил ровно шесть JSON в sandbox `sandbox/dossier-old6-20261127-exact-six-01@ed84e0ddc90b810498283a8a6ce00867b8df0d3e` через draft PR #505; 2/2 GitHub PR CI PASS, качество не проверялось независимо, PR не принят.
+- **ЧАТ 3 — свободен:** других подтверждённых поручений нет.
+- **Сравнение:** Lean sandbox `372efa1e7e1f95905a3d16dd95f531f12bed2d9c` подтверждён как 6 dossiers + 6 receipts; старые 6 — отдельные строгие кандидаты. Старое окно Git marker→последний файл 5м55с, новый Writer 126с; показатели НЕ эквивалентны времени полного анализа. Canonical/Deep/production остаются OFF.
 
 ## АКТУАЛЬНОЕ СОСТОЯНИЕ — вложенные DLC, 2026-11-05
 
