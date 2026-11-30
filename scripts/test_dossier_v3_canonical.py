@@ -297,6 +297,24 @@ class CanonicalV3Tests(unittest.TestCase):
             v3.ingest_one(self.root, self.candidate_relative,
                           offline_fixture=True, now=NOW)
 
+    def test_real_v3_workflow_shell_syntax_and_shared_lock(self):
+        import textwrap
+        workflow = (v3.ROOT / ".github/workflows/ingest-dossier-v3.yml").read_text(
+            encoding="utf-8"
+        )
+        self.assertIn("group: taste-steam-review-dossier-canonical-writer", workflow)
+        self.assertIn("data/ai_inbox/dossier_v3/*.json", workflow)
+        name = "      - name: Ingest V3 candidates and recompute Deep without exposing partial commits"
+        self.assertIn(name, workflow)
+        tail = workflow.split(name, 1)[1]
+        self.assertIn("        run: |", tail)
+        script = textwrap.dedent(tail.split("        run: |", 1)[1])
+        result = subprocess.run(
+            ["bash", "-n"], input=script, text=True,
+            capture_output=True, check=False,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+
     def test_branch_root_and_symlink_escape_rejected(self):
         with self.assertRaises(ValueError):
             v3.require("deep", repo_root=v3.ROOT, offline_fixture=True)
