@@ -5,12 +5,13 @@
 
 `DIRECTOR_HANDOFF_CURRENT.md` is the required compact entry point for the next Director chat. Do not reconstruct context by broadly scanning GitHub; read the handoff + current top Board state, then inspect only exact files needed for the user's current request.
 
-## ТЕКУЩИЕ НАЗНАЧЕНИЯ — проектирование Dossier V3, 2026-11-30
+## ТЕКУЩИЕ НАЗНАЧЕНИЯ — завершение интеграции Dossier V3 R06, 2026-11-30
 
-- **НОВЫЙ ЧАТ 1 — зарезервирован, ожидает запуска пользователем:** `dossier-v3-old-onepass-spec-01` → `WORKER_TASK_DOSSIER_V3_OLD_ONEPASS_SPEC_01.md`. Только отдельная спецификация: таблица Deep-useful сведений, исследовательский one-stage prompt, лёгкая схема GitHub-owned записи; без реализации и запусков. После merge регистрационного PR с обязательным CI.
-- **ЧАТЫ 2 и 3 — свободны.** Доказанных новых поручений нет; номера из старых завершённых бесед не сохраняют занятость.
-- **Решение пользователя 2026-11-30:** сохранить старый Dossier неизменным, не развивать Lean, спроектировать новый Dossier V3 на старой семантической базе, удалить из обязанности исследователя подсчёт/логирование доказательств, сложные этапы handoff и технические GitHub проверки. V3 пока только проектируется, не включается в production или Deep.
-- **Исходные факты:** сравнение PR #507 (5 OLD_BETTER, 1 EQUIVALENT, 0 LEAN_BETTER; полное сопоставимое время не измерено); root-cause отчёт PR #508 открыт, report-only, без source изменений. Работник может его читать, но не заявлять merged в main. Старый Dossier/Lean/Deep runtime не менять.
+- **НОВЫЙ ЧАТ 1 — зарезервирован, ожидает запуска пользователем:** `dossier-v3-r06-end-to-end-integration-01` → `WORKER_TASK_DOSSIER_V3_R06_END_TO_END_INTEGRATION_01.md`. Использовать уже разработанные PR #512 и #513, закрепить выбранный процесс R06 и провести один настоящий изолированный путь V3 JSON → GitHub acceptance → Deep-readable input. Без нового исследования шести игр, бесконечных аудитов, включения production или самостоятельного merge.
+- **Предыдущее назначение ЧАТА 1 завершено:** `dossier-v3-six-game-research-sandbox-01`, итог `reviews/worker_reports/dossier-v3-six-game-research-sandbox-01.md` в sandbox PR #516: шесть записей созданы, но независимое внешнее исследование **не подтверждено и признано некорректным**. Слот освободился после финального отчёта, а не вследствие merge.
+- **Выбранный независимый прогон V3 — R06:** шесть чистых исследовательских 18-польных JSON и реальные временные метки в draft PR #521. R07/R08 не выбраны; PR #521 не означает production acceptance.
+- **PR #512 и #513 — источник существующей неактивной реализации:** пока draft, не merged. R06 → GitHub → Deep технически ещё не доказана целиком; отдельный sender/coordinator может оставаться внешней зависимостью. Не заявлять, что GitHub сам получает произвольный текст из ChatGPT.
+- **ЧАТЫ 2 и 3 — свободны.** Постоянный production, включение recurring ChatGPT, auto scheduling и Deep semantic execution остаются вне пользовательского разрешения.
 
 ## АКТУАЛЬНОЕ СОСТОЯНИЕ — вложенные DLC, 2026-11-05
 
