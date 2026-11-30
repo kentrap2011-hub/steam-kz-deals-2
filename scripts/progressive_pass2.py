@@ -898,9 +898,20 @@ def canonical_dossier_loader(appid):
     path = DOSSIER_STORE / f'App_{appid}.json'
     from dossier_v3_canonical import STORE as V3_STORE, enabled as v3_enabled
     if v3_enabled('deep'):
-        v3_path = V3_STORE / f'App_{appid}.json'
-        if v3_path.exists() or v3_path.is_symlink():
-            path = v3_path
+        # Append-only per-snapshot V3: select newest issued GitHub record;
+        # its receipt and immutable commit lineage still must pass eligibility.
+        v3_candidates = list(V3_STORE.glob(f'App_{appid}--*.json'))
+        if v3_candidates:
+            def v3_order(candidate):
+                try:
+                    record = json.loads(candidate.read_text(encoding='utf-8'))
+                    timestamp = record.get('generated_at_utc') or ''
+                    if not isinstance(timestamp, str):
+                        timestamp = ''
+                except (ValueError, OSError, UnicodeDecodeError):
+                    timestamp = '9999-corrupt-expected-to-fail-closed'
+                return timestamp, candidate.name
+            path = max(v3_candidates, key=v3_order)
     if not path.exists():
         return None
     raw = path.read_bytes()
