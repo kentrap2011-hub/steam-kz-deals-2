@@ -216,8 +216,10 @@ def ingest_one(repo_root, candidate_relative, *, offline_fixture=False, now=None
     appid, snapshot = match.groups()
     if not APPID.fullmatch(appid):
         raise ValueError("bad AppID")
-    accepted_relative = STORE / ("App_" + appid + ".json")
-    receipt_relative = RECEIPTS / ("App_" + appid + ".json")
+    # Each GitHub snapshot has one immutable acceptance; later snapshots refresh
+    # without changing a previous Deep run's exact historical evidence.
+    accepted_relative = STORE / candidate_relative.name
+    receipt_relative = RECEIPTS / candidate_relative.name
     if any((root / p).exists() or (root / p).is_symlink()
            for p in (accepted_relative, receipt_relative)):
         raise FileExistsError("V3 already accepted or ambiguous existing state")
@@ -306,7 +308,7 @@ def ingest_pending(repo_root=ROOT, *, offline_fixture=False):
     for path in candidates:
         rel = path.relative_to(root)
         match = CANDIDATE.fullmatch(path.name)
-        if match and (root / RECEIPTS / ("App_" + match.group(1) + ".json")).exists():
+        if match and (root / RECEIPTS / path.name).exists():
             result["already_accepted"].append(str(rel))
             continue
         try:
@@ -337,14 +339,18 @@ def inspect_accepted(record, *, repo_root=ROOT, now=None, expected_appid=None,
     if not isinstance(doc, dict) or doc.get("schema") != DOC_SCHEMA:
         raise ValueError("V3 canonical document schema invalid")
     appid = str(doc.get("appid") or "")
-    if not APPID.fullmatch(appid) or record.get("path") != (STORE / ("App_" + appid + ".json")).as_posix():
+    canonical_path = Path(str(record.get("path") or ""))
+    match = CANDIDATE.fullmatch(canonical_path.name)
+    if (not APPID.fullmatch(appid) or canonical_path.parent != STORE
+            or not match or match.group(1) != appid):
         raise ValueError("V3 canonical store path or AppID mismatch")
+    stored_snapshot = match.group(2)
     if expected_appid is not None and str(expected_appid) != appid:
         raise ValueError("V3 wrong Deep AppID")
     if expected_title is not None and expected_title != doc.get("title"):
         raise ValueError("V3 wrong Deep title/edition")
-    store_path = STORE / ("App_" + appid + ".json")
-    receipt_path = RECEIPTS / ("App_" + appid + ".json")
+    store_path = canonical_path
+    receipt_path = RECEIPTS / canonical_path.name
     raw = _secure_file(root, store_path).read_bytes()
     raw_receipt = _secure_file(root, receipt_path).read_bytes()
     if (raw != _git_bytes(root, "HEAD", store_path)
@@ -361,7 +367,7 @@ def inspect_accepted(record, *, repo_root=ROOT, now=None, expected_appid=None,
             or receipt.get("table_sha256") != table_sha256(doc.get("source_table"))
             or receipt.get("generated_at_utc") != doc.get("generated_at_utc")
             or receipt.get("expires_at_utc") != doc.get("expires_at_utc")
-            or not SNAPSHOT.fullmatch(str(receipt.get("snapshot_id") or ""))):
+            or receipt.get("snapshot_id") != stored_snapshot):
         raise ValueError("V3 canonical owner receipt mismatch")
     source_commit = receipt.get("source_commit")
     origin_commit = receipt.get("candidate_origin_commit")
