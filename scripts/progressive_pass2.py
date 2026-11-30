@@ -566,6 +566,20 @@ def _bound_dossier(work_item):
                 raise ValueError('lean Dossier cannot be consumed as canonical Deep evidence: ' + str(exc)) from exc
             if accepted['binding'] != work_item.get('dossier_compatibility_binding'):
                 raise ValueError('Deep lean quality/receipt binding mismatch')
+    elif dossier.get('schema') == 'DOSSIER-V3-CANONICAL-V1':
+        from dossier_v3_canonical import inspect_accepted
+        fixture_root = work_item.get('_v3_offline_fixture_root')
+        try:
+            accepted = inspect_accepted(
+                record, repo_root=fixture_root or ROOT,
+                expected_appid=work_item.get('appid'),
+                expected_title=(work_item.get('semantic_input') or {}).get('title'),
+                offline_fixture=fixture_root is not None, stage='deep',
+            )
+        except (ValueError, OSError, TypeError, KeyError) as exc:
+            raise ValueError('V3 Dossier lacks canonical Deep evidence: ' + str(exc)) from exc
+        if accepted['binding'] != work_item.get('dossier_compatibility_binding'):
+            raise ValueError('Deep V3 receipt compatibility binding mismatch')
     elif dossier.get('web_evidence_contract_binding') != work_item.get('dossier_compatibility_binding'):
         raise ValueError('Deep negative assessment Dossier binding mismatch')
     return dossier
@@ -882,6 +896,11 @@ def _semantic_input(queue_row):
 
 def canonical_dossier_loader(appid):
     path = DOSSIER_STORE / f'App_{appid}.json'
+    from dossier_v3_canonical import STORE as V3_STORE, enabled as v3_enabled
+    if v3_enabled('deep'):
+        v3_path = V3_STORE / f'App_{appid}.json'
+        if v3_path.exists() or v3_path.is_symlink():
+            path = v3_path
     if not path.exists():
         return None
     raw = path.read_bytes()
@@ -987,6 +1006,18 @@ def prepared_work_item_dossier_is_live(work_item, now=None):
     record = canonical_dossier_loader(work_item.get('appid'))
     if isinstance(record, dict) and (record.get('doc') or {}).get('schema') == 'DOSSIER-NOTES-V2-LEAN-FINAL-V1':
         current_binding = work_item.get('dossier_compatibility_binding')
+    if isinstance(record, dict) and (record.get('doc') or {}).get('schema') == 'DOSSIER-V3-CANONICAL-V1':
+        from dossier_v3_canonical import inspect_accepted
+        try:
+            accepted_v3 = inspect_accepted(
+                record, repo_root=ROOT,
+                expected_appid=work_item.get('appid'),
+                expected_title=(work_item.get('semantic_input') or {}).get('title'),
+                stage='deep',
+            )
+        except (ValueError, OSError, TypeError, KeyError):
+            return False, 'v3_dossier_is_not_canonical_deep_evidence'
+        current_binding = accepted_v3['binding']
     if work_item.get('dossier_compatibility_binding') != current_binding:
         return False, 'dossier_compatibility_binding_mismatch'
     if not isinstance(record, dict):
@@ -1019,6 +1050,8 @@ def dossier_is_eligible(
     lean_sandbox_preview=False,
     lean_offline_fixture=False,
     lean_repo_root=ROOT,
+    v3_offline_fixture=False,
+    v3_repo_root=ROOT,
 ):
     """Validate only the current Deep evidence gate.
 
@@ -1040,6 +1073,27 @@ def dossier_is_eligible(
         return False, 'canonical_dossier_record_invalid'
     if str(dossier.get('appid') or '') != str(binding.get('appid') or ''):
         return False, 'dossier_wrong_appid'
+
+    if dossier.get('schema') == 'DOSSIER-V3-CANONICAL-V1':
+        from dossier_v3_canonical import inspect_accepted
+        if not isinstance(semantic_input, dict) or semantic_input.get('title') != dossier.get('title'):
+            return False, 'dossier_wrong_work_title'
+        if not _cross_stage_release_year_compatible(
+            (dossier.get('game_identity') or {}).get('release_year'), semantic_input
+        ):
+            return False, 'dossier_release_year_missing_or_invalid'
+        try:
+            accepted_v3 = inspect_accepted(
+                dossier_record, repo_root=v3_repo_root, now=now,
+                expected_appid=binding.get('appid'),
+                expected_title=semantic_input.get('title'),
+                offline_fixture=v3_offline_fixture, stage='deep',
+            )
+        except (ValueError, OSError, TypeError, KeyError):
+            return False, 'v3_dossier_is_not_canonical_deep_evidence'
+        if current_binding != accepted_v3['binding']:
+            return False, 'dossier_compatibility_binding_mismatch'
+        return True, 'eligible'
 
     if dossier.get('schema') == 'DOSSIER-NOTES-V2-LEAN-FINAL-V1':
         if lean_sandbox_preview:
@@ -1565,6 +1619,8 @@ def recompute_eligibility(
     now=None,
     lean_offline_fixture=False,
     lean_repo_root=ROOT,
+    v3_offline_fixture=False,
+    v3_repo_root=ROOT,
 ):
     now = now or datetime.now(timezone.utc)
     generation, bindings, queue_by_family = progressive_pass1.current_bindings(
@@ -1636,6 +1692,18 @@ def recompute_eligibility(
                 item_binding = accepted_lean['binding']
             except (ValueError, OSError, TypeError, KeyError):
                 pass  # Fail closed in dossier_is_eligible; never rebind on a schema label.
+        if isinstance(dossier_record, dict) and (dossier_record.get('doc') or {}).get('schema') == 'DOSSIER-V3-CANONICAL-V1':
+            from dossier_v3_canonical import inspect_accepted
+            try:
+                accepted_v3 = inspect_accepted(
+                    dossier_record, repo_root=v3_repo_root, now=now,
+                    expected_appid=binding['appid'],
+                    expected_title=semantic_input.get('title'),
+                    offline_fixture=v3_offline_fixture, stage='deep',
+                )
+                item_binding = accepted_v3['binding']
+            except (ValueError, OSError, TypeError, KeyError):
+                pass  # Never promote an uncommitted V3 schema-label into Deep.
         dossier_ok, dossier_reason = dossier_is_eligible(
             binding=binding,
             semantic_input=semantic_input,
@@ -1644,6 +1712,8 @@ def recompute_eligibility(
             now=now,
             lean_offline_fixture=lean_offline_fixture,
             lean_repo_root=lean_repo_root,
+            v3_offline_fixture=v3_offline_fixture,
+            v3_repo_root=v3_repo_root,
         )
 
         if entry is None:
