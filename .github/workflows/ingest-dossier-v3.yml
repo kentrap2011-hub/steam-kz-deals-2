@@ -51,12 +51,20 @@ jobs:
           test -z "$(git status --porcelain)"
           git fetch origin main
           test "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)"
-          python scripts/dossier_v3_canonical.py ingest
-          git add -- data/cache/dossier_v3 data/control/dossier_v3/accepted
-          if git diff --cached --quiet; then
-            echo "No newly accepted V3 tables; no Deep work modification"
+          python scripts/dossier_v3_canonical.py ingest | tee "$RUNNER_TEMP/v3-ingest.json"
+          python - "$RUNNER_TEMP/v3-ingest.json" <<'PY'
+          import json, sys
+          result = json.load(open(sys.argv[1], encoding="utf-8"))
+          if not result["accepted"]:
+              print("No newly accepted V3 tables; unrelated invalid candidates remain unaccepted.")
+              sys.exit(12)
+          PY
+          result="$?"
+          if [ "$result" = "12" ]; then
             exit 0
           fi
+          test "$result" = "0"
+          git add -- data/cache/dossier_v3 data/control/dossier_v3/accepted
           git commit -m "data(v3): accept exact committed one-table candidates"
           # Reader checks accepted store + receipt against local committed HEAD.
           # The remote sees neither commit until both succeed and one push occurs.
