@@ -63,7 +63,16 @@ def _git(root, *args):
                          stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=False)
     if run.returncode:
         raise ValueError("V3 Git authority failed: " + " ".join(args[:2]))
-    return run.stdout.strip()
+    return run.stdout
+
+
+def _is_ancestor(root, older, newer):
+    if not re.fullmatch(r"[a-f0-9]{40}", str(older)) or not re.fullmatch(r"[a-f0-9]{40}", str(newer)):
+        return False
+    return subprocess.run(
+        ["git", "-C", str(root), "merge-base", "--is-ancestor", older, newer],
+        capture_output=True, check=False,
+    ).returncode == 0
 
 
 def _git_bytes(root, commit, path):
@@ -216,15 +225,17 @@ def ingest_one(repo_root, candidate_relative, *, offline_fixture=False, now=None
     # GitHub's immutable PRE-publication HEAD is the source authority. Candidate
     # and manifest must be distinct commits; a worker cannot issue its own scope
     # by writing the manifest and candidate in the same commit.
-    source_commit = _git(root, "rev-parse", "HEAD").decode()
+    source_commit = _git(root, "rev-parse", "HEAD").decode().strip()
     manifest, manifest_sha = _current_manifest(root)
     if manifest["snapshot_id"] != snapshot:
         raise ValueError("stale/wrong snapshot submission")
-    history = _git(root, "log", "-1", "--format=%H", "--", str(MANIFEST)).decode()
-    candidate_commit = _git(root, "log", "-1", "--format=%H", "--",
-                            str(candidate_relative)).decode()
+    history = _git(root, "log", source_commit, "-1", "--format=%H", "--", str(MANIFEST)).decode().strip()
+    candidate_commit = _git(root, "log", source_commit, "--diff-filter=A", "-1",
+                            "--format=%H", "--", str(candidate_relative)).decode().strip()
     if not history or not candidate_commit or history == candidate_commit:
         raise ValueError("V3 candidate cannot issue own manifest authority")
+    if not _is_ancestor(root, history, candidate_commit):
+        raise ValueError("V3 owner manifest must precede candidate publication")
     # Reject staged/uncommitted/mismatched values and non-create-only rebinding.
     incoming_bytes = _secure_file(root, candidate_relative).read_bytes()
     if incoming_bytes != _git_bytes(root, source_commit, candidate_relative):
@@ -374,9 +385,10 @@ def inspect_accepted(record, *, repo_root=ROOT, now=None, expected_appid=None,
             or manifest["ttl_days"] != receipt.get("ttl_days")):
         raise ValueError("V3 manifest authority mismatch")
     _assignment(manifest, appid, doc["title"])
-    if (_git(root, "log", "-1", "--format=%H", "--", str(MANIFEST)).decode() ==
-            origin_commit):
-        raise ValueError("V3 candidate self-issued owner manifest")
+    owner_commit = _git(root, "log", source_commit, "-1", "--format=%H",
+                        "--", str(MANIFEST)).decode().strip()
+    if owner_commit == origin_commit or not _is_ancestor(root, owner_commit, origin_commit):
+        raise ValueError("V3 candidate did not descend from owner manifest")
     # The canonical record must be reproducible from the original table.
     table = validate_table(doc["source_table"])
     if table["title"] != doc["title"] or table["steam_appid"] != appid:
@@ -425,7 +437,7 @@ def main():
         result = ingest_pending(ROOT)
         print(json.dumps(result, ensure_ascii=False, sort_keys=True))
         if result["rejected"]:
-            raise SystemExit("V3 candidate(s) rejected; canonical acceptance not claimed")
+            print("V3 rejected candidates remain unaccepted; independent valid items may persist.")
 
 
 if __name__ == "__main__":
