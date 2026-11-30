@@ -1,0 +1,46 @@
+name: Validate inactive Dossier V3 canonical intake and Deep adapter
+
+on:
+  pull_request:
+    paths:
+      - "config/dossier_v3_canonical_contract.json"
+      - "config/dossier_v3_table.schema.json"
+      - "scripts/dossier_v3_isolated.py"
+      - "scripts/dossier_v3_canonical.py"
+      - "scripts/test_dossier_v3_canonical.py"
+      - "scripts/progressive_pass2.py"
+      - ".github/workflows/ingest-dossier-v3.yml"
+      - ".github/workflows/validate-dossier-v3-canonical.yml"
+      - "docs/dossier_v3_canonical_integration.md"
+      - "reviews/worker_reports/dossier-v3-canonical-integration-01.md"
+
+permissions:
+  contents: read
+
+jobs:
+  offline-canonical-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Validate opt-in disabled by default
+        run: |
+          python3 -m json.tool config/dossier_v3_canonical_contract.json >/dev/null
+          python3 - <<'PY'
+          import json
+          p = json.load(open("config/dossier_v3_canonical_contract.json"))
+          assert p["status"] == "implemented_inactive"
+          assert p["flags"] == {
+              "writer_enabled": False, "reader_enabled": False,
+              "deep_enabled": False,
+          }
+          PY
+      - name: Python source syntax
+        run: |
+          python3 -m py_compile scripts/dossier_v3_canonical.py scripts/test_dossier_v3_canonical.py scripts/progressive_pass2.py
+      - name: Real Git provenance and Deep negative-reference tests
+        run: python3 scripts/test_dossier_v3_canonical.py -v
+      - name: Original V3 fixture baseline
+        run: python3 scripts/test_dossier_v3_isolated.py -v
