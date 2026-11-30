@@ -721,7 +721,7 @@ Currentness invariant after PPD-012:
 
 ## Dossier V3 one-table → GitHub custody → Deep (inactive source, 2026-11-30)
 
-- **Design:** docs/dossier_v3_spec_proposal.md + docs/dossier_v3_research_prompt_proposal.md, draft PR #511.
+- **Design:** docs/dossier_v3_spec_proposal.md + docs/dossier_v3_research_prompt_proposal.md, merged PR #511; preserve current main clean-room additions.
 - **Schema / original offline fixture:** config/dossier_v3_table.schema.json, config/dossier_v3_isolated_contract.json, scripts/dossier_v3_isolated.py, draft PR #512.
 - **Canonical source implementation, still OFF:** config/dossier_v3_canonical_contract.json, scripts/dossier_v3_canonical.py, .github/workflows/ingest-dossier-v3.yml, Deep adapter in scripts/progressive_pass2.py, draft PR #513. Exact GitHub-issued current Dossier manifest → one create-only 18-field JSON candidate in data/ai_inbox/dossier_v3/App_<appid>--<snapshot_id>.json → append-only versioned V3 cache+receipt → current Deep work builder. Shares taste-steam-review-dossier-canonical-writer; **not production or an installed sender**.
 - **Tests:** scripts/test_dossier_v3_canonical.py (disposable real Git/negative Deep refs) and scripts/test_dossier_v3_isolated.py, PR-only .github/workflows/validate-dossier-v3-canonical.yml.
