@@ -108,7 +108,11 @@ def enabled(stage):
     if stage not in ("writer", "reader", "deep"):
         raise ValueError("invalid V3 stage")
     p = _policy()
-    return (p["flags"]["writer_enabled"] is True
+    # Flags alone are not authorization: the owner must also explicitly
+    # promote the versioned contract and live activation state.
+    return (p["status"] == "authorized"
+            and p.get("activation", {}).get("production_enabled") is True
+            and p["flags"]["writer_enabled"] is True
             and p["flags"]["reader_enabled"] is True
             and (stage != "deep" or p["flags"]["deep_enabled"] is True))
 
