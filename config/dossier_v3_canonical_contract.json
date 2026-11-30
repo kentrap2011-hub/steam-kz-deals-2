@@ -1,0 +1,63 @@
+{
+  "contract": "DOSSIER-V3-CANONICAL-TRANSPORT-DEEP-V1",
+  "version": 1,
+  "status": "implemented_inactive",
+  "purpose": "GitHub-owned single-table V3 candidate acceptance, separate canonical store and receipt, and an additive Deep reader; V1 and Lean remain authoritative until explicitly enabled.",
+  "owner": "github_control_plane",
+  "predecessor": "config/dossier_v3_isolated_contract.json",
+  "flags": {
+    "writer_enabled": false,
+    "reader_enabled": false,
+    "deep_enabled": false
+  },
+  "source_authority": {
+    "manifest": "data/production/pre_ai/taste_steam_review_dossier_work.json",
+    "required_manifest_schema": "TASTE-STEAM-REVIEW-DOSSIER-WORK-V2",
+    "item_scope": "manifest.items",
+    "exact_snapshot_match": true,
+    "exact_appid_title_match": true,
+    "prepared_required_only": true,
+    "issuer": "github_selected_daily_dossier_scope",
+    "history": "candidate source commit must contain exact manifest and submission"
+  },
+  "transport": {
+    "candidate_dir": "data/ai_inbox/dossier_v3",
+    "candidate_name": "App_{appid}--{snapshot_id}.json",
+    "worker_payload": "exact_18_column_research_table_only",
+    "worker_publication": "one create-only GitHub candidate file; no author-run validation, proof ledger or PR",
+    "stage": "read-only until strict GitHub-owned validator accepts"
+  },
+  "accepted": {
+    "store": "data/cache/dossier_v3",
+    "receipt_dir": "data/control/dossier_v3/accepted",
+    "schema": "DOSSIER-V3-CANONICAL-V1",
+    "receipt_schema": "DOSSIER-V3-GITHUB-ACCEPTED-V1",
+    "single_immutable_acceptance_per_appid": true,
+    "ttl_from_github_manifest": true,
+    "no_automatic_retry_or_replacement": true
+  },
+  "deep": {
+    "preview_not_eligible": true,
+    "compatibility_contract": "DOSSIER-V3-CANONICAL-DEEP-V1",
+    "requires_committed_source_manifest_candidate_store_and_receipt": true,
+    "exact_original_year_valid": true,
+    "storefront_year_equality_required": false,
+    "all_negative_and_mixed_references": true,
+    "normal_deep_reader_enabled": false,
+    "legacy_fallback_when_disabled": true
+  },
+  "workflow": {
+    "path": ".github/workflows/ingest-dossier-v3.yml",
+    "run_on_submission_push": true,
+    "shared_writer_concurrency": "taste-steam-review-dossier-canonical-writer",
+    "condition": "all three flags true AND exact main-branch owner-authorized input",
+    "test_workflow": ".github/workflows/validate-dossier-v3-canonical.yml"
+  },
+  "activation": {
+    "production_enabled": false,
+    "scheduled_worker_enabled": false,
+    "trial_authorized": false,
+    "independent_review_required": true,
+    "enable_requires_separately_accepted_contract_and_e2e_real_evidence_trial": true
+  }
+}
