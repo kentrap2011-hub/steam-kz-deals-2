@@ -5,12 +5,12 @@
 
 `DIRECTOR_HANDOFF_CURRENT.md` is the required compact entry point for the next Director chat. Do not reconstruct context by broadly scanning GitHub; read the handoff + current top Board state, then inspect only exact files needed for the user's current request.
 
-## ТЕКУЩИЕ НАЗНАЧЕНИЯ — проектирование Dossier V3, 2026-11-30
+## ТЕКУЩИЕ НАЗНАЧЕНИЯ — спецификация Dossier V3 принята, 2026-11-30
 
-- **НОВЫЙ ЧАТ 1 — зарезервирован, ожидает запуска пользователем:** `dossier-v3-old-onepass-spec-01` → `WORKER_TASK_DOSSIER_V3_OLD_ONEPASS_SPEC_01.md`. Только отдельная спецификация: таблица Deep-useful сведений, исследовательский one-stage prompt, лёгкая схема GitHub-owned записи; без реализации и запусков. После merge регистрационного PR с обязательным CI.
-- **ЧАТЫ 2 и 3 — свободны.** Доказанных новых поручений нет; номера из старых завершённых бесед не сохраняют занятость.
-- **Решение пользователя 2026-11-30:** сохранить старый Dossier неизменным, не развивать Lean, спроектировать новый Dossier V3 на старой семантической базе, удалить из обязанности исследователя подсчёт/логирование доказательств, сложные этапы handoff и технические GitHub проверки. V3 пока только проектируется, не включается в production или Deep.
-- **Исходные факты:** сравнение PR #507 (5 OLD_BETTER, 1 EQUIVALENT, 0 LEAN_BETTER; полное сопоставимое время не измерено); root-cause отчёт PR #508 открыт, report-only, без source изменений. Работник может его читать, но не заявлять merged в main. Старый Dossier/Lean/Deep runtime не менять.
+- **ЧАТ 1 — свободен:** `dossier-v3-old-onepass-spec-01` завершён, report `reviews/worker_reports/dossier-v3-old-onepass-spec-01.md` находится в main после утверждения пользователем и merge design-only PR #511 (commit `07454cf973d9f598706a7d1c668880cd6ebdcd47`). Спецификация: 18 полей, одностадийный research prompt, проект GitHub-owned сохранения.
+- **ЧАТЫ 2 и 3 — свободны.** Новых согласованных поручений для них нет.
+- **Ограничение разрешения:** PR #512 и #513 — отдельные неактивные draft implementation; это не принятая реализация. Не объединять и не запускать без отдельной scoped авторизации, безопасности и QA. Old Dossier, Lean, Deep и production не изменялись принятием #511.
+- **Проверенное сравнение:** PR #507 — 5 OLD_BETTER, 1 EQUIVALENT, 0 LEAN_BETTER; сопоставимое полное время не измерено.
 
 ## АКТУАЛЬНОЕ СОСТОЯНИЕ — вложенные DLC, 2026-11-05
 
