@@ -79,15 +79,15 @@ def validate_table(doc, *, assignment=None):
     if assignment is not None:
         if doc["steam_appid"] != assignment["appid"] or doc["title"] != assignment["title"]:
             raise ValueError("V3 exact assigned AppID/title/edition mismatch")
-        for field in YEAR_KEYS:
-            if assignment[field] is not None and doc[field] != assignment[field]:
-                raise ValueError("V3 known assigned original/edition year mismatch: " + field)
         if assignment["identity_verified"] is not True:
             raise ValueError("V3 fixture identity is not verified for preview")
         # A non-null original work year is required to emulate a safe future
         # Deep identity gate. A different storefront year is NOT compared.
         if doc["original_work_year"] is None or doc["target_edition_year"] is None:
             raise ValueError("V3 unresolved original or target edition year")
+        for field in YEAR_KEYS:
+            if assignment[field] is not None and doc[field] != assignment[field]:
+                raise ValueError("V3 known assigned original/edition year mismatch: " + field)
     return doc
 
 
@@ -208,7 +208,7 @@ def ingest_fixture(fixture_root, appid):
 def verified_fixture_record(fixture_root, appid):
     """Fail closed on missing/corrupt exact digest, identity, assignment or receipt."""
     root = _fixture(fixture_root)
-    assignments, _ = _load_candidate(root, appid)
+    assignments, candidate = _load_candidate(root, appid)
     by_appid = validate_assignment(assignments)
     receipt_path = _path(root, "receipts/App_" + appid + ".json")
     accepted_path = _path(root, "accepted/App_" + appid + ".json")
@@ -228,6 +228,7 @@ def verified_fixture_record(fixture_root, appid):
         or receipt.get("accepted_path") != "accepted/App_" + appid + ".json"
         or receipt.get("assignment_sha256") != sha256(assignments)
         or receipt.get("table_content_sha256") != sha256(doc)
+        or sha256(candidate) != sha256(doc)  # Candidate cannot change after ingest.
     ):
         raise ValueError("V3 isolated receipt/assignment/digest mismatch")
     return doc, receipt
