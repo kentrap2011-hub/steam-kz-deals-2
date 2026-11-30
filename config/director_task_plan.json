@@ -4071,21 +4071,21 @@
       "id": "dossier-old6-lean-final-six-quality-speed-compare-01",
       "title": "Итоговое качество и скорость: старый строгий Dossier против Lean, 6 игр",
       "goal": "Независимо сравнить шесть свежих strict V2 кандидатов PR505 с шестью принятыми в sandbox Lean Dossier по полноте, источникам, практической полезности и реально измеряемому времени.",
-      "status": "active",
+      "status": "complete",
       "effort": "высокая",
       "effort_reason": "Требуется полное парное чтение 12 JSON, оценка игровых подробностей и источников, аккуратный разбор Git/Actions временных отметок.",
       "urgency": "высокая",
       "urgency_reason": "До постоянного запуска Lean необходимо знать, теряется ли качество и подтверждено ли ускорение.",
       "task_file": "WORKER_TASK_DOSSIER_OLD6_LEAN_FINAL_SIX_QUALITY_SPEED_COMPARE_01.md",
-      "worker_slot": "ЧАТ 2",
+      "worker_slot": null,
       "order": null,
       "depends_on": [
         "dossier-lean-six-old-new-speed-quality-compare-01"
       ],
-      "blocker": "Сравнение допускается по DRAFT PR505 как кандидату с 2/2 strict CI, но результат не равен substantive acceptance или production; время активной семантики без меток остаётся UNMEASURED.",
-      "updated_on": "2026-11-29",
-      "updated_at_utc": "2026-11-29T10:49:12.238Z",
-      "recent_completion": false
+      "blocker": "Итоговый отчёт 6/6 принят через сравнительный отчёт №507: OLD_BETTER 5, EQUIVALENT 1, LEAN_BETTER 0. Полная длительность семантического анализа не измерена, Lean постоянная эксплуатация не санкционирована.",
+      "updated_on": "2026-11-30",
+      "updated_at_utc": "2026-11-30T07:41:39.096Z",
+      "recent_completion": true
     }
   ]
 }
