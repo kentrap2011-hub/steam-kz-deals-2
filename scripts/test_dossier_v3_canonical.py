@@ -78,10 +78,10 @@ class CanonicalV3Tests(unittest.TestCase):
         git(self.root, "commit", "-qm", "One create-only worker table")
 
     def committed_record(self):
-        path = self.root / v3.STORE / ("App_" + APPID + ".json")
+        path = self.root / v3.STORE / Path(self.candidate_relative).name
         raw = path.read_bytes()
         return {
-            "path": (v3.STORE / ("App_" + APPID + ".json")).as_posix(),
+            "path": (v3.STORE / Path(self.candidate_relative).name).as_posix(),
             "doc": json.loads(raw),
             "content_sha256": hashlib.sha256(raw).hexdigest(),
         }
@@ -199,6 +199,32 @@ class CanonicalV3Tests(unittest.TestCase):
         self.assertEqual(len(v3.ingest_pending(
             self.root, offline_fixture=True)["already_accepted"]), 1)
 
+    def test_refresh_new_snapshot_is_append_only(self):
+        self.ingest_commit()
+        first_path = self.candidate_relative
+        first = self.inspect()
+        self.assertEqual(first["doc"]["source_table"]["negatives"], self.table["negatives"])
+        new_snapshot = "b" * 64
+        self.manifest["snapshot_id"] = new_snapshot
+        write_json(self.root, v3.MANIFEST, self.manifest)
+        git(self.root, "add", ".")
+        git(self.root, "commit", "-qm", "GitHub authorized refreshed snapshot")
+        self.candidate_relative = v3.candidate_path(APPID, new_snapshot)
+        self.table["negatives"] = "Новые осторожные замечания о балансе."
+        write_json(self.root, self.candidate_relative, self.table)
+        git(self.root, "add", ".")
+        git(self.root, "commit", "-qm", "New one-pass research for fresh snapshot")
+        v3.ingest_one(self.root, self.candidate_relative, offline_fixture=True,
+                      now=NOW + timedelta(days=2))
+        git(self.root, "add", ".")
+        git(self.root, "commit", "-qm", "Separate immutable refresh acceptance")
+        new = self.inspect()
+        self.assertEqual(new["doc"]["source_table"]["negatives"], self.table["negatives"])
+        first_record_path = self.root / v3.STORE / Path(first_path).name
+        self.assertTrue(first_record_path.is_file())
+        self.assertNotEqual(first["binding"], new["binding"])
+        self.assertTrue((self.root / v3.RECEIPTS / Path(first_path).name).is_file())
+
     def test_false_authority_from_same_commit_rejected(self):
         # Recreate a one-commit manifest+candidate with no older owner assignment.
         with tempfile.TemporaryDirectory(prefix="v3-bad-origin-") as dirname:
@@ -224,17 +250,17 @@ class CanonicalV3Tests(unittest.TestCase):
 
     def test_receipt_or_store_tamper_fails_closed(self):
         self.ingest_commit()
-        receipt_path = self.root / v3.RECEIPTS / ("App_" + APPID + ".json")
+        receipt_path = self.root / v3.RECEIPTS / Path(self.candidate_relative).name
         receipt = json.loads(receipt_path.read_text(encoding="utf-8"))
         receipt["candidate_sha256"] = "0" * 64
-        write_json(self.root, v3.RECEIPTS / ("App_" + APPID + ".json"), receipt)
+        write_json(self.root, v3.RECEIPTS / Path(self.candidate_relative).name, receipt)
         with self.assertRaisesRegex(ValueError, "not exactly Git-committed"):
             self.inspect()
-        git(self.root, "checkout", "--", str(v3.RECEIPTS / ("App_" + APPID + ".json")))
-        doc_path = self.root / v3.STORE / ("App_" + APPID + ".json")
+        git(self.root, "checkout", "--", str(v3.RECEIPTS / Path(self.candidate_relative).name))
+        doc_path = self.root / v3.STORE / Path(self.candidate_relative).name
         doc = json.loads(doc_path.read_text(encoding="utf-8"))
         doc["observations"] = []
-        write_json(self.root, v3.STORE / ("App_" + APPID + ".json"), doc)
+        write_json(self.root, v3.STORE / Path(self.candidate_relative).name, doc)
         with self.assertRaises(ValueError):
             self.inspect()
 
