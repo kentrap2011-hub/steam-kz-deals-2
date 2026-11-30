@@ -135,6 +135,23 @@ class IsolatedDossierV3Tests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "receipt/assignment/digest"):
             v3.deep_preview(self.root, "499180")
 
+    def test_incoming_candidate_tamper_rejected_after_ingest(self):
+        v3.ingest_fixture(self.root, "499180")
+        self.payload["negatives"] = "Подменено в исходной заявке после записи."
+        self.write_fixture()
+        with self.assertRaisesRegex(ValueError, "receipt/assignment/digest"):
+            v3.deep_preview(self.root, "499180")
+
+    def test_symlink_cannot_escape_fixture(self):
+        outside = self.root.parent / (self.root.name + "-outside.json")
+        outside.write_text("{}", encoding="utf-8")
+        self.addCleanup(outside.unlink, missing_ok=True)
+        candidate = self.root / "incoming/App_499180.json"
+        candidate.unlink()
+        candidate.symlink_to(outside)
+        with self.assertRaisesRegex(ValueError, "escapes"):
+            v3.ingest_fixture(self.root, "499180")
+
     def test_assignment_tamper_rejected(self):
         v3.ingest_fixture(self.root, "499180")
         self.assignment["items"][0]["identity_verified"] = False
