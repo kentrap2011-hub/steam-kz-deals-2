@@ -122,7 +122,7 @@ def require(stage, *, repo_root=ROOT, offline_fixture=False):
         marker = root / OFFLINE_MARKER
         if not marker.is_file() or marker.read_text(encoding="utf-8") != OFFLINE_MARKER_TEXT:
             raise ValueError("V3 offline fixture marker absent")
-        if _git(root, "rev-parse", "--show-toplevel").decode() != str(root):
+        if _git(root, "rev-parse", "--show-toplevel").decode().strip() != str(root):
             raise ValueError("V3 fixture must itself be a Git repository")
         if any(policy["flags"].values()):
             raise ValueError("V3 fixture cannot bypass enabled canonical policy")
