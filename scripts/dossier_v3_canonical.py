@@ -436,8 +436,7 @@ def main():
     else:
         result = ingest_pending(ROOT)
         print(json.dumps(result, ensure_ascii=False, sort_keys=True))
-        if result["rejected"]:
-            print("V3 rejected candidates remain unaccepted; independent valid items may persist.")
+
 
 
 if __name__ == "__main__":
