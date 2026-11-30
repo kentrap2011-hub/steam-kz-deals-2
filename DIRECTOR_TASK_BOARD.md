@@ -5,12 +5,13 @@
 
 `DIRECTOR_HANDOFF_CURRENT.md` is the required compact entry point for the next Director chat. Do not reconstruct context by broadly scanning GitHub; read the handoff + current top Board state, then inspect only exact files needed for the user's current request.
 
-## ТЕКУЩИЕ НАЗНАЧЕНИЯ — окончательное сравнение strict OLD против Lean, 2026-11-29
+## ТЕКУЩИЕ НАЗНАЧЕНИЯ — окончательное сравнение Dossier завершено, 2026-11-30
 
-- **НОВЫЙ ЧАТ 2 — зарезервирован (ожидает запуска):** `dossier-old6-lean-final-six-quality-speed-compare-01` → `WORKER_TASK_DOSSIER_OLD6_LEAN_FINAL_SIX_QUALITY_SPEED_COMPARE_01.md`. Пользователь прямо одобрил финальное сравнение 6/6. Работник независимо читает все 12 полных текстов, оценивает игровые подробности и качество доказательств, отдельно считает лишь сопоставимые интервалы времени. Один report-only PR, никаких новых semantic запусков или production.
-- **ЧАТ 1 — свободен:** свежий старый полный strict V2 подготовил ровно шесть JSON в sandbox `sandbox/dossier-old6-20261127-exact-six-01@ed84e0ddc90b810498283a8a6ce00867b8df0d3e` через draft PR #505; 2/2 GitHub PR CI PASS, качество не проверялось независимо, PR не принят.
-- **ЧАТ 3 — свободен:** других подтверждённых поручений нет.
-- **Сравнение:** Lean sandbox `372efa1e7e1f95905a3d16dd95f531f12bed2d9c` подтверждён как 6 dossiers + 6 receipts; старые 6 — отдельные строгие кандидаты. Старое окно Git marker→последний файл 5м55с, новый Writer 126с; показатели НЕ эквивалентны времени полного анализа. Canonical/Deep/production остаются OFF.
+- **ЧАТ 1 — свободен:** свежий старый strict V2 подготовил ровно шесть JSON-кандидатов в отдельном sandbox `sandbox/dossier-old6-20261127-exact-six-01@ed84e0ddc90b810498283a8a6ce00867b8df0d3e`; draft PR #505, exact-head CI `strict-six` и `validate` PASS. Это не canonical/Deep и не независимая factual acceptance.
+- **ЧАТ 2 — свободен:** `dossier-old6-lean-final-six-quality-speed-compare-01` выполнен, report-only PR #507 принят в `main@542627912a39ff9772ec29a73504baa548864196` после 2/2 exact HEAD CI. Результат качества: 5 OLD_BETTER, 1 EQUIVALENT (Borderlands 2), 0 LEAN_BETTER, семантическое время end-to-end не измерено; 355 s old Git marker→final publish и 126 s Lean Writer не являются эквивалентными.
+- **ЧАТ 3 — свободен:** новых подтверждённых поручений нет.
+- **Независимо обнаружено:** report-only PR #508 (technical root-cause Lean quality loss) отдельно открыт и проверен CI 2/2, пока не принят в main. Он описывает слабую полноту Research, отсутствие штатного дополнительного поиска Assembly и отсутствие содержательного sufficiency gate в Lean. Отчёт не изменяет runtime/source; новую реализацию, QA/production и Deep не инициировать без scoped owner approval.
+
 
 ## АКТУАЛЬНОЕ СОСТОЯНИЕ — вложенные DLC, 2026-11-05
 
