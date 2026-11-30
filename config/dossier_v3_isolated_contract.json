@@ -1,0 +1,62 @@
+{
+  "contract": "DOSSIER-V3-ISOLATED-ONEPASS-V1",
+  "version": 1,
+  "status": "implemented_inactive_sandbox_fixture_only",
+  "purpose": "Implement first functional validation, create-only fixture ingest and Deep-friendly read-only projection of one-stage neutral game research without authorizing live source or production cutover.",
+  "authority": "config/execution_ownership_contract.json",
+  "proposal_source_pr": 511,
+  "activation": {
+    "production_enabled": false,
+    "canonical_dossier_accepted": false,
+    "normal_deep_eligible": false,
+    "scheduled_worker_enabled": false,
+    "auto_ingest_enabled": false,
+    "manual_semantic_launch_enabled": false,
+    "requires_separate_owner_authorization": true
+  },
+  "worker": {
+    "semantic_stages": 1,
+    "output": "one table per exact game",
+    "table_schema": "config/dossier_v3_table.schema.json",
+    "worker_github_calls": 0,
+    "worker_receipts": false,
+    "minimum_sources": null,
+    "maximum_content_chars": null
+  },
+  "github_owned_future_control_plane": [
+    "exact_assignment_and_identity_provenance",
+    "authorized_payload_transport",
+    "immutable_candidate_and_ingest",
+    "acceptance_and_versioned_receipts",
+    "source_expiry_and_binding",
+    "Deep_reader_and_negative_ref_fidelity",
+    "retry_completeness_and_recovery_only_if_separately_authorized"
+  ],
+  "isolated_implementation": {
+    "module": "scripts/dossier_v3_isolated.py",
+    "fixture_marker": ".dossier_v3_isolated_fixture",
+    "fixture_root_must_be_outside_repository": true,
+    "assignment": "assignment.json",
+    "candidate_template": "incoming/App_{appid}.json",
+    "accepted_template": "accepted/App_{appid}.json",
+    "receipt_template": "receipts/App_{appid}.json",
+    "preview_binding": "DOSSIER-V3-DEEP-SANDBOX-PREVIEW-V1",
+    "Deep_preview_is_canonical_Deep_input": false,
+    "no_live_workflow": true,
+    "no_real_semantic_execution": true
+  },
+  "product_safety": {
+    "exact_appid_title_binding": true,
+    "separate_original_work_and_target_edition_years": true,
+    "unresolved_identity_cannot_be_accepted_for_preview": true,
+    "no_fabricated_V2_provenance": true,
+    "all_negative_and_conflicting_fields_preserved": true
+  },
+  "out_of_scope": [
+    "main_or_production_acceptance",
+    "rewrite_V1_or_Lean_dossier",
+    "modify_existing_Deep_scoring_or_reader",
+    "scheduled_actions_or_queue",
+    "production_rebuild_or_game_research"
+  ]
+}
