@@ -15,7 +15,7 @@ import dossier_v3_canonical as v3
 import progressive_pass2 as deep
 
 UTC = timezone.utc
-NOW = datetime(2026, 11, 30, 12, 0, tzinfo=UTC)
+NOW = datetime.now(UTC) - timedelta(days=2)  # real Deep clock is within TTL
 APPID = "413150"
 TITLE = "Example Adventure: Remastered"
 SNAPSHOT = "a" * 64
@@ -52,7 +52,7 @@ class CanonicalV3Tests(unittest.TestCase):
             "game_concept": "Сюжетное приключение.",
             "gameplay_mechanics_and_feel": "Головоломки и исследование.",
             "positives": "Атмосфера.\nНелинейные задачи.",
-            "negatives": "Повторяемость столкновений.\nНекоторым мешает затянутость.",
+            "negatives": "Повторяемость столкновений.\nНекоторым мешает затянутость. " + ("Спорная деталь. " * 120),
             "progression_and_upgrades": "Прокачка не подтверждена.",
             "difficulty_and_accessibility": "Разный темп обучения.",
             "game_modes_and_coop": "Сетевой режим не установлен.",
