@@ -55,8 +55,13 @@ jobs:
           if python - "$RUNNER_TEMP/v3-ingest.json" <<'PY'
           import json, sys
           result = json.load(open(sys.argv[1], encoding="utf-8"))
+          if result["rejected"]:
+              print("::warning::Some V3 candidates rejected; exact reasons are in intake JSON.")
           if not result["accepted"]:
-              print("No newly accepted V3 tables; unrelated invalid candidates remain unaccepted.")
+              if result["rejected"]:
+                  print("No V3 acceptance: all newly inspected candidate(s) rejected.")
+                  sys.exit(13)
+              print("No new V3 tables (all already accepted or no inbox).")
               sys.exit(12)
           PY
           then
