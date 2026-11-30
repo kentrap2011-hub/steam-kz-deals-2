@@ -2697,6 +2697,18 @@ def dossier_stage_state(
     now=None,
 ):
     dossier_record = dossier_record if dossier_record is not None else canonical_dossier_loader(binding.get('appid'))
+    if isinstance(dossier_record, dict) and (dossier_record.get('doc') or {}).get('schema') == 'DOSSIER-V3-CANONICAL-V1':
+        from dossier_v3_canonical import inspect_accepted
+        try:
+            accepted = inspect_accepted(
+                dossier_record, repo_root=ROOT, now=now,
+                expected_appid=binding.get('appid'),
+                expected_title=semantic_input.get('title') if isinstance(semantic_input, dict) else None,
+                stage='deep',
+            )
+            current_binding = accepted['binding']
+        except (ValueError, OSError, TypeError, KeyError):
+            pass
     eligible, _reason = dossier_is_eligible(
         binding=binding,
         semantic_input=semantic_input,
