@@ -5,12 +5,13 @@
 
 `DIRECTOR_HANDOFF_CURRENT.md` is the required compact entry point for the next Director chat. Do not reconstruct context by broadly scanning GitHub; read the handoff + current top Board state, then inspect only exact files needed for the user's current request.
 
-## ТЕКУЩИЕ НАЗНАЧЕНИЯ — спецификация Dossier V3 принята, 2026-11-30
+## ТЕКУЩИЕ НАЗНАЧЕНИЯ — реальный пробный запуск Dossier V3, 2026-11-30
 
-- **ЧАТ 1 — свободен:** `dossier-v3-old-onepass-spec-01` завершён, report `reviews/worker_reports/dossier-v3-old-onepass-spec-01.md` находится в main после утверждения пользователем и merge design-only PR #511 (commit `07454cf973d9f598706a7d1c668880cd6ebdcd47`). Спецификация: 18 полей, одностадийный research prompt, проект GitHub-owned сохранения.
-- **ЧАТЫ 2 и 3 — свободны.** Новых согласованных поручений для них нет.
-- **Ограничение разрешения:** PR #512 и #513 — отдельные неактивные draft implementation; это не принятая реализация. Не объединять и не запускать без отдельной scoped авторизации, безопасности и QA. Old Dossier, Lean, Deep и production не изменялись принятием #511.
-- **Проверенное сравнение:** PR #507 — 5 OLD_BETTER, 1 EQUIVALENT, 0 LEAN_BETTER; сопоставимое полное время не измерено.
+- **НОВЫЙ ЧАТ 1 — зарезервирован, ожидает запуска пользователем:** `dossier-v3-six-game-research-sandbox-01` → `WORKER_TASK_DOSSIER_V3_SIX_GAME_RESEARCH_SANDBOX_01.md`. Один запуск V3 Research на тех же шести играх, шесть 18-польных таблиц в отдельном sandbox PR и короткий отчёт. Без дополнительной QA, подготовки новых промптов, изменения кода, Deep и production.
+- **ЧАТЫ 2 и 3 — свободны.** Других новых назначений нет.
+- **Спецификация V3 утверждена:** design-only PR #511 уже в main. Архивное задание `dossier-v3-old-onepass-spec-01` закрыто; PR #514 принят. Старый Dossier/Lean остаются без изменений.
+- **Неактивные черновики #512 и #513:** код экспериментального V3 сохранён отдельно и не объединён; manual sandbox research не означает запуска или активации writer/Deep/production. User authorized only immediate exact-six content trial, not source merge, live ingestion or recurring automation.
+- **Основание:** OLD vs Lean 5 OLD_BETTER, 1 EQUIVALENT, 0 LEAN_BETTER; у семантического полного времени нет корректного сравнения. Новый trial должен показать реальное качество, а не технические чек-листы.
 
 ## АКТУАЛЬНОЕ СОСТОЯНИЕ — вложенные DLC, 2026-11-05
 
