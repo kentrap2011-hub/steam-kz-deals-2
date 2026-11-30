@@ -32,9 +32,12 @@
     "receipt_dir": "data/control/dossier_v3/accepted",
     "schema": "DOSSIER-V3-CANONICAL-V1",
     "receipt_schema": "DOSSIER-V3-GITHUB-ACCEPTED-V1",
-    "single_immutable_acceptance_per_appid": true,
+    "single_immutable_acceptance_per_appid": false,
     "ttl_from_github_manifest": true,
-    "no_automatic_retry_or_replacement": true
+    "no_automatic_retry_or_replacement": true,
+    "immutable_once_per_appid_snapshot": true,
+    "refresh_with_new_github_issued_snapshot": true,
+    "accepted_name": "App_{appid}--{snapshot_id}.json"
   },
   "deep": {
     "preview_not_eligible": true,
@@ -44,7 +47,8 @@
     "storefront_year_equality_required": false,
     "all_negative_and_mixed_references": true,
     "normal_deep_reader_enabled": false,
-    "legacy_fallback_when_disabled": true
+    "legacy_fallback_when_disabled": true,
+    "latest_snapshot_selection": "newest_github_generated_at_then_version_path_fail_closed_if_latest_invalid"
   },
   "workflow": {
     "path": ".github/workflows/ingest-dossier-v3.yml",
