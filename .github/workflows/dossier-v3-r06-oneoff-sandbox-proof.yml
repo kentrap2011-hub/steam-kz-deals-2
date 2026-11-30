@@ -1,0 +1,152 @@
+name: One-shot V3 R06 isolated Git-backed intake proof
+
+# Disposable single-identity trial. This workflow exists only on the sandbox
+# branch, never in the source PR or main. It cannot authorize production V3.
+on:
+  push:
+    branches:
+      - sandbox/dossier-v3-r06-e2e-proof-20261130-chat1
+    paths:
+      - data/ai_inbox/dossier_v3/App_49520--3e65cb431e6708ea8112fe4946254e7387bc552063c3bddb47ebad4613dcd96a.json
+
+permissions:
+  contents: write
+
+concurrency:
+  group: dossier-v3-r06-single-sandbox-proof-20261130
+  cancel-in-progress: false
+
+jobs:
+  isolated-github-writer-and-deep-preflight:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Confirm exact one-shot source, branch, candidate and OFF authority
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = "kentrap2011-hub/steam-kz-deals-2"
+          test "$GITHUB_EVENT_NAME" = "push"
+          test "$GITHUB_REF" = "refs/heads/sandbox/dossier-v3-r06-e2e-proof-20261130-chat1"
+          test "$GITHUB_SHA" = "$(git rev-parse HEAD)"
+          test -z "$(git status --porcelain)"
+          test "$(cat .dossier_v3_canonical_disposable_git_fixture)" = "DOSSIER_V3_CANONICAL_TEST_FIXTURE_ONLY"
+          candidate="data/ai_inbox/dossier_v3/App_49520--3e65cb431e6708ea8112fe4946254e7387bc552063c3bddb47ebad4613dcd96a.json"
+          test "$(git hash-object "$candidate")" = "eea490f09584e74c2203877c6bfd2a2d355247c0"
+          test "$(git log -1 --diff-filter=A --format=%H -- "$candidate")" = "$GITHUB_SHA"
+          python3 - <<'PY'
+          import json, pathlib, sys
+          sys.path.insert(0, "scripts")
+          import dossier_v3_canonical as v3
+          policy=json.loads(pathlib.Path("config/dossier_v3_canonical_contract.json").read_text())
+          assert policy["status"] == "implemented_inactive"
+          assert not any(policy["flags"].values())
+          assert policy["activation"]["production_enabled"] is False
+          assert policy["activation"]["scheduled_worker_enabled"] is False
+          assert policy["activation"]["trial_authorized"] is False
+          manifest=json.loads(pathlib.Path(v3.MANIFEST).read_text())
+          assert manifest["snapshot_id"] == "3e65cb431e6708ea8112fe4946254e7387bc552063c3bddb47ebad4613dcd96a"
+          assert len([x for x in manifest["items"] if x.get("appid")=="49520" and x.get("title")=="Borderlands 2"]) == 1
+          assert len([x for x in manifest["prepared_required_items"] if x.get("appid")=="49520" and x.get("title")=="Borderlands 2"]) == 1
+          assert v3.enabled("deep") is False
+          table=json.loads(pathlib.Path(v3.candidate_path("49520",manifest["snapshot_id"])).read_text())
+          v3.validate_table(table)
+          assert table["steam_appid"] == "49520" and table["title"] == "Borderlands 2"
+          PY
+
+      - name: Execute actual existing V3 intake against separate Git worktree
+        shell: bash
+        run: |
+          set -euo pipefail
+          trial="$RUNNER_TEMP/dossier-v3-r06-e2e-worktree"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git worktree add --detach "$trial" "$GITHUB_SHA"
+          python3 - "$trial" <<'PY'
+          import json, pathlib, sys
+          sys.path.insert(0,"scripts")
+          import dossier_v3_canonical as v3
+          root=pathlib.Path(sys.argv[1]).resolve()
+          manifest=json.loads((root/v3.MANIFEST).read_text())
+          candidate=v3.candidate_path("49520",manifest["snapshot_id"])
+          result=v3.ingest_one(root,candidate,offline_fixture=True)
+          assert result["appid"] == "49520" and result["canonical_deep_ready"] is False
+          print(json.dumps({"stage":"real_git_intake_created","store":result["store"],"receipt":result["receipt"],"source_commit":result["source_commit"]}))
+          PY
+          git -C "$trial" add -- data/cache/dossier_v3 data/control/dossier_v3/accepted
+          git -C "$trial" commit -m "sandbox(v3): GitHub-owned R06 intake and immutable receipt"
+          test -z "$(git -C "$trial" status --porcelain)"
+          python3 - "$trial" <<'PY'
+          import hashlib, json, os, pathlib, subprocess, sys
+          sys.path.insert(0,"scripts")
+          import dossier_v3_canonical as v3
+          import progressive_pass2 as deep
+          root=pathlib.Path(sys.argv[1]).resolve()
+          snapshot="3e65cb431e6708ea8112fe4946254e7387bc552063c3bddb47ebad4613dcd96a"
+          filename="App_49520--"+snapshot+".json"
+          path=v3.STORE/filename
+          raw=(root/path).read_bytes()
+          record={"path":path.as_posix(),"doc":json.loads(raw),"content_sha256":hashlib.sha256(raw).hexdigest()}
+          accepted=v3.inspect_accepted(record,repo_root=root,expected_appid="49520",expected_title="Borderlands 2",stage="deep",offline_fixture=True)
+          semantic_input={"title":"Borderlands 2","release_year":2012}
+          eligible,reason=deep.dossier_is_eligible(
+              binding={"appid":"49520"},semantic_input=semantic_input,
+              dossier_record=record,current_binding=accepted["binding"],
+              v3_offline_fixture=True,v3_repo_root=root)
+          assert eligible is True and reason == "eligible", (eligible,reason)
+          refs=deep.dossier_negative_candidate_refs(accepted["doc"])
+          assert len(refs)>=2, refs
+          assert accepted["doc"]["source_table"]["negatives"]
+          assert accepted["doc"]["conflicts"]
+          proof={
+              "schema":"DOSSIER-V3-R06-ISOLATED-GIT-DEEP-PREFLIGHT-V1",
+              "status":"github_sandbox_committed_and_deep_binding_eligible",
+              "production_activated":False,
+              "deep_semantic_scoring_executed":False,
+              "source_r06_pr":521,
+              "source_r06_record_blob_sha":"eea490f09584e74c2203877c6bfd2a2d355247c0",
+              "source_r06_record_commit":"0e70e09c837dd95c9e8b4d309b8817269fbd2311",
+              "github_action_run_id":os.environ["GITHUB_RUN_ID"],
+              "github_actor":os.environ["GITHUB_ACTOR"],
+              "publication_commit":os.environ["GITHUB_SHA"],
+              "manifest_git_commit":subprocess.check_output(
+                  ["git","-C",str(root),"log","-1","--format=%H","--",str(v3.MANIFEST)],text=True).strip(),
+              "writer_git_commit":subprocess.check_output(["git","-C",str(root),"rev-parse","HEAD"],text=True).strip(),
+              "candidate_path":v3.candidate_path("49520",snapshot),
+              "candidate_sha256":accepted["receipt"]["candidate_sha256"],
+              "snapshot_id":snapshot,
+              "appid":"49520",
+              "title":"Borderlands 2",
+              "dossier_path":record["path"],
+              "dossier_content_sha256":record["content_sha256"],
+              "dossier_compatibility_binding":accepted["binding"],
+              "semantic_input":semantic_input,
+              "deep_eligible":eligible,
+              "deep_reason":reason,
+              "negative_candidate_refs":refs,
+              "negative_candidate_count":len(refs),
+              "source_table_18_fields_equal_r06":len(accepted["doc"]["source_table"])==18,
+          }
+          output=root/"reviews/dossier_v3_r06_e2e_trial_20261130/deep_preflight.json"
+          output.parent.mkdir(parents=True,exist_ok=True)
+          output.write_text(json.dumps(proof,ensure_ascii=False,indent=2,sort_keys=True)+"\n",encoding="utf-8")
+          print(json.dumps({"stage":"real_git_deep_preflight","eligible":eligible,"negative_refs":len(refs),"action_run":proof["github_action_run_id"]}))
+          PY
+          git -C "$trial" add -- reviews/dossier_v3_r06_e2e_trial_20261130/deep_preflight.json
+          git -C "$trial" commit -m "sandbox(v3): persist Deep-readable R06 exact binding preflight"
+          test -z "$(git -C "$trial" status --porcelain)"
+          expected="$(git -C "$trial" rev-parse HEAD)"
+          current="$(git ls-remote origin refs/heads/sandbox/dossier-v3-r06-e2e-proof-20261130-chat1 | cut -f1)"
+          test "$current" = "$GITHUB_SHA"
+          git -C "$trial" push origin HEAD:refs/heads/sandbox/dossier-v3-r06-e2e-proof-20261130-chat1
+          remote="$(git ls-remote origin refs/heads/sandbox/dossier-v3-r06-e2e-proof-20261130-chat1 | cut -f1)"
+          test "$remote" = "$expected"
+          echo "R06 sandbox acceptance, durable Git receipt and Deep preflight: $remote"
