@@ -16,7 +16,7 @@ GitHub retains **all orchestration** (which AppIDs require Dossier, exact curren
        data/ai_inbox/dossier_v3/App_<appid>--<snapshot_id>.json
 
    A second write to the same file is forbidden. There is no worker-authored receipt, SHA, review counter, branch or PR. If a valid candidate was already submitted for that snapshot, the owner handles replay, not researcher.
-3. New owner-controlled .github/workflows/ingest-dossier-v3.yml watches only that path on main. It shares the existing taste-steam-review-dossier-canonical-writer concurrency group. All three flags in config/dossier_v3_canonical_contract.json must be true before writing; currently they are all false. The action never starts research or a new queue.
+3. New owner-controlled .github/workflows/ingest-dossier-v3.yml watches only that path on main. It shares the existing taste-steam-review-dossier-canonical-writer concurrency group. Activation requires **all three flags** (writer, reader, Deep), contract status authorized, and activation.production_enabled=true in config/dossier_v3_canonical_contract.json; currently they are all false/inactive. The action never starts research or a new queue.
 4. The GitHub writer reads **exact committed bytes** of both manifest and candidate and verifies they existed in different commits, the owner manifest commit preceded candidate creation, the original committed candidate is unchanged, and AppID/title/snapshot/years are exact and unambiguous. It keeps existing source-of-truth ownership. A receipt does NOT claim an independent verification of every gameplay fact.
 
 ## 3. Writer/reader transaction
