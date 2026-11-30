@@ -112,9 +112,8 @@ def enabled(stage):
     # promote the versioned contract and live activation state.
     return (p["status"] == "authorized"
             and p.get("activation", {}).get("production_enabled") is True
-            and p["flags"]["writer_enabled"] is True
-            and p["flags"]["reader_enabled"] is True
-            and (stage != "deep" or p["flags"]["deep_enabled"] is True))
+            and all(p["flags"][name] is True for name in
+                    ("writer_enabled", "reader_enabled", "deep_enabled")))
 
 
 def require(stage, *, repo_root=ROOT, offline_fixture=False):
