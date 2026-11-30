@@ -218,7 +218,11 @@ class CanonicalV3Tests(unittest.TestCase):
                       now=NOW + timedelta(days=2))
         git(self.root, "add", ".")
         git(self.root, "commit", "-qm", "Separate immutable refresh acceptance")
-        new = self.inspect()
+        new = v3.inspect_accepted(
+            self.committed_record(), repo_root=self.root,
+            offline_fixture=True, now=NOW + timedelta(days=3),
+            expected_appid=APPID, expected_title=TITLE, stage="deep",
+        )
         self.assertEqual(new["doc"]["source_table"]["negatives"], self.table["negatives"])
         first_record_path = self.root / v3.STORE / Path(first_path).name
         self.assertTrue(first_record_path.is_file())
