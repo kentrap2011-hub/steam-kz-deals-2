@@ -1,0 +1,26 @@
+name: Validate inactive Dossier V3 one-pass sandbox
+
+on:
+  pull_request:
+    paths:
+      - "config/dossier_v3_table.schema.json"
+      - "config/dossier_v3_isolated_contract.json"
+      - "scripts/dossier_v3_isolated.py"
+      - "scripts/test_dossier_v3_isolated.py"
+      - ".github/workflows/validate-dossier-v3-isolated.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  isolated-unit-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout PR (tests only; no production writes)
+        uses: actions/checkout@v4
+      - name: Validate inert V3 schema and contract JSON
+        run: |
+          python3 -m json.tool config/dossier_v3_table.schema.json > /dev/null
+          python3 -m json.tool config/dossier_v3_isolated_contract.json > /dev/null
+      - name: Exercise one-pass isolated intake and Deep preview
+        run: python3 scripts/test_dossier_v3_isolated.py -v
