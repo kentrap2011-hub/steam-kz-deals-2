@@ -5,13 +5,12 @@
 
 `DIRECTOR_HANDOFF_CURRENT.md` is the required compact entry point for the next Director chat. Do not reconstruct context by broadly scanning GitHub; read the handoff + current top Board state, then inspect only exact files needed for the user's current request.
 
-## ТЕКУЩИЕ НАЗНАЧЕНИЯ — окончательное сравнение Dossier завершено, 2026-11-30
+## ТЕКУЩИЕ НАЗНАЧЕНИЯ — проектирование Dossier V3, 2026-11-30
 
-- **ЧАТ 1 — свободен:** свежий старый strict V2 подготовил ровно шесть JSON-кандидатов в отдельном sandbox `sandbox/dossier-old6-20261127-exact-six-01@ed84e0ddc90b810498283a8a6ce00867b8df0d3e`; draft PR #505, exact-head CI `strict-six` и `validate` PASS. Это не canonical/Deep и не независимая factual acceptance.
-- **ЧАТ 2 — свободен:** `dossier-old6-lean-final-six-quality-speed-compare-01` выполнен, report-only PR #507 принят в `main@542627912a39ff9772ec29a73504baa548864196` после 2/2 exact HEAD CI. Результат качества: 5 OLD_BETTER, 1 EQUIVALENT (Borderlands 2), 0 LEAN_BETTER, семантическое время end-to-end не измерено; 355 s old Git marker→final publish и 126 s Lean Writer не являются эквивалентными.
-- **ЧАТ 3 — свободен:** новых подтверждённых поручений нет.
-- **Независимо обнаружено:** report-only PR #508 (technical root-cause Lean quality loss) отдельно открыт и проверен CI 2/2, пока не принят в main. Он описывает слабую полноту Research, отсутствие штатного дополнительного поиска Assembly и отсутствие содержательного sufficiency gate в Lean. Отчёт не изменяет runtime/source; новую реализацию, QA/production и Deep не инициировать без scoped owner approval.
-
+- **НОВЫЙ ЧАТ 1 — зарезервирован, ожидает запуска пользователем:** `dossier-v3-old-onepass-spec-01` → `WORKER_TASK_DOSSIER_V3_OLD_ONEPASS_SPEC_01.md`. Только отдельная спецификация: таблица Deep-useful сведений, исследовательский one-stage prompt, лёгкая схема GitHub-owned записи; без реализации и запусков. После merge регистрационного PR с обязательным CI.
+- **ЧАТЫ 2 и 3 — свободны.** Доказанных новых поручений нет; номера из старых завершённых бесед не сохраняют занятость.
+- **Решение пользователя 2026-11-30:** сохранить старый Dossier неизменным, не развивать Lean, спроектировать новый Dossier V3 на старой семантической базе, удалить из обязанности исследователя подсчёт/логирование доказательств, сложные этапы handoff и технические GitHub проверки. V3 пока только проектируется, не включается в production или Deep.
+- **Исходные факты:** сравнение PR #507 (5 OLD_BETTER, 1 EQUIVALENT, 0 LEAN_BETTER; полное сопоставимое время не измерено); root-cause отчёт PR #508 открыт, report-only, без source изменений. Работник может его читать, но не заявлять merged в main. Старый Dossier/Lean/Deep runtime не менять.
 
 ## АКТУАЛЬНОЕ СОСТОЯНИЕ — вложенные DLC, 2026-11-05
 

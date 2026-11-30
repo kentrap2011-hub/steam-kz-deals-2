@@ -2,7 +2,7 @@
   "schema_version": 1,
   "contract": "DIRECTOR-FORWARD-TASK-REGISTRY-V1",
   "source_board": "DIRECTOR_TASK_BOARD.md",
-  "last_curated_on": "2026-11-29",
+  "last_curated_on": "2026-11-30",
   "maintenance": "Director and task tooling must update this canonical forward registry together with the Board's forward sections. Publication validates current Board forward references and the Deep dependency map; historical accepted sections are not current state. Every changed item must receive its actual updated_at_utc timestamp (ISO UTC).",
   "items": [
     {
@@ -4086,6 +4086,24 @@
       "updated_on": "2026-11-30",
       "updated_at_utc": "2026-11-30T07:41:39.096Z",
       "recent_completion": true
+    },
+    {
+      "id": "dossier-v3-old-onepass-spec-01",
+      "title": "Dossier V3 — спецификация одностадийного глубокого исследования",
+      "goal": "Спроектировать полную игровую таблицу, исследовательский промпт и простое сохранение GitHub без изменения старого Dossier и Deep.",
+      "status": "active",
+      "effort": "средняя",
+      "effort_reason": "Нужно отделить сильные исследовательские правила старого Dossier от лишних технических процедур.",
+      "urgency": "высокая",
+      "urgency_reason": "Следующее согласованное направление после сравнения старого Dossier и Lean.",
+      "task_file": "WORKER_TASK_DOSSIER_V3_OLD_ONEPASS_SPEC_01.md",
+      "worker_slot": "ЧАТ 1",
+      "order": null,
+      "depends_on": [],
+      "blocker": "",
+      "updated_on": "2026-11-30",
+      "updated_at_utc": "2026-11-30T07:56:56Z",
+      "recent_completion": false
     }
   ]
 }
