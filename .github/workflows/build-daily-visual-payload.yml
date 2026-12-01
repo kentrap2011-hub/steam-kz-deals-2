@@ -8,6 +8,7 @@ on:
       - "Ingest context-bound taste batch"
       - "Ingest Progressive PASS 1 item"
       - "Ingest Progressive PASS 2 item"
+      - "Ingest Deep Lite one-pass item"
       - "Ingest Steam review dossier checkpoint"
     types:
       - completed
@@ -18,6 +19,9 @@ on:
       - "scripts/progressive_personalization.py"
       - "scripts/progressive_pass1.py"
       - "scripts/progressive_pass2.py"
+      - "scripts/deep_lite.py"
+      - "config/deep_lite_contract.json"
+      - "data/cache/deep_lite_state.json"
       - "scripts/test_progressive_pass1.py"
       - "scripts/test_progressive_pass2.py"
       - "scripts/test_progressive_personalization.py"
