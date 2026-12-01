@@ -4302,6 +4302,24 @@
       "updated_on": "2026-12-01",
       "updated_at_utc": "2026-12-01T17:54:39Z",
       "recent_completion": false
+    },
+    {
+      "id": "site-statistics-pr549-takeover-finish-01",
+      "title": "Завершить существующий PR #549 и восстановить статистику на сайте",
+      "goal": "В новом физическом ЧАТЕ 4 продолжить уже выполненный код в существующем PR #549: текущие принятые Dossier V3 отдельно от истории, Deep scope из актуального GitHub state и приоритет свежего site-status перед старым visual; проверить последнюю HEAD/CI и готовность к директорскому merge, затем подтвердить реальное отображение и публикацию на сайте.",
+      "status": "active",
+      "effort": "низкая",
+      "effort_reason": "Реализация уже подготовлена в PR #549 и 10/10 exact HEAD PR checks прошли; нужен адресный takeover, проверка конфликтов с main, принятие директором и проверка live Pages статистики.",
+      "urgency": "высокая",
+      "urgency_reason": "Пользователь сообщает, что статистика сайта не отображается, первоначальный исполнитель завис; нужен другой чат без ожидания и без повторного полного внедрения.",
+      "task_file": "WORKER_TASK_SITE_STATISTICS_PR549_TAKEOVER_FINISH_01.md",
+      "worker_slot": "ЧАТ 4",
+      "order": null,
+      "depends_on": [],
+      "blocker": "",
+      "updated_on": "2026-12-01",
+      "updated_at_utc": "2026-12-01T18:37:56Z",
+      "recent_completion": false
     }
   ]
 }
