@@ -691,4 +691,11 @@ def main():
 
 
 if __name__ == '__main__':
-    main()
+    # Frozen V2 PASS2 test assertions require the inactive Lite fallback.
+    # Live Lite score/queue/read-model is exercised independently with real
+    # source-bound six-game submissions in test_deep_lite.py.
+    from unittest.mock import patch
+    import deep_lite
+    prior = dict(deep_lite.contract(), active=False, status='pilot_only')
+    with patch.object(deep_lite, 'contract', return_value=prior):
+        main()
