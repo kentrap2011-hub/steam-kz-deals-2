@@ -268,6 +268,26 @@
         value:Number(value),
       }));
   }
+  function selectStatisticsStatus(visualStatus, siteDocument, visualContract){
+    visualStatus=visualStatus||{};
+    // Only the visual owns the two-stage cutover and its card projections.
+    if(visualContract===TWO_STAGE_CONTRACT ||
+       visualStatus.deep_two_stage_site_contract===TWO_STAGE_CONTRACT){
+      return visualStatus;
+    }
+    const current=(siteDocument&&siteDocument.processing_status)||null;
+    // The independently validated current-status projection has the whole
+    // GitHub-owned Deep work scope, unlike a historic top-100 visual payload.
+    // Do not mix its stage counters with old visual history counters.
+    if(current &&
+       current.deep_completed_history_contract==='PROGRESSIVE-DEEP-COMPLETED-HISTORY-V1' &&
+       Number.isInteger(current.deep_total_current_coverage_target) &&
+       current.deep_total_current_coverage_target===current.deep_current_version_target &&
+       Number.isInteger(current.deep_current_version_completed_count)){
+      return current;
+    }
+    return visualStatus;
+  }
   function statisticsSections(status){
     status=status||{};
     if(status.deep_two_stage_site_contract===TWO_STAGE_CONTRACT){
@@ -294,16 +314,32 @@
       },
       {
         key:'dossier',
-        title:'Подготовка досье',
-        lastWriteAtUtc:status.dossier_last_write_at_utc??null,
-        scopeLabel:'Всего игр для подготовки досье',
-        denominatorKey:'dossier_total_current_scope',
-        denominator:field(status,'dossier_total_current_scope'),
-        rows:[
-          ['Готово','dossier_accepted_count'],
-          ['Ожидает','dossier_pending_count'],
-          ['Требует восстановления','dossier_failed_or_recovery_count'],
-        ].map(([label,key])=>({label,key,value:field(status,key)})),
+        title:status.dossier_v3_observability==='available'
+          ?'Подготовка досье V3':'Подготовка досье (V2)',
+        lastWriteAtUtc:status.dossier_v3_observability==='available'
+          ?(status.dossier_v3_last_current_accept_at_utc??null)
+          :(status.dossier_last_write_at_utc??null),
+        scopeLabel:status.dossier_v3_observability==='available'
+          ?'Игр в текущем задании V3':'Всего игр для подготовки досье',
+        denominatorKey:status.dossier_v3_observability==='available'
+          ?'dossier_v3_current_total':'dossier_total_current_scope',
+        denominator:field(status,status.dossier_v3_observability==='available'
+          ?'dossier_v3_current_total':'dossier_total_current_scope'),
+        rows:(status.dossier_v3_observability==='available'
+          ?[
+            ['Готово в текущем задании','dossier_v3_current_accepted_count'],
+            ['Ожидает в текущем задании','dossier_v3_current_pending_count'],
+            ['Готово для других снимков','dossier_v3_other_snapshots_accepted_count'],
+            ['Всего принято в V3','dossier_v3_all_snapshots_accepted_count'],
+          ]
+          :[
+            ['Готово','dossier_accepted_count'],
+            ['Ожидает','dossier_pending_count'],
+            ['Требует восстановления','dossier_failed_or_recovery_count'],
+          ]).map(([label,key])=>({label,key,value:field(status,key)})),
+        note:status.dossier_v3_observability==='available'
+          ?'Готово — только подтверждённые GitHub результаты для текущего задания. Досье из других снимков учитываются отдельно и не объявляются готовыми для нового задания. Старый механизм V2 не смешивается с V3.'
+          :'Здесь показаны показатели старого механизма V2; они не описывают принятые результаты Dossier V3.',
       },
       {
         key:'deep',
@@ -388,5 +424,5 @@
     ];
   }
 
-  return {tierOf,rankingStageOf,rankingStageRank,urgencyOf,stageScore,compareGames,sortItems,saleEndTimeMs,hasKnownExpiredSale,filterActiveSaleItems,cursorForVisibleIds,stageIndicators,formatLastWriteAt,quarantineRows,statisticsSections};
+  return {tierOf,rankingStageOf,rankingStageRank,urgencyOf,stageScore,compareGames,sortItems,saleEndTimeMs,hasKnownExpiredSale,filterActiveSaleItems,cursorForVisibleIds,stageIndicators,formatLastWriteAt,quarantineRows,selectStatisticsStatus,statisticsSections};
 });
