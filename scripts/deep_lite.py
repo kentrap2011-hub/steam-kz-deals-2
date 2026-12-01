@@ -227,10 +227,10 @@ def validate_result(result, item):
     if status not in {"fit", "not_fit", "insufficient"}:
         raise ValueError("unsupported fit status")
     placement = result.get("relative_placement")
-    if not isinstance(placement, dict) or set(placement) != {"above_anchor_id", "below_anchor_id"}:
+    if not isinstance(placement, dict) or set(placement) != {"higher_anchor_id", "lower_anchor_id"}:
         raise ValueError("relative placement missing")
-    high = placement["above_anchor_id"]
-    low = placement["below_anchor_id"]
+    high = placement["higher_anchor_id"]
+    low = placement["lower_anchor_id"]
     if status != "fit":
         if high is not None or low is not None:
             raise ValueError("not-fit/insufficient must not fabricate a fit score")
