@@ -1,3 +1,13 @@
+# Dossier V3 R06 — AUTOMATIC RESEARCH DISABLED (owner decision 2026-12-01)
+
+**IMMEDIATE STOP IF INVOKED BY SCHEDULED AUTOMATION.** The existing `Taste Steam Review Dossier` ChatGPT Scheduled Task `6ab3fff7016881919ac6475022e31b5e` has been disabled at the owner's request after repeated unattended runs yielded zero new games. No scheduled invocation is authorized to perform research or create a GitHub candidate. Do not modify or re-enable the schedule. The old activation flags in GitHub remain true to preserve the **manual** V3 create-only acceptance → receipt → Deep path; they do not enable the separate ChatGPT schedule.
+
+For an actual owner-launched manual run, read `config/dossier_v3_manual_worker_prompt.md` instead, with the user's exact one-time requested count (40 games for the explicitly authorized quality trial; not a new permanent cap). **Do not execute the archived scheduled instructions below.**
+
+---
+
+## ARCHIVED scheduled instructions — NOT AUTHORIZED FOR EXECUTION
+
 # Dossier V3 R06 — existing Scheduled Dossier worker runtime (production activation)
 
 This is the only semantic execution route for **the existing** `Taste Steam Review Dossier` scheduled ChatGPT task when the canonical V3 production flags are authorized. It is not a new task, queue, retry owner, Assembly stage or GitHub writer. The scheduled task ID is `6ab3fff7016881919ac6475022e31b5e`.

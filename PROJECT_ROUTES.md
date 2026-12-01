@@ -719,6 +719,13 @@ Currentness invariant after PPD-012:
 
 **CI:** `scripts/test_dossier_lean_writer_auto_ready.py`, `scripts/test_dossier_lean_writer_retry_state.py` (real disposable Git control history), `scripts/test_dossier_notes_v2_isolated_lean_acceptance.py` (6+6 sandbox), all via existing `.github/workflows/validate-dossier-research-notes-v2.yml`. No sandbox/live writer, production, Deep or semantic Research/Assembly runs during source work. Legacy spent historical claim `6df354d...` needs distinct exact owner-reviewed migration, `historical_live_retry_authorized=false` until such a decision.
 
+## Dossier V3 R06 — MANUAL ONLY, quality trial (2026-12-01)
+
+- **Actual operator:** the user launches a NEW manual ChatGPT chat, which reads `config/dossier_v3_manual_worker_prompt.md`, the current authorized V3 contract and GitHub-issued queue. The owner explicitly disabled scheduled automatic Dossier research. The ChatGPT task ID `6ab3fff7016881919ac6475022e31b5e` is paused. Former `config/dossier_v3_scheduled_worker_prompt.md` is now a fail-closed STOP for scheduled runs, not live research instructions. Manual create-only GitHub acceptance, canonical receipts, Deep read remain active.
+- **No approved permanent cap:** the proposed 10-game cap in PR #531 was rejected and that PR closed without merge. The owner requested analysis of 20 hand-created, accepted R06 dossiers, followed by a **one-off manual test of up to 40 NEW games**, only to evaluate quality versus throughput. No changes to daily queue, policy or scheduler.
+- **Baseline:** `reviews/dossier_v3_r06_manual20_quality_baseline_20261201.md`; 20/20 submitted and accepted, ~21 minutes, no shrinkage in detail, limited sampled official source checks PASS; **not** proof every fact is accurate or that 40 is safe. Trial must be compared for factual and source quality, not just file count or word length. Detailed decision: `PROJECT_DECISIONS.md#DOSSIER-V3-MANUAL-ONLY-QUALITY-TRIAL-20261201`.
+- **Legacy flag caveat:** `activation.scheduled_worker_enabled=true` remains an existing GitHub-ingest gate needed for manual acceptance; actual ChatGPT task is disabled. Never silently set flag false as a shortcut because it would also reject manual submissions. No new autonomous worker is allowed.
+  
 ## Dossier V3 one-table → GitHub custody → Deep (inactive source, 2026-11-30)
 
 - **Design:** docs/dossier_v3_spec_proposal.md + docs/dossier_v3_research_prompt_proposal.md, merged PR #511; preserve current main clean-room additions.

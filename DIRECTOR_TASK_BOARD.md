@@ -5,6 +5,17 @@
 
 `DIRECTOR_HANDOFF_CURRENT.md` is the required compact entry point for the next Director chat. Do not reconstruct context by broadly scanning GitHub; read the handoff + current top Board state, then inspect only exact files needed for the user's current request.
 
+## ТЕКУЩЕЕ РЕШЕНИЕ — R06 только вручную, 40-game trial после оценки качества, 2026-12-01
+
+- **ЧАТЫ 1, 2, 3 свободны.** Ручной R06 запускается пользователем в отдельном физическом чате по `config/dossier_v3_manual_worker_prompt.md`; director не обязан автоматически резервировать номер.
+- **Авто отменено:** задача ChatGPT `Taste Steam Review Dossier` / `6ab3fff7016881919ac6475022e31b5e` имеет actual `is_enabled=false` (проверено 2026-12-01). Самостоятельно включать нельзя; бывший scheduled prompt теперь STOP.
+- **PR #531 закрыт без merge:** proposed 10-games cap был не утверждён пользователем. Постоянного лимита нет.
+- **Ручная контрольная серия:** первые 20 V3 R06 последовательных JSON от 2026-12-01, все 20 accepted/store на main; report `reviews/dossier_v3_r06_manual20_quality_baseline_20261201.md`. Официальные факты выборочно подтверждены, общий уровень достаточен для эксперимента, но абсолютная точность всех игр не проверена.
+- **Следующий одобренный эксперимент:** один ручной запуск **до 40 новых игр** из актуального GitHub-issued manifest, каждый JSON создаётся сразу после исследования; после — сравнить с контрольными 20, обнаружить ошибки и изменение качества. Это только тест, не постоянное ограничение.
+- **V3 GitHub ingest остаётся включён** для ручных кандидатов; legacy поле `activation.scheduled_worker_enabled=true` — software compatibility gate, не статус самого отключённого ChatGPT Scheduled Task. Не ломать ручной ingest, изменяя этот flag без согласованного изменения writer.
+- **Порядок очереди отдельная нерешённая проблема:** missing vs refresh пока перемешаны; эксперимент следует неизменному GitHub scope. Не править queue в рамках manual quality trial.
+
+
 ## ТЕКУЩИЕ НАЗНАЧЕНИЯ — R06 V3 включён, ждёт первого планового результата, 2026-12-01
 
 - **ЧАТЫ 1, 2 и 3 — свободны.** ЧАТ 1 завершил задачу `dossier-v3-r06-production-activation-01`, source PR #529 принят в main, `9c589490989d5117d2c8306e1b6b3efffb30d9cb`. Номер освобождён после финального отчёта, а не после выполнения расписания.
