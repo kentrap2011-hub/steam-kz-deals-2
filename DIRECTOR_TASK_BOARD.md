@@ -5,13 +5,13 @@
 
 `DIRECTOR_HANDOFF_CURRENT.md` is the required compact entry point for the next Director chat. Do not reconstruct context by broadly scanning GitHub; read the handoff + current top Board state, then inspect only exact files needed for the user's current request.
 
-## ТЕКУЩИЕ НАЗНАЧЕНИЯ — активация Dossier V3 R06, 2026-12-01
+## ТЕКУЩИЕ НАЗНАЧЕНИЯ — R06 V3 включён, ждёт первого планового результата, 2026-12-01
 
-- **НОВЫЙ ЧАТ 1 — зарезервирован, ожидает запуска пользователем:** `dossier-v3-r06-production-activation-01` → `WORKER_TASK_DOSSIER_V3_R06_PRODUCTION_ACTIVATION_01.md`. Пользователь прямо разрешил включить R06 на постоянную работу. Нужно подключить реального автоматического издателя результатов ChatGPT→GitHub через действующий scheduled Dossier worker, при необходимости минимально поправить интеграцию и выполнить один реальный end-to-end без новой шестёрки исследовательских тестов. Если автоматического отправителя нет/нельзя подключить — явный BLOCKED_EXTERNAL_SENDER и никаких фиктивно включённых флагов.
-- **ЧАТЫ 2 и 3 — свободны.** Дополнительная независимая QA не обязательна по принятому Director протоколу. ЧАТ 2 сдал PASS security report PR #526, ЧАТ 1 сдал R06 implementation PR #513.
-- **V3 source принято:** PR #513 объединён в main `bf68fd24356183842e5347fcbb18dd5490e82e9f`; независимая QA итог PASS; 9/9 CI прошло. Пробный sandbox Action #46488374311 подтвердил GitHub→Deep-ready, но автоматический ChatGPT sender не был установлен.
-- **Текущий production-V3 OFF до реального sender:** `config/dossier_v3_canonical_contract.json` — `status=implemented_inactive`, writer/reader/deep=false, production/scheduled=false. Старый Dossier остается каноническим. Это *не* подтверждение включения.
-- **R06 выбран:** независимый шести-игровой образец PR #521; не использовать R07/R08. Никаких новых обязательных независимых QA, старых сравнений и Assembly. Нормальные rights/CI и реалистичные safety блокеры остаются.
+- **ЧАТЫ 1, 2 и 3 — свободны.** ЧАТ 1 завершил задачу `dossier-v3-r06-production-activation-01`, source PR #529 принят в main, `9c589490989d5117d2c8306e1b6b3efffb30d9cb`. Номер освобождён после финального отчёта, а не после выполнения расписания.
+- **Production config V3 R06 включён:** `config/dossier_v3_canonical_contract.json`: `status=authorized`, `writer_enabled=true`, `reader_enabled=true`, `deep_enabled=true`, `activation.production_enabled=true`, `activation.scheduled_worker_enabled=true`. 4/4 exact-head mandatory checks для PR #529 PASS. Не требуется независимая QA по классу риска.
+- **Существующая задача ChatGPT `Taste Steam Review Dossier` включена:** ID `6ab3fff7016881919ac6475022e31b5e`, hourly, с fail-closed bootstrap, читающим current main и `config/dossier_v3_scheduled_worker_prompt.md`. Ранее сохранённый результат 2026-09-27 относится к OLD Dossier, не является V3 live proof. При последней проверке следующий плановый запуск `2026-12-01T08:36:07+04:00`.
+- **Текущий статус: ACTIVE_CONFIG / LIVE_RESULT_NOT_YET_PROVEN.** При проверке после merge новый каталог `data/ai_inbox/dossier_v3` на main ещё не создан (GitHub 404), V3 accepted receipt/store и Deep eligibility из реального unattended current-main workflow не подтверждены. Не объявлять одну только активацию флагов доказательством штатной цепочки.
+- **Оставшийся единственный эксплуатационный шаг:** после фактического штатного scheduled worker исполнения адресно проверить current-snapshot V3 candidate → GitHub Actions → immutable accepted receipt/cache → normal Deep binding; если sender остановился, назвать конкретный runtime blocker. Не запускать новую ручную шестёрку или альтернативную scheduled задачу. Процесс R06, не R07/R08.
 
 ## АКТУАЛЬНОЕ СОСТОЯНИЕ — вложенные DLC, 2026-11-05
 
