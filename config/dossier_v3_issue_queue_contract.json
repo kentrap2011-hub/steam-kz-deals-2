@@ -25,9 +25,15 @@
     "serialization_group": "taste-steam-review-dossier-canonical-writer",
     "replay": "on owner issue open/reopen or explicit workflow_dispatch only",
     "scheduler_added": false,
-    "main_transport_commit": "single non-force atomic tree/ref update for all valid available entries",
-    "writer_dispatch": "workflow_dispatch of the existing ingest-dossier-v3.yml, because GITHUB_TOKEN pushes do not wake push workflows",
-    "writer_wakeup_liveness": "Every active issue drain workflow_dispatches canonical intake even with zero remaining issues, because pending GitHub Actions runs can replace one another under shared concurrency"
+    "main_transport_commit": "one non-force Git ref update per independently submitted game, each with its own immutable candidate blob/tree/commit",
+    "writer_dispatch": "none; same serialized GitHub Actions job invokes existing scripts/dossier_v3_canonical.py ingest and scripts/build_progressive_pass2_work.py",
+    "workflow_owner": "GitHub Actions only; no ChatGPT runtime writer changes",
+    "issues_event_types": [
+      "opened",
+      "reopened",
+      "edited"
+    ],
+    "retry_policy": "bounded to three CAS attempts per candidate and three canonical push attempts; failure of candidate N does not block N+1"
   },
   "per_item_outcomes": [
     "candidate_submitted",
@@ -48,25 +54,32 @@
     "no_semantic_research_retry": true,
     "no_automatic_reopening_or_research": true,
     "duplicate_ticket_never_creates_second_candidate": true,
-    "coalesced_pending_writer_event_does_not_lose_acceptance_wakeup": true
+    "individual_transport_failure_does_not_close_issue": true,
+    "canonical_failure_keeps_unreceipted_issues_open": true,
+    "terminal_invalid_issue_closed_with_reason": true,
+    "per_item_commit_isolation": true,
+    "same_job_canonical_writer": true,
+    "issue_event_coalescing": "all still-open issues scanned by every event; missing wakeups require explicit workflow_dispatch; no new scheduler"
   },
   "state_distinction": {
     "issue_open": "queued_for_transport_not_submitted",
-    "issue_closed_candidate_submitted": "candidate_persisted_not_canonically_accepted",
-    "canonical_acceptance": "existing immutable data/control/dossier_v3/accepted receipt only"
+    "issue_closed_candidate_submitted": "deprecated: successful Git commit alone leaves issue open until canonical receipt",
+    "canonical_acceptance": "existing immutable data/control/dossier_v3/accepted receipt only",
+    "issue_closed_accepted": "only after canonical immutable accepted receipt checked on current main"
   },
   "activation_requires": [
     "reviewed and merged source on main",
-    "passing isolated failure-injection tests",
-    "independent security and permissions check for Issues and workflow_dispatch",
-    "a real bounded owner-initiated test proving GitHub-token dispatch and existing canonical V3 acceptance",
-    "separate owner decision to flip status=authorized and activation_enabled=true and switch worker prompts"
+    "passing independent failure-injection tests including per-item Git write failure",
+    "GitHub issue write permission, authenticated owner actor and workflow permissions verified",
+    "a real bounded owner-initiated test proving GitHub issue -> one-add candidate commit -> existing canonical V3 acceptance receipt -> Deep queue refresh",
+    "separate owner decision to activate issue transport and update manual worker route; no external scheduled task"
   ],
   "retained": [
     "V3 exact manifest/snapshot/AppID/title and 18 fields",
     "GitHub canonical validation, receipts and Deep recomputation",
     "owner-initiated manual invocation, max 40 new candidate issue submissions",
     "no new scheduled ChatGPT task",
-    "no automatic semantic retries or changes to Dossier/Deep queue construction"
+    "no automatic semantic retries or changes to Dossier/Deep queue construction",
+    "current manual Dossier prompt continues direct create_file when new issue transport inactive; activated transport is strictly owner-issue-only"
   ]
 }
