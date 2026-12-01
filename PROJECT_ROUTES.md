@@ -1,5 +1,19 @@
 # PROJECT_ROUTES
 
+## Статистика текущего сайта: Dossier V3 и полный Deep-охват (2026-12-01)
+
+**Проверено:** main@854341d594c0524766ae527fe1de6df6f429ab91, ветка `fix/site-statistics-v3-current-deep-scope-20261201`.
+
+- Legacy Dossier V2: `data/production/pre_ai/taste_steam_review_dossier_work.json` → `progressive_personalization._dossier_processing_metrics`. Он **не** содержит результаты Dossier V3; ноль V2 не значит ноль V3.
+- Канонические V3: `data/cache/dossier_v3/App_<appid>--<snapshot>.json` и `data/control/dossier_v3/accepted/` → `dossier_v3_canonical.inspect_accepted` (включая исходный Git manifest/candidate/receipt/store) → `scripts/site_v3_statistics.py`, считая текущий snapshot отдельно от подтверждённой истории.
+- Общие Deep/история: `data/production/pre_ai/progressive_pass2_work.json#scope` → `scripts/build_site_status.py` → `data/production/site/current_status.json`. Полный scope может быть 708, даже если витрина содержит 100 офферов и старый `visual.processing_status` был построен по меньшему набору.
+- Existing GitHub producer `.github/workflows/build-site-current-status.yml` реагирует на принятые V3 store/receipt, сохраняет статус; `.github/workflows/deploy-visual.yml` проверяет статус и публикует read-only `web/data/status.json`.
+- UI: `web/progressive-personalization-ui.js::selectStatisticsStatus` выбирает **один** согласованный источник текущих stage/history метрик, а `statisticsSections` отображает V3 как самостоятельную стадию без смешения V2/V3. `web/app.js::renderStatisticsView` не читает историю из старого visual, когда доступна проверенная текущая статистика. Fallback остаётся явно прошлым visual при отсутствии статуса.
+- Регрессии: `scripts/test_site_v3_statistics.py`, `web/progressive-personalization-ui.test.js`, `validate-site-publication-resilience.yml`; никакого нового semantic/worker/scheduler/queue нет.
+
+---
+
+
 Практическая карта маршрутов проекта. Это быстрый индекс уже исследованных участков, чтобы будущий чат не восстанавливал структуру проекта заново.
 
 ## Как вести карту
