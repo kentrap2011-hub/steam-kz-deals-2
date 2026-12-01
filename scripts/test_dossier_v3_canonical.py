@@ -1,0 +1,333 @@
+#!/usr/bin/env python3
+"""Real temp-Git source/receipt + actual Deep negative-normalizer V3 regressions."""
+from __future__ import annotations
+
+from datetime import datetime, timedelta, timezone
+import hashlib
+import json
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import unittest
+
+import dossier_v3_canonical as v3
+import progressive_pass2 as deep
+
+UTC = timezone.utc
+NOW = datetime.now(UTC) - timedelta(days=2)  # real Deep clock is within TTL
+APPID = "413150"
+TITLE = "Example Adventure: Remastered"
+SNAPSHOT = "a" * 64
+
+
+def git(root, *args):
+    return subprocess.run(
+        ["git", "-C", str(root), *args],
+        capture_output=True, check=True, text=True,
+    ).stdout.strip()
+
+
+def write_json(root, relative, doc):
+    path = root / relative
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(doc, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    return path
+
+
+class CanonicalV3Tests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory(prefix="v3-real-git-")
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name).resolve()
+        git(self.root, "init", "-q")
+        git(self.root, "config", "user.email", "fixture@example.com")
+        git(self.root, "config", "user.name", "Fixture")
+        (self.root / v3.OFFLINE_MARKER).write_text(v3.OFFLINE_MARKER_TEXT, encoding="utf-8")
+        schema = json.loads(v3.SCHEMA_PATH.read_text(encoding="utf-8"))
+        self.table = {k: "" for k in schema["required"]}
+        self.table.update({
+            "title": TITLE, "steam_appid": APPID, "original_work_year": 2019,
+            "target_edition_year": 2024, "edition_scope": "Переиздание 2024 года.",
+            "game_concept": "Сюжетное приключение.",
+            "gameplay_mechanics_and_feel": "Головоломки и исследование.",
+            "positives": "Атмосфера.\nНелинейные задачи.",
+            "negatives": "Повторяемость столкновений.\nНекоторым мешает затянутость. " + ("Спорная деталь. " * 120),
+            "progression_and_upgrades": "Прокачка не подтверждена.",
+            "difficulty_and_accessibility": "Разный темп обучения.",
+            "game_modes_and_coop": "Сетевой режим не установлен.",
+            "structure_and_pacing": "Медленное вступление.",
+            "length_variety_replay": "Есть несколько путей.",
+            "technical_and_localization": "Нет достоверных текущих багов.",
+            "conflicting_views": "Одним нравится темп.\nДругие считают игру медленной.",
+            "additional_nuances_and_unknowns": "Особенности издания требуют уточнения.",
+            "optional_source_links": "",
+        })
+        self.manifest = {
+            "schema": "TASTE-STEAM-REVIEW-DOSSIER-WORK-V2",
+            "schema_version": 2, "snapshot_id": SNAPSHOT, "ttl_days": 20,
+            "items": [{"appid": APPID, "title": TITLE, "state": "missing"}],
+            "prepared_required_items": [{"appid": APPID, "title": TITLE}],
+        }
+        write_json(self.root, v3.MANIFEST, self.manifest)
+        git(self.root, "add", ".")
+        git(self.root, "commit", "-qm", "GitHub-issued exact assignment")
+        self.candidate_relative = v3.candidate_path(APPID, SNAPSHOT)
+        write_json(self.root, self.candidate_relative, self.table)
+        git(self.root, "add", ".")
+        git(self.root, "commit", "-qm", "One create-only worker table")
+
+    def committed_record(self):
+        path = self.root / v3.STORE / Path(self.candidate_relative).name
+        raw = path.read_bytes()
+        return {
+            "path": (v3.STORE / Path(self.candidate_relative).name).as_posix(),
+            "doc": json.loads(raw),
+            "content_sha256": hashlib.sha256(raw).hexdigest(),
+        }
+
+    def ingest_commit(self):
+        result = v3.ingest_one(self.root, self.candidate_relative,
+                               offline_fixture=True, now=NOW)
+        self.assertFalse(result["canonical_deep_ready"])
+        git(self.root, "add", ".")
+        git(self.root, "commit", "-qm", "GitHub canonical store and receipt")
+        return result
+
+    def inspect(self):
+        return v3.inspect_accepted(
+            self.committed_record(), repo_root=self.root,
+            offline_fixture=True, now=NOW + timedelta(days=1),
+            expected_appid=APPID, expected_title=TITLE, stage="deep",
+        )
+
+    def test_exact_github_intake_and_lossless_deep_negative_refs(self):
+        self.table["negatives"] += "\n" + ("Существенный нюанс. " * 120)
+        write_json(self.root, self.candidate_relative, self.table)
+        git(self.root, "add", ".")
+        git(self.root, "commit", "-qm", "worker edited before initial acceptance")
+        # A committed edit after create-only is deliberately rejected.
+        with self.assertRaisesRegex(ValueError, "edited after initial publication"):
+            v3.ingest_one(self.root, self.candidate_relative,
+                          offline_fixture=True, now=NOW)
+
+    def test_successful_ingest_deep_eligibility_and_negative_assessment(self):
+        self.ingest_commit()
+        accepted = self.inspect()
+        doc = accepted["doc"]
+        self.assertEqual(doc["source_table"], self.table)
+        self.assertEqual(doc["game_identity"]["release_year"], 2019)
+        self.assertEqual(doc["game_identity"]["target_edition_year"], 2024)
+        self.assertEqual(len(doc["observations"]), 14)
+        self.assertEqual(len(doc["conflicts"]), 2)
+        self.assertEqual(len([o for o in doc["observations"] if o["sentiment"] == "negative"]), 2)
+        binding = {"appid": APPID}
+        semantic = {"title": TITLE, "release_year": 2025}  # Storefront year != original.
+        record = self.committed_record()
+        ok, reason = deep.dossier_is_eligible(
+            binding=binding, semantic_input=semantic, dossier_record=record,
+            current_binding=accepted["binding"],
+            v3_offline_fixture=True, v3_repo_root=self.root,
+            now=NOW + timedelta(days=1),
+        )
+        self.assertEqual((ok, reason), (True, "eligible"))
+        refs = deep.dossier_negative_candidate_refs(doc)
+        self.assertEqual(len(refs), 4)  # two negatives + two conflicts
+        work = {
+            "appid": APPID,
+            "semantic_input": semantic,
+            "dossier_path": record["path"],
+            "dossier_content_sha256": record["content_sha256"],
+            "dossier_compatibility_binding": accepted["binding"],
+            "_dossier_record": record,
+            "_v3_offline_fixture_root": self.root,
+        }
+        result = deep.normalize_negative_assessment({
+            "status": "completed", "evaluated_candidate_refs": refs,
+            "findings": [{"disposition": "caution", "risk_code": None,
+                          "text_ru": "Возможна повторяемость.",
+                          "evidence_refs": refs[:1]}],
+        }, work)
+        self.assertEqual(result["status"], "completed")
+        self.assertEqual(result["evaluated_candidate_refs"], refs)
+        with self.assertRaisesRegex(ValueError, "every negative/mixed"):
+            deep.normalize_negative_assessment({
+                "status": "completed", "evaluated_candidate_refs": refs[:-1],
+                "findings": [],
+            }, work)
+        wrong, why = deep.dossier_is_eligible(
+            binding=binding, semantic_input={"title": "Original edition"},
+            dossier_record=record, current_binding=accepted["binding"],
+            v3_offline_fixture=True, v3_repo_root=self.root,
+            now=NOW + timedelta(days=1),
+        )
+        self.assertFalse(wrong)
+        self.assertEqual(why, "dossier_wrong_work_title")
+        wrong, why = deep.dossier_is_eligible(
+            binding=binding, semantic_input=semantic, dossier_record=record,
+            current_binding={"contract": "forged"},
+            v3_offline_fixture=True, v3_repo_root=self.root,
+            now=NOW + timedelta(days=1),
+        )
+        self.assertFalse(wrong)
+        self.assertEqual(why, "dossier_compatibility_binding_mismatch")
+
+    def test_candidate_github_issuer_work_scope_required(self):
+        self.manifest["prepared_required_items"] = []
+        write_json(self.root, v3.MANIFEST, self.manifest)
+        git(self.root, "add", ".")
+        git(self.root, "commit", "-qm", "owner revoked assignment after submission")
+        with self.assertRaises(ValueError):
+            v3.ingest_one(self.root, self.candidate_relative,
+                          offline_fixture=True, now=NOW)
+
+    def test_wrong_game_and_edition_rejected(self):
+        for field, wrong in (("steam_appid", "413151"), ("title", "Example Adventure")):
+            with self.subTest(field=field):
+                self.table[field] = wrong
+                write_json(self.root, self.candidate_relative, self.table)
+                with self.assertRaises(ValueError):
+                    v3.ingest_one(self.root, self.candidate_relative,
+                                  offline_fixture=True, now=NOW)
+                self.table[field] = APPID if field == "steam_appid" else TITLE
+
+    def test_no_overwrite_replay(self):
+        self.ingest_commit()
+        with self.assertRaises(FileExistsError):
+            v3.ingest_one(self.root, self.candidate_relative,
+                          offline_fixture=True, now=NOW)
+        self.assertEqual(len(v3.ingest_pending(
+            self.root, offline_fixture=True)["already_accepted"]), 1)
+
+    def test_refresh_new_snapshot_is_append_only(self):
+        self.ingest_commit()
+        first_path = self.candidate_relative
+        first = self.inspect()
+        self.assertEqual(first["doc"]["source_table"]["negatives"], self.table["negatives"])
+        new_snapshot = "b" * 64
+        self.manifest["snapshot_id"] = new_snapshot
+        write_json(self.root, v3.MANIFEST, self.manifest)
+        git(self.root, "add", ".")
+        git(self.root, "commit", "-qm", "GitHub authorized refreshed snapshot")
+        self.candidate_relative = v3.candidate_path(APPID, new_snapshot)
+        self.table["negatives"] = "Новые осторожные замечания о балансе."
+        write_json(self.root, self.candidate_relative, self.table)
+        git(self.root, "add", ".")
+        git(self.root, "commit", "-qm", "New one-pass research for fresh snapshot")
+        v3.ingest_one(self.root, self.candidate_relative, offline_fixture=True,
+                      now=NOW + timedelta(days=2))
+        git(self.root, "add", ".")
+        git(self.root, "commit", "-qm", "Separate immutable refresh acceptance")
+        new = v3.inspect_accepted(
+            self.committed_record(), repo_root=self.root,
+            offline_fixture=True, now=NOW + timedelta(days=3),
+            expected_appid=APPID, expected_title=TITLE, stage="deep",
+        )
+        self.assertEqual(new["doc"]["source_table"]["negatives"], self.table["negatives"])
+        first_record_path = self.root / v3.STORE / Path(first_path).name
+        self.assertTrue(first_record_path.is_file())
+        self.assertNotEqual(first["binding"], new["binding"])
+        self.assertTrue((self.root / v3.RECEIPTS / Path(first_path).name).is_file())
+
+    def test_false_authority_from_same_commit_rejected(self):
+        # Recreate a one-commit manifest+candidate with no older owner assignment.
+        with tempfile.TemporaryDirectory(prefix="v3-bad-origin-") as dirname:
+            other = Path(dirname).resolve()
+            git(other, "init", "-q")
+            git(other, "config", "user.email", "fixture@example.com")
+            git(other, "config", "user.name", "Fixture")
+            (other / v3.OFFLINE_MARKER).write_text(v3.OFFLINE_MARKER_TEXT, encoding="utf-8")
+            write_json(other, v3.MANIFEST, self.manifest)
+            write_json(other, self.candidate_relative, self.table)
+            git(other, "add", ".")
+            git(other, "commit", "-qm", "worker self-issued assignment and table")
+            with self.assertRaisesRegex(ValueError, "cannot issue own manifest"):
+                v3.ingest_one(other, self.candidate_relative,
+                              offline_fixture=True, now=NOW)
+
+    def test_uncommitted_candidate_rejected(self):
+        self.table["negatives"] = "Текст подменён после публикации."
+        write_json(self.root, self.candidate_relative, self.table)
+        with self.assertRaisesRegex(ValueError, "not committed"):
+            v3.ingest_one(self.root, self.candidate_relative,
+                          offline_fixture=True, now=NOW)
+
+    def test_receipt_or_store_tamper_fails_closed(self):
+        self.ingest_commit()
+        receipt_path = self.root / v3.RECEIPTS / Path(self.candidate_relative).name
+        receipt = json.loads(receipt_path.read_text(encoding="utf-8"))
+        receipt["candidate_sha256"] = "0" * 64
+        write_json(self.root, v3.RECEIPTS / Path(self.candidate_relative).name, receipt)
+        with self.assertRaisesRegex(ValueError, "not exactly Git-committed"):
+            self.inspect()
+        git(self.root, "checkout", "--", str(v3.RECEIPTS / Path(self.candidate_relative).name))
+        doc_path = self.root / v3.STORE / Path(self.candidate_relative).name
+        doc = json.loads(doc_path.read_text(encoding="utf-8"))
+        doc["observations"] = []
+        write_json(self.root, v3.STORE / Path(self.candidate_relative).name, doc)
+        with self.assertRaises(ValueError):
+            self.inspect()
+
+    def test_expired_evidence_not_deep_ready(self):
+        self.ingest_commit()
+        with self.assertRaisesRegex(ValueError, "expired"):
+            v3.inspect_accepted(
+                self.committed_record(), repo_root=self.root,
+                offline_fixture=True, now=NOW + timedelta(days=21),
+                stage="deep",
+            )
+
+    def test_disabled_default_does_not_promote_live(self):
+        self.assertFalse(v3.enabled("writer"))
+        self.assertFalse(v3.enabled("reader"))
+        self.assertFalse(v3.enabled("deep"))
+        self.ingest_commit()
+        with self.assertRaisesRegex(ValueError, "not authorized"):
+            v3.inspect_accepted(self.committed_record(), repo_root=self.root)
+        with self.assertRaisesRegex(ValueError, "not authorized"):
+            v3.ingest_one(self.root, self.candidate_relative)
+
+    def test_snapshot_mismatch_and_absent_year_rejected(self):
+        with self.assertRaisesRegex(ValueError, "stale/wrong snapshot"):
+            v3.ingest_one(self.root, v3.INBOX / ("App_" + APPID + "--" + "b"*64 + ".json"),
+                          offline_fixture=True, now=NOW)
+        self.table["original_work_year"] = None
+        write_json(self.root, self.candidate_relative, self.table)
+        with self.assertRaises(ValueError):
+            v3.ingest_one(self.root, self.candidate_relative,
+                          offline_fixture=True, now=NOW)
+
+    def test_real_v3_workflow_shell_syntax_and_shared_lock(self):
+        import textwrap
+        workflow = (v3.ROOT / ".github/workflows/ingest-dossier-v3.yml").read_text(
+            encoding="utf-8"
+        )
+        self.assertIn("group: taste-steam-review-dossier-canonical-writer", workflow)
+        self.assertIn("data/ai_inbox/dossier_v3/*.json", workflow)
+        name = "      - name: Ingest V3 candidates and recompute Deep without exposing partial commits"
+        self.assertIn(name, workflow)
+        tail = workflow.split(name, 1)[1]
+        self.assertIn("        run: |", tail)
+        script = textwrap.dedent(tail.split("        run: |", 1)[1])
+        result = subprocess.run(
+            ["bash", "-n"], input=script, text=True,
+            capture_output=True, check=False,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_branch_root_and_symlink_escape_rejected(self):
+        with self.assertRaises(ValueError):
+            v3.require("deep", repo_root=v3.ROOT, offline_fixture=True)
+        outside = self.root.parent / (self.root.name + ".json")
+        outside.write_text("{}", encoding="utf-8")
+        self.addCleanup(outside.unlink, missing_ok=True)
+        local = self.root / self.candidate_relative
+        local.unlink()
+        local.symlink_to(outside)
+        with self.assertRaises(ValueError):
+            v3.ingest_one(self.root, self.candidate_relative,
+                          offline_fixture=True, now=NOW)
+
+
+if __name__ == "__main__":
+    unittest.main()

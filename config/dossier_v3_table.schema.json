@@ -1,0 +1,103 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "DOSSIER-V3-TABLE-V1",
+  "title": "Dossier V3 one-pass neutral game research table — isolated prototype",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "title",
+    "steam_appid",
+    "original_work_year",
+    "target_edition_year",
+    "edition_scope",
+    "game_concept",
+    "gameplay_mechanics_and_feel",
+    "positives",
+    "negatives",
+    "progression_and_upgrades",
+    "difficulty_and_accessibility",
+    "game_modes_and_coop",
+    "structure_and_pacing",
+    "length_variety_replay",
+    "technical_and_localization",
+    "conflicting_views",
+    "additional_nuances_and_unknowns",
+    "optional_source_links"
+  ],
+  "properties": {
+    "title": {
+      "type": "string",
+      "minLength": 1
+    },
+    "steam_appid": {
+      "type": "string",
+      "pattern": "^[1-9][0-9]*$"
+    },
+    "original_work_year": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1950,
+      "maximum": 2200
+    },
+    "target_edition_year": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1950,
+      "maximum": 2200
+    },
+    "edition_scope": {
+      "type": "string"
+    },
+    "game_concept": {
+      "type": "string"
+    },
+    "gameplay_mechanics_and_feel": {
+      "type": "string"
+    },
+    "positives": {
+      "type": "string"
+    },
+    "negatives": {
+      "type": "string"
+    },
+    "progression_and_upgrades": {
+      "type": "string"
+    },
+    "difficulty_and_accessibility": {
+      "type": "string"
+    },
+    "game_modes_and_coop": {
+      "type": "string"
+    },
+    "structure_and_pacing": {
+      "type": "string"
+    },
+    "length_variety_replay": {
+      "type": "string"
+    },
+    "technical_and_localization": {
+      "type": "string"
+    },
+    "conflicting_views": {
+      "type": "string"
+    },
+    "additional_nuances_and_unknowns": {
+      "type": "string"
+    },
+    "optional_source_links": {
+      "type": "string"
+    }
+  },
+  "x-research-guidance": {
+    "content_length_caps": false,
+    "numeric_review_source_quotas": false,
+    "balanced_opinion": "Independent positives and negatives with substantive conditions, no fabricated symmetry",
+    "identity": "Exact issued AppID and title; original and edition years have different meanings.",
+    "uncertainty": "Unknown/not-applicable are acceptable; no hallucinations or current-bug assertions from undated reports.",
+    "links": "Optional short public source locators, not a counted ledger."
+  }
+}

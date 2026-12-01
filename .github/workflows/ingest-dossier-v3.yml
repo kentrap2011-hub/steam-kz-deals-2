@@ -1,0 +1,85 @@
+name: Ingest Dossier V3 one-table candidates (disabled by contract)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "data/ai_inbox/dossier_v3/*.json"
+
+permissions:
+  contents: write
+
+# Same canonical writer serialization as OLD/Lean and Deep work producer.
+concurrency:
+  group: taste-steam-review-dossier-canonical-writer
+  cancel-in-progress: false
+
+jobs:
+  github-owned-v3-intake:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Gate exact repository, branch and all V3 owner-controlled flags
+        id: gate
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = "kentrap2011-hub/steam-kz-deals-2"
+          test "$GITHUB_REF" = "refs/heads/main"
+          python - <<'PY' >> "$GITHUB_OUTPUT"
+          import sys
+          sys.path.insert(0, "scripts")
+          from dossier_v3_canonical import enabled
+          print("activated=" + ("true" if enabled("deep") else "false"))
+          PY
+
+      - name: Ingest V3 candidates and recompute Deep without exposing partial commits
+        if: steps.gate.outputs.activated == 'true'
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          test "$(git rev-parse --abbrev-ref HEAD)" = "main"
+          test -z "$(git status --porcelain)"
+          git fetch origin main
+          test "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)"
+          python scripts/dossier_v3_canonical.py ingest | tee "$RUNNER_TEMP/v3-ingest.json"
+          if python - "$RUNNER_TEMP/v3-ingest.json" <<'PY'
+          import json, sys
+          result = json.load(open(sys.argv[1], encoding="utf-8"))
+          if result["rejected"]:
+              print("::warning::Some V3 candidates rejected; exact reasons are in intake JSON.")
+          if not result["accepted"]:
+              if result["rejected"]:
+                  print("No V3 acceptance: all newly inspected candidate(s) rejected.")
+                  sys.exit(13)
+              print("No new V3 tables (all already accepted or no inbox).")
+              sys.exit(12)
+          PY
+          then
+            :
+          else
+            code="$?"
+            if [ "$code" = "12" ]; then exit 0; fi
+            exit "$code"
+          fi
+          git add -- data/cache/dossier_v3 data/control/dossier_v3/accepted
+          git commit -m "data(v3): accept exact committed one-table candidates"
+          # Reader checks accepted store + receipt against local committed HEAD.
+          # The remote sees neither commit until both succeed and one push occurs.
+          python scripts/build_progressive_pass2_work.py
+          git add -- data/production/pre_ai/progressive_pass2_work.json
+          if ! git diff --cached --quiet; then
+            git commit -m "data(deep): refresh eligible work after V3 acceptance"
+          fi
+          test -z "$(git status --porcelain)"
+          # Non-FF race is a hard failure, never force-push/rebase stale scope.
+          git push origin HEAD:refs/heads/main
