@@ -68,7 +68,7 @@ export function parseTicket(issue,manifest) {
 }
 export function relevantTickets(issues) {
   return issues.filter(x=>!x.pull_request && x.user?.login===OWNER &&
-     TITLE.test(x.title||'')).sort((a,b)=>a.number-b.number);
+     (x.title||'').startsWith('[DOSSIER-V3]')).sort((a,b)=>a.number-b.number);
 }
 async function status(github,item,ref) {
   if(await get(github,RECEIPT+item.path.split('/').pop(),ref)!==null)return 'accepted';
@@ -84,131 +84,160 @@ async function finish(github,result,issue,state,detail) {
     await github.rest.issues.update({owner:OWNER,repo:REPO,issue_number:issue.number,state:'closed'});
   } catch(e) {result.errors.push({issue:issue.number,phase:'record_outcome',error:String(e.message||e)});}
 }
-async function ensureWriterWake(github,r) {
-  // GitHub Actions concurrency has only one pending slot. A newer issue-drain
-  // run may replace a waiting ingest run, so EVERY active drain re-wakes intake
-  // (even when no open tickets remain). The last drain restores liveness.
-  try {
-    await github.rest.actions.createWorkflowDispatch({owner:OWNER,repo:REPO,
-      workflow_id:'ingest-dossier-v3.yml',ref:'main'});
-    r.dispatch='requested';
-  } catch(e) {
-    r.dispatch='failed';r.errors.push({phase:'dispatch',error:String(e.message||e)});
-  }
+
+function recordFailure(result,issue,phase,error) {
+  result.failed.push({issue:issue.number,phase,reason:String(error?.message||error).slice(0,320)});
 }
-export async function drainQueue(github,{maxCasAttempts=3}={}) {
-  const r={submitted:[],already_submitted:[],accepted:[],rejected:[],failed:[],errors:[],dispatch:'none'};
-  const raw=await get(github,CONTRACT);
-  if(!raw)throw Error('Missing queue policy');
-  const policy=JSON.parse(raw);
-  if(policy.contract!=='DOSSIER-V3-GITHUB-ISSUE-QUEUE-V1' ||
-     policy.owner!=='github_control_plane' || policy.status!=='authorized' ||
-     policy.activation_enabled!==true) {r.status='inactive';return r;}
-  const issues=await github.paginate(github.rest.issues.listForRepo,
-    {owner:OWNER,repo:REPO,state:'open',sort:'created',direction:'asc',per_page:100});
-  const tickets=relevantTickets(issues);
-  r.total_open=tickets.length;
-  if(!tickets.length){await ensureWriterWake(github,r);r.status='empty';return r;}
-  const originalHead=await head(github);
-  const manifest=await currentManifest(github,originalHead);
-  const prepared=[],seen=new Set();
-  for(const issue of tickets) {
-    let item;
+
+/** A single item never owns the fate of later items. Only terminal invalid
+ * identity/collision closes its issue; ambiguous GitHub write keeps it open.
+ * Return "submitted", "existing", "accepted", "collision", "stale", "failed".
+ */
+async function persistOne(github,item,{maxCasAttempts=3}={}) {
+  for(let attempt=1;attempt<=maxCasAttempts;attempt++) {
+    let base,manifest,where;
     try {
-      item=parseTicket(issue,manifest);
-      if(seen.has(item.path))throw Error('Duplicate issue for exact candidate');
-      seen.add(item.path);
+      base=await head(github);
+      manifest=await currentManifest(github,base);
+      if(item.snapshot!==manifest.snapshot_id ||
+         !once(manifest.items,item.appid,item.table.title) ||
+         !once(manifest.prepared_required_items,item.appid,item.table.title))
+        return {state:'stale',reason:'Current GitHub-issued work identity changed'};
+      where=await status(github,item,base);
+      if(where!=='new')return {state:where};
     } catch(e) {
-      r.rejected.push({issue:issue.number,reason:String(e.message||e)});
-      await finish(github,r,issue,'rejected_validation',e.message);
+      // Uncertain reads must not turn into a fatal global error.
+      if(attempt===maxCasAttempts)return {state:'failed',reason:String(e.message||e)};
       continue;
     }
     try {
-      const current=await status(github,item,originalHead);
-      if(current==='new') {
-        const {data}=await github.rest.git.createBlob({owner:OWNER,repo:REPO,
-          content:item.content,encoding:'utf-8'});
-        if(!SHA40.test(data.sha||''))throw Error('Missing valid Git blob');
-        item.blob=data.sha;
-      }
-      prepared.push(item);
+      // Idempotence is provided by exact create-only candidate path, not issue ID.
+      const blob=await github.rest.git.createBlob({
+        owner:OWNER,repo:REPO,content:item.content,encoding:'utf-8'});
+      if(!SHA40.test(blob.data?.sha||''))throw Error('Missing Git blob SHA');
+      const parent=await github.rest.git.getCommit({
+        owner:OWNER,repo:REPO,commit_sha:base});
+      if(!SHA40.test(parent.data.tree?.sha||''))throw Error('Missing Git tree');
+      const tree=await github.rest.git.createTree({
+        owner:OWNER,repo:REPO,base_tree:parent.data.tree.sha,
+        tree:[{path:item.path,mode:'100644',type:'blob',sha:blob.data.sha}]});
+      if(!SHA40.test(tree.data?.sha||''))throw Error('Missing new Git tree');
+      const commit=await github.rest.git.createCommit({
+        owner:OWNER,repo:REPO,
+        message:'data(v3): queue independent App '+item.appid,
+        parents:[base],tree:tree.data.sha});
+      if(!SHA40.test(commit.data?.sha||''))throw Error('Missing new commit SHA');
+      // Non-force update is an atomic compare against current branch ancestry.
+      await github.rest.git.updateRef({
+        owner:OWNER,repo:REPO,ref:'heads/main',sha:commit.data.sha,force:false});
+      return {state:'submitted',sha:commit.data.sha};
     } catch(e) {
-      r.failed.push({issue:issue.number,reason:String(e.message||e)});
-      await finish(github,r,issue,'transport_failed',e.message);
+      // A ref move may have succeeded before a timeout. Next iteration first
+      // rereads the exact Git slot and reconciles; never blindly overwrite.
+      if(attempt===maxCasAttempts)return {state:'failed',reason:String(e.message||e)};
     }
   }
-  if(!prepared.length){await ensureWriterWake(github,r);r.status='per_item_failures';return r;}
-  const committed=[],existing=[],collisions=[];
-  let work=prepared,pushed=false;
-  for(let attempt=1;attempt<=maxCasAttempts && work.length;attempt++) {
-    const base=await head(github);
-    const m=await currentManifest(github,base);
-    const fresh=[];
-    for(const item of work) {
-      try {
-        if(item.snapshot!==m.snapshot_id ||
-           !once(m.items,item.appid,item.table.title) ||
-           !once(m.prepared_required_items,item.appid,item.table.title)) {
-          r.rejected.push({issue:item.issue.number,reason:'Stale GitHub work identity'});
-          await finish(github,r,item.issue,'rejected_stale','Assignment changed before write');
-          continue;
-        }
-        const current=await status(github,item,base);
-        if(current==='collision'){collisions.push(item);continue;}
-        if(current==='accepted'||current==='existing'){existing.push({...item,current});continue;}
-        if(!item.blob) {
-          const generated=await github.rest.git.createBlob({owner:OWNER,repo:REPO,
-            content:item.content,encoding:'utf-8'});
-          if(!SHA40.test(generated.data.sha||''))throw Error('Missing Git blob after reread');
-          item.blob=generated.data.sha;
-        }
-        fresh.push(item);
-      } catch(e) {
-        r.failed.push({issue:item.issue.number,reason:String(e.message||e)});
-        await finish(github,r,item.issue,'transport_failed',e.message);
-      }
-    }
-    if(!fresh.length){pushed=true;break;}
+  return {state:'failed',reason:'Bounded write attempts exhausted'};
+}
+
+/** Run from an owner issue event or explicit workflow_dispatch only.
+ * Tickets stay open through canonical intake. No ChatGPT schedule is touched.
+ */
+export async function drainQueue(github,{maxCasAttempts=3}={}) {
+  const r={status:'inactive',submitted:[],existing:[],accepted:[],
+    rejected:[],failed:[],errors:[],queued:0};
+  const policyRaw=await get(github,CONTRACT);
+  if(!policyRaw)throw Error('Missing issue transport contract');
+  const policy=JSON.parse(policyRaw);
+  if(policy.contract!=='DOSSIER-V3-GITHUB-ISSUE-QUEUE-V1' ||
+     policy.owner!=='github_control_plane' ||
+     policy.status!=='authorized' || policy.activation_enabled!==true)
+    return r;
+  r.status='active';
+  const issues=await github.paginate(github.rest.issues.listForRepo,{
+    owner:OWNER,repo:REPO,state:'open',sort:'created',direction:'asc',per_page:100});
+  const tickets=relevantTickets(issues);
+  r.queued=tickets.length;
+  if(!tickets.length)return r;
+  // Read fresh at each item. A malformed first issue must not hide a valid next.
+  const seen=new Set();
+  for(const issue of tickets) {
+    let item;
     try {
-      const gitHead=await github.rest.git.getCommit({owner:OWNER,repo:REPO,commit_sha:base});
-      const treeSha=gitHead.data.tree?.sha;
-      if(!SHA40.test(treeSha||''))throw Error('Missing base tree');
-      const tree=await github.rest.git.createTree({owner:OWNER,repo:REPO,
-        base_tree:treeSha,tree:fresh.map(x=>({path:x.path,mode:'100644',type:'blob',sha:x.blob}))});
-      const commit=await github.rest.git.createCommit({owner:OWNER,repo:REPO,
-        parents:[base],tree:tree.data.sha,
-        message:'data(v3): enqueue '+fresh.length+' durable issue candidates'});
-      await github.rest.git.updateRef({owner:OWNER,repo:REPO,ref:'heads/main',
-        sha:commit.data.sha,force:false});
-      committed.push(...fresh);r.commit=commit.data.sha;pushed=true;break;
+      const current=await head(github);
+      const manifest=await currentManifest(github,current);
+      item=parseTicket(issue,manifest);
+      if(seen.has(item.path))throw Error('Duplicate open issue for exact candidate path');
+      seen.add(item.path);
     } catch(e) {
-      if(attempt===maxCasAttempts) {
-        r.errors.push({phase:'main_cas',attempt,error:String(e.message||e)});break;
+      if(/Invalid issue title|Invalid JSON issue body|Expected exactly 18 fields|Unauthorized issue author|Invalid string field|Unresolved year|Title and AppID|Duplicate open issue|Stale issue snapshot/.test(String(e.message||e))) {
+        r.rejected.push({issue:issue.number,reason:String(e.message||e)});
+        await finish(github,r,issue,'rejected_validation',e.message);
+      } else {
+        recordFailure(r,issue,'preflight',e);
       }
-      const newHead=await head(github);
-      if(newHead===base){r.errors.push({phase:'git_writer',error:String(e.message||e)});break;}
-      // Actual non-fast-forward: rebuild against new manifest and candidate slots.
-      work=fresh;
+      continue;
+    }
+    let outcome;
+    try {outcome=await persistOne(github,item,{maxCasAttempts});}
+    catch(e){outcome={state:'failed',reason:String(e.message||e)};}
+    if(outcome.state==='submitted')
+      r.submitted.push({issue:issue.number,appid:item.appid,path:item.path,sha:outcome.sha});
+    else if(outcome.state==='existing')
+      r.existing.push({issue:issue.number,appid:item.appid,path:item.path});
+    else if(outcome.state==='accepted')
+      r.accepted.push({issue:issue.number,appid:item.appid,path:item.path});
+    else if(outcome.state==='collision' || outcome.state==='stale') {
+      r.rejected.push({issue:issue.number,reason:outcome.reason||outcome.state});
+      await finish(github,r,issue,outcome.state,'Exact slot cannot be overwritten');
+    } else recordFailure(r,issue,'main_write',outcome.reason||'Unknown transport error');
+    // No failure here stops traversal of the remaining owner-issued items.
+  }
+  r.status=r.failed.length?'partial_with_pending':'drained';
+  return r;
+}
+
+/** Execute only after the canonical Python writer has completed and pushed.
+ * Close accepted tickets by immutable receipt; leave transient failures open.
+ * If writer explicitly rejected a candidate, record its reason and close only
+ * that item. Never misrepresent a submitted file as canonical acceptance.
+ */
+export async function finalizeQueue(github,writer) {
+  const result={accepted:[],rejected:[],pending:[],errors:[]};
+  const issues=await github.paginate(github.rest.issues.listForRepo,{
+    owner:OWNER,repo:REPO,state:'open',sort:'created',direction:'asc',per_page:100});
+  const tickets=relevantTickets(issues);
+  const receipts=new Set();
+  const rejected=new Map();
+  for(const item of writer?.rejected||[])if(item.path)rejected.set(item.path,item.reason||'GitHub validation rejected');
+  for(const issue of tickets) {
+    const match=TITLE.exec(issue.title||'');
+    if(!match)continue;
+    const filename='App_'+match[1]+'--'+match[2]+'.json';
+    const candidatePath=INBOX+filename;
+    const receiptPath=RECEIPT+filename;
+    try {
+      const receipt=await get(github,receiptPath,'main');
+      if(receipt!==null) {
+        const doc=JSON.parse(receipt);
+        if(doc.status!=='github_canonical_writer_published' ||
+           doc.appid!==match[1] || doc.snapshot_id!==match[2])
+          throw Error('Receipt identity/status mismatch');
+        receipts.add(issue.number);
+        result.accepted.push(issue.number);
+        await finish(github,result,issue,'accepted_receipt_exists',
+          'Canonical receipt: '+receiptPath);
+      } else if(rejected.has(candidatePath)) {
+        const reason=rejected.get(candidatePath);
+        result.rejected.push({issue:issue.number,reason});
+        await finish(github,result,issue,'rejected_canonical',reason);
+      } else {
+        result.pending.push(issue.number);
+      }
+    } catch(e) {
+      result.errors.push({issue:issue.number,phase:'finalize',error:String(e.message||e)});
+      result.pending.push(issue.number);
     }
   }
-  for(const item of collisions) {
-    r.rejected.push({issue:item.issue.number,reason:'Candidate slot occupied by different bytes'});
-    await finish(github,r,item.issue,'rejected_collision','Never overwrite existing candidate');
-  }
-  if(!pushed){r.status='blocked_main_write';return r;}
-  // GITHUB_TOKEN pushes never trigger ordinary push workflows. Dispatch the
-  // existing canonical V3 intake through the explicitly supported exception.
-  await ensureWriterWake(github,r);
-  for(const item of committed) {
-    r.submitted.push({issue:item.issue.number,appid:item.appid,path:item.path});
-    if(r.dispatch==='requested')await finish(github,r,item.issue,'candidate_submitted','Commit '+r.commit);
-  }
-  for(const item of existing) {
-    if(item.current==='existing')r.already_submitted.push(item.issue.number);
-    else r.accepted.push(item.issue.number);
-    if(item.current==='accepted'||r.dispatch==='requested')
-      await finish(github,r,item.issue,item.current,'No overwrite; GitHub receipt is authoritative');
-  }
-  r.status=r.errors.length?'partial_with_errors':'submitted_or_reconciled';
-  return r;
+  return result;
 }
