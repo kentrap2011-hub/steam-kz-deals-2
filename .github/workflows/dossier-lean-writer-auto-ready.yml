@@ -23,6 +23,7 @@ permissions:
 
 concurrency:
   group: taste-steam-review-dossier-canonical-writer
+  queue: max
   cancel-in-progress: false
 
 jobs:
