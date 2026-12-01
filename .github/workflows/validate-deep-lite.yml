@@ -11,6 +11,9 @@ on:
       - "scripts/progressive_personalization.py"
       - "scripts/priority_ranking.py"
       - "scripts/build_final_visual_payload.py"
+      - "scripts/test_progressive_personalization.py"
+      - "web/app.js"
+      - "web/progressive-personalization-ui.js"
       - "scripts/build_progressive_pass2_work.py"
       - ".github/workflows/ingest-deep-lite.yml"
       - ".github/workflows/build-daily-visual-payload.yml"
@@ -36,6 +39,10 @@ jobs:
         run: python -m py_compile scripts/deep_lite.py scripts/ingest_deep_lite.py scripts/progressive_personalization.py scripts/priority_ranking.py scripts/build_final_visual_payload.py
       - name: Run source, active-mode projection and real six-game semantic regressions
         run: python scripts/test_deep_lite.py
+      - name: Compile real site UI and check historic badge compatibility
+        run: |
+          node --check web/app.js
+          node web/progressive-personalization-ui.test.js
       - name: Existing ranking and card explanations must remain compatible
         run: |
           python scripts/test_progressive_personalization.py
