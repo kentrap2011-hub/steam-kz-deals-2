@@ -1,6 +1,7 @@
 name: Ingest owner-authorized Dossier V3 one-table candidates
 
 on:
+  workflow_dispatch:
   push:
     branches: [main]
     paths:
