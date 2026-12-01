@@ -298,6 +298,81 @@ def ingest_results(work, results, starting_state=None, accepted_at=None):
     return current, output
 
 
+def accepted_current_index(source_work=None, current_state=None, at=None):
+    """Only exactly current, receipt-accepted Lite results may override Fast/legacy Deep.
+
+    The legacy source manifest still owns every eligible semantic identity. A Lite
+    result cannot manufacture a new work identity or survive changed Dossier bytes.
+    """
+    if not contract()["active"]:
+        return {}
+    source_work = source_work if source_work is not None else load(SOURCE_WORK)
+    current_state = current_state if current_state is not None else state()
+    items = source_work.get("items") or []
+    if source_work.get("contract") != "PROGRESSIVE-PASS2-WORK-V1":
+        return {}
+    out = {}
+    for item in items:
+        if item.get("work_mode") != "normal_first_pass":
+            continue
+        entry = (current_state.get("entries") or {}).get(item_id(item))
+        if not isinstance(entry, dict):
+            continue
+        if entry.get("fit_status") not in {"fit", "not_fit", "insufficient"}:
+            continue
+        if any(entry.get(k) != item.get(k) for k in (
+            "appid", "work_id", "profile_pin_sha256", "profile_semantic_sha256",
+            "dossier_path", "dossier_content_sha256", "authorization_id",
+        )):
+            continue
+        try:
+            exact_dossier(item, at=at)
+        except (ValueError, KeyError, TypeError, OSError):
+            continue
+        out[item["work_id"]] = (entry, item)
+    return out
+
+
+def semantic_taste_entry(entry, item):
+    """Existing visual producer consumes accepted, not guessed, four-section semantics."""
+    if entry.get("fit_status") != "fit":
+        return {}
+    points = entry.get("fit_points")
+    if type(points) not in {int, float} or not 0 <= points <= 56:
+        raise ValueError("Deep Lite fit cannot project an unaccepted comparison score")
+    return {
+        "key": item["taste_subject_key"],
+        "appid": item["appid"],
+        "verdict": "INCLUDE",
+        "fit_level": "strong" if points >= 42 else "moderate",
+        "reason_code": "deep_lite_exact_comparative_fit",
+        "taste_fingerprint": item["taste_fingerprint"],
+        "candidate_context_sha256": item["candidate_context_sha256"],
+        "positive_evidence": list(entry["positives"]),
+        "negative_evidence": list(entry["negatives"]),
+        "deep_lite_fit_points": points,
+        "deep_lite_positives": list(entry["positives"]),
+        "deep_lite_negatives": list(entry["negatives"]),
+        "deep_lite_nuances": list(entry["nuances"]),
+        "deep_lite_placement_reason": entry["placement_reason"],
+        "deep_lite_item_id": entry["item_id"],
+        "fit_evidence_state": "sufficient",
+        "fit_evidence_confidence": "medium",
+        "evaluated_at_utc": entry["accepted_at_utc"],
+        "semantic_source": "deep_lite",
+        "semantic_generation_id": item["semantic_generation_id"],
+        "dossier_content_sha256": item["dossier_content_sha256"],
+    }
+
+
+def current_fit_semantic_entries(source_work=None, current_state=None):
+    return {
+        item["taste_subject_key"]: semantic_taste_entry(entry, item)
+        for entry, item in accepted_current_index(source_work, current_state).values()
+        if entry["fit_status"] == "fit"
+    }
+
+
 def current_entry(binding, current_state=None):
     """Current authority requires meaningful Deep/profile/Dossier identity, not a daily hash."""
     s = current_state if current_state is not None else state()
