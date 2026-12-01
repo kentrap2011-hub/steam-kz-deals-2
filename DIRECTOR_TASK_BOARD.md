@@ -5,12 +5,12 @@
 
 `DIRECTOR_HANDOFF_CURRENT.md` is the required compact entry point for the next Director chat. Do not reconstruct context by broadly scanning GitHub; read the handoff + current top Board state, then inspect only exact files needed for the user's current request.
 
-## НОВОЕ НАЗНАЧЕНИЕ — восстановление обновления сайта скидок после 23 ноября, 2026-12-01
+## ПРИНЯТО — исправление остановки платного каталога с 23 ноября, 2026-12-01
 
-- **НОВЫЙ ЧАТ 2 — зарезервирован, ожидает запуска пользователем:** `site-nov23-stale-preai-publication-repair-01` → `WORKER_TASK_SITE_NOV23_STALE_PREAI_PUBLICATION_REPAIR_01.md`. Пользователь прямо одобрил узкую диагностику и исправление отсутствия свежей публикации платного каталога. Работник воспроизводит причины и делает один source PR с regression/offline CI, не исследует игры и не запускает live production/deploy.
-- **Наблюдаемые факты:** последняя полноценная paid-visual публикация 2026-11-23; c 2026-11-24 регулярный pre-AI падал на `Build purchase-family graph` (`Pre-AI family grouping differs from comparable validated control families`, напр. run `46616630169` 2026-12-01), 2026-11-27–30 также было `manifest_needs_tuning/source_needs_tuning` в compact feed QA; 2026-12-01 `Build daily visual payload` job `build` SKIPPED; отдельный Pages failure run `46634330507` после upload artifact. Не считать успешный collector/fallback/giveaway refresh свежим paid-сайтом.
-- **Без нового разрешения:** запрещены ручные workflow dispatch/rerun и прямой production/Pages deploy, обход freshness/quality gates, манипуляции canonical data. Директор после source PR сверяет exact-HEAD CI и запрашивает нужное отдельное live-разрешение. ЧАТ 2 до сдачи занят этим поручением; прежний ЧАТ 2 для Dossier закрылся и не переиспользуется.
-- **ЧАТ 1:** ранее выдан ручной Dossier launcher, но подтверждения реального запуска именно той беседы пока нет; номер не использовать для новой независимой работы без сверки.
+- **ЧАТ 2 завершил задачу `site-nov23-stale-preai-publication-repair-01`**, source [PR #543](https://github.com/kentrap2011-hub/steam-kz-deals-2/pull/543) принят директором в `main` (exact PR HEAD `53a0658cfea674913e505a40bbd5497eb495a459`, merge `374a55cb5b3f9c369a8231216f61d5219e08d924`, 3/3 PR checks success). Отчёт `reviews/worker_reports/site-nov23-stale-preai-publication-repair-01.md`. **ЧАТ 2 свободен.**
+- **Причина:** `Build purchase-family graph` блокировал обновление с 2026-11-24 исторической сверкой групп (`Pre-AI family grouping differs from comparable validated control families`). По отдельному явному указанию владельца проверка `compare_control` полностью удалена, включая исторический эталон, поля и отчёт; текущие package/base/DLC связи определяются только свежими источниками. Остальные source/freshness/identity проверки не ослаблены; неизвестные package members не объединяются с конкретной игрой автоматически.
+- **Live paid-сайт пока НЕ подтверждён обновлённым.** Полный свежий paid visual и точная GitHub Pages публикация после merge не проверены. Отдельные `manifest_needs_tuning/source_needs_tuning` (Nov 27–30) не обойдены, по 1 Dec feed QA была актуальна; одиночный Pages artifact failure остается независимым событием. Вручную dispatch/rerun/Pages deploy, правку canonical data и включение automation не запускали; для самостоятельного live-цикла требуется отдельное решение пользователя.
+- **ЧАТ 1:** ранее выдан ручной Dossier launcher; наличие активного физического чата по GitHub не подтверждено.
 
 ## ПРИНЯТО — постоянное разрешение ручного Dossier V3 R06, 2026-12-01
 
