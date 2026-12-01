@@ -1,0 +1,26 @@
+name: Validate inactive Dossier V3 issue transport
+
+on:
+  pull_request:
+    paths:
+      - 'scripts/dossier_v3_issue_queue.mjs'
+      - 'scripts/test_dossier_v3_issue_queue.mjs'
+      - 'config/dossier_v3_issue_queue_contract.json'
+      - '.github/workflows/ingest-dossier-v3-issue-queue.yml'
+      - '.github/workflows/validate-dossier-v3-issue-queue.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  isolated-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check scripts/dossier_v3_issue_queue.mjs
+      - run: node --test scripts/test_dossier_v3_issue_queue.mjs
