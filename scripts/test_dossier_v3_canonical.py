@@ -10,6 +10,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 import dossier_v3_canonical as v3
 import progressive_pass2 as deep
@@ -19,6 +20,7 @@ NOW = datetime.now(UTC) - timedelta(days=2)  # real Deep clock is within TTL
 APPID = "413150"
 TITLE = "Example Adventure: Remastered"
 SNAPSHOT = "a" * 64
+LIVE_POLICY = v3._policy()  # Production contract checked outside isolated Git fixtures.
 
 
 def git(root, *args):
@@ -37,6 +39,16 @@ def write_json(root, relative, doc):
 
 class CanonicalV3Tests(unittest.TestCase):
     def setUp(self):
+        # Fixture tests exercise the offline safety path with an explicitly
+        # inactive cloned policy, even when the real main policy is authorized.
+        fixture_policy = json.loads(json.dumps(LIVE_POLICY))
+        fixture_policy['status'] = 'implemented_inactive'
+        fixture_policy['flags'] = {'writer_enabled': False, 'reader_enabled': False, 'deep_enabled': False}
+        fixture_policy['activation']['production_enabled'] = False
+        fixture_policy['activation']['scheduled_worker_enabled'] = False
+        self.policy_patch = patch.object(v3, '_policy', return_value=fixture_policy)
+        self.policy_patch.start()
+        self.addCleanup(self.policy_patch.stop)
         self.temp = tempfile.TemporaryDirectory(prefix="v3-real-git-")
         self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name).resolve()
@@ -277,7 +289,25 @@ class CanonicalV3Tests(unittest.TestCase):
                 stage="deep",
             )
 
-    def test_disabled_default_does_not_promote_live(self):
+    def test_owner_activation_requires_existing_scheduled_worker(self):
+        # The real active contract must never authorize the writer or Deep
+        # when its existing-scheduler fence or another feature flag is OFF.
+        active = json.loads(json.dumps(LIVE_POLICY))
+        if active['status'] != 'authorized':
+            for stage in ('writer', 'reader', 'deep'):
+                self.assertFalse(v3.enabled(stage))
+            return
+        with patch.object(v3, '_policy', return_value=active):
+            self.assertTrue(v3.enabled('writer'))
+            self.assertTrue(v3.enabled('reader'))
+            self.assertTrue(v3.enabled('deep'))
+            active['activation']['scheduled_worker_enabled'] = False
+            self.assertFalse(v3.enabled('deep'))
+            active['activation']['scheduled_worker_enabled'] = True
+            active['flags']['reader_enabled'] = False
+            self.assertFalse(v3.enabled('writer'))
+
+    def test_disabled_policy_does_not_promote_live(self):
         self.assertFalse(v3.enabled("writer"))
         self.assertFalse(v3.enabled("reader"))
         self.assertFalse(v3.enabled("deep"))

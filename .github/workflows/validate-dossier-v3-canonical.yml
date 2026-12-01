@@ -1,9 +1,10 @@
-name: Validate inactive Dossier V3 canonical intake and Deep adapter
+name: Validate authorized Dossier V3 canonical intake and Deep adapter
 
 on:
   pull_request:
     paths:
       - "config/dossier_v3_canonical_contract.json"
+      - "config/dossier_v3_scheduled_worker_prompt.md"
       - "config/dossier_v3_table.schema.json"
       - "scripts/dossier_v3_isolated.py"
       - "scripts/dossier_v3_canonical.py"
@@ -25,17 +26,28 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Validate opt-in disabled by default
+      - name: Validate explicitly authorized owner and existing scheduled sender
         run: |
           python3 -m json.tool config/dossier_v3_canonical_contract.json >/dev/null
           python3 - <<'PY'
           import json
+          from pathlib import Path
           p = json.load(open("config/dossier_v3_canonical_contract.json"))
-          assert p["status"] == "implemented_inactive"
+          assert p["status"] == "authorized"
+          assert p["owner"] == "github_control_plane"
           assert p["flags"] == {
-              "writer_enabled": False, "reader_enabled": False,
-              "deep_enabled": False,
+              "writer_enabled": True, "reader_enabled": True,
+              "deep_enabled": True,
           }
+          assert p["activation"]["production_enabled"] is True
+          assert p["activation"]["scheduled_worker_enabled"] is True
+          assert p["activation"]["post_merge_live_verification_required"] is True
+          assert p["transport"]["scheduled_worker_id"] == (
+              "chatgpt_scheduled_task:6ab3fff7016881919ac6475022e31b5e")
+          assert p["transport"]["scheduled_worker_prompt"] == (
+              "config/dossier_v3_scheduled_worker_prompt.md")
+          assert Path(p["transport"]["scheduled_worker_prompt"]).is_file()
+          assert "create_file" in Path(p["transport"]["scheduled_worker_prompt"]).read_text()
           PY
       - name: Python source syntax
         run: |

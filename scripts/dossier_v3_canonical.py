@@ -99,7 +99,17 @@ def _policy():
             or doc.get("accepted", {}).get("receipt_dir") != RECEIPTS.as_posix()
             or doc.get("source_authority", {}).get("manifest") != MANIFEST.as_posix()
             or doc.get("workflow", {}).get("shared_writer_concurrency")
-               != "taste-steam-review-dossier-canonical-writer"):
+               != "taste-steam-review-dossier-canonical-writer"
+            or (doc.get("status") == "authorized" and (
+                doc.get("transport", {}).get("scheduled_worker_prompt")
+                  != "config/dossier_v3_scheduled_worker_prompt.md"
+                or doc.get("transport", {}).get("scheduled_worker_id")
+                  != "chatgpt_scheduled_task:6ab3fff7016881919ac6475022e31b5e"
+                or doc.get("activation", {}).get("scheduled_worker_enabled") is not True
+                or doc.get("activation", {}).get("production_enabled") is not True
+                or any(doc.get("flags", {}).get(name) is not True
+                       for name in ("writer_enabled", "reader_enabled", "deep_enabled"))
+            ))):
         raise ValueError("unrecognized V3 GitHub authority policy")
     return doc
 
@@ -112,6 +122,7 @@ def enabled(stage):
     # promote the versioned contract and live activation state.
     return (p["status"] == "authorized"
             and p.get("activation", {}).get("production_enabled") is True
+            and p.get("activation", {}).get("scheduled_worker_enabled") is True
             and all(p["flags"][name] is True for name in
                     ("writer_enabled", "reader_enabled", "deep_enabled")))
 
