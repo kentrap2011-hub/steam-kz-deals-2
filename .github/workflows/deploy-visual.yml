@@ -422,8 +422,38 @@ jobs:
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
+          name: github-pages-attempt-${{ github.run_attempt }}
           path: web
+
+      # GitHub Actions artifacts may become API-visible shortly after upload.
+      # Deploy only the unique artifact from THIS attempt; a rerun must never
+      # accidentally pick up the prior attempt's content.
+      - name: Await exact attempt Pages artifact metadata
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for poll in $(seq 1 10); do
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?per_page=100" \
+              > /tmp/pages-artifacts.json
+            if python scripts/pages_artifact_identity.py \
+              --listing /tmp/pages-artifacts.json \
+              --run-id "$GITHUB_RUN_ID" \
+              --attempt "$GITHUB_RUN_ATTEMPT" \
+              --head-sha "$GITHUB_SHA"; then
+              exit 0
+            else
+              status=$?
+              if [ "$status" -ne 2 ]; then exit "$status"; fi
+            fi
+            if [ "$poll" -lt 10 ]; then sleep 3; fi
+          done
+          echo "Pages artifact did not become visible for the exact attempt" >&2
+          exit 1
 
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+        with:
+          artifact_name: github-pages-attempt-${{ github.run_attempt }}
