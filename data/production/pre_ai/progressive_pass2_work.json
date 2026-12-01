@@ -56,8 +56,8 @@
     "deep_completed_fit_count": 13,
     "deep_completed_not_fit_count": 6,
     "deep_incomplete_or_recovery_count": 2,
-    "deep_waiting_for_dossier_count": 390,
-    "deep_ready_or_pending_count": 87,
+    "deep_waiting_for_dossier_count": 389,
+    "deep_ready_or_pending_count": 88,
     "deep_normal_first_pass_remaining_count": 477,
     "deep_remaining_until_all_authoritative_count": 479,
     "deep_normal_first_pass_complete": false,
@@ -66,9 +66,9 @@
     "recovery_eligible_count": 0,
     "recovery_pending_count": 0,
     "current_analysis_incomplete_count": 0,
-    "dossier_waiting_count": 390,
+    "dossier_waiting_count": 389,
     "pass2_attempted_count": 21,
-    "pass2_eligible_count": 87,
+    "pass2_eligible_count": 88,
     "deep_history_contract": "PROGRESSIVE-DEEP-COMPLETED-HISTORY-V1",
     "deep_profile_version_unique_game_counts": {
       "legacy-unverified:02873cd73be3f673db7c516da956ffcf13ea8b315216dbe4eaae9523716bf88a": 7,
@@ -90,7 +90,7 @@
     "deep_older_version_only_count": 136,
     "deep_never_completed_count": 343,
     "deep_current_version_remaining_count": 479,
-    "normal_pass2_eligible_count": 87,
+    "normal_pass2_eligible_count": 88,
     "deep_normal_work_paused_for_legacy_reanalysis": false,
     "deep_normal_work_paused_for_score_explainability_migration": false,
     "legacy_full_reanalysis": {
@@ -4433,6 +4433,60 @@
     {
       "semantic_generation_id": "520f5c0dee08239e5efa494f77052744c43678e2ba55f444f89cacaefeaea42a",
       "profile_semantic_sha256": "84f356df7b07f8ce57585909bacf79407667cf040b4e2cdb698e565da27996da",
+      "family_id": "game:1371580",
+      "taste_subject_key": "App_1371580",
+      "appid": "1371580",
+      "taste_fingerprint": "b54069c201ba3dd1c3276d06fe337825f421db8a7692a6771294cf70920ca65b",
+      "candidate_context_sha256": "01e8093decbe07933bc48d4ab3f9c69c482448c3129b637c30ea9e83ac96f2f7",
+      "profile_pin_sha256": "7f3c1e8504197ab6903de0837c02b77692979a8d0a7843b93e8cc7c5eaaa09cb",
+      "work_id": "21ba79526f9388c78ad69b38527f02f2ce819d38f7995316eafb6e021d136236",
+      "taste_model_version": "taste-v3",
+      "taste_semantics_sha256": "0dbcc4c167a995bf6505b4e1e361e38103c5eacb254a308b4ba6d5ae13eb2828",
+      "candidate_context_contract_blob_sha": "077dd7cf1f1c300f5029a34be87f056d25d01804",
+      "work_mode": "normal_first_pass",
+      "semantic_input": {
+        "title": "Myth of Empires",
+        "short_description": "Myth of Empires is a multiplayer war sandbox game featuring a high degree of freedom and multiple civilizations. Players must survive, craft, create, and lead troops in their quest to conquer PVE or PVP territory and build their own empire. Xizhou Civilization Pack is now officially released!",
+        "bundle_members": [],
+        "fit_tags": [
+          "Open World"
+        ],
+        "core_fit_count": 1,
+        "release_date": "21 Feb, 2024",
+        "release_year": null,
+        "semantic_condition": {
+          "ai_condition": "taste_subject_include_controls_purchase_family",
+          "requires_ai_base_support": false,
+          "base_appids": [
+            "1371580"
+          ]
+        }
+      },
+      "dossier_path": "data/cache/dossier_v3/App_1371580--3e65cb431e6708ea8112fe4946254e7387bc552063c3bddb47ebad4613dcd96a.json",
+      "dossier_content_sha256": "c879fad13ee3951cfa48757d34c97af76f0730beea9278003997a1364cc2d50c",
+      "dossier_compatibility_binding": {
+        "contract": "DOSSIER-V3-CANONICAL-DEEP-V1",
+        "dossier_format": "DOSSIER-V3-CANONICAL-V1",
+        "schema_sha256": "8cdde0e2516fc29bc3c4c7b51e2c787ca18a2bb021e4375143396b4d4b67115d",
+        "receipt_content_sha256": "94a3b591a479a9cac3c566bc1dbb35578540de14946b685ba06c46be8ea69c36"
+      },
+      "dossier_expires_at_utc": "2026-12-21T12:01:11.265526+00:00",
+      "recovery_authorization_id": null,
+      "recovery_reason": null,
+      "recovery_condition_binding": null,
+      "score_evidence_contract": {
+        "schema_version": 1,
+        "contract": "DEEP-SCORE-EVIDENCE-V1",
+        "required": true
+      },
+      "authorization_id": "216d361570fe779c4b13a6e57ac292b6557120b94ed03b376c35a17e56c4e27c",
+      "result_submission_path": "data/ai_inbox/progressive_pass2/results/520f5c0dee08239e--21ba79526f9388c78ad69b38527f02f2ce819d38f7995316eafb6e021d136236--216d361570fe779c4b13a6e57ac292b6557120b94ed03b376c35a17e56c4e27c.json",
+      "terminal_execution_submission_path": "data/ai_inbox/progressive_pass2/execution_receipts/520f5c0dee08239e--21ba79526f9388c78ad69b38527f02f2ce819d38f7995316eafb6e021d136236--216d361570fe779c4b13a6e57ac292b6557120b94ed03b376c35a17e56c4e27c.json",
+      "sequence": 78
+    },
+    {
+      "semantic_generation_id": "520f5c0dee08239e5efa494f77052744c43678e2ba55f444f89cacaefeaea42a",
+      "profile_semantic_sha256": "84f356df7b07f8ce57585909bacf79407667cf040b4e2cdb698e565da27996da",
       "family_id": "game:1239320",
       "taste_subject_key": "App_1239320",
       "appid": "1239320",
@@ -4482,7 +4536,7 @@
       "authorization_id": "a7e788e8acad614a5f6552080681a9e181da3db18a8d4873ceb61d389ce77142",
       "result_submission_path": "data/ai_inbox/progressive_pass2/results/520f5c0dee08239e--51e20a8cae0a5b253c6a1a75a987001cacbd6edd7c5226ee679fea71eaf1a144--a7e788e8acad614a5f6552080681a9e181da3db18a8d4873ceb61d389ce77142.json",
       "terminal_execution_submission_path": "data/ai_inbox/progressive_pass2/execution_receipts/520f5c0dee08239e--51e20a8cae0a5b253c6a1a75a987001cacbd6edd7c5226ee679fea71eaf1a144--a7e788e8acad614a5f6552080681a9e181da3db18a8d4873ceb61d389ce77142.json",
-      "sequence": 78
+      "sequence": 79
     },
     {
       "semantic_generation_id": "520f5c0dee08239e5efa494f77052744c43678e2ba55f444f89cacaefeaea42a",
@@ -4537,7 +4591,7 @@
       "authorization_id": "0a5aad922fd56191cac7a9626d99dbdefb4ec609e386ef925a855ed5e95ed503",
       "result_submission_path": "data/ai_inbox/progressive_pass2/results/520f5c0dee08239e--13f4ff31017f6ad0039de50af268f0a3f4e45d86b100b64e15f272500211252c--0a5aad922fd56191cac7a9626d99dbdefb4ec609e386ef925a855ed5e95ed503.json",
       "terminal_execution_submission_path": "data/ai_inbox/progressive_pass2/execution_receipts/520f5c0dee08239e--13f4ff31017f6ad0039de50af268f0a3f4e45d86b100b64e15f272500211252c--0a5aad922fd56191cac7a9626d99dbdefb4ec609e386ef925a855ed5e95ed503.json",
-      "sequence": 79
+      "sequence": 80
     },
     {
       "semantic_generation_id": "520f5c0dee08239e5efa494f77052744c43678e2ba55f444f89cacaefeaea42a",
@@ -4593,7 +4647,7 @@
       "authorization_id": "40904c297afb38a6b68bdf308a85f7542e7715b291163a586bbc8f350d609c4a",
       "result_submission_path": "data/ai_inbox/progressive_pass2/results/520f5c0dee08239e--6a6280f659099e3deda25dd269043a6f1c3a6f0bc6307b91ad0f83463d840fd6--40904c297afb38a6b68bdf308a85f7542e7715b291163a586bbc8f350d609c4a.json",
       "terminal_execution_submission_path": "data/ai_inbox/progressive_pass2/execution_receipts/520f5c0dee08239e--6a6280f659099e3deda25dd269043a6f1c3a6f0bc6307b91ad0f83463d840fd6--40904c297afb38a6b68bdf308a85f7542e7715b291163a586bbc8f350d609c4a.json",
-      "sequence": 80
+      "sequence": 81
     },
     {
       "semantic_generation_id": "520f5c0dee08239e5efa494f77052744c43678e2ba55f444f89cacaefeaea42a",
@@ -4648,7 +4702,7 @@
       "authorization_id": "cc19512e5984d8f292a15688c9e93ec6854629a1327d9642d4af1fcd25350627",
       "result_submission_path": "data/ai_inbox/progressive_pass2/results/520f5c0dee08239e--d44cb6a866df29946beb04b06f315da83d5bf06b498b0e0c85a63cc80d3e2cfc--cc19512e5984d8f292a15688c9e93ec6854629a1327d9642d4af1fcd25350627.json",
       "terminal_execution_submission_path": "data/ai_inbox/progressive_pass2/execution_receipts/520f5c0dee08239e--d44cb6a866df29946beb04b06f315da83d5bf06b498b0e0c85a63cc80d3e2cfc--cc19512e5984d8f292a15688c9e93ec6854629a1327d9642d4af1fcd25350627.json",
-      "sequence": 81
+      "sequence": 82
     },
     {
       "semantic_generation_id": "520f5c0dee08239e5efa494f77052744c43678e2ba55f444f89cacaefeaea42a",
@@ -4703,7 +4757,7 @@
       "authorization_id": "03b386cf7440aa9e8e4406c585233da50ab214ae85c89742fa3651e3b5e10b4c",
       "result_submission_path": "data/ai_inbox/progressive_pass2/results/520f5c0dee08239e--094940447934dfa7728464f51d21b0528b03b6bb8da0962ed98298415f4b78d3--03b386cf7440aa9e8e4406c585233da50ab214ae85c89742fa3651e3b5e10b4c.json",
       "terminal_execution_submission_path": "data/ai_inbox/progressive_pass2/execution_receipts/520f5c0dee08239e--094940447934dfa7728464f51d21b0528b03b6bb8da0962ed98298415f4b78d3--03b386cf7440aa9e8e4406c585233da50ab214ae85c89742fa3651e3b5e10b4c.json",
-      "sequence": 82
+      "sequence": 83
     },
     {
       "semantic_generation_id": "520f5c0dee08239e5efa494f77052744c43678e2ba55f444f89cacaefeaea42a",
@@ -4758,7 +4812,7 @@
       "authorization_id": "5ffbaa9a1ed16926c6d259cd6c3ca0b5b7c218aaf529c53f365e27425ef21d12",
       "result_submission_path": "data/ai_inbox/progressive_pass2/results/520f5c0dee08239e--ff2cba422e0157f518ee8afbad0230f045f2e8369c5e15943cde4ca1a4241c82--5ffbaa9a1ed16926c6d259cd6c3ca0b5b7c218aaf529c53f365e27425ef21d12.json",
       "terminal_execution_submission_path": "data/ai_inbox/progressive_pass2/execution_receipts/520f5c0dee08239e--ff2cba422e0157f518ee8afbad0230f045f2e8369c5e15943cde4ca1a4241c82--5ffbaa9a1ed16926c6d259cd6c3ca0b5b7c218aaf529c53f365e27425ef21d12.json",
-      "sequence": 83
+      "sequence": 84
     },
     {
       "semantic_generation_id": "520f5c0dee08239e5efa494f77052744c43678e2ba55f444f89cacaefeaea42a",
@@ -4812,7 +4866,7 @@
       "authorization_id": "72a85da30c3d1ee003f633cf85a62eb0f92a0cdaca950efe0970825a29688abb",
       "result_submission_path": "data/ai_inbox/progressive_pass2/results/520f5c0dee08239e--91be9973cc247815b3ead8aae4b6f2160b7f0dafd8f4db6046508dad56f733bd--72a85da30c3d1ee003f633cf85a62eb0f92a0cdaca950efe0970825a29688abb.json",
       "terminal_execution_submission_path": "data/ai_inbox/progressive_pass2/execution_receipts/520f5c0dee08239e--91be9973cc247815b3ead8aae4b6f2160b7f0dafd8f4db6046508dad56f733bd--72a85da30c3d1ee003f633cf85a62eb0f92a0cdaca950efe0970825a29688abb.json",
-      "sequence": 84
+      "sequence": 85
     },
     {
       "semantic_generation_id": "520f5c0dee08239e5efa494f77052744c43678e2ba55f444f89cacaefeaea42a",
@@ -4867,7 +4921,7 @@
       "authorization_id": "8bf75cf28d47c392f486591e9e908d872bf29318f557e1a02cb3d49005784ed0",
       "result_submission_path": "data/ai_inbox/progressive_pass2/results/520f5c0dee08239e--10c760b6bff8f3eb4ef4e5f0e74a595ba1a5e62f3d1f9da7f791b7baca2c4d8b--8bf75cf28d47c392f486591e9e908d872bf29318f557e1a02cb3d49005784ed0.json",
       "terminal_execution_submission_path": "data/ai_inbox/progressive_pass2/execution_receipts/520f5c0dee08239e--10c760b6bff8f3eb4ef4e5f0e74a595ba1a5e62f3d1f9da7f791b7baca2c4d8b--8bf75cf28d47c392f486591e9e908d872bf29318f557e1a02cb3d49005784ed0.json",
-      "sequence": 85
+      "sequence": 86
     },
     {
       "semantic_generation_id": "520f5c0dee08239e5efa494f77052744c43678e2ba55f444f89cacaefeaea42a",
@@ -4919,7 +4973,7 @@
       "authorization_id": "d7d89677e20e1251c10b0cd4fd984ed9c3a2ec6711d2420c02731fd27422ee7f",
       "result_submission_path": "data/ai_inbox/progressive_pass2/results/520f5c0dee08239e--c791f3a49a0a67b7974fd450f8c31bb56a880eb6da7364b2c45379239d3b5a83--d7d89677e20e1251c10b0cd4fd984ed9c3a2ec6711d2420c02731fd27422ee7f.json",
       "terminal_execution_submission_path": "data/ai_inbox/progressive_pass2/execution_receipts/520f5c0dee08239e--c791f3a49a0a67b7974fd450f8c31bb56a880eb6da7364b2c45379239d3b5a83--d7d89677e20e1251c10b0cd4fd984ed9c3a2ec6711d2420c02731fd27422ee7f.json",
-      "sequence": 86
+      "sequence": 87
     },
     {
       "semantic_generation_id": "520f5c0dee08239e5efa494f77052744c43678e2ba55f444f89cacaefeaea42a",
@@ -4976,7 +5030,7 @@
       "authorization_id": "764a1dac09f31b0c9d95a05deb3a82b4513acbacac910614731914bf64fe7bf1",
       "result_submission_path": "data/ai_inbox/progressive_pass2/results/520f5c0dee08239e--e7a8b3640bbe2feadf024e6990db9d6098fd72df6d147ec647960cbe97da828e--764a1dac09f31b0c9d95a05deb3a82b4513acbacac910614731914bf64fe7bf1.json",
       "terminal_execution_submission_path": "data/ai_inbox/progressive_pass2/execution_receipts/520f5c0dee08239e--e7a8b3640bbe2feadf024e6990db9d6098fd72df6d147ec647960cbe97da828e--764a1dac09f31b0c9d95a05deb3a82b4513acbacac910614731914bf64fe7bf1.json",
-      "sequence": 87
+      "sequence": 88
     }
   ]
 }
