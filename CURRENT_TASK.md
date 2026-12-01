@@ -1,5 +1,12 @@
 # CURRENT TASK
 
+## ЧАТ 2 — Pages artifact/visual recovery (2026-12-01)
+
+- Scoped task: `WORKER_TASK_PAGES_ARTIFACT_AND_DEGRADED_VISUAL_RECOVERY_01.md`; branch `fix/pages-artifact-attempt-visibility-20261201`; worker report `reviews/worker_reports/pages-artifact-and-degraded-visual-recovery-01.md`.
+- Source implementation: attempt-specific Pages artifact + bounded metadata visibility/identity check; new PR-only regressions. Real `degraded/no_fresh_build` reflects preserved accepted semantic history while current paid catalogue is refreshed; do not relabel to semantic fresh.
+- Status: **source implemented, awaiting exact final PR HEAD CI and Director merge**. Worker did not merge or trigger Pages; Director retains the already-authorized one post-merge normal readback verification. Other entries below unchanged.
+
+
 ## NEW PHYSICAL ЧАТ 2 — exact historical-six Lean Writer owner migration (2026-11-26)
 
 - Task: `WORKER_TASK_DOSSIER_LEAN_HISTORICAL_SIX_OWNER_MIGRATION_01.md`; branch `fix/dossier-lean-historical-six-owner-migration-20261126`; source-only draft [PR #497](https://github.com/kentrap2011-hub/steam-kz-deals-2/pull/497).
