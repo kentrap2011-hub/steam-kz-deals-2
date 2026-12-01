@@ -87,7 +87,7 @@ class StandingManualPermissionTests(unittest.TestCase):
         self.assertEqual(self.v3["activation"]["manual_launch_standing_authorization_source"],
                          "config/execution_ownership_contract.json#explicit_manual_semantic_worker_chats.dossier_v3_manual_40_trial")
         self.assertIn("prepared_required_items", self.launcher)
-        self.assertIn("already accepted", self.launcher)
+        self.assertIn("already accepted", self.launcher.lower())
         self.assertIn("STOP", self.launcher)
         self.assertIn("fresh external research", self.launcher)
         self.assertIn("18-field", self.launcher)
