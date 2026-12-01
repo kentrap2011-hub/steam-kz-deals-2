@@ -277,6 +277,44 @@
   "explicit_manual_semantic_worker_chats": {
     "owner": "GitHub control plane with explicit external user launch",
     "ordinary_interactive_chat_role_unchanged": true,
+    "dossier_v3_manual_40_trial": {
+      "allowed": true,
+      "authorization_source": "2026-12-01 owner explicit authorization for one manual Dossier V3 R06 40-new-game trial after 20-game quality audit (PR #534)",
+      "canonical_launcher_prompt": "config/dossier_v3_manual_40_trial_prompt.md",
+      "canonical_worker_prompt": "config/dossier_v3_scheduled_worker_prompt.md",
+      "canonical_contract": "config/dossier_v3_canonical_contract.json",
+      "role": "isolated_user_launched_dossier_v3_semantic_data_plane_only",
+      "requires_fresh_explicit_user_launch_every_run": true,
+      "requires_reviewed_merged_source_on_main": true,
+      "recurring_schedule_allowed": false,
+      "may_create_or_modify_scheduled_task": false,
+      "scope": "current GitHub-issued prepared_required_items in exact manifest order; existing 20 accepted are not researched anew",
+      "manual_invocation_max_new_create_only_submissions": 40,
+      "limit_type": "this one-off manual invocation maximum; not a daily quota, automatic batch limit, GitHub scope filter, permanent trial ceiling, or scheduler parameter",
+      "github_owns": [
+        "manifest snapshot, exact current required scope and ordered items",
+        "candidate identity and immutable GitHub acceptance receipts",
+        "validation, canonical store, retry and recovery",
+        "Deep eligibility and downstream publication"
+      ],
+      "worker_may": [
+        "read fresh exact manifest/contract and candidate or receipt per item",
+        "perform neutral fresh external research for next GitHub-selected not-yet-accepted required item",
+        "publish one complete 18-field JSON candidate create-only at exact canonical path on main",
+        "continue sequentially until at most forty NEW successful submissions or observed stop condition",
+        "report number actually submitted and precise failure/exhaustion reason"
+      ],
+      "forbidden": [
+        "self-select new game identifiers, change GitHub scope/order, skip an unaccepted preexisting candidate or retry it",
+        "repeat research on already canonically accepted games",
+        "claim GitHub canonical acceptance from create_file success",
+        "read or reuse older Dossier, quality audit or prior chat game conclusions as research evidence",
+        "write canonical cache/receipts, Deep, source/workflow/queue/contract or schedule",
+        "create new recurring producer, quota, secondary queue, retry loop or backlog manager",
+        "continue after the 40th successful NEW candidate submission",
+        "reset cumulative results across new invocations without fresh explicit owner permission"
+      ]
+    },
     "russian_description_one_shot": {
       "allowed": true,
       "authorization_source": "WORKER_TASK_RUSSIAN_TRANSLATION_NONBLOCKING_PUBLICATION_STATISTICS_01.md",
