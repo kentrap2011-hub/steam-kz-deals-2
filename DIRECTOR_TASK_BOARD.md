@@ -5,13 +5,13 @@
 
 `DIRECTOR_HANDOFF_CURRENT.md` is the required compact entry point for the next Director chat. Do not reconstruct context by broadly scanning GitHub; read the handoff + current top Board state, then inspect only exact files needed for the user's current request.
 
-## ТЕКУЩИЕ НАЗНАЧЕНИЯ — R06 V3 включён, ждёт первого планового результата, 2026-12-01
+## ТЕКУЩИЕ НАЗНАЧЕНИЯ — самостоятельная проверка качества ручных R06 и отмена авто, 2026-12-01
 
-- **ЧАТЫ 1, 2 и 3 — свободны.** ЧАТ 1 завершил задачу `dossier-v3-r06-production-activation-01`, source PR #529 принят в main, `9c589490989d5117d2c8306e1b6b3efffb30d9cb`. Номер освобождён после финального отчёта, а не после выполнения расписания.
-- **Production config V3 R06 включён:** `config/dossier_v3_canonical_contract.json`: `status=authorized`, `writer_enabled=true`, `reader_enabled=true`, `deep_enabled=true`, `activation.production_enabled=true`, `activation.scheduled_worker_enabled=true`. 4/4 exact-head mandatory checks для PR #529 PASS. Не требуется независимая QA по классу риска.
-- **Существующая задача ChatGPT `Taste Steam Review Dossier` включена:** ID `6ab3fff7016881919ac6475022e31b5e`, hourly, с fail-closed bootstrap, читающим current main и `config/dossier_v3_scheduled_worker_prompt.md`. Ранее сохранённый результат 2026-09-27 относится к OLD Dossier, не является V3 live proof. При последней проверке следующий плановый запуск `2026-12-01T08:36:07+04:00`.
-- **Текущий статус: ACTIVE_CONFIG / LIVE_RESULT_NOT_YET_PROVEN.** При проверке после merge новый каталог `data/ai_inbox/dossier_v3` на main ещё не создан (GitHub 404), V3 accepted receipt/store и Deep eligibility из реального unattended current-main workflow не подтверждены. Не объявлять одну только активацию флагов доказательством штатной цепочки.
-- **Оставшийся единственный эксплуатационный шаг:** после фактического штатного scheduled worker исполнения адресно проверить current-snapshot V3 candidate → GitHub Actions → immutable accepted receipt/cache → normal Deep binding; если sender остановился, назвать конкретный runtime blocker. Не запускать новую ручную шестёрку или альтернативную scheduled задачу. Процесс R06, не R07/R08.
+- **НОВЫЙ ЧАТ 1 — зарезервирован, ожидает запуска пользователем:** `dossier-v3-r06-manual20-quality-audit-40-trial-decision-01` → `WORKER_TASK_DOSSIER_V3_R06_MANUAL20_QUALITY_AUDIT_40_TRIAL_DECISION_01.md`. Отдельный исследователь проверяет качество 20 уже записанных R06: реальные источники и ошибки по всем 20, углублённые проверки разных жанров, влияние длины серии. Итог PASS_FOR_ONE_OFF_40_TRIAL / NEEDS_REPAIR / BLOCKED, только report-only PR. **Директор не исследует игры сам.**
+- **ЧАТЫ 2 и 3 — свободны.** Ручная экспериментальная серия до 40 новых игр будет отдельным user-launched чатом ТОЛЬКО после приёмки качества 20. Без постоянного batch cap.
+- **Автоматический Dossier отменён:** ChatGPT `Taste Steam Review Dossier` (ID `6ab3fff7016881919ac6475022e31b5e`) фактически `is_enabled=false` проверено 2026-12-01. Не реанимировать и не создавать новую scheduled задачу. GitHub V3 writer/Deep ingest flags остаются активны для ручных результатов. Формально изменять поле `scheduled_worker_enabled` в GitHub нельзя без адаптации текущего валидатора.
+- **PR #531 — закрыт без merge:** несогласованный лимит 10 игр отвергнут пользователем. **PR #532 — закрыт без merge:** директор вышел за пределы роли и самостоятельно проанализировал/написал документацию; это не принятый аудит. Новая отчётная оценка поручена независимому рабочему чату.
+- **В main подтверждён ручной 20-game результат:** 20 V3 candidate + 20 receipt + store, 2026-12-01; качество по содержанию и фактам пока не утверждено. Строгий текущий GitHub manifest всё ещё устанавливает порядок; отсутствие приоритета missing-first остаётся отдельной задачей и в этот аудит не входит.
 
 ## АКТУАЛЬНОЕ СОСТОЯНИЕ — вложенные DLC, 2026-11-05
 
