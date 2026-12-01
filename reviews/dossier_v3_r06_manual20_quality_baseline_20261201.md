@@ -12,7 +12,7 @@ First new candidate commit: `17188ff33fcef77ddf3863c850e8ffd3b9630d13` at 2026-1
 - Across 13 substantial prose fields, average ~8,620 characters/game; min ~6,942, max ~10,244, median ~8,601. First five average ~7,299 characters; last five ~9,821. Thus **no measurable end-of-batch shortening**. Length is NOT an objective quality score.
 - Each dossier recorded 5–7 external URLs, spread across ~3–7 distinct hosts; there is no hard source-count quota. Source links are not cryptographically linked to individual claims and not all links were opened in this review.
 - Four-word phrase overlap between different game narratives was very low (highest Jaccard ~0.004 in 190 pairs); narrative fields are at least 333 characters long. No wholesale text reuse spotted; this does NOT establish factual originality.
-- The 20 apps are `1012880,10150,1041920,1042490,1042550,10500,1057090,1067540,10680,1069160,1069740,1070330,1076200,1084640,108800,1088790,1088850,1089980,1097840,1102130`. Eighteen are marked refresh_required, two missing_dossier in the source snapshot; manual worker correctly followed GitHub's current order, despite a separate unresolved issue with its priority.
+- The 20 apps are `1012880,10150,1041920,1042490,1042550,10500,1057090,1067540,10680,1069160,1069740,1070330,1076200,1084640,108800,1088790,1088850,1089980,1097840,1102130`. Nineteen are marked refresh_required, one missing_dossier (Gears 5 AppID 1097840) in the source snapshot; manual worker correctly followed GitHub's current order, despite a separate unresolved issue with its priority.
 
 ## Focused independent factual spot checks
 
