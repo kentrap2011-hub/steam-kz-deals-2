@@ -24,7 +24,7 @@
     "branch": "main",
     "git_push_actor": "GitHub Actions",
     "serialization_group": "taste-steam-review-dossier-canonical-writer",
-    "replay": "on owner issue open/reopen or explicit workflow_dispatch only",
+    "replay": "on owner-authored issue open/reopen/edit or explicit workflow_dispatch only",
     "scheduler_added": false,
     "main_transport_commit": "one non-force Git ref update per independently submitted game, each with its own immutable candidate blob/tree/commit",
     "writer_dispatch": "none; same serialized GitHub Actions job invokes existing scripts/dossier_v3_canonical.py ingest and scripts/build_progressive_pass2_work.py",
@@ -50,7 +50,6 @@
     "no_overwrite": true,
     "failed_ticket_keeps_original_issue_body": true,
     "terminal_failure_comment_and_closed_issue": true,
-    "global_ref_or_dispatch_failure_preserves_issues_open": true,
     "non_fast_forward_rechecks_current_manifest_and_identity": true,
     "maximum_bounded_cas_attempts": 3,
     "no_semantic_research_retry": true,
@@ -61,7 +60,8 @@
     "terminal_invalid_issue_closed_with_reason": true,
     "per_item_commit_isolation": true,
     "same_job_canonical_writer": true,
-    "issue_event_coalescing": "shared canonical-writer workflows use GitHub Actions queue:max to preserve up to 100 pending runs sequentially; above 100 may cancel; open issues remain durable for explicit workflow_dispatch"
+    "issue_event_coalescing": "shared canonical-writer workflows use GitHub Actions queue:max to preserve up to 100 pending runs sequentially; above 100 may cancel; open issues remain durable for explicit workflow_dispatch",
+    "global_ref_or_canonical_failure_preserves_issues_open": true
   },
   "state_distinction": {
     "issue_open": "queued_for_transport_not_submitted",
