@@ -5,6 +5,13 @@
 
 `DIRECTOR_HANDOFF_CURRENT.md` is the required compact entry point for the next Director chat. Do not reconstruct context by broadly scanning GitHub; read the handoff + current top Board state, then inspect only exact files needed for the user's current request.
 
+## НОВОЕ НАЗНАЧЕНИЕ — Pages и фактическая свежесть платного каталога, 2026-12-01
+
+- **НОВЫЙ ЧАТ 2 — зарезервирован, ожидает запуска пользователем:** `site-dec01-pages-freshness-recovery-01` → `WORKER_TASK_SITE_DEC01_PAGES_FRESHNESS_RECOVERY_01.md`. Владелец одобрил **два конкретных исправления и последующую одну контролируемую публикацию** без лишних QA-чатов. ЧАТ 2 сначала готовит один source PR с точечными тестами; директор принимает PR; затем этот же исполнитель по возвращённому директорскому поручению выполняет одну разрешённую публикацию из `main` и live readback без нового запроса согласия.
+- **Pages:** первый `Deploy visual mailing` run `46643254438` attempt 1 получил `No artifacts named github-pages` (архив реально создан). Единственный уже выполненный rerun того же job, attempt 2, получил `Multiple artifacts named github-pages` (2 архива внутри одного run). **Не повторять старый run.** Требуется корректный новый однократный publish/run после source merge.
+- **Paid freshness:** штатный pre-AI run `46642763611` PASS; daily visual `46642994102` build PASS, `data/production/visual/current.json` rebuilt `2026-12-01T12:08:25Z` from mailing `2026-12-01T09:26:42Z` (100 visible). Source receipt still `fresh_build=false`, `degraded/no_fresh_build`, reason `deterministic_refresh_preserved_semantic_history`; проверить, корректный ли это статус частичной семантической свежести, **не подменять semantic completeness** ради красивого статуса. Новая paid-версия ещё не доказана на живом Pages.
+- **Границы:** один worker, один PR, существующий точечный CI, никакой отдельной независимой QA/широкого аудита; никакой self-merge, duplicate workflow dispatch, повторного сбора Steam за день, ослабления source/freshness/data safety, изменения Dossier/Scheduled Task. Live этап — только после директорского source merge, по уже выданному пользователем разрешению.
+
 ## ПРИНЯТО — исправление остановки платного каталога с 23 ноября, 2026-12-01
 
 - **ЧАТ 2 завершил задачу `site-nov23-stale-preai-publication-repair-01`**, source [PR #543](https://github.com/kentrap2011-hub/steam-kz-deals-2/pull/543) принят директором в `main` (exact PR HEAD `53a0658cfea674913e505a40bbd5497eb495a459`, merge `374a55cb5b3f9c369a8231216f61d5219e08d924`, 3/3 PR checks success). Отчёт `reviews/worker_reports/site-nov23-stale-preai-publication-repair-01.md`. **ЧАТ 2 свободен.**
