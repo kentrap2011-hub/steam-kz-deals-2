@@ -749,3 +749,10 @@ Currentness invariant after PPD-012:
 - **Regression:** `scripts/test_pre_ai_family_current_packages.py` and PR-only `.github/workflows/validate-pre-ai-family-identity.yml`. CI uses full-history checkout only for separate existing visual-material fixture; that is unrelated to family-history comparisons.
 - **Downstream:** verify fresh full paid visual and site-status after Director-authorized merge and subsequent GitHub-owned cycle. Giveaway-only, skipped full-build and isolated Pages artifact incident are not paid-catalog evidence.
 - **Report:** `reviews/worker_reports/site-nov23-stale-preai-publication-repair-01.md`.
+
+## Dossier V3 durable issue transport (implementation INACTIVE, 2026-12-01)
+- Source base: main@854341d594c0524766ae527fe1de6df6f429ab91; review branch: feature/dossier-v3-durable-nonblocking-issue-queue-20261201. Checked on 2026-12-01.
+- Entry: config/dossier_v3_issue_queue_contract.json (disabled); config/dossier_v3_issue_queue_runbook.md.
+- Candidate intake: owner-authored issue title [DOSSIER-V3] App_<appid>--<snapshot>; body = exact 18-field JSON; no user-launched scheduler. GitHub Action .github/workflows/ingest-dossier-v3-issue-queue.yml drains ALL open exact issues under existing shared writer lock; scripts/dossier_v3_issue_queue.mjs parses, validates and independently classifies each.
+- GitHub writes candidate files to the unchanged data/ai_inbox/dossier_v3/ only through an atomic nonforce main Git tree/ref CAS; GitHub workflow_dispatch starts existing .github/workflows/ingest-dossier-v3.yml because GITHUB_TOKEN pushes do not wake push workflows. Existing canonical validator/receipts and Deep projection unchanged.
+- Tests: scripts/test_dossier_v3_issue_queue.mjs, .github/workflows/validate-dossier-v3-issue-queue.yml. No live activation, semantic research or production verification from a draft PR.
