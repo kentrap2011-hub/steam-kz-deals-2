@@ -73,6 +73,10 @@ def effective_taste_entries():
     merged semantic lookup only controls the payload used after a current source
     has already been selected.
     """
+    # Atomic Lite cutover: Fast and historical Deep semantic cards remain
+    # archived, but cease to be current ranking or explanation authority.
+    if deep_lite.contract()["active"]:
+        return deep_lite.current_fit_semantic_entries()
     canonical = canonical_taste_entries()
     pass1 = progressive_pass1.current_fit_semantic_entries() if progressive_pass1.STATE.exists() else {}
     pass2 = progressive_pass2.current_fit_semantic_entries() if progressive_pass2.STATE.exists() else {}
@@ -211,6 +215,7 @@ def build_state_index(context_rows=None, projection_doc=None, taste_entries=None
         current_dossier_binding = {}
     dossier_work_doc = progressive_pass2.load_json(progressive_pass2.DOSSIER_WORK)
     deep_work_doc = progressive_pass2.load_json(progressive_pass2.WORK)
+    lite_active = deep_lite.contract()['active']
     lite_matches = deep_lite.accepted_current_index(deep_work_doc)
     current_pin_identity = ((generation.get('profile_pin') or {}).get('profile_identity') or {})
     current_profile_version_date = progressive_profile_content_dates.profile_version_date(
@@ -328,6 +333,11 @@ def build_state_index(context_rows=None, projection_doc=None, taste_entries=None
             state['semantic_generation_id'] = binding['semantic_generation_id']
             state['pass2_attempted'] = True
 
+        if lite_active and not lite_complete:
+            # Do not silently recycle Fast or old Deep V1/V2 recommendations
+            # while the replacement Lite analysis has not yet been accepted.
+            state = _base_state('not_analyzed', source='deep_lite_pending')
+            state['semantic_generation_id'] = binding['semantic_generation_id']
         fast_stage_state, fast_stage_outcome = _fast_stage(pass1_entry)
         queue_row = queue_by_family.get(family_id) or {}
         semantic_input = progressive_pass2._semantic_input(queue_row)
@@ -368,10 +378,10 @@ def build_state_index(context_rows=None, projection_doc=None, taste_entries=None
         deep_outcome = None
         if lite_complete:
             deep_outcome = lite_entry['fit_status']
-        elif deep_authoritative is not None:
+        elif not lite_active and deep_authoritative is not None:
             deep_outcome = 'fit' if deep_authoritative.get('outcome') == 'analyzed_fit' else 'not_fit'
 
-        if lite_complete or deep_authoritative is not None:
+        if lite_complete or (not lite_active and deep_authoritative is not None):
             effective_source = 'deep'
         elif (
             pass1_entry is not None
@@ -392,6 +402,10 @@ def build_state_index(context_rows=None, projection_doc=None, taste_entries=None
             _normalize_utc_timestamp(deep_entry.get('accepted_at_utc'))
             if isinstance(deep_entry, dict) else None
         )
+        if lite_active and not lite_complete:
+            deep_stage = 'eligible' if deep_work_available else 'waiting_for_dossier'
+            deep_outcome = None
+            effective_source = None
         state['fast_stage_state'] = fast_stage_state
         state['fast_stage_outcome'] = fast_stage_outcome
         state['dossier_stage_state'] = dossier_stage
@@ -418,7 +432,7 @@ def build_state_index(context_rows=None, projection_doc=None, taste_entries=None
 
         if lite_complete and lite_entry['fit_status'] == 'fit':
             semantic_entry = deep_lite.semantic_taste_entry(lite_entry, lite_work)
-        elif deep_authoritative is not None and deep_authoritative.get('outcome') == 'analyzed_fit':
+        elif not lite_active and deep_authoritative is not None and deep_authoritative.get('outcome') == 'analyzed_fit':
             semantic_entry = progressive_pass2.semantic_taste_entry(deep_authoritative)
         elif state.get('analysis_state') == 'analyzed_fit' and state.get('analysis_semantic_source') == 'progressive_pass1':
             semantic_entry = progressive_pass1.semantic_taste_entry(pass1_entry)
