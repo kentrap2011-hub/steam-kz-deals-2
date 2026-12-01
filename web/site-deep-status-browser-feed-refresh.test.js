@@ -28,11 +28,11 @@ function payload(minute,lit=false){
     processing_status:{deep_completed_fit_count:lit?1:0},
     items:[
       {id:'game:other',title:'Other',analysis_state:'not_analyzed',ranking_stage:'not_analyzed',
-       ranking_stage_rank:4,priority_rank:2,sale_end_utc:'2026-11-01T12:00:00Z',screenshots:[]},
+       ranking_stage_rank:4,priority_rank:2,sale_end_utc:'2027-11-01T12:00:00Z',screenshots:[]},
       {id:ID,title:'Strange Horticulture',analysis_state:lit?'analyzed_fit':'not_analyzed',
        deep_stage_state:lit?'completed':'eligible_or_pending',deep_stage_outcome:lit?'fit':null,
        ranking_stage:lit?'deep_fit':'not_analyzed',ranking_stage_rank:lit?1:4,priority_rank:1,
-       total_score:lit?88:null,sale_end_utc:'2026-11-01T12:00:00Z',screenshots:[]},
+       total_score:lit?88:null,sale_end_utc:'2027-11-01T12:00:00Z',screenshots:[]},
     ],
   };
 }
