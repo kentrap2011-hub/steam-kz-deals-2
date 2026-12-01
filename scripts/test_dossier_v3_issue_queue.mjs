@@ -14,8 +14,7 @@ function issue(number,appid,title,other={}) {
     body:JSON.stringify(table(appid,title)),user:{login:'kentrap2011-hub'},...other};
 }
 function manifest() {
-  const items=[{appid:'11',title:'Game 11'}, {appid:'22',title:'Game 22'},
-    {appid:'33',title:'Game 33'}];
+  const items=Array.from({length:40},(_,index)=>({appid:String(index+1),title:'Game '+(index+1)}));
   return {schema:'TASTE-STEAM-REVIEW-DOSSIER-WORK-V2',schema_version:2,
     snapshot_id:SNAP,items,prepared_required_items:items};
 }
@@ -208,4 +207,22 @@ test('inactive system never reads queue or creates commits',async()=>{
   assert.equal(r.status,'inactive');
   assert.equal(h.events.length,0);
   assert.equal(h.files.has(path('11')),false);
+});
+
+test('forty queued games: three independent failures never block remaining 37',async()=>{
+  const issues=Array.from({length:40},(_,index)=>{
+    const appid=String(index+1);
+    return issue(index+1,appid,'Game '+appid);
+  });
+  const h=harness(issues,{failWriteFor:['1','20','39']});
+  const result=await drainQueue(h.github);
+  assert.equal(result.failed.length,3);
+  assert.equal(result.submitted.length,37);
+  assert.equal(h.events.filter(x=>x.op==='commit').length,37);
+  assert.deepEqual(result.submitted.map(x=>Number(x.appid)),
+    Array.from({length:40},(_,index)=>index+1).filter(x=>![1,20,39].includes(x)));
+  assert.equal(h.issues.filter(x=>x.state==='open').length,40);
+  assert.equal(h.files.has(path('1')),false);
+  assert.equal(h.files.has(path('2')),true);
+  assert.equal(h.files.has(path('40')),true);
 });
