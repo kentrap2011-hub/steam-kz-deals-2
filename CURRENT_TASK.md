@@ -1818,5 +1818,5 @@ Status: `independently_accepted_producer_only_ready_for_director_merge_review`.
 - Branch: `implement/deep-lite-one-pass-20261201-chat3`; source PR: [#552](https://github.com/kentrap2011-hub/steam-kz-deals-2/pull/552).
 - Сделано: отдельный контракт и одноэтапный оценщик, шесть исследованных и сохранённых JSON, exact-bound ingest, версия для прямого подключения к текущему рейтингу, GitHub Actions QA и writer.
 - Запреты: ручной Dossier V3 и его внешнее расписание не менялись; старый Deep V2/двухэтапный эксперимент не удаляется.
-- Статус: **IMPLEMENTATION_QA_IN_PROGRESS** — нужен зелёный exact HEAD тест интерфейса рейтинга, затем только условная активация в main через директорскую приёмку и read-back постоянного запуска.
+- Статус: **SOURCE_READY_DIRECTOR_MERGE** — шесть реальных пилотных игр приняты в изолированном GitHub-тесте; программный HEAD `5b3e9e59529f59968f189bc1e5ed2aee9080bb56` прошёл 14/14 PR Actions, Deep Lite Scheduled Task включён с fail-closed проверкой main, Dossier V3 Scheduled Task по-прежнему выключен. ЧАТ 3 работу сдал; source PR #552 ожидает разрешённое директорское слияние, затем независимую проверку живой записи и сайта.
 - Worker-report: `reviews/worker_reports/deep-lite-one-pass-pilot-permanent-activation-01.md`.
