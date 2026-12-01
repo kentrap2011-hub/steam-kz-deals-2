@@ -56,8 +56,8 @@
     "deep_completed_fit_count": 13,
     "deep_completed_not_fit_count": 6,
     "deep_incomplete_or_recovery_count": 2,
-    "deep_waiting_for_dossier_count": 466,
-    "deep_ready_or_pending_count": 11,
+    "deep_waiting_for_dossier_count": 465,
+    "deep_ready_or_pending_count": 12,
     "deep_normal_first_pass_remaining_count": 477,
     "deep_remaining_until_all_authoritative_count": 479,
     "deep_normal_first_pass_complete": false,
@@ -66,9 +66,9 @@
     "recovery_eligible_count": 0,
     "recovery_pending_count": 0,
     "current_analysis_incomplete_count": 0,
-    "dossier_waiting_count": 466,
+    "dossier_waiting_count": 465,
     "pass2_attempted_count": 21,
-    "pass2_eligible_count": 11,
+    "pass2_eligible_count": 12,
     "deep_history_contract": "PROGRESSIVE-DEEP-COMPLETED-HISTORY-V1",
     "deep_profile_version_unique_game_counts": {
       "legacy-unverified:02873cd73be3f673db7c516da956ffcf13ea8b315216dbe4eaae9523716bf88a": 7,
@@ -90,7 +90,7 @@
     "deep_older_version_only_count": 136,
     "deep_never_completed_count": 343,
     "deep_current_version_remaining_count": 479,
-    "normal_pass2_eligible_count": 11,
+    "normal_pass2_eligible_count": 12,
     "deep_normal_work_paused_for_legacy_reanalysis": false,
     "deep_normal_work_paused_for_score_explainability_migration": false,
     "legacy_full_reanalysis": {
@@ -746,6 +746,61 @@
       "result_submission_path": "data/ai_inbox/progressive_pass2/results/520f5c0dee08239e--ae067f261f3b27766f11158bd8bfb6314efe49b09b32e12dc5d61e5647120873--a1bc882a53da9dca2b2943e3010957eb87d9862f442b4535354ddbfe3ee5838d.json",
       "terminal_execution_submission_path": "data/ai_inbox/progressive_pass2/execution_receipts/520f5c0dee08239e--ae067f261f3b27766f11158bd8bfb6314efe49b09b32e12dc5d61e5647120873--a1bc882a53da9dca2b2943e3010957eb87d9862f442b4535354ddbfe3ee5838d.json",
       "sequence": 11
+    },
+    {
+      "semantic_generation_id": "520f5c0dee08239e5efa494f77052744c43678e2ba55f444f89cacaefeaea42a",
+      "profile_semantic_sha256": "84f356df7b07f8ce57585909bacf79407667cf040b4e2cdb698e565da27996da",
+      "family_id": "game:1089980",
+      "taste_subject_key": "App_1089980",
+      "appid": "1089980",
+      "taste_fingerprint": "97ce2dd06fff1469486768b332e92e75853799ee369a0a31ea0312d36f7ee606",
+      "candidate_context_sha256": "e1c6c472c35fd4cd5ad58105cc52bda4bffaa916cf816ad86f27b7536b04ab3c",
+      "profile_pin_sha256": "7f3c1e8504197ab6903de0837c02b77692979a8d0a7843b93e8cc7c5eaaa09cb",
+      "work_id": "10c760b6bff8f3eb4ef4e5f0e74a595ba1a5e62f3d1f9da7f791b7baca2c4d8b",
+      "taste_model_version": "taste-v3",
+      "taste_semantics_sha256": "0dbcc4c167a995bf6505b4e1e361e38103c5eacb254a308b4ba6d5ae13eb2828",
+      "candidate_context_contract_blob_sha": "077dd7cf1f1c300f5029a34be87f056d25d01804",
+      "work_mode": "normal_first_pass",
+      "semantic_input": {
+        "title": "The Henry Stickmin Collection",
+        "short_description": "A choose-your-own-path where failing is more fun than succeeding.",
+        "bundle_members": [],
+        "fit_tags": [
+          "Choices Matter",
+          "Singleplayer"
+        ],
+        "core_fit_count": 1,
+        "release_date": "7 Aug, 2020",
+        "release_year": null,
+        "semantic_condition": {
+          "ai_condition": "taste_subject_include_controls_purchase_family",
+          "requires_ai_base_support": false,
+          "base_appids": [
+            "1089980"
+          ]
+        }
+      },
+      "dossier_path": "data/cache/dossier_v3/App_1089980--3e65cb431e6708ea8112fe4946254e7387bc552063c3bddb47ebad4613dcd96a.json",
+      "dossier_content_sha256": "afc0a15d7a1049fd9fee4f5a488acac5f4fffccc6192954c4626bba84a336fd4",
+      "dossier_compatibility_binding": {
+        "contract": "DOSSIER-V3-CANONICAL-DEEP-V1",
+        "dossier_format": "DOSSIER-V3-CANONICAL-V1",
+        "schema_sha256": "8cdde0e2516fc29bc3c4c7b51e2c787ca18a2bb021e4375143396b4d4b67115d",
+        "receipt_content_sha256": "f25dcc34c42186a55958605de758c1bd01e8a10646a9d4e1d24b297d421b9588"
+      },
+      "dossier_expires_at_utc": "2026-12-21T05:58:26.738255+00:00",
+      "recovery_authorization_id": null,
+      "recovery_reason": null,
+      "recovery_condition_binding": null,
+      "score_evidence_contract": {
+        "schema_version": 1,
+        "contract": "DEEP-SCORE-EVIDENCE-V1",
+        "required": true
+      },
+      "authorization_id": "8bf75cf28d47c392f486591e9e908d872bf29318f557e1a02cb3d49005784ed0",
+      "result_submission_path": "data/ai_inbox/progressive_pass2/results/520f5c0dee08239e--10c760b6bff8f3eb4ef4e5f0e74a595ba1a5e62f3d1f9da7f791b7baca2c4d8b--8bf75cf28d47c392f486591e9e908d872bf29318f557e1a02cb3d49005784ed0.json",
+      "terminal_execution_submission_path": "data/ai_inbox/progressive_pass2/execution_receipts/520f5c0dee08239e--10c760b6bff8f3eb4ef4e5f0e74a595ba1a5e62f3d1f9da7f791b7baca2c4d8b--8bf75cf28d47c392f486591e9e908d872bf29318f557e1a02cb3d49005784ed0.json",
+      "sequence": 12
     }
   ]
 }
