@@ -1804,9 +1804,3 @@ Status: `independently_accepted_producer_only_ready_for_director_merge_review`.
 - Proposed owner-authorized canonical V3 contract/Deep flags and 18-field one-table create-only research producer are confined to source PR; all original OLD/Lean data and other scheduled tasks left unchanged.
 - Worker report: `reviews/worker_reports/dossier-v3-r06-production-activation-01.md`. Full real LIVE gate: PR accepted with mandatory current-head CI and actual scheduled producer → main create-only candidate → ingest Actions → durable accepted receipt/store → eligible refreshed Deep work.
 - No second independent QA, manual backlog run, sample-to-production copy or self-merge. Existing concurrent work sections above remain untouched.
-
-## ЧАТ 2 — Dossier V3 R06 standing manual launch permission (2026-12-01)
-
-- Task: `WORKER_TASK_DOSSIER_V3_R06_STANDING_MANUAL_LAUNCH_PERMISSION_IMPLEMENT_01.md`; source branch `implement/dossier-v3-r06-standing-manual-permission-20261201-chat2`.
-- Status: `IMPLEMENT_IN_PROGRESS`; narrowly align authorization, launcher and focused validation only; no research, scheduler, backlog, main merge.
-- Required report: `reviews/worker_reports/dossier-v3-r06-standing-manual-launch-permission-implement-01.md`. Existing concurrent entries preserved.
