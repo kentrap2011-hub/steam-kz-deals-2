@@ -4,7 +4,7 @@ on:
   pull_request:
     paths:
       - "scripts/build_pre_ai_family_graph.py"
-      - "scripts/test_pre_ai_family_multigame_control.py"
+      - "scripts/test_pre_ai_family_current_packages.py"
       - ".github/workflows/validate-pre-ai-family-identity.yml"
 
 permissions:
@@ -22,9 +22,9 @@ jobs:
         with:
           python-version: "3.12"
       - name: Compile producer and negative regression
-        run: python -m py_compile scripts/build_pre_ai_family_graph.py scripts/test_pre_ai_family_multigame_control.py
-      - name: Test full/single-base package family control and stale rejection
-        run: python scripts/test_pre_ai_family_multigame_control.py
+        run: python -m py_compile scripts/build_pre_ai_family_graph.py scripts/test_pre_ai_family_current_packages.py
+      - name: Test current package grouping and stale source rejection
+        run: python scripts/test_pre_ai_family_current_packages.py
       - name: Validate committed exact feed integrity without publishing
         run: python scripts/build_feed_ingest_validation.py
       - name: Test freshness and site publication fail-closed boundaries

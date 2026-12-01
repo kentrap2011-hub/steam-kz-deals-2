@@ -10,7 +10,6 @@ STORE = Path('data/production/pre_ai/store_snapshot.json')
 META = Path('data/production/pre_ai/content_metadata.json')
 RULES = Path('data/production/pre_ai/content_rules.json')
 CONTRACT = Path('config/offer_family_contract.json')
-OLD_CONTROL = Path('data/cache/offer_family.validation.json')
 OUT = Path('data/production/pre_ai/family_graph.json')
 
 
@@ -58,33 +57,7 @@ def normalize_builder(suffixes):
     return normalized
 
 
-def validated_multi_game_package_bases():
-    """Trust historical base identities only if current package membership still proves them."""
-    if not OLD_CONTROL.exists():
-        return {}
-    control = load(OLD_CONTROL)
-    if control.get('status') != 'complete' or control.get('complete_coverage') is not True:
-        raise SystemExit('Validated offer-family control is incomplete')
-    proven = {}
-    for family in control.get('families') or []:
-        if family.get('family_type') != 'franchise_bundle':
-            continue
-        members = family.get('all_member_keys') or []
-        bases = sorted({str(x) for x in (family.get('included_base_appids') or [])})
-        if len(members) != 1 or len(bases) < 2:
-            continue
-        key = members[0]
-        if not key.startswith('Sub_') or family.get('primary_key') != key:
-            raise SystemExit(f'Invalid validated multi-game package identity: {key}')
-        if key in proven and proven[key] != bases:
-            raise SystemExit(f'Conflicting validated multi-game package identity: {key}')
-        proven[key] = bases
-    return proven
-
-
-def resolve(allowed_keys, feed, store, meta, rules, contract, verified_multi_game_bases=None):
-    if verified_multi_game_bases is None:
-        verified_multi_game_bases = validated_multi_game_package_bases()
+def resolve(allowed_keys, feed, store, meta, rules, contract):
     allowed_keys = set(allowed_keys)
     game_keys = {
         key for key in allowed_keys
@@ -105,6 +78,13 @@ def resolve(allowed_keys, feed, store, meta, rules, contract, verified_multi_gam
         if feed[key].get('appid')
     }
     game_appids = set(game_appid_to_key)
+    # Only current, directly classified DLC entries can prove that other
+    # components of a package are add-ons to this exact base game.
+    known_dlc_parents = {
+        str(feed[key]['appid']): str(rules[key].get('base_appid') or '')
+        for key in dlc_keys
+        if feed[key].get('appid')
+    }
 
     families = {}
     family_of = {}
@@ -143,7 +123,9 @@ def resolve(allowed_keys, feed, store, meta, rules, contract, verified_multi_gam
             }
             family_of[key] = fid
 
-    # Packages attach only by exact contained base-app relationships.
+    # Only merge a package with a base game if its CURRENT membership proves
+    # a single base and no unknown additional game. An unsold game is absent
+    # from today's discounted candidates, not absent from the Steam package.
     for key in sorted(package_keys):
         package_appids = {str(x) for x in (rules[key].get('package_appids') or [])}
         included_base_appids = sorted(package_appids & game_appids)
@@ -152,31 +134,28 @@ def resolve(allowed_keys, feed, store, meta, rules, contract, verified_multi_gam
             included_base_appids.append(representative)
             included_base_appids = sorted(set(included_base_appids))
 
-        # A confirmed multi-game package stays independent when only one
-        # of its base games is on sale. The intersection with today's candidates
-        # cannot establish that the package itself contains only one game.
-        verified_bases = verified_multi_game_bases.get(key)
-        if verified_bases and not set(verified_bases) <= package_appids:
-            raise SystemExit(
-                f'Validated multi-game package members changed in current Store data: {key}'
+        other_components = package_appids - set(included_base_appids)
+        one_proven_base = (
+            len(included_base_appids) == 1
+            and all(
+                known_dlc_parents.get(appid) == included_base_appids[0]
+                for appid in other_components
             )
-        if verified_bases or len(included_base_appids) > 1:
+        )
+        if len(included_base_appids) > 1:
             fid = f'bundle:{key}'
-            evidence = (
-                'validated_multi_game_members_current_package_confirmed:' + ','.join(verified_bases)
-                if verified_bases else
-                'exact_package_multiple_candidate_bases:' + ','.join(included_base_appids)
-            )
             families[fid] = {
                 'family_id': fid,
                 'family_type': 'franchise_bundle',
                 'members': [key],
-                'relationship_evidence': [evidence],
+                'relationship_evidence': [
+                    'exact_package_multiple_candidate_bases:' + ','.join(included_base_appids)
+                ],
                 'base_appids': included_base_appids,
                 'requires_ai_base_support': False,
             }
             family_of[key] = fid
-        elif len(included_base_appids) == 1:
+        elif one_proven_base:
             base_key = game_appid_to_key[included_base_appids[0]]
             fid = family_of[base_key]
             families[fid]['members'].append(key)
@@ -191,14 +170,13 @@ def resolve(allowed_keys, feed, store, meta, rules, contract, verified_multi_gam
                 'family_type': 'package_without_candidate_base',
                 'members': [key],
                 'relationship_evidence': [
-                    'exact_package_no_candidate_base:' + ','.join(sorted(package_appids))
+                    'exact_package_independent_unverified_components:' + ','.join(sorted(other_components))
                 ],
-                'base_appids': [],
+                'base_appids': included_base_appids,
                 'package_appids': sorted(package_appids),
-                # A discounted independent multi-game Sub is a playable
-                # purchase option in its own right; missing standalone-sale
-                # member games are NOT an external-base DLC dependency.
-                # Semantic evaluation of member quality is still mandatory.
+                # A standalone Sub with unclassified members must not be forced
+                # into an individual on-sale game. Semantic evaluation is still
+                # required before a recommendation.
                 'requires_ai_base_support': len(package_appids) < 2,
                 'independent_member_semantic_evaluation_required': len(package_appids) >= 2,
             }
@@ -340,71 +318,6 @@ def resolve(allowed_keys, feed, store, meta, rules, contract, verified_multi_gam
     return rows
 
 
-def compare_control(feed, store, meta, rules, contract):
-    if not OLD_CONTROL.exists():
-        return {'control_available': False}
-    old = load(OLD_CONTROL)
-    old_families = old.get('families') or []
-    old_keys = {
-        key
-        for family in old_families
-        for key in (family.get('all_member_keys') or [])
-    }
-    available = {
-        key for key in old_keys
-        if key in feed and key in store and key in rules and rules[key].get('mechanical_action') != 'exclude_before_ai_output'
-    }
-    complete_old = [
-        family for family in old_families
-        if set(family.get('all_member_keys') or []) <= available
-    ]
-    comparable_keys = {
-        key for family in complete_old
-        for key in (family.get('all_member_keys') or [])
-    }
-    projected = resolve(comparable_keys, feed, store, meta, rules, contract) if comparable_keys else []
-
-    old_partition = sorted(
-        [sorted(family.get('all_member_keys') or []) for family in complete_old]
-    )
-    new_partition = sorted(
-        [sorted(family.get('all_member_keys') or []) for family in projected]
-    )
-    if old_partition != new_partition:
-        raise SystemExit('Pre-AI family grouping differs from comparable validated control families')
-
-    old_primary = {
-        tuple(sorted(family.get('all_member_keys') or [])): family.get('primary_key')
-        for family in complete_old
-    }
-    new_primary = {
-        tuple(sorted(family.get('all_member_keys') or [])): family.get('primary_key')
-        for family in projected
-    }
-    primary_changes = [
-        {
-            'members': list(members),
-            'old_primary': old_primary[members],
-            'current_primary': new_primary.get(members),
-        }
-        for members in old_primary
-        if new_primary.get(members) != old_primary[members]
-    ]
-    return {
-        'control_available': True,
-        'control_family_count': len(old_families),
-        'control_key_count': len(old_keys),
-        'available_old_key_count': len(available),
-        'comparable_complete_family_count': len(complete_old),
-        'comparable_key_count': len(comparable_keys),
-        'grouping_match_count': len(complete_old),
-        'grouping_mismatch_count': 0,
-        'grouping_match_ratio': 1.0 if complete_old else None,
-        'primary_change_count_due_to_current_store_or_new_context': len(primary_changes),
-        'primary_change_examples': primary_changes[:20],
-    }
-
-
 def main():
     started = time.monotonic()
     mailing = load(MAILING)
@@ -444,7 +357,6 @@ def main():
     mechanically_excluded = set(feed) - mechanically_allowed
     excluded = set(feed) - allowed
     families = resolve(allowed, feed, store, meta, rules, contract)
-    control = compare_control(feed, store, meta, rules, contract)
     assigned = {
         key for family in families
         for key in family['all_member_keys']
@@ -467,7 +379,6 @@ def main():
         'complete_coverage_of_nonexcluded_candidates': assigned == allowed,
         'taste_subject_count': len({family['taste_subject_key'] for family in families}),
         'family_type_counts': dict(sorted(__import__('collections').Counter(family['family_type'] for family in families).items())),
-        'validated_control_comparison': control,
         'elapsed_seconds': round(time.monotonic() - started, 3),
         'families': families,
     }
@@ -483,7 +394,6 @@ def main():
         'families': out['family_count'],
         'taste_subjects': out['taste_subject_count'],
         'family_types': out['family_type_counts'],
-        'control': out['validated_control_comparison'],
         'elapsed_seconds': out['elapsed_seconds'],
     }, ensure_ascii=False, indent=2))
 
