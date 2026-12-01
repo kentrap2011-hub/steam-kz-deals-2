@@ -144,6 +144,12 @@ export async function drainQueue(github,{maxCasAttempts=3}={}) {
         const current=await status(github,item,base);
         if(current==='collision'){collisions.push(item);continue;}
         if(current==='accepted'||current==='existing'){existing.push({...item,current});continue;}
+        if(!item.blob) {
+          const generated=await github.rest.git.createBlob({owner:OWNER,repo:REPO,
+            content:item.content,encoding:'utf-8'});
+          if(!SHA40.test(generated.data.sha||''))throw Error('Missing Git blob after reread');
+          item.blob=generated.data.sha;
+        }
         fresh.push(item);
       } catch(e) {
         r.failed.push({issue:item.issue.number,reason:String(e.message||e)});
