@@ -191,6 +191,11 @@ def build_work(source=None, current_state=None, at=None):
             )},
             "item_id": id_, "title": src["semantic_input"]["title"],
             "semantic_input": src["semantic_input"],
+            "family_id": src["family_id"],
+            "taste_subject_key": src["taste_subject_key"],
+            "taste_fingerprint": src["taste_fingerprint"],
+            "candidate_context_sha256": src["candidate_context_sha256"],
+            "semantic_generation_id": src["semantic_generation_id"],
             "reference_anchors": baseline,
             "submission_path": f"data/ai_inbox/deep_lite/results/{id_}.json",
         })
