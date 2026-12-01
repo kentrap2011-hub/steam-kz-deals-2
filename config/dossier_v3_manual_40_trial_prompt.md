@@ -1,5 +1,10 @@
 # Dossier V3 R06 — standing owner-authorized MANUAL one-shot launcher (max 40 NEW games per invocation)
 
+## Transport selection — mandatory first gate
+
+Read fresh `config/dossier_v3_issue_queue_contract.json` from **merged main** before selecting the publication channel. If and only if `status=authorized`, `activation_enabled=true`, and the corresponding `config/execution_ownership_contract.json` conditional issue-transport permission is merged, fully read and follow `config/dossier_v3_manual_issue_transport.md`. **In that active mode, GitHub Issues replaces every `create_file/main` instruction below**, and each confirmed new issue counts toward the same maximum of 40 manual submissions; do not make a direct `main` candidate write. All research, exact-identity, sequentiality, and source-independence requirements remain unchanged. If issue transport is inactive or absent, the original direct-create-file manual instructions below remain in force. A draft PR never activates this mode.
+
+
 ## Conditional GitHub-owned durable issue queue (inactive until separately activated)
 
 This is a conditional TRANSPORT override, not activation. Before any candidate publication read the current merged-main file config/dossier_v3_issue_queue_contract.json. Apply this route ONLY if contract=DOSSIER-V3-GITHUB-ISSUE-QUEUE-V1, status=authorized and activation_enabled=true, and a fresh user-started invocation remains approved in execution_ownership_contract.json. Otherwise use the currently authorized direct create_file-in-main route unchanged.
