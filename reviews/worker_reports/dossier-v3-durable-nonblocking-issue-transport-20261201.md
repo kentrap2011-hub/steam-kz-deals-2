@@ -28,6 +28,6 @@ Read CHAT_PROTOCOL.md, CHAT_CONTEXT.md, PROJECT_ROUTES.md, execution_ownership_c
 
 ## Known tradeoffs
 - Issue ticket body is visible in the repository's issue tracker and is editable before GitHub transport; GitHub validates the current content against authoritative manifest at write time. It is not accepted semantic truth until immutable canonical receipt.
-- A persistent writer-wide Git failure may still prevent completion of all candidates during one invocation, but every item is attempted independently and no per-item failure blocks later items. Failed ticket bytes remain OPEN in Issues for controlled recovery.
+- A persistent writer-wide Git failure may still prevent completion of all candidates during one invocation, but every item is attempted independently and no per-item failure blocks later items. Failed ticket bytes remain OPEN in Issues for controlled recovery. All shared writer workflow concurrency groups now specify `queue: max` (GitHub May 2026; up to 100 pending runs) to address silent single-pending replacement. Overflow/outage recovery remains an operator concern before live activation.
 - Pure GitHub Actions concurrency has an at-most-one-pending-runs caveat; scan of all open tickets on every wake avoids losing candidates from coalesced triggers. No promise of perfect operational FIFO if another actor creates interleaved issues.
 - Next: verify exact PR HEAD CI, owner Issues/Actions permissions and a bounded live issue-to-receipt/Deep test, then obtain a separate owner activation decision. No autonomous activation permitted.
