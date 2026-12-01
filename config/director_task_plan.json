@@ -4253,19 +4253,19 @@
       "id": "site-nov23-stale-preai-publication-repair-01",
       "title": "Исправить остановку обновления каталога скидок с 23 ноября",
       "goal": "Доказать причину регулярного сбоя pre-AI family graph, определить связь с compact-feed validation и точечно восстановить полноценный paid-каталог через один source PR и offline/PR-only тесты без ручного production/deploy.",
-      "status": "active",
+      "status": "complete",
       "effort": "высокая",
       "effort_reason": "Сверка реальных Actions failures от 24 ноября до 1 декабря, producer/contract sources, регрессионные тесты и безопасная отработка свежего paid-среза.",
       "urgency": "высокая",
-      "urgency_reason": "На сайте с 2026-11-23 остаётся старый платный каталог; ежедневный pre-AI падает на purchase-family graph, требуется восстановление штатной публикации без ослабления freshness/quality gates.",
+      "urgency_reason": "Accepted bounded source pull request 543, merge 374a55cb5b3f9c369a8231216f61d5219e08d924, 3/3 exact-HEAD PR checks success. Historical family comparison removed on owner direction; live paid website freshness remains unverified, separate user approval needed for manual production.",
       "task_file": "WORKER_TASK_SITE_NOV23_STALE_PREAI_PUBLICATION_REPAIR_01.md",
-      "worker_slot": "ЧАТ 2",
+      "worker_slot": null,
       "order": null,
       "depends_on": [],
       "blocker": "",
       "updated_on": "2026-12-01",
-      "updated_at_utc": "2026-12-01T11:34:44Z",
-      "recent_completion": false
+      "updated_at_utc": "2026-12-01T12:06:21Z",
+      "recent_completion": true
     }
   ]
 }
