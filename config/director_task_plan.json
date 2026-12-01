@@ -4235,19 +4235,19 @@
       "id": "dossier-v3-r06-standing-manual-launch-permission-implement-01",
       "title": "Постоянно разрешить ручной запуск Dossier V3 R06 по команде владельца",
       "goal": "Убрать разовый one-off запрет на повторный ручной запуск, сохранив требование нового явного старта пользователем, GitHub-owned control plane, действующие ограничения и выключенную автоматизацию.",
-      "status": "active",
+      "status": "complete",
       "effort": "средняя",
       "effort_reason": "Согласованное изменение исполнения в canonical ownership contract и ручном prompt; целевые тесты и существующий exact-HEAD CI.",
       "urgency": "высокая",
-      "urgency_reason": "Владелец прямо запросил постоянный допуск, чтобы следующие ручные запуски не блокировались прежним trial authorization.",
+      "urgency_reason": "Accepted scope-matched PR #540, merge 034adf129b9b7bc7e0a47d8ed1269977dbc51b54, 8/8 exact-HEAD PR checks PASS. Standing owner-initiated manual authorization on main; external auto task remains disabled.",
       "task_file": "WORKER_TASK_DOSSIER_V3_R06_STANDING_MANUAL_LAUNCH_PERMISSION_IMPLEMENT_01.md",
-      "worker_slot": "ЧАТ 2",
+      "worker_slot": null,
       "order": null,
       "depends_on": [],
       "blocker": "",
       "updated_on": "2026-12-01",
-      "updated_at_utc": "2026-12-01T10:48:29Z",
-      "recent_completion": false
+      "updated_at_utc": "2026-12-01T11:12:03Z",
+      "recent_completion": true
     }
   ]
 }
