@@ -1,0 +1,55 @@
+name: Validate Deep Lite one-pass pilot
+
+on:
+  pull_request:
+    paths:
+      - "config/deep_lite_contract.json"
+      - "config/deep_lite_worker_prompt.md"
+      - "scripts/deep_lite.py"
+      - "scripts/ingest_deep_lite.py"
+      - "scripts/test_deep_lite.py"
+      - "reviews/deep_lite_pilot/**"
+      - ".github/workflows/validate-deep-lite.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  exact-six-pilot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run source and real six-game semantic pilot regressions
+        run: python scripts/test_deep_lite.py
+      - name: Exercise actual six-game GitHub-owned sandbox ingest
+        run: python scripts/ingest_deep_lite.py --pilot
+      - name: Verify accepted six-game receipt and ranking
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          root = Path('reviews/deep_lite_pilot/20261201')
+          receipt = json.loads((root / 'ingest_report.json').read_text(encoding='utf-8'))
+          state = json.loads((root / 'accepted_state.json').read_text(encoding='utf-8'))
+          assert len(receipt['accepted']) == 6 and not receipt['rejected'] and not receipt['duplicate']
+          assert len(state['entries']) == 6 and len(state['order']) == 6
+          for game in receipt['accepted']:
+              assert 0 <= game['fit_points'] <= 56
+          print('PILOT_PASS: six distinct semantic results ingested and ranked independently')
+          PY
+      - name: Attach reversible pilot audit artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: deep-lite-six-game-real-pilot
+          path: |
+            reviews/deep_lite_pilot/20261201/work.json
+            reviews/deep_lite_pilot/20261201/accepted_state.json
+            reviews/deep_lite_pilot/20261201/ingest_report.json
+          retention-days: 30
