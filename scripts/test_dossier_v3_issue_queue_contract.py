@@ -45,6 +45,8 @@ class IssueQueueContractTests(unittest.TestCase):
         self.assertIn("scripts/dossier_v3_canonical.py ingest", data)
         self.assertIn("scripts/build_progressive_pass2_work.py", data)
         self.assertIn("finalizeQueue", data)
+        self.assertIn("has_pending", data)
+        self.assertIn("steps.drain.outputs.has_pending == 'true'", data)
         self.assertIn("drainQueue", data)
         self.assertNotIn("actions.createWorkflowDispatch", data)
         self.assertNotIn("git push --force", data)
