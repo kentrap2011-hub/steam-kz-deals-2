@@ -1,0 +1,101 @@
+{
+  "contract": "DEEP-LITE-V1",
+  "schema_version": 1,
+  "status": "pilot_only",
+  "active": false,
+  "authorization": "WORKER_TASK_DEEP_LITE_ONE_PASS_PILOT_PERMANENT_ACTIVATION_01.md",
+  "control_plane": "github",
+  "external_worker": "one_pass_semantic_only",
+  "mode": "standalone_cutover_gated",
+  "invariants": {
+    "one_semantic_assessment_per_game": true,
+    "result_sections": [
+      "positives",
+      "negatives",
+      "nuances",
+      "placement_reason"
+    ],
+    "price_blind": true,
+    "never_replace_legacy_history": true,
+    "independent_sibling_failures": true,
+    "no_fast_authority_after_cutover": true,
+    "previous_deep_v2_frozen": true,
+    "no_unaccepted_dossier": true,
+    "profile_and_dossier_content_changes_invalidate_result": true,
+    "score": "deep_fit_0_to_56_plus_wishlist_0_or_4_plus_purchase_0_to_40",
+    "no_fake_precision": true,
+    "no_extra_scheduled_dossier_worker": true
+  },
+  "sources": {
+    "work": "data/production/pre_ai/progressive_pass2_work.json",
+    "dossier": "accepted_current_v3_or_compatible_legacy",
+    "profile": "exact_work_profile_pin",
+    "legacy_state": "data/cache/progressive_pass2_state.json"
+  },
+  "output": {
+    "work": "data/production/pre_ai/deep_lite_work.json",
+    "state": "data/cache/deep_lite_state.json",
+    "inbox": "data/ai_inbox/deep_lite/results",
+    "worker_prompt": "config/deep_lite_worker_prompt.md",
+    "semantic_contract": "DEEP-LITE-RESULT-V1"
+  },
+  "pilot": {
+    "min_games": 6,
+    "scope": "first_six_exact_normal_first_pass_items_from_initial_main_work",
+    "source_main_sha": "6b0ddd8c42e6afe02559f81a2eae2951af183041",
+    "appids": [
+      "1222680",
+      "1328670",
+      "1222700",
+      "1153640",
+      "1225580",
+      "1262600"
+    ],
+    "sandbox_dir": "reviews/deep_lite_pilot/20261201",
+    "require_real_semantics": true
+  },
+  "initial_anchor_profile_content_sha256": "f86bfd78c52c58d092495b1b4dd14f6eead3c4babdd9c2216c6cbcf55cd8cf47",
+  "initial_owner_ratings": [
+    {
+      "anchor_id": "rating:rdr2",
+      "title": "Red Dead Redemption II",
+      "rating": 4.5
+    },
+    {
+      "anchor_id": "rating:witcher3",
+      "title": "The Witcher 3: Wild Hunt",
+      "rating": 4
+    },
+    {
+      "anchor_id": "rating:mirror",
+      "title": "Mirror's Edge",
+      "rating": 4
+    },
+    {
+      "anchor_id": "rating:prototype",
+      "title": "Prototype",
+      "rating": 3.5
+    },
+    {
+      "anchor_id": "rating:stray",
+      "title": "Stray",
+      "rating": 3
+    },
+    {
+      "anchor_id": "rating:mass-effect-original",
+      "title": "Mass Effect",
+      "rating": 2
+    }
+  ],
+  "activation_requirements": [
+    "six_real_exact_pilot_responses",
+    "profile_sha_exact",
+    "accepted_dossier_receipts",
+    "pilot_github_ingest",
+    "pilot_rank_consistent",
+    "exact_head_pr_checks_green",
+    "director_merge_if_required",
+    "external_deep_worker_enabled",
+    "post_cutover_receipt_and_visual_readback"
+  ]
+}
