@@ -42,6 +42,7 @@ jobs:
               path.join(process.env.GITHUB_WORKSPACE, 'scripts', 'dossier_v3_issue_queue.mjs')).href);
             const result = await drainQueue(github);
             core.setOutput('active', result.status === 'inactive' ? 'false' : 'true');
+            core.setOutput('has_pending', result.queued > 0 ? 'true' : 'false');
             core.info(JSON.stringify(result));
 
       # Ingest directly inside this same serialized GitHub job.
@@ -49,7 +50,7 @@ jobs:
       # workflow_dispatch can lose wakeups when shared-concurrency runs coalesce.
       # The existing strict Python validator/receipt/Deep projection is reused.
       - name: Canonical GitHub V3 acceptance and Deep eligibility
-        if: steps.drain.outputs.active == 'true'
+        if: steps.drain.outputs.active == 'true' && steps.drain.outputs.has_pending == 'true'
         shell: bash
         run: |
           set -euo pipefail
@@ -88,7 +89,7 @@ jobs:
           done
 
       - name: Independently finalize accepted/rejected issue outcomes
-        if: steps.drain.outputs.active == 'true'
+        if: steps.drain.outputs.active == 'true' && steps.drain.outputs.has_pending == 'true'
         id: finalize
         uses: actions/github-script@v7
         with:
