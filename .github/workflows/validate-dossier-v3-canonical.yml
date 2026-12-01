@@ -4,6 +4,9 @@ on:
   pull_request:
     paths:
       - "config/dossier_v3_canonical_contract.json"
+      - "config/execution_ownership_contract.json"
+      - "config/dossier_v3_manual_40_trial_prompt.md"
+      - "scripts/test_dossier_v3_standing_manual_permission.py"
       - "config/dossier_v3_scheduled_worker_prompt.md"
       - "config/dossier_v3_table.schema.json"
       - "scripts/dossier_v3_isolated.py"
@@ -51,7 +54,9 @@ jobs:
           PY
       - name: Python source syntax
         run: |
-          python3 -m py_compile scripts/dossier_v3_canonical.py scripts/test_dossier_v3_canonical.py scripts/progressive_pass2.py
+          python3 -m py_compile scripts/dossier_v3_canonical.py scripts/test_dossier_v3_canonical.py scripts/progressive_pass2.py scripts/test_dossier_v3_standing_manual_permission.py
+      - name: Standing manual authorization and no-scheduler boundary
+        run: python3 scripts/test_dossier_v3_standing_manual_permission.py -v
       - name: Real Git provenance and Deep negative-reference tests
         run: python3 scripts/test_dossier_v3_canonical.py -v
       - name: Original V3 fixture baseline
