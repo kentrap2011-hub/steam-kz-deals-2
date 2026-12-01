@@ -73,8 +73,11 @@ def live_ingest():
     # Never accept an earlier frozen work snapshot after GitHub has changed the
     # canonical Deep scope or one of its exact Dossier/profile bindings.
     recomputed = deep_lite.build_work()
-    if work.get("source_work_sha256") != recomputed.get("source_work_sha256"):
-        raise ValueError("Deep Lite live work is stale relative to current canonical Deep source")
+    if (
+        work.get("source_work_sha256") != recomputed.get("source_work_sha256")
+        or work.get("eligible_backfill_sha256") != recomputed.get("eligible_backfill_sha256")
+    ):
+        raise ValueError("Deep Lite live work is stale relative to current canonical Deep source or V3 backfill")
     current_ids = {row["item_id"] for row in recomputed["items"]}
     if {row["item_id"] for row in work.get("items") or []} != current_ids:
         raise ValueError("Deep Lite live work no longer matches accepted state")
