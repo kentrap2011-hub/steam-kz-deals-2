@@ -56,8 +56,8 @@
     "deep_completed_fit_count": 13,
     "deep_completed_not_fit_count": 6,
     "deep_incomplete_or_recovery_count": 2,
-    "deep_waiting_for_dossier_count": 421,
-    "deep_ready_or_pending_count": 56,
+    "deep_waiting_for_dossier_count": 418,
+    "deep_ready_or_pending_count": 59,
     "deep_normal_first_pass_remaining_count": 477,
     "deep_remaining_until_all_authoritative_count": 479,
     "deep_normal_first_pass_complete": false,
@@ -66,9 +66,9 @@
     "recovery_eligible_count": 0,
     "recovery_pending_count": 0,
     "current_analysis_incomplete_count": 0,
-    "dossier_waiting_count": 421,
+    "dossier_waiting_count": 418,
     "pass2_attempted_count": 21,
-    "pass2_eligible_count": 56,
+    "pass2_eligible_count": 59,
     "deep_history_contract": "PROGRESSIVE-DEEP-COMPLETED-HISTORY-V1",
     "deep_profile_version_unique_game_counts": {
       "legacy-unverified:02873cd73be3f673db7c516da956ffcf13ea8b315216dbe4eaae9523716bf88a": 7,
@@ -90,7 +90,7 @@
     "deep_older_version_only_count": 136,
     "deep_never_completed_count": 343,
     "deep_current_version_remaining_count": 479,
-    "normal_pass2_eligible_count": 56,
+    "normal_pass2_eligible_count": 59,
     "deep_normal_work_paused_for_legacy_reanalysis": false,
     "deep_normal_work_paused_for_score_explainability_migration": false,
     "legacy_full_reanalysis": {
@@ -2927,6 +2927,171 @@
     {
       "semantic_generation_id": "520f5c0dee08239e5efa494f77052744c43678e2ba55f444f89cacaefeaea42a",
       "profile_semantic_sha256": "84f356df7b07f8ce57585909bacf79407667cf040b4e2cdb698e565da27996da",
+      "family_id": "game:1249040",
+      "taste_subject_key": "App_1249040",
+      "appid": "1249040",
+      "taste_fingerprint": "b41fd3f7f7ca1e356e82d0ca00efa0e05354166e42dd79c7eb968505ce3b8ea2",
+      "candidate_context_sha256": "a86663c0217755a7d0d3dcb6ca5ca9e8203c194231bea1b383b3c41b43aac866",
+      "profile_pin_sha256": "7f3c1e8504197ab6903de0837c02b77692979a8d0a7843b93e8cc7c5eaaa09cb",
+      "work_id": "1a85720733059eafdbd8bbf0211d3be9b653f691981ba5f727c0fdf45c677a66",
+      "taste_model_version": "taste-v3",
+      "taste_semantics_sha256": "0dbcc4c167a995bf6505b4e1e361e38103c5eacb254a308b4ba6d5ae13eb2828",
+      "candidate_context_contract_blob_sha": "077dd7cf1f1c300f5029a34be87f056d25d01804",
+      "work_mode": "normal_first_pass",
+      "semantic_input": {
+        "title": "American Arcadia",
+        "short_description": "American Arcadia is a cinematic puzzle game that combines a 2.5D platformer and first-person game to tell the tale of a thrilling escape. Experience the extraordinary story of Trevor, an average man escaping from the world's most popular reality tv show.",
+        "bundle_members": [],
+        "fit_tags": [
+          "Horror",
+          "Singleplayer",
+          "Third Person"
+        ],
+        "core_fit_count": 2,
+        "release_date": "15 Nov, 2023",
+        "release_year": null,
+        "semantic_condition": {
+          "ai_condition": "taste_subject_include_controls_purchase_family",
+          "requires_ai_base_support": false,
+          "base_appids": [
+            "1249040"
+          ]
+        }
+      },
+      "dossier_path": "data/cache/dossier_v3/App_1249040--3e65cb431e6708ea8112fe4946254e7387bc552063c3bddb47ebad4613dcd96a.json",
+      "dossier_content_sha256": "f1e0f3d75f81b5468294d2c054f970e249c14ff674c11c4c00e25d2816917d2e",
+      "dossier_compatibility_binding": {
+        "contract": "DOSSIER-V3-CANONICAL-DEEP-V1",
+        "dossier_format": "DOSSIER-V3-CANONICAL-V1",
+        "schema_sha256": "8cdde0e2516fc29bc3c4c7b51e2c787ca18a2bb021e4375143396b4d4b67115d",
+        "receipt_content_sha256": "8ed7b0f01b594362e2293fdceb4050e15126cf74a85d33ff0ce7eddaddadc9af"
+      },
+      "dossier_expires_at_utc": "2026-12-21T11:36:25.743053+00:00",
+      "recovery_authorization_id": null,
+      "recovery_reason": null,
+      "recovery_condition_binding": null,
+      "score_evidence_contract": {
+        "schema_version": 1,
+        "contract": "DEEP-SCORE-EVIDENCE-V1",
+        "required": true
+      },
+      "authorization_id": "b0da1fbd7799142d6c68b98a03eba480a1b630e48b9ea5a160d2218cd425a013",
+      "result_submission_path": "data/ai_inbox/progressive_pass2/results/520f5c0dee08239e--1a85720733059eafdbd8bbf0211d3be9b653f691981ba5f727c0fdf45c677a66--b0da1fbd7799142d6c68b98a03eba480a1b630e48b9ea5a160d2218cd425a013.json",
+      "terminal_execution_submission_path": "data/ai_inbox/progressive_pass2/execution_receipts/520f5c0dee08239e--1a85720733059eafdbd8bbf0211d3be9b653f691981ba5f727c0fdf45c677a66--b0da1fbd7799142d6c68b98a03eba480a1b630e48b9ea5a160d2218cd425a013.json",
+      "sequence": 51
+    },
+    {
+      "semantic_generation_id": "520f5c0dee08239e5efa494f77052744c43678e2ba55f444f89cacaefeaea42a",
+      "profile_semantic_sha256": "84f356df7b07f8ce57585909bacf79407667cf040b4e2cdb698e565da27996da",
+      "family_id": "game:1239320",
+      "taste_subject_key": "App_1239320",
+      "appid": "1239320",
+      "taste_fingerprint": "4576a646bd8d4630270d76fc732bf64ed84e5f1effe9f6923e6d3a154da65045",
+      "candidate_context_sha256": "5fa451d5ea0ddc5977bda3add255a5a423aa36b58f97add72a972640a3baf3e8",
+      "profile_pin_sha256": "7f3c1e8504197ab6903de0837c02b77692979a8d0a7843b93e8cc7c5eaaa09cb",
+      "work_id": "51e20a8cae0a5b253c6a1a75a987001cacbd6edd7c5226ee679fea71eaf1a144",
+      "taste_model_version": "taste-v3",
+      "taste_semantics_sha256": "0dbcc4c167a995bf6505b4e1e361e38103c5eacb254a308b4ba6d5ae13eb2828",
+      "candidate_context_contract_blob_sha": "077dd7cf1f1c300f5029a34be87f056d25d01804",
+      "work_mode": "normal_first_pass",
+      "semantic_input": {
+        "title": "Animal Shelter",
+        "short_description": "In Animal Shelter, your main target is to make your four-legged friends happy. Pet them, hand out treats, play with toys - and they will pay you back with great trust. Get to know the animals well enough to find them the best home! Don't wait any longer, open your animal shelter now!",
+        "bundle_members": [],
+        "fit_tags": [
+          "Singleplayer"
+        ],
+        "core_fit_count": 0,
+        "release_date": "23 Mar, 2022",
+        "release_year": null,
+        "semantic_condition": {
+          "ai_condition": "taste_subject_include_controls_purchase_family",
+          "requires_ai_base_support": false,
+          "base_appids": [
+            "1239320"
+          ]
+        }
+      },
+      "dossier_path": "data/cache/dossier_v3/App_1239320--3e65cb431e6708ea8112fe4946254e7387bc552063c3bddb47ebad4613dcd96a.json",
+      "dossier_content_sha256": "2f56418f95a74f1b6548b017646e654ce66ceedf51a89a642bcae33065285a80",
+      "dossier_compatibility_binding": {
+        "contract": "DOSSIER-V3-CANONICAL-DEEP-V1",
+        "dossier_format": "DOSSIER-V3-CANONICAL-V1",
+        "schema_sha256": "8cdde0e2516fc29bc3c4c7b51e2c787ca18a2bb021e4375143396b4d4b67115d",
+        "receipt_content_sha256": "3feca501324a5f6a397c407997a560e83d72c99608d70fe3724f51ba35277b09"
+      },
+      "dossier_expires_at_utc": "2026-12-21T11:36:25.687859+00:00",
+      "recovery_authorization_id": null,
+      "recovery_reason": null,
+      "recovery_condition_binding": null,
+      "score_evidence_contract": {
+        "schema_version": 1,
+        "contract": "DEEP-SCORE-EVIDENCE-V1",
+        "required": true
+      },
+      "authorization_id": "a7e788e8acad614a5f6552080681a9e181da3db18a8d4873ceb61d389ce77142",
+      "result_submission_path": "data/ai_inbox/progressive_pass2/results/520f5c0dee08239e--51e20a8cae0a5b253c6a1a75a987001cacbd6edd7c5226ee679fea71eaf1a144--a7e788e8acad614a5f6552080681a9e181da3db18a8d4873ceb61d389ce77142.json",
+      "terminal_execution_submission_path": "data/ai_inbox/progressive_pass2/execution_receipts/520f5c0dee08239e--51e20a8cae0a5b253c6a1a75a987001cacbd6edd7c5226ee679fea71eaf1a144--a7e788e8acad614a5f6552080681a9e181da3db18a8d4873ceb61d389ce77142.json",
+      "sequence": 52
+    },
+    {
+      "semantic_generation_id": "520f5c0dee08239e5efa494f77052744c43678e2ba55f444f89cacaefeaea42a",
+      "profile_semantic_sha256": "84f356df7b07f8ce57585909bacf79407667cf040b4e2cdb698e565da27996da",
+      "family_id": "game:1252830",
+      "taste_subject_key": "App_1252830",
+      "appid": "1252830",
+      "taste_fingerprint": "adada7e31b46248e7892d28db36dc3efbd83873a0dfd4fab7bf753dc19320b52",
+      "candidate_context_sha256": "b0a2467c3d22daa64d231fb697f378648037c715cdd0f31f81807e68bf671619",
+      "profile_pin_sha256": "7f3c1e8504197ab6903de0837c02b77692979a8d0a7843b93e8cc7c5eaaa09cb",
+      "work_id": "13f4ff31017f6ad0039de50af268f0a3f4e45d86b100b64e15f272500211252c",
+      "taste_model_version": "taste-v3",
+      "taste_semantics_sha256": "0dbcc4c167a995bf6505b4e1e361e38103c5eacb254a308b4ba6d5ae13eb2828",
+      "candidate_context_contract_blob_sha": "077dd7cf1f1c300f5029a34be87f056d25d01804",
+      "work_mode": "normal_first_pass",
+      "semantic_input": {
+        "title": "A Juggler's Tale",
+        "short_description": "Lead Abby the string puppet through a bruised, but beautiful fairy tale world in this cinematic adventure. Solve riddles, evade traps and shake off pursuers on the way to find freedom. Can Abby take control of her fate with all the strings attached?",
+        "bundle_members": [],
+        "fit_tags": [
+          "Fantasy",
+          "Story Rich"
+        ],
+        "core_fit_count": 2,
+        "release_date": "29 Sep, 2021",
+        "release_year": null,
+        "semantic_condition": {
+          "ai_condition": "taste_subject_include_controls_purchase_family",
+          "requires_ai_base_support": false,
+          "base_appids": [
+            "1252830"
+          ]
+        }
+      },
+      "dossier_path": "data/cache/dossier_v3/App_1252830--3e65cb431e6708ea8112fe4946254e7387bc552063c3bddb47ebad4613dcd96a.json",
+      "dossier_content_sha256": "d096ce11ebcb2840de32f676720a343cf10e1747caa7eacd33b7f1dbe752c950",
+      "dossier_compatibility_binding": {
+        "contract": "DOSSIER-V3-CANONICAL-DEEP-V1",
+        "dossier_format": "DOSSIER-V3-CANONICAL-V1",
+        "schema_sha256": "8cdde0e2516fc29bc3c4c7b51e2c787ca18a2bb021e4375143396b4d4b67115d",
+        "receipt_content_sha256": "d3998adef88269bd5927e7fdfb1b0b55f4ce82b8e8b1bd44eb310c29426cd915"
+      },
+      "dossier_expires_at_utc": "2026-12-21T11:36:25.782364+00:00",
+      "recovery_authorization_id": null,
+      "recovery_reason": null,
+      "recovery_condition_binding": null,
+      "score_evidence_contract": {
+        "schema_version": 1,
+        "contract": "DEEP-SCORE-EVIDENCE-V1",
+        "required": true
+      },
+      "authorization_id": "0a5aad922fd56191cac7a9626d99dbdefb4ec609e386ef925a855ed5e95ed503",
+      "result_submission_path": "data/ai_inbox/progressive_pass2/results/520f5c0dee08239e--13f4ff31017f6ad0039de50af268f0a3f4e45d86b100b64e15f272500211252c--0a5aad922fd56191cac7a9626d99dbdefb4ec609e386ef925a855ed5e95ed503.json",
+      "terminal_execution_submission_path": "data/ai_inbox/progressive_pass2/execution_receipts/520f5c0dee08239e--13f4ff31017f6ad0039de50af268f0a3f4e45d86b100b64e15f272500211252c--0a5aad922fd56191cac7a9626d99dbdefb4ec609e386ef925a855ed5e95ed503.json",
+      "sequence": 53
+    },
+    {
+      "semantic_generation_id": "520f5c0dee08239e5efa494f77052744c43678e2ba55f444f89cacaefeaea42a",
+      "profile_semantic_sha256": "84f356df7b07f8ce57585909bacf79407667cf040b4e2cdb698e565da27996da",
       "family_id": "game:1164940",
       "taste_subject_key": "App_1164940",
       "appid": "1164940",
@@ -2978,7 +3143,7 @@
       "authorization_id": "40904c297afb38a6b68bdf308a85f7542e7715b291163a586bbc8f350d609c4a",
       "result_submission_path": "data/ai_inbox/progressive_pass2/results/520f5c0dee08239e--6a6280f659099e3deda25dd269043a6f1c3a6f0bc6307b91ad0f83463d840fd6--40904c297afb38a6b68bdf308a85f7542e7715b291163a586bbc8f350d609c4a.json",
       "terminal_execution_submission_path": "data/ai_inbox/progressive_pass2/execution_receipts/520f5c0dee08239e--6a6280f659099e3deda25dd269043a6f1c3a6f0bc6307b91ad0f83463d840fd6--40904c297afb38a6b68bdf308a85f7542e7715b291163a586bbc8f350d609c4a.json",
-      "sequence": 51
+      "sequence": 54
     },
     {
       "semantic_generation_id": "520f5c0dee08239e5efa494f77052744c43678e2ba55f444f89cacaefeaea42a",
@@ -3033,7 +3198,7 @@
       "authorization_id": "cc19512e5984d8f292a15688c9e93ec6854629a1327d9642d4af1fcd25350627",
       "result_submission_path": "data/ai_inbox/progressive_pass2/results/520f5c0dee08239e--d44cb6a866df29946beb04b06f315da83d5bf06b498b0e0c85a63cc80d3e2cfc--cc19512e5984d8f292a15688c9e93ec6854629a1327d9642d4af1fcd25350627.json",
       "terminal_execution_submission_path": "data/ai_inbox/progressive_pass2/execution_receipts/520f5c0dee08239e--d44cb6a866df29946beb04b06f315da83d5bf06b498b0e0c85a63cc80d3e2cfc--cc19512e5984d8f292a15688c9e93ec6854629a1327d9642d4af1fcd25350627.json",
-      "sequence": 52
+      "sequence": 55
     },
     {
       "semantic_generation_id": "520f5c0dee08239e5efa494f77052744c43678e2ba55f444f89cacaefeaea42a",
@@ -3088,7 +3253,7 @@
       "authorization_id": "03b386cf7440aa9e8e4406c585233da50ab214ae85c89742fa3651e3b5e10b4c",
       "result_submission_path": "data/ai_inbox/progressive_pass2/results/520f5c0dee08239e--094940447934dfa7728464f51d21b0528b03b6bb8da0962ed98298415f4b78d3--03b386cf7440aa9e8e4406c585233da50ab214ae85c89742fa3651e3b5e10b4c.json",
       "terminal_execution_submission_path": "data/ai_inbox/progressive_pass2/execution_receipts/520f5c0dee08239e--094940447934dfa7728464f51d21b0528b03b6bb8da0962ed98298415f4b78d3--03b386cf7440aa9e8e4406c585233da50ab214ae85c89742fa3651e3b5e10b4c.json",
-      "sequence": 53
+      "sequence": 56
     },
     {
       "semantic_generation_id": "520f5c0dee08239e5efa494f77052744c43678e2ba55f444f89cacaefeaea42a",
@@ -3142,7 +3307,7 @@
       "authorization_id": "72a85da30c3d1ee003f633cf85a62eb0f92a0cdaca950efe0970825a29688abb",
       "result_submission_path": "data/ai_inbox/progressive_pass2/results/520f5c0dee08239e--91be9973cc247815b3ead8aae4b6f2160b7f0dafd8f4db6046508dad56f733bd--72a85da30c3d1ee003f633cf85a62eb0f92a0cdaca950efe0970825a29688abb.json",
       "terminal_execution_submission_path": "data/ai_inbox/progressive_pass2/execution_receipts/520f5c0dee08239e--91be9973cc247815b3ead8aae4b6f2160b7f0dafd8f4db6046508dad56f733bd--72a85da30c3d1ee003f633cf85a62eb0f92a0cdaca950efe0970825a29688abb.json",
-      "sequence": 54
+      "sequence": 57
     },
     {
       "semantic_generation_id": "520f5c0dee08239e5efa494f77052744c43678e2ba55f444f89cacaefeaea42a",
@@ -3197,7 +3362,7 @@
       "authorization_id": "8bf75cf28d47c392f486591e9e908d872bf29318f557e1a02cb3d49005784ed0",
       "result_submission_path": "data/ai_inbox/progressive_pass2/results/520f5c0dee08239e--10c760b6bff8f3eb4ef4e5f0e74a595ba1a5e62f3d1f9da7f791b7baca2c4d8b--8bf75cf28d47c392f486591e9e908d872bf29318f557e1a02cb3d49005784ed0.json",
       "terminal_execution_submission_path": "data/ai_inbox/progressive_pass2/execution_receipts/520f5c0dee08239e--10c760b6bff8f3eb4ef4e5f0e74a595ba1a5e62f3d1f9da7f791b7baca2c4d8b--8bf75cf28d47c392f486591e9e908d872bf29318f557e1a02cb3d49005784ed0.json",
-      "sequence": 55
+      "sequence": 58
     },
     {
       "semantic_generation_id": "520f5c0dee08239e5efa494f77052744c43678e2ba55f444f89cacaefeaea42a",
@@ -3254,7 +3419,7 @@
       "authorization_id": "764a1dac09f31b0c9d95a05deb3a82b4513acbacac910614731914bf64fe7bf1",
       "result_submission_path": "data/ai_inbox/progressive_pass2/results/520f5c0dee08239e--e7a8b3640bbe2feadf024e6990db9d6098fd72df6d147ec647960cbe97da828e--764a1dac09f31b0c9d95a05deb3a82b4513acbacac910614731914bf64fe7bf1.json",
       "terminal_execution_submission_path": "data/ai_inbox/progressive_pass2/execution_receipts/520f5c0dee08239e--e7a8b3640bbe2feadf024e6990db9d6098fd72df6d147ec647960cbe97da828e--764a1dac09f31b0c9d95a05deb3a82b4513acbacac910614731914bf64fe7bf1.json",
-      "sequence": 56
+      "sequence": 59
     }
   ]
 }
