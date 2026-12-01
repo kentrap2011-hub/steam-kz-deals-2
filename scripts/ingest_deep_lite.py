@@ -65,13 +65,49 @@ def live_ingest():
     work = deep_lite.load(deep_lite.WORK)
     if work.get("contract") != deep_lite.WORK_CONTRACT or not work.get("active"):
         raise ValueError("live Deep Lite work has no active canonical binding")
-    results = list(read_submissions(sorted(deep_lite.INBOX.glob("*.json"))))
+    # Never accept an earlier frozen work snapshot after GitHub has changed the
+    # canonical Deep scope or one of its exact Dossier/profile bindings.
+    recomputed = deep_lite.build_work()
+    if work.get("source_work_sha256") != recomputed.get("source_work_sha256"):
+        raise ValueError("Deep Lite live work is stale relative to current canonical Deep source")
+    current_ids = {row["item_id"] for row in recomputed["items"]}
+    if {row["item_id"] for row in work.get("items") or []} != current_ids:
+        raise ValueError("Deep Lite live work no longer matches accepted state")
+
+    paths = sorted(deep_lite.INBOX.glob("*.json"))
+    results = list(read_submissions(paths))
     new_state, report = deep_lite.ingest_results(work, results)
     if report["accepted"]:
         deep_lite.dump(deep_lite.STATE, new_state)
-    # Rejections are recorded but cannot invalidate independent accepted siblings.
-    receipt = ROOT / "data/cache/deep_lite_ingest_report.json"
-    deep_lite.dump(receipt, report)
+
+    # Move every consumed result out of the inbox to allow independent retries.
+    # A rejected sibling cannot block the next good result; its exact original
+    # bytes and hash are preserved under GitHub-owned quarantine.
+    import hashlib
+    quarantined = ROOT / "data/quarantine/deep_lite/results"
+    accepted_ids = {row["item_id"] for row in report["accepted"]}
+    duplicates = set(report["duplicate"])
+    for path in paths:
+        raw = path.read_bytes()
+        digest = hashlib.sha256(raw).hexdigest()
+        try:
+            doc = json.loads(raw.decode("utf-8"))
+            candidate_id = doc.get("item_id")
+        except (UnicodeDecodeError, ValueError, AttributeError):
+            candidate_id = None
+        if (
+            candidate_id in accepted_ids or candidate_id in duplicates
+        ) and path.name == str(candidate_id) + ".json":
+            path.unlink()
+        else:
+            quarantined.mkdir(parents=True, exist_ok=True)
+            dest = quarantined / (path.stem + "--" + digest[:20] + ".json")
+            if dest.exists() and dest.read_bytes() != raw:
+                raise ValueError("Deep Lite quarantine collision")
+            if not dest.exists():
+                dest.write_bytes(raw)
+            path.unlink()
+    deep_lite.dump(ROOT / "data/cache/deep_lite_ingest_report.json", report)
     return report
 
 
