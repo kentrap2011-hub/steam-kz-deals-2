@@ -8,6 +8,7 @@ from pathlib import Path
 import progressive_pass1
 import progressive_pass2
 import progressive_personalization
+import site_v3_statistics
 import site_publication_resilience
 
 ROOT = Path('.')
@@ -26,6 +27,7 @@ SOURCE_PATHS = {
     'progressive_pass1_contract_blob_sha': progressive_pass1.CONTRACT,
     'progressive_pass2_contract_blob_sha': progressive_pass2.CONTRACT,
     'site_publication_resilience_contract_blob_sha': CONTRACT_PATH,
+    'dossier_v3_contract_blob_sha': Path('config/dossier_v3_canonical_contract.json'),
 }
 
 FAST_SCOPE_FIELDS = (
@@ -71,7 +73,18 @@ def working_blob_sha(path):
 
 
 def source_bindings():
-    return {key: working_blob_sha(path) for key, path in SOURCE_PATHS.items()}
+    result = {key: working_blob_sha(path) for key, path in SOURCE_PATHS.items()}
+    # Committed Git tree identities prevent a stale V3 count surviving a
+    # store/receipt update. Neither directory may be read as a loose cache.
+    if site_v3_statistics.v3.enabled('reader'):
+        for key, path in (
+            ('dossier_v3_store_tree_sha', 'data/cache/dossier_v3'),
+            ('dossier_v3_receipt_tree_sha', 'data/control/dossier_v3/accepted'),
+        ):
+            result[key] = subprocess.check_output(
+                ['git', 'rev-parse', 'HEAD:' + path], text=True
+            ).strip()
+    return result
 
 
 def _normalized_timestamp(value):
@@ -222,8 +235,35 @@ def build_processing_status(generated_at):
 
     dossier = progressive_personalization._dossier_processing_metrics()
     status.update(dossier)
+    # V3 is a distinct, immutable, snapshot-bound accepted store. Do not mix
+    # its completions into the legacy V2 group-progress counter or Deep claims.
+    status.update(site_v3_statistics.build(ROOT.resolve()))
 
     status.update(_copy_scope(pass2_scope, DEEP_SCOPE_FIELDS, 'Deep'))
+    # The current Deep history scope is already projected by the canonical
+    # GitHub-owned PASS 2 work producer. It is broader than the top-100 feed.
+    if pass2_scope.get('deep_history_contract') == 'PROGRESSIVE-DEEP-COMPLETED-HISTORY-V1':
+        status['deep_completed_history_contract'] = pass2_scope['deep_history_contract']
+        for field in (
+            'deep_profile_version_unique_game_counts',
+            'deep_current_profile_content_version_id',
+            'deep_current_version_target',
+            'deep_current_version_completed_count',
+            'deep_historical_only_not_current_compatible_count',
+            'deep_never_completed_count',
+            'deep_current_version_remaining_count',
+        ):
+            if field not in pass2_scope:
+                raise RuntimeError('missing current Deep history scope field: ' + field)
+            status[field] = pass2_scope[field]
+        status['deep_current_profile_version_at_utc'] = pass2_scope.get(
+            'deep_current_profile_version_at_utc'
+        )
+        if (status['deep_current_version_completed_count']
+                + status['deep_historical_only_not_current_compatible_count']
+                + status['deep_never_completed_count']
+                != status['deep_current_version_target']):
+            raise RuntimeError('Deep history current-scope partition mismatch')
     status['deep_last_write_at_utc'] = _last_state_write(
         progressive_pass2.load_state(),
         pass2_work.get('semantic_generation_id'),
@@ -293,6 +333,34 @@ def validate_document(doc, *, require_current_bindings=False):
     pass2_scope = (load_json(progressive_pass2.WORK).get('scope') or {})
     _require_scope_match(status, pass1_scope, FAST_SCOPE_FIELDS, 'Fast')
     _require_scope_match(status, pass2_scope, DEEP_SCOPE_FIELDS, 'Deep')
+    if status.get('deep_completed_history_contract') == 'PROGRESSIVE-DEEP-COMPLETED-HISTORY-V1':
+        for field in (
+            'deep_profile_version_unique_game_counts',
+            'deep_current_profile_content_version_id',
+            'deep_current_version_target',
+            'deep_current_version_completed_count',
+            'deep_historical_only_not_current_compatible_count',
+            'deep_never_completed_count',
+            'deep_current_version_remaining_count',
+        ):
+            if status.get(field) != pass2_scope.get(field):
+                raise RuntimeError('site Deep history does not match canonical current work: ' + field)
+
+    if status.get('dossier_v3_observability') == 'available':
+        total = status.get('dossier_v3_current_total')
+        accepted = status.get('dossier_v3_current_accepted_count')
+        pending = status.get('dossier_v3_current_pending_count')
+        previous = status.get('dossier_v3_other_snapshots_accepted_count')
+        all_snapshots = status.get('dossier_v3_all_snapshots_accepted_count')
+        if any(type(x) is not int or x < 0 for x in
+               (total, accepted, pending, previous, all_snapshots)):
+            raise RuntimeError('V3 current site statistics invalid')
+        if accepted + pending != total or accepted + previous != all_snapshots:
+            raise RuntimeError('V3 current site statistics arithmetic mismatch')
+        if status.get('dossier_v3_current_snapshot_id') != load_json(
+            progressive_pass2.DOSSIER_WORK
+        ).get('snapshot_id'):
+            raise RuntimeError('V3 statistics use a different manifest snapshot')
 
     quarantine = doc.get('publication_quarantine')
     if not isinstance(quarantine, dict):
