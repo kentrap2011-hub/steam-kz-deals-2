@@ -472,6 +472,59 @@ def test_contradictory_progressive_flags_fail_closed() -> None:
         assert receipt["reason"] == freshness.DETERMINISTIC_REFRESH_REASON
 
 
+
+def test_open_pass2_preserves_semantics_without_claiming_full_freshness() -> None:
+    """Fresh commercial fields do not make incomplete Deep semantics globally fresh."""
+    with tempfile.TemporaryDirectory() as td:
+        repo, _ = make_repo(Path(td))
+        payload_path = repo / freshness.COMMERCIAL_PAYLOAD_PATH
+        payload = json.loads(payload_path.read_text(encoding="utf-8"))
+        payload["ai_queue_count"] = 708
+        payload["status"] = "degraded"
+        write_json(payload_path, payload)
+        commit_all(repo, "incomplete current semantic queue")
+        intent = freshness.capture_intent(repo)
+        visual_path = repo / freshness.VISUAL_PATH
+        write_json(
+            visual_path,
+            {
+                "status": "complete",
+                "production_contract": full_material_contract(
+                    intent, source_history_snapshot_blob_sha=intent["history_snapshot_blob_sha"]
+                ),
+                "commercial_source_mailing_updated_at_utc": SOURCE,
+                "paid_list_freshness": paid_freshness(intent["commercial_source"]),
+                "progressive_personalization": {
+                    "contract": "PROGRESSIVE-PERSONALIZED-DEALS-V1",
+                    "phase": "phase_b",
+                    "publication_status": "current_deterministic_catalogue_with_incremental_pass1",
+                    "semantic_queue_zero_required_for_publication": False,
+                    "pass1_active": True,
+                    "pass2_active": True,
+                },
+                "items": [{"id": "A", "analysis_state": "not_analyzed"}],
+            },
+        )
+        commit_all(repo, "deterministic commercial update with old semantic overlay")
+        receipt = freshness.create_receipt(
+            repo, intent, run_id="194", run_attempt="1", event_name="workflow_run",
+            workflow_head_sha=run(repo, "git", "rev-parse", "HEAD"),
+            upstream_run_id=None, upstream_head_sha=None,
+            build_reported=True, persisted=True, history_ready=True, reason_override=None,
+        )
+        assert receipt["fresh_build"] is False
+        assert receipt["full_visual_freshness"] is False
+        assert receipt["outcome"] == "degraded/no_fresh_build"
+        assert receipt["reason"] == freshness.DETERMINISTIC_REFRESH_REASON
+        assert receipt["observed_visual"]["commercial_source_mailing_updated_at_utc"] == SOURCE
+        assert receipt["produced_visual"] is None
+        staged = repo / "staged.json"
+        staged.write_bytes(visual_path.read_bytes())
+        assert freshness.verify_receipt(
+            repo, receipt, expected_run_id="194", staged_path=staged
+        ) == "degraded/no_fresh_build"
+
+
 def test_degraded_no_build() -> None:
     with tempfile.TemporaryDirectory() as td:
         repo, intent = make_repo(Path(td))
@@ -641,6 +694,7 @@ if __name__ == "__main__":
     test_progressive_open_semantic_queue_is_fresh_current_catalogue()
     test_phase_b_open_pass1_is_fresh_current_catalogue()
     test_contradictory_progressive_flags_fail_closed()
+    test_open_pass2_preserves_semantics_without_claiming_full_freshness()
     test_degraded_no_build()
     test_stale_mismatch_fails_closed()
     test_giveaway_source_mismatch_fails_closed()
@@ -648,5 +702,5 @@ if __name__ == "__main__":
     test_material_drift_abort_is_explicit()
     print(
         "VISUAL_FRESHNESS_RECEIPT_TESTS=PASS "
-        "cases=fresh_full,fresh_giveaway,fresh_commercial,phase_a_open_queue,phase_b_open_pass1,contradictory_progressive,degraded,stale_mismatch,giveaway_mismatch,commercial_mismatch"
+        "cases=fresh_full,fresh_giveaway,fresh_commercial,phase_a_open_queue,phase_b_open_pass1,pass2_incomplete_degraded,contradictory_progressive,degraded,stale_mismatch,giveaway_mismatch,commercial_mismatch"
     )
