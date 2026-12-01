@@ -361,4 +361,10 @@ def main():
 
 
 if __name__ == '__main__':
-    main()
+    # PASS1 archive regression: run with the previous, inactive-Lite
+    # semantic authority. Current active Lite is asserted separately.
+    from unittest.mock import patch
+    import deep_lite
+    prior = dict(deep_lite.contract(), active=False, status='pilot_only')
+    with patch.object(deep_lite, 'contract', return_value=prior):
+        main()
