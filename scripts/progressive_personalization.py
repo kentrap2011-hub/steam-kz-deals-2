@@ -528,8 +528,14 @@ def apply_state_fields(game, state):
         game.pop('analysis_resolution_pass', None)
 
     game['deep_history'] = deepcopy(state.get('deep_history') or {})
-    game['deep_lite'] = deepcopy(state.get('deep_lite'))
-    game['deep_lite_fit_points'] = state.get('deep_lite_fit_points')
+    if state.get('deep_lite') is not None:
+        game['deep_lite'] = deepcopy(state['deep_lite'])
+    else:
+        game.pop('deep_lite', None)
+    if state.get('deep_lite_fit_points') is not None:
+        game['deep_lite_fit_points'] = state['deep_lite_fit_points']
+    else:
+        game.pop('deep_lite_fit_points', None)
     for field in (
         'fast_stage_state',
         'fast_stage_outcome',
