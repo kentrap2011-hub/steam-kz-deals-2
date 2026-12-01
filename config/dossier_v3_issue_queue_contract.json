@@ -26,7 +26,8 @@
     "replay": "on owner issue open/reopen or explicit workflow_dispatch only",
     "scheduler_added": false,
     "main_transport_commit": "single non-force atomic tree/ref update for all valid available entries",
-    "writer_dispatch": "workflow_dispatch of the existing ingest-dossier-v3.yml, because GITHUB_TOKEN pushes do not wake push workflows"
+    "writer_dispatch": "workflow_dispatch of the existing ingest-dossier-v3.yml, because GITHUB_TOKEN pushes do not wake push workflows",
+    "writer_wakeup_liveness": "Every active issue drain workflow_dispatches canonical intake even with zero remaining issues, because pending GitHub Actions runs can replace one another under shared concurrency"
   },
   "per_item_outcomes": [
     "candidate_submitted",
@@ -46,7 +47,8 @@
     "maximum_bounded_cas_attempts": 3,
     "no_semantic_research_retry": true,
     "no_automatic_reopening_or_research": true,
-    "duplicate_ticket_never_creates_second_candidate": true
+    "duplicate_ticket_never_creates_second_candidate": true,
+    "coalesced_pending_writer_event_does_not_lose_acceptance_wakeup": true
   },
   "state_distinction": {
     "issue_open": "queued_for_transport_not_submitted",
