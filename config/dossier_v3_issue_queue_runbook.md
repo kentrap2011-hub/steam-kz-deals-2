@@ -31,7 +31,7 @@ No actor force pushes, overwrites an accepted candidate, converts a queued issue
 
 ## Architecture / liveness caveat
 
-GitHub Actions `concurrency` permits at most one running and one pending run in a group. A newer non-issue workflow may replace a waiting issue-drain run and leave open tickets until another owner issue event or explicit `workflow_dispatch`. **The queue guarantees durable preservation and independent attempts during a real drain; it does not yet prove guaranteed unattended wakeup delivery.** Fix/validate this before claiming full production reliability. No scheduled ChatGPT task or automatic research is introduced.
+GitHub Actions `concurrency: queue: max` (available since May 2026) is configured across the shared canonical-writer workflows. It runs one writer at a time while retaining **up to 100** pending runs rather than replacing the oldest pending event. An overflow beyond 100, a GitHub outage, or a terminal run failure can still leave tickets OPEN and durable until another owner issue event or explicit `workflow_dispatch`; unattended end-to-end wakeup liveness must be verified before activation. No scheduled ChatGPT task or automatic research is introduced.
 
 Issues are publicly visible in this repository. An issue body can be edited; the original single-add candidate Git commit bytes are immutable and the canonical intake verifies their source provenance.
 
