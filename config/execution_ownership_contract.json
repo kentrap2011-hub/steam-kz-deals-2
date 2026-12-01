@@ -338,6 +338,16 @@
         "submission_counting": "up to 40 new owner-authored issues created successfully in each explicitly launched manual invocation; not canonical acceptance",
         "GitHub_worker_owns": "serial per-ticket candidate creation in main, validation/receipt, Deep and recovery",
         "no_change_to_schedule": true
+      },
+      "conditional_issue_transport": {
+        "contract": "config/dossier_v3_issue_queue_contract.json",
+        "manual_rules": "config/dossier_v3_manual_issue_transport.md",
+        "activation_gate": "only when issue queue status=authorized and activation_enabled=true in reviewed merged main",
+        "publication_mode_when_active": "create one owner-authored GitHub Issue carrying exact 18-field JSON per new game; never direct create_file main",
+        "submitted_status_when_active": "queued_for_transport, not candidate_submitted or canonical accepted",
+        "limit_when_active": "maximum 40 successful NEW owner-authored issue submissions per separately owner-launched manual invocation",
+        "existing_candidate_or_issue": "skip accepted receipts, never overwrite candidates or duplicate a preexisting exact identity ticket; use GitHub-owned order",
+        "worker_may_not": "publish canonical receipt, change Deep, run/enable external schedule, create GitHub control-plane rules, retry or re-research queued result"
       }
     },
     "russian_description_one_shot": {
