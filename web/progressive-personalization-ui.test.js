@@ -262,6 +262,51 @@ for(const removedKey of [
   assert(!stats.flatMap(section=>section.rows).some(row=>row.key===removedKey),`technical statistics row remains: ${removedKey}`);
 }
 
+
+// A top-100 visual is not the GitHub-owned 708-game work scope.
+const oldVisualStats={
+  deep_completed_history_contract:'PROGRESSIVE-DEEP-COMPLETED-HISTORY-V1',
+  deep_total_current_coverage_target:120,
+  deep_current_version_target:120,
+  deep_current_version_completed_count:45,
+};
+const liveStats={
+  deep_completed_history_contract:'PROGRESSIVE-DEEP-COMPLETED-HISTORY-V1',
+  deep_total_current_coverage_target:708,
+  deep_current_version_target:708,
+  deep_current_version_completed_count:46,
+  deep_profile_version_unique_game_counts:{},
+  dossier_v3_observability:'available',
+  dossier_v3_current_total:685,
+  dossier_v3_current_accepted_count:13,
+  dossier_v3_current_pending_count:672,
+  dossier_v3_other_snapshots_accepted_count:100,
+  dossier_v3_all_snapshots_accepted_count:113,
+  dossier_v3_last_current_accept_at_utc:'2026-12-01T12:50:00+00:00',
+  dossier_accepted_count:0,
+  dossier_total_current_scope:685,
+};
+assert.strictEqual(ui.selectStatisticsStatus(oldVisualStats,{processing_status:liveStats},null),liveStats,
+  'a validated full-scope status must outrank a stale top-100 visual');
+const currentStats=ui.statisticsSections(
+  ui.selectStatisticsStatus(oldVisualStats,{processing_status:liveStats},null)
+);
+const currentDossier=currentStats.find(section=>section.key==='dossier');
+assert.strictEqual(currentDossier.title,'Подготовка досье V3');
+assert.strictEqual(currentDossier.denominator,685);
+assert.deepStrictEqual(currentDossier.rows.map(row=>row.value),[13,672,100,113]);
+assert.strictEqual(currentDossier.lastWriteAtUtc,'2026-12-01T12:50:00+00:00');
+assert.strictEqual(currentStats.find(section=>section.key==='deep').denominator,708);
+assert.strictEqual(currentStats.find(section=>section.key==='deep_history').denominator,708);
+assert.strictEqual(ui.selectStatisticsStatus(oldVisualStats,{},null),oldVisualStats,
+  'missing site status falls back to the visual without inventing freshness');
+assert.strictEqual(ui.selectStatisticsStatus(oldVisualStats,{processing_status:liveStats},
+  'DEEP-TWO-STAGE-SITE-PROJECTION-V1'),oldVisualStats,
+  'two-stage card projection must keep its own authority');
+assert.strictEqual(ui.selectStatisticsStatus(oldVisualStats,
+  {processing_status:{...liveStats,deep_current_version_target:120}},null),oldVisualStats,
+  'mismatched full-scope and history denominators cannot be merged');
+
 const app=fs.readFileSync('web/app.js','utf8');
 assert(app.includes("if(r.manual_end_at)manual.push(g.id);else normal.push(g.id);"));
 assert(app.includes("return [...normal,...manual];"));
@@ -274,8 +319,12 @@ assert(app.includes("progressiveUi().cursorForVisibleIds(oldIds,oldCursor,ids)")
 assert(app.includes("if(Number.isNaN(d.getTime()))return 'Срок скидки неизвестен';"));
 assert(app.indexOf("items=progressiveUi().filterActiveSaleItems(payloadItems(),nowMs);")<app.indexOf("const activeIds=new Set(items.map(x=>x.id));"),'expiry filtering must happen before queue/manual-end reconciliation');
 assert(app.includes("const STATUS_URL='data/status.json';"));
-assert(app.includes("(siteStatus&&siteStatus.processing_status)||visualStatus"));
-assert(app.includes("visualStatus.deep_completed_history_contract==='PROGRESSIVE-DEEP-COMPLETED-HISTORY-V1'"));
+assert(app.includes('progressiveUi().selectStatisticsStatus('));
+assert(!app.includes("(siteStatus&&siteStatus.processing_status)||visualStatus"),
+  'site stats cannot merge fallback figures from a stale visual');
+
+
+
 assert(app.includes("const historyHtml=window.DeepHistoryUI?window.DeepHistoryUI.detailHtml(g):''"));
 assert(app.includes("$('deepTwoStageDetail').innerHTML=twoStage?window.DeepTwoStageUI.detailHtml(g):''"));
 assert(app.includes("fetch(STATUS_URL,{cache:'no-store'})"));
