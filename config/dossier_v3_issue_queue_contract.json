@@ -34,7 +34,8 @@
       "reopened",
       "edited"
     ],
-    "retry_policy": "bounded to three CAS attempts per candidate and three canonical push attempts; failure of candidate N does not block N+1"
+    "retry_policy": "bounded to three CAS attempts per candidate and three canonical push attempts; failure of candidate N does not block N+1",
+    "github_actions_pending_mode": "queue: max (up to 100 pending) in all canonical writer workflows sharing the same concurrency group"
   },
   "per_item_outcomes": [
     "candidate_submitted",
@@ -60,7 +61,7 @@
     "terminal_invalid_issue_closed_with_reason": true,
     "per_item_commit_isolation": true,
     "same_job_canonical_writer": true,
-    "issue_event_coalescing": "all still-open issues scanned by every event; missing wakeups require explicit workflow_dispatch; no new scheduler"
+    "issue_event_coalescing": "shared canonical-writer workflows use GitHub Actions queue:max to preserve up to 100 pending runs sequentially; above 100 may cancel; open issues remain durable for explicit workflow_dispatch"
   },
   "state_distinction": {
     "issue_open": "queued_for_transport_not_submitted",
@@ -72,7 +73,7 @@
     "reviewed and merged source on main",
     "passing independent failure-injection tests including per-item Git write failure",
     "GitHub issue write permission, authenticated owner actor and workflow permissions verified",
-    "a real bounded owner-initiated test proving GitHub issue -> one-add candidate commit -> existing canonical V3 acceptance receipt -> Deep queue refresh",
+    "a real bounded owner-initiated test proving GitHub Issue -> one-add candidate commit -> existing canonical V3 acceptance receipt -> Deep queue refresh, with queue:max feature verified",
     "separate owner decision to activate issue transport and update manual worker route; no external scheduled task"
   ],
   "retained": [
