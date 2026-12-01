@@ -38,6 +38,14 @@ ISOLATED_SANDBOX_ONLY_WRITERS = {
     ".github/workflows/dossier-lean-writer-auto-ready.yml",
 }
 
+# V3 has a different strict candidate validator and its own same-job V3/Deep
+# path; it shares the GitHub canonical serialization domain, not the legacy
+# Dossier reconcile/parallel-validation helpers.
+V3_CANONICAL_WRITERS = {
+    ".github/workflows/ingest-dossier-v3.yml",
+    ".github/workflows/ingest-dossier-v3-issue-queue.yml",
+}
+
 
 def _write_json(path, value):
     path = Path(path)
@@ -253,7 +261,19 @@ class CanonicalWriterCoalescingLivenessTests(unittest.TestCase):
                 actual.add(rel)
                 text_by_path[rel] = text
 
-        self.assertEqual(actual, WRITERS | ISOLATED_SANDBOX_ONLY_WRITERS)
+        self.assertEqual(actual, WRITERS | ISOLATED_SANDBOX_ONLY_WRITERS | V3_CANONICAL_WRITERS)
+        for rel in sorted(actual):
+            # Shared GitHub Actions group uses 2026 queue:max rather than
+            # cancelling the previous pending run under a later event.
+            self.assertIn("queue: max", text_by_path[rel])
+            self.assertIn("cancel-in-progress: false", text_by_path[rel])
+        for rel in sorted(V3_CANONICAL_WRITERS):
+            workflow = text_by_path[rel]
+            self.assertIn(WRITER_GROUP, workflow)
+            self.assertIn("scripts/dossier_v3_canonical.py ingest", workflow)
+            self.assertIn("scripts/build_progressive_pass2_work.py", workflow)
+            self.assertNotIn("schedule:", workflow)
+            self.assertIn("contents: write", workflow)
         for rel in sorted(ISOLATED_SANDBOX_ONLY_WRITERS):
             workflow = text_by_path[rel]
             self.assertIn(WRITER_GROUP, workflow)
