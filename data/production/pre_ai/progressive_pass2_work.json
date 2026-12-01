@@ -56,8 +56,8 @@
     "deep_completed_fit_count": 13,
     "deep_completed_not_fit_count": 6,
     "deep_incomplete_or_recovery_count": 2,
-    "deep_waiting_for_dossier_count": 448,
-    "deep_ready_or_pending_count": 29,
+    "deep_waiting_for_dossier_count": 447,
+    "deep_ready_or_pending_count": 30,
     "deep_normal_first_pass_remaining_count": 477,
     "deep_remaining_until_all_authoritative_count": 479,
     "deep_normal_first_pass_complete": false,
@@ -66,9 +66,9 @@
     "recovery_eligible_count": 0,
     "recovery_pending_count": 0,
     "current_analysis_incomplete_count": 0,
-    "dossier_waiting_count": 448,
+    "dossier_waiting_count": 447,
     "pass2_attempted_count": 21,
-    "pass2_eligible_count": 29,
+    "pass2_eligible_count": 30,
     "deep_history_contract": "PROGRESSIVE-DEEP-COMPLETED-HISTORY-V1",
     "deep_profile_version_unique_game_counts": {
       "legacy-unverified:02873cd73be3f673db7c516da956ffcf13ea8b315216dbe4eaae9523716bf88a": 7,
@@ -90,7 +90,7 @@
     "deep_older_version_only_count": 136,
     "deep_never_completed_count": 343,
     "deep_current_version_remaining_count": 479,
-    "normal_pass2_eligible_count": 29,
+    "normal_pass2_eligible_count": 30,
     "deep_normal_work_paused_for_legacy_reanalysis": false,
     "deep_normal_work_paused_for_score_explainability_migration": false,
     "legacy_full_reanalysis": {
@@ -1585,6 +1585,63 @@
     {
       "semantic_generation_id": "520f5c0dee08239e5efa494f77052744c43678e2ba55f444f89cacaefeaea42a",
       "profile_semantic_sha256": "84f356df7b07f8ce57585909bacf79407667cf040b4e2cdb698e565da27996da",
+      "family_id": "game:1160220",
+      "taste_subject_key": "App_1160220",
+      "appid": "1160220",
+      "taste_fingerprint": "be51f6b24cbacc49f6d5b5466c4b417dc17703fd84ea2db1acafd902ea105c05",
+      "candidate_context_sha256": "f6fa92cd8913c85996920b69fd6910734837988568a229985abb6cfd17d819e3",
+      "profile_pin_sha256": "7f3c1e8504197ab6903de0837c02b77692979a8d0a7843b93e8cc7c5eaaa09cb",
+      "work_id": "48696a80c72fa299227b676fd296a50813acb1bc99f6e4c6b770bf53e1527b5e",
+      "taste_model_version": "taste-v3",
+      "taste_semantics_sha256": "0dbcc4c167a995bf6505b4e1e361e38103c5eacb254a308b4ba6d5ae13eb2828",
+      "candidate_context_contract_blob_sha": "077dd7cf1f1c300f5029a34be87f056d25d01804",
+      "work_mode": "normal_first_pass",
+      "semantic_input": {
+        "title": "Paradise Killer",
+        "short_description": "Paradise Island, a world outside reality. There’s been a murder that only \"investigation freak\" Lady Love Dies can solve. Gather evidence and interrogate suspects in this open world adventure. You can accuse anyone, but you’ll have to prove your case in trial. It’s up to you to decide who’s guilty.",
+        "bundle_members": [],
+        "fit_tags": [
+          "Detective",
+          "Exploration",
+          "Open World",
+          "Story Rich"
+        ],
+        "core_fit_count": 3,
+        "release_date": "4 Sep, 2020",
+        "release_year": null,
+        "semantic_condition": {
+          "ai_condition": "taste_subject_include_controls_purchase_family",
+          "requires_ai_base_support": false,
+          "base_appids": [
+            "1160220"
+          ]
+        }
+      },
+      "dossier_path": "data/cache/dossier_v3/App_1160220--3e65cb431e6708ea8112fe4946254e7387bc552063c3bddb47ebad4613dcd96a.json",
+      "dossier_content_sha256": "bba5cd5eb9cf63a86931c35f2f00d5c92030d3131b95488b3428f5f6bf03b13f",
+      "dossier_compatibility_binding": {
+        "contract": "DOSSIER-V3-CANONICAL-DEEP-V1",
+        "dossier_format": "DOSSIER-V3-CANONICAL-V1",
+        "schema_sha256": "8cdde0e2516fc29bc3c4c7b51e2c787ca18a2bb021e4375143396b4d4b67115d",
+        "receipt_content_sha256": "21fdd37b32b5eea750f5040a4c581a9555194c81db2fdba110af357dae2577ae"
+      },
+      "dossier_expires_at_utc": "2026-12-21T08:45:10.911388+00:00",
+      "recovery_authorization_id": null,
+      "recovery_reason": null,
+      "recovery_condition_binding": null,
+      "score_evidence_contract": {
+        "schema_version": 1,
+        "contract": "DEEP-SCORE-EVIDENCE-V1",
+        "required": true
+      },
+      "authorization_id": "18fb650bd9352370f6dc5f87c4042d7ef694ad4c35fb8ea32b4bb2848a178166",
+      "result_submission_path": "data/ai_inbox/progressive_pass2/results/520f5c0dee08239e--48696a80c72fa299227b676fd296a50813acb1bc99f6e4c6b770bf53e1527b5e--18fb650bd9352370f6dc5f87c4042d7ef694ad4c35fb8ea32b4bb2848a178166.json",
+      "terminal_execution_submission_path": "data/ai_inbox/progressive_pass2/execution_receipts/520f5c0dee08239e--48696a80c72fa299227b676fd296a50813acb1bc99f6e4c6b770bf53e1527b5e--18fb650bd9352370f6dc5f87c4042d7ef694ad4c35fb8ea32b4bb2848a178166.json",
+      "sequence": 27
+    },
+    {
+      "semantic_generation_id": "520f5c0dee08239e5efa494f77052744c43678e2ba55f444f89cacaefeaea42a",
+      "profile_semantic_sha256": "84f356df7b07f8ce57585909bacf79407667cf040b4e2cdb698e565da27996da",
       "family_id": "game:1126320",
       "taste_subject_key": "App_1126320",
       "appid": "1126320",
@@ -1635,7 +1692,7 @@
       "authorization_id": "03b386cf7440aa9e8e4406c585233da50ab214ae85c89742fa3651e3b5e10b4c",
       "result_submission_path": "data/ai_inbox/progressive_pass2/results/520f5c0dee08239e--094940447934dfa7728464f51d21b0528b03b6bb8da0962ed98298415f4b78d3--03b386cf7440aa9e8e4406c585233da50ab214ae85c89742fa3651e3b5e10b4c.json",
       "terminal_execution_submission_path": "data/ai_inbox/progressive_pass2/execution_receipts/520f5c0dee08239e--094940447934dfa7728464f51d21b0528b03b6bb8da0962ed98298415f4b78d3--03b386cf7440aa9e8e4406c585233da50ab214ae85c89742fa3651e3b5e10b4c.json",
-      "sequence": 27
+      "sequence": 28
     },
     {
       "semantic_generation_id": "520f5c0dee08239e5efa494f77052744c43678e2ba55f444f89cacaefeaea42a",
@@ -1689,7 +1746,7 @@
       "authorization_id": "72a85da30c3d1ee003f633cf85a62eb0f92a0cdaca950efe0970825a29688abb",
       "result_submission_path": "data/ai_inbox/progressive_pass2/results/520f5c0dee08239e--91be9973cc247815b3ead8aae4b6f2160b7f0dafd8f4db6046508dad56f733bd--72a85da30c3d1ee003f633cf85a62eb0f92a0cdaca950efe0970825a29688abb.json",
       "terminal_execution_submission_path": "data/ai_inbox/progressive_pass2/execution_receipts/520f5c0dee08239e--91be9973cc247815b3ead8aae4b6f2160b7f0dafd8f4db6046508dad56f733bd--72a85da30c3d1ee003f633cf85a62eb0f92a0cdaca950efe0970825a29688abb.json",
-      "sequence": 28
+      "sequence": 29
     },
     {
       "semantic_generation_id": "520f5c0dee08239e5efa494f77052744c43678e2ba55f444f89cacaefeaea42a",
@@ -1744,7 +1801,7 @@
       "authorization_id": "8bf75cf28d47c392f486591e9e908d872bf29318f557e1a02cb3d49005784ed0",
       "result_submission_path": "data/ai_inbox/progressive_pass2/results/520f5c0dee08239e--10c760b6bff8f3eb4ef4e5f0e74a595ba1a5e62f3d1f9da7f791b7baca2c4d8b--8bf75cf28d47c392f486591e9e908d872bf29318f557e1a02cb3d49005784ed0.json",
       "terminal_execution_submission_path": "data/ai_inbox/progressive_pass2/execution_receipts/520f5c0dee08239e--10c760b6bff8f3eb4ef4e5f0e74a595ba1a5e62f3d1f9da7f791b7baca2c4d8b--8bf75cf28d47c392f486591e9e908d872bf29318f557e1a02cb3d49005784ed0.json",
-      "sequence": 29
+      "sequence": 30
     }
   ]
 }
