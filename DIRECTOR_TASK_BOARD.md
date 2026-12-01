@@ -5,6 +5,13 @@
 
 `DIRECTOR_HANDOFF_CURRENT.md` is the required compact entry point for the next Director chat. Do not reconstruct context by broadly scanning GitHub; read the handoff + current top Board state, then inspect only exact files needed for the user's current request.
 
+## НОВОЕ НАЗНАЧЕНИЕ — восстановление обновления сайта скидок после 23 ноября, 2026-12-01
+
+- **НОВЫЙ ЧАТ 2 — зарезервирован, ожидает запуска пользователем:** `site-nov23-stale-preai-publication-repair-01` → `WORKER_TASK_SITE_NOV23_STALE_PREAI_PUBLICATION_REPAIR_01.md`. Пользователь прямо одобрил узкую диагностику и исправление отсутствия свежей публикации платного каталога. Работник воспроизводит причины и делает один source PR с regression/offline CI, не исследует игры и не запускает live production/deploy.
+- **Наблюдаемые факты:** последняя полноценная paid-visual публикация 2026-11-23; c 2026-11-24 регулярный pre-AI падал на `Build purchase-family graph` (`Pre-AI family grouping differs from comparable validated control families`, напр. run `46616630169` 2026-12-01), 2026-11-27–30 также было `manifest_needs_tuning/source_needs_tuning` в compact feed QA; 2026-12-01 `Build daily visual payload` job `build` SKIPPED; отдельный Pages failure run `46634330507` после upload artifact. Не считать успешный collector/fallback/giveaway refresh свежим paid-сайтом.
+- **Без нового разрешения:** запрещены ручные workflow dispatch/rerun и прямой production/Pages deploy, обход freshness/quality gates, манипуляции canonical data. Директор после source PR сверяет exact-HEAD CI и запрашивает нужное отдельное live-разрешение. ЧАТ 2 до сдачи занят этим поручением; прежний ЧАТ 2 для Dossier закрылся и не переиспользуется.
+- **ЧАТ 1:** ранее выдан ручной Dossier launcher, но подтверждения реального запуска именно той беседы пока нет; номер не использовать для новой независимой работы без сверки.
+
 ## ПРИНЯТО — постоянное разрешение ручного Dossier V3 R06, 2026-12-01
 
 - **Задача выполнена, source PR #540 MERGED:** `dossier-v3-r06-standing-manual-launch-permission-implement-01` / `WORKER_TASK_DOSSIER_V3_R06_STANDING_MANUAL_LAUNCH_PERMISSION_IMPLEMENT_01.md`. Verified exact PR HEAD `770168122fe63fe12caf9f02a7060140138a7b31`, 8/8 required-relevant PR checks success, director merge commit `034adf129b9b7bc7e0a47d8ed1269977dbc51b54`.
