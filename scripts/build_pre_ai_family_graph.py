@@ -58,7 +58,33 @@ def normalize_builder(suffixes):
     return normalized
 
 
-def resolve(allowed_keys, feed, store, meta, rules, contract):
+def validated_multi_game_package_bases():
+    """Trust historical base identities only if current package membership still proves them."""
+    if not OLD_CONTROL.exists():
+        return {}
+    control = load(OLD_CONTROL)
+    if control.get('status') != 'complete' or control.get('complete_coverage') is not True:
+        raise SystemExit('Validated offer-family control is incomplete')
+    proven = {}
+    for family in control.get('families') or []:
+        if family.get('family_type') != 'franchise_bundle':
+            continue
+        members = family.get('all_member_keys') or []
+        bases = sorted({str(x) for x in (family.get('included_base_appids') or [])})
+        if len(members) != 1 or len(bases) < 2:
+            continue
+        key = members[0]
+        if not key.startswith('Sub_') or family.get('primary_key') != key:
+            raise SystemExit(f'Invalid validated multi-game package identity: {key}')
+        if key in proven and proven[key] != bases:
+            raise SystemExit(f'Conflicting validated multi-game package identity: {key}')
+        proven[key] = bases
+    return proven
+
+
+def resolve(allowed_keys, feed, store, meta, rules, contract, verified_multi_game_bases=None):
+    if verified_multi_game_bases is None:
+        verified_multi_game_bases = validated_multi_game_package_bases()
     allowed_keys = set(allowed_keys)
     game_keys = {
         key for key in allowed_keys
@@ -126,26 +152,37 @@ def resolve(allowed_keys, feed, store, meta, rules, contract):
             included_base_appids.append(representative)
             included_base_appids = sorted(set(included_base_appids))
 
-        if len(included_base_appids) == 1:
+        # A confirmed multi-game package stays independent when only one
+        # of its base games is on sale. The intersection with today's candidates
+        # cannot establish that the package itself contains only one game.
+        verified_bases = verified_multi_game_bases.get(key)
+        if verified_bases and not set(verified_bases) <= package_appids:
+            raise SystemExit(
+                f'Validated multi-game package members changed in current Store data: {key}'
+            )
+        if verified_bases or len(included_base_appids) > 1:
+            fid = f'bundle:{key}'
+            evidence = (
+                'validated_multi_game_members_current_package_confirmed:' + ','.join(verified_bases)
+                if verified_bases else
+                'exact_package_multiple_candidate_bases:' + ','.join(included_base_appids)
+            )
+            families[fid] = {
+                'family_id': fid,
+                'family_type': 'franchise_bundle',
+                'members': [key],
+                'relationship_evidence': [evidence],
+                'base_appids': included_base_appids,
+                'requires_ai_base_support': False,
+            }
+            family_of[key] = fid
+        elif len(included_base_appids) == 1:
             base_key = game_appid_to_key[included_base_appids[0]]
             fid = family_of[base_key]
             families[fid]['members'].append(key)
             families[fid]['relationship_evidence'].append(
                 f'exact_package_component:{key}->{included_base_appids[0]}'
             )
-            family_of[key] = fid
-        elif len(included_base_appids) > 1:
-            fid = f'bundle:{key}'
-            families[fid] = {
-                'family_id': fid,
-                'family_type': 'franchise_bundle',
-                'members': [key],
-                'relationship_evidence': [
-                    'exact_package_multiple_candidate_bases:' + ','.join(included_base_appids)
-                ],
-                'base_appids': included_base_appids,
-                'requires_ai_base_support': False,
-            }
             family_of[key] = fid
         else:
             fid = f'package:{key}'
