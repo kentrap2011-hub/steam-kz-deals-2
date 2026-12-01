@@ -5,6 +5,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 import priority_ranking
+import deep_lite
 import progressive_pass1
 import progressive_pass2
 import progressive_deep_history
@@ -37,6 +38,7 @@ UNRESOLVED_SEMANTIC_FIELDS = {
     'play_priority_context_source', 'play_priority_context_contract',
     'total_score', 'personal_score', 'score_breakdown', 'priority_factors',
     'priority_vs_next', 'practical_or_personal_risk_rank',
+    'deep_lite', 'deep_lite_fit_points',
 }
 
 
@@ -77,6 +79,7 @@ def effective_taste_entries():
     merged = dict(canonical)
     merged.update(pass1)
     merged.update(pass2)
+    merged.update(deep_lite.current_fit_semantic_entries())
     return merged
 
 def load_contract(path=CONTRACT):
@@ -208,6 +211,7 @@ def build_state_index(context_rows=None, projection_doc=None, taste_entries=None
         current_dossier_binding = {}
     dossier_work_doc = progressive_pass2.load_json(progressive_pass2.DOSSIER_WORK)
     deep_work_doc = progressive_pass2.load_json(progressive_pass2.WORK)
+    lite_matches = deep_lite.accepted_current_index(deep_work_doc)
     current_pin_identity = ((generation.get('profile_pin') or {}).get('profile_identity') or {})
     current_profile_version_date = progressive_profile_content_dates.profile_version_date(
         current_pin_identity
@@ -233,6 +237,9 @@ def build_state_index(context_rows=None, projection_doc=None, taste_entries=None
             progressive_pass2.authoritative_completion_entry(binding, pass2_state_doc)
             if binding else None
         )
+        lite_match = lite_matches.get(binding.get('work_id')) if binding else None
+        lite_entry, lite_work = lite_match if lite_match is not None else (None, None)
+        lite_complete = lite_entry is not None and lite_entry['fit_status'] in {'fit', 'not_fit'}
         # Historical completion is independent from current semantic authority.
         # It is never fed into ranking, personalized scores or taste_entry.
         historical = progressive_deep_history.latest_completed(
@@ -303,6 +310,24 @@ def build_state_index(context_rows=None, projection_doc=None, taste_entries=None
             if deep_state is not None:
                 state = deep_state
 
+        # Lite replaces the old Deep verdict only after exact accepted current
+        # GitHub proof. Historical V2 completion remains intact and auditable.
+        if lite_complete:
+            lite_outcome = (
+                'analyzed_fit' if lite_entry['fit_status'] == 'fit'
+                else 'analyzed_not_fit'
+            )
+            state = _base_state(
+                lite_outcome,
+                fit=('strong' if lite_entry['fit_points'] >= 42 else 'moderate')
+                if lite_outcome == 'analyzed_fit' else None,
+                evaluated_at=lite_entry['accepted_at_utc'],
+                source='deep_lite',
+            )
+            state['analysis_resolution_pass'] = 'pass2'
+            state['semantic_generation_id'] = binding['semantic_generation_id']
+            state['pass2_attempted'] = True
+
         fast_stage_state, fast_stage_outcome = _fast_stage(pass1_entry)
         queue_row = queue_by_family.get(family_id) or {}
         semantic_input = progressive_pass2._semantic_input(queue_row)
@@ -321,9 +346,9 @@ def build_state_index(context_rows=None, projection_doc=None, taste_entries=None
 
         if not binding:
             deep_stage = 'not_started'
-        elif deep_authoritative is not None:
+        elif lite_complete or deep_authoritative is not None:
             deep_stage = 'completed'
-        elif deep_entry is not None:
+        elif lite_entry is not None or deep_entry is not None:
             deep_stage = 'incomplete_or_recovery'
         elif dossier_stage == 'accepted':
             deep_stage = 'eligible_or_pending'
@@ -341,10 +366,12 @@ def build_state_index(context_rows=None, projection_doc=None, taste_entries=None
             if binding else 'none'
         )
         deep_outcome = None
-        if deep_authoritative is not None:
+        if lite_complete:
+            deep_outcome = lite_entry['fit_status']
+        elif deep_authoritative is not None:
             deep_outcome = 'fit' if deep_authoritative.get('outcome') == 'analyzed_fit' else 'not_fit'
 
-        if deep_authoritative is not None:
+        if lite_complete or deep_authoritative is not None:
             effective_source = 'deep'
         elif (
             pass1_entry is not None
@@ -356,7 +383,7 @@ def build_state_index(context_rows=None, projection_doc=None, taste_entries=None
             effective_source = 'none'
 
         state['pass1_attempted'] = pass1_entry is not None
-        state['pass2_attempted'] = deep_entry is not None
+        state['pass2_attempted'] = deep_entry is not None or lite_entry is not None
         state['_fast_last_write_at_utc'] = (
             _normalize_utc_timestamp(pass1_entry.get('accepted_at_utc'))
             if isinstance(pass1_entry, dict) else None
@@ -372,8 +399,8 @@ def build_state_index(context_rows=None, projection_doc=None, taste_entries=None
         state['deep_stage_outcome'] = deep_outcome
         state['deep_recovery_state'] = deep_recovery
         state['effective_analysis_source'] = effective_source
-        state['deep_authoritative_completed'] = deep_authoritative is not None
-        state['deep_first_pass_attempted'] = deep_entry is not None
+        state['deep_authoritative_completed'] = lite_complete or deep_authoritative is not None
+        state['deep_first_pass_attempted'] = deep_entry is not None or lite_entry is not None
         state['deep_history'] = history_projection
         state['_current_profile_version_at_utc'] = current_profile_version_date
         state['_deep_completed_profile_versions'] = sorted({
@@ -389,7 +416,9 @@ def build_state_index(context_rows=None, projection_doc=None, taste_entries=None
         state['fast_scope_eligible'] = bool(binding) and cache_state.get('analysis_semantic_source') != 'compatible_cache'
         state['deep_scope_eligible'] = bool(binding)
 
-        if deep_authoritative is not None and deep_authoritative.get('outcome') == 'analyzed_fit':
+        if lite_complete and lite_entry['fit_status'] == 'fit':
+            semantic_entry = deep_lite.semantic_taste_entry(lite_entry, lite_work)
+        elif deep_authoritative is not None and deep_authoritative.get('outcome') == 'analyzed_fit':
             semantic_entry = progressive_pass2.semantic_taste_entry(deep_authoritative)
         elif state.get('analysis_state') == 'analyzed_fit' and state.get('analysis_semantic_source') == 'progressive_pass1':
             semantic_entry = progressive_pass1.semantic_taste_entry(pass1_entry)
@@ -398,6 +427,21 @@ def build_state_index(context_rows=None, projection_doc=None, taste_entries=None
         else:
             semantic_entry = {}
 
+        state['deep_lite'] = (
+            {
+                'positives': deepcopy(lite_entry['positives']),
+                'negatives': deepcopy(lite_entry['negatives']),
+                'nuances': deepcopy(lite_entry['nuances']),
+                'placement_reason': lite_entry['placement_reason'],
+                'fit_status': lite_entry['fit_status'],
+                'fit_points': lite_entry['fit_points'],
+                'item_id': lite_entry['item_id'],
+            } if lite_complete else None
+        )
+        state['deep_lite_fit_points'] = (
+            lite_entry['fit_points'] if lite_complete and lite_entry['fit_status'] == 'fit'
+            else None
+        )
         index[family_id] = {
             **state,
             'taste_subject_key': taste_key,
@@ -484,6 +528,8 @@ def apply_state_fields(game, state):
         game.pop('analysis_resolution_pass', None)
 
     game['deep_history'] = deepcopy(state.get('deep_history') or {})
+    game['deep_lite'] = deepcopy(state.get('deep_lite'))
+    game['deep_lite_fit_points'] = state.get('deep_lite_fit_points')
     for field in (
         'fast_stage_state',
         'fast_stage_outcome',
