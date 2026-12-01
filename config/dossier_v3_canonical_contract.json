@@ -1,14 +1,14 @@
 {
   "contract": "DOSSIER-V3-CANONICAL-TRANSPORT-DEEP-V1",
   "version": 1,
-  "status": "implemented_inactive",
-  "purpose": "GitHub-owned single-table V3 candidate acceptance, separate canonical store and receipt, and an additive Deep reader; V1 and Lean remain authoritative until explicitly enabled.",
+  "status": "authorized",
+  "purpose": "GitHub-owned owner-authorized single-table V3 candidate acceptance, append-only canonical store/receipt and additive normal Deep reader using the existing ChatGPT Scheduled Dossier task; old and Lean remain read-only fallback when V3 is disabled.",
   "owner": "github_control_plane",
   "predecessor": "config/dossier_v3_isolated_contract.json",
   "flags": {
-    "writer_enabled": false,
-    "reader_enabled": false,
-    "deep_enabled": false
+    "writer_enabled": true,
+    "reader_enabled": true,
+    "deep_enabled": true
   },
   "source_authority": {
     "manifest": "data/production/pre_ai/taste_steam_review_dossier_work.json",
@@ -25,7 +25,11 @@
     "candidate_name": "App_{appid}--{snapshot_id}.json",
     "worker_payload": "exact_18_column_research_table_only",
     "worker_publication": "one create-only GitHub candidate file; no author-run validation, proof ledger or PR",
-    "stage": "read-only until strict GitHub-owned validator accepts"
+    "stage": "read-only until strict GitHub-owned validator accepts",
+    "scheduled_worker_prompt": "config/dossier_v3_scheduled_worker_prompt.md",
+    "scheduled_worker_id": "chatgpt_scheduled_task:6ab3fff7016881919ac6475022e31b5e",
+    "scheduled_worker_mode": "existing_scheduled_dossier_worker_not_new_scheduler",
+    "research_mode": "r06_one_stage_fresh_external_research_single_exact_18_field_table"
   },
   "accepted": {
     "store": "data/cache/dossier_v3",
@@ -58,10 +62,13 @@
     "test_workflow": ".github/workflows/validate-dossier-v3-canonical.yml"
   },
   "activation": {
-    "production_enabled": false,
-    "scheduled_worker_enabled": false,
+    "production_enabled": true,
+    "scheduled_worker_enabled": true,
     "trial_authorized": false,
-    "independent_review_required": true,
-    "enable_requires_separately_accepted_contract_and_e2e_real_evidence_trial": true
+    "independent_review_required": false,
+    "enable_requires_separately_accepted_contract_and_e2e_real_evidence_trial": false,
+    "owner_authorization": "2026-12-01 owner Включай; WORKER_TASK_DOSSIER_V3_R06_PRODUCTION_ACTIVATION_01.md",
+    "post_merge_live_verification_required": true,
+    "no_live_claim_until_github_main_and_unattended_candidate_receipt": true
   }
 }
