@@ -1,0 +1,35 @@
+name: Validate pre-AI family identity (PR only)
+
+on:
+  pull_request:
+    paths:
+      - "scripts/build_pre_ai_family_graph.py"
+      - "scripts/test_pre_ai_family_current_packages.py"
+      - ".github/workflows/validate-pre-ai-family-identity.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  offline-family-freshness:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile producer and negative regression
+        run: python -m py_compile scripts/build_pre_ai_family_graph.py scripts/test_pre_ai_family_current_packages.py
+      - name: Test current package grouping and stale source rejection
+        run: python scripts/test_pre_ai_family_current_packages.py
+      - name: Validate committed exact feed integrity without publishing
+        run: python scripts/build_feed_ingest_validation.py
+      - name: Test freshness and site publication fail-closed boundaries
+        run: |
+          python scripts/test_discovery_freshness.py
+          python scripts/test_visual_freshness_receipt.py
+          python scripts/test_visual_material_freshness_guard.py
+          python scripts/test_site_publication_resilience.py
