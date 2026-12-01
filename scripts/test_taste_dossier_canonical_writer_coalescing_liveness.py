@@ -295,7 +295,15 @@ class CanonicalWriterCoalescingLivenessTests(unittest.TestCase):
             self.assertTrue(contract["owner_L3_waiver"]["explicit"])
             self.assertTrue(contract["owner_L3_waiver"]["does_not_waive_runtime_gates"])
             self.assertFalse(contract["canonical_main_acceptance"])
-            self.assertFalse(contract["automatic_retry_after_failure"])
+            # Current owner-approved Lean writer policy allows strictly
+            # bounded, explicitly scoped recovery (not automatic semantic
+            # re-research or unbounded replay). This older assertion was
+            # obsolete on main before the V3 issue transport PR.
+            self.assertTrue(contract["automatic_retry_after_failure"])
+            retry = contract["retry_lifecycle"]
+            self.assertTrue(retry["enabled_for_new_scoped_grants"])
+            self.assertEqual(retry["max_total_attempts"], 3)
+            self.assertFalse(retry["same_source_retry"])
             source = (ROOT / "scripts/dossier_lean_writer_auto_ready.py").read_text()
             self.assertIn("data/control/dossier_notes_v2/batch_pilot_store/", source)
             self.assertIn("data/control/dossier_notes_v2/batch_pilot_accepted/", source)
