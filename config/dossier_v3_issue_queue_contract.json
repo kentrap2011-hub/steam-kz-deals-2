@@ -14,8 +14,9 @@
     "visibility": "repository issue",
     "discovery": "open issues, server-assigned issue-number order",
     "editable_before_ingest": true,
-    "immutable_after_main_commit": true,
-    "manual_standing_authorization_required": true
+    "immutable_after_main_commit": false,
+    "manual_standing_authorization_required": true,
+    "immutability_note": "Issue body remains editable; GitHub one-add candidate commit bytes are immutable and strict canonical intake rejects edited candidate files"
   },
   "action": {
     "workflow": ".github/workflows/ingest-dossier-v3-issue-queue.yml",
