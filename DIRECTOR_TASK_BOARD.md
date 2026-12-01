@@ -5,13 +5,13 @@
 
 `DIRECTOR_HANDOFF_CURRENT.md` is the required compact entry point for the next Director chat. Do not reconstruct context by broadly scanning GitHub; read the handoff + current top Board state, then inspect only exact files needed for the user's current request.
 
-## ТЕКУЩИЕ НАЗНАЧЕНИЯ — Dossier V3 R06: source принят, отдельная QA необязательна, 2026-12-01
+## ТЕКУЩИЕ НАЗНАЧЕНИЯ — активация Dossier V3 R06, 2026-12-01
 
-- **ЧАТЫ 1, 2 и 3 — свободны.** ЧАТ 1 завершил интеграцию R06; ЧАТ 2 завершил независимую QA. Результат QA — PASS_FOR_DIRECTOR_MERGE, [report-only PR #526](https://github.com/kentrap2011-hub/steam-kz-deals-2/pull/526), без требуемых исправлений.
-- **Исходный V3 PR #513 принят в main:** source merge SHA `bf68fd24356183842e5347fcbb18dd5490e82e9f`, обязательные 9/9 checks exact HEAD PASS, one-off sandbox Action #46488374311 PASS. Вся V3 интеграция остаётся **default OFF**; не считать это разрешением live production, Deep semantic execution или расписания.
-- **Выбран процесс R06**, результат шести исследованных игр находится в отдельном draft PR #521; предыдущие сравнения R07/R08 не заменяют его.
-- **Решение пользователя 2026-12-01:** убрать обязательную независимую QA по категориям L2/L3 и для governance-правок. Директор проверяет конкретные применимые риски, обязательные CI, scope и пользовательское разрешение; необязательную отдельную QA назначать только по явной просьбе/согласию. Основание `PROJECT_DECISIONS.md#DIRECTOR-QA-OPT-IN-20261201`.
-- **Оставшаяся эксплуатационная зависимость:** реальный разовый sender — ручная GitHub интеграция. Автономного ChatGPT→GitHub coordinator нет; production, автоматическое расписание и настоящий Deep семантический прогон не включены, требуют отдельного решения пользователя.
+- **НОВЫЙ ЧАТ 1 — зарезервирован, ожидает запуска пользователем:** `dossier-v3-r06-production-activation-01` → `WORKER_TASK_DOSSIER_V3_R06_PRODUCTION_ACTIVATION_01.md`. Пользователь прямо разрешил включить R06 на постоянную работу. Нужно подключить реального автоматического издателя результатов ChatGPT→GitHub через действующий scheduled Dossier worker, при необходимости минимально поправить интеграцию и выполнить один реальный end-to-end без новой шестёрки исследовательских тестов. Если автоматического отправителя нет/нельзя подключить — явный BLOCKED_EXTERNAL_SENDER и никаких фиктивно включённых флагов.
+- **ЧАТЫ 2 и 3 — свободны.** Дополнительная независимая QA не обязательна по принятому Director протоколу. ЧАТ 2 сдал PASS security report PR #526, ЧАТ 1 сдал R06 implementation PR #513.
+- **V3 source принято:** PR #513 объединён в main `bf68fd24356183842e5347fcbb18dd5490e82e9f`; независимая QA итог PASS; 9/9 CI прошло. Пробный sandbox Action #46488374311 подтвердил GitHub→Deep-ready, но автоматический ChatGPT sender не был установлен.
+- **Текущий production-V3 OFF до реального sender:** `config/dossier_v3_canonical_contract.json` — `status=implemented_inactive`, writer/reader/deep=false, production/scheduled=false. Старый Dossier остается каноническим. Это *не* подтверждение включения.
+- **R06 выбран:** независимый шести-игровой образец PR #521; не использовать R07/R08. Никаких новых обязательных независимых QA, старых сравнений и Assembly. Нормальные rights/CI и реалистичные safety блокеры остаются.
 
 ## АКТУАЛЬНОЕ СОСТОЯНИЕ — вложенные DLC, 2026-11-05
 

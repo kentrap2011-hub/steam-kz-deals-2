@@ -4158,6 +4158,24 @@
       "updated_on": "2026-12-01",
       "updated_at_utc": "2026-12-01T03:41:46Z",
       "recent_completion": true
+    },
+    {
+      "id": "dossier-v3-r06-production-activation-01",
+      "title": "Dossier V3 R06 — включение в постоянную работу",
+      "goal": "Включить выбранный одностадийный Dossier V3 вместо повторных тестов, используя существующий scheduled worker и GitHub-owned прием результата до Deep.",
+      "status": "active",
+      "effort": "высокая",
+      "effort_reason": "Нужно устранить отсутствие автоматического ChatGPT→GitHub отправителя, сохранить существующий контроль GitHub и активировать V3 лишь при реальной работе цепочки.",
+      "urgency": "высокая",
+      "urgency_reason": "Пользователь прямо разрешил постоянное включение уже принятой интеграции.",
+      "task_file": "WORKER_TASK_DOSSIER_V3_R06_PRODUCTION_ACTIVATION_01.md",
+      "worker_slot": "ЧАТ 1",
+      "order": null,
+      "depends_on": [],
+      "blocker": "",
+      "updated_on": "2026-12-01",
+      "updated_at_utc": "2026-12-01T03:45:11Z",
+      "recent_completion": false
     }
   ]
 }
