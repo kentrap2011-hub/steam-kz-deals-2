@@ -346,7 +346,8 @@ def build_state_index(context_rows=None, projection_doc=None, taste_entries=None
             # Do not silently recycle Fast or old Deep V1/V2 recommendations
             # while the replacement Lite analysis has not yet been accepted.
             state = _base_state('not_analyzed', source='deep_lite_pending')
-            state['semantic_generation_id'] = binding['semantic_generation_id']
+            if binding:
+                state['semantic_generation_id'] = binding.get('semantic_generation_id')
         fast_stage_state, fast_stage_outcome = _fast_stage(pass1_entry)
         queue_row = queue_by_family.get(family_id) or {}
         semantic_input = progressive_pass2._semantic_input(queue_row)
