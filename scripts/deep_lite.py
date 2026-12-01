@@ -174,7 +174,6 @@ def _current_v3_backfill(source, known_work_ids, at):
     if generation.get("semantic_generation_id") != source.get("semantic_generation_id"):
         raise ValueError("Deep Lite current-generation backfill differs from canonical work")
     last_deep = progressive_pass2.load_state().get("entries") or {}
-    default_binding = progressive_pass2.current_dossier_binding()
     extra = []
     for family_id, binding in bindings.items():
         appid = str(binding.get("appid") or "")
@@ -395,9 +394,11 @@ def accepted_current_index(source_work=None, current_state=None, at=None):
         return {}
     source_work = source_work if source_work is not None else load(SOURCE_WORK)
     current_state = current_state if current_state is not None else state()
-    items = source_work.get("items") or []
+    items = list(source_work.get("items") or [])
     if source_work.get("contract") != "PROGRESSIVE-PASS2-WORK-V1":
         return {}
+    known_ids = {row["work_id"] for row in items if row.get("work_mode") == "normal_first_pass"}
+    items.extend(_current_v3_backfill(source_work, known_ids, at))
     out = {}
     for item in items:
         if item.get("work_mode") != "normal_first_pass":
