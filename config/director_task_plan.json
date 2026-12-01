@@ -4266,6 +4266,24 @@
       "updated_on": "2026-12-01",
       "updated_at_utc": "2026-12-01T12:06:21Z",
       "recent_completion": true
+    },
+    {
+      "id": "site-dec01-pages-freshness-recovery-01",
+      "title": "Восстановить публикацию GitHub Pages и корректный статус свежести",
+      "goal": "Исправить Pages artifact collision/metadata publication failure, проверить достоверность degraded/no_fresh_build при свежем paid data; один source PR с regression, затем один разрешённый owner-ом и GitHub-owned live publish после принятия директором.",
+      "status": "active",
+      "effort": "средняя",
+      "effort_reason": "Точечная проверка двух уже известных отказов, PR-only tests и одна post-merge контролируемая публикация с live Pages readback.",
+      "urgency": "высокая",
+      "urgency_reason": "На GitHub 2026-12-01 готов новый paid visual, но live Pages не подтверждён: run 46643254438 attempt 1/2 failure, fresh_build=false с причиной deterministic_refresh_preserved_semantic_history.",
+      "task_file": "WORKER_TASK_SITE_DEC01_PAGES_FRESHNESS_RECOVERY_01.md",
+      "worker_slot": "ЧАТ 2",
+      "order": null,
+      "depends_on": [],
+      "blocker": "",
+      "updated_on": "2026-12-01",
+      "updated_at_utc": "2026-12-01T12:15:00Z",
+      "recent_completion": false
     }
   ]
 }
