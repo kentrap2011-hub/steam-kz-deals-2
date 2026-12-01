@@ -1,0 +1,57 @@
+{
+  "schema": "TASTE-STEAM-REVIEW-DOSSIER-WORKER-GROUP-V1",
+  "schema_version": 1,
+  "snapshot_id": "c9a81ba9e7495de8aca1f9a9af3b8cdc38dc8ade75c4c79f2279e78872f2dac1",
+  "prepared_required_sha256": "9543bcdaa490d173ad7d93dc65002b9cfe03be2d4d24b70398888f662c6054dc",
+  "group_plan_sha256": "0c2b600aa070c638386f6f3547ad8bd580d6a6b73a88c8f54b0559a9ea8f0f51",
+  "group_count": 229,
+  "web_evidence_contract_binding": {
+    "evidence_contract_schema": "TASTE-STEAM-REVIEW-DOSSIER-WEB-EVIDENCE-CONTRACT-V2",
+    "evidence_contract_version": 2,
+    "evidence_contract_revision": "github-derived-temporal-classification-2026-09-27",
+    "evidence_contract_sha256": "81d3feabea2f84f1605e82cae3f0f7c0a0f268c40a104ab01d5163d36788faed",
+    "worker_schema": "TASTE-STEAM-REVIEW-DOSSIER-WORKER-SCHEMA-V2",
+    "worker_schema_version": 2,
+    "worker_schema_revision": "github-derived-temporal-classification-2026-09-27",
+    "worker_schema_sha256": "3bc3486627f7a5eed3ab4c00fef8ef563550a6fbd83232fdccb1ec59fa6a2986",
+    "dossier_schema": "TASTE-STEAM-REVIEW-DOSSIER-V2",
+    "dossier_schema_version": 2,
+    "worker_prompt_revision": "web-evidence-v2-github-derived-temporal-classification-v1",
+    "worker_prompt_sha256": "b30aed8bd8768c9f9b074a655f1f15e82023363803bca5a4372aa662ef8285fb"
+  },
+  "sequence": 134,
+  "start_index": 399,
+  "end_index_exclusive": 402,
+  "appids": [
+    "307690",
+    "307780",
+    "310510"
+  ],
+  "items_sha256": "aae84d241b77604144209753495ce9606d4a5dac35fda66189d465039eb44fb5",
+  "scope_source": "daily_fixed_snapshot_of_full_current_canonical_taste_queue",
+  "source_queue_sha256": "c2ef8509bc8a8efd30b248a5beb0987c8782ee7a95bb7479da8c4fcaa428df85",
+  "items": [
+    {
+      "key": "App_307690",
+      "appid": "307690",
+      "title": "Sleeping Dogs: Definitive Edition",
+      "dossier_path": "data/cache/taste_steam_review_dossiers/App_307690.json",
+      "reason": "refresh_required"
+    },
+    {
+      "key": "App_307780",
+      "appid": "307780",
+      "title": "Mortal Kombat X",
+      "dossier_path": "data/cache/taste_steam_review_dossiers/App_307780.json",
+      "reason": "missing_dossier"
+    },
+    {
+      "key": "App_310510",
+      "appid": "310510",
+      "title": "Deathtrap",
+      "dossier_path": "data/cache/taste_steam_review_dossiers/App_310510.json",
+      "reason": "missing_dossier"
+    }
+  ],
+  "group_sha256": "d804cada63aaa13e27f2e5d78551297f7178a586b2605d0cb36b460b15bae55e"
+}
