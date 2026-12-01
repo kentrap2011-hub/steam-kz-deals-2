@@ -1,0 +1,70 @@
+{
+  "contract": "DOSSIER-V3-GITHUB-ISSUE-QUEUE-V1",
+  "version": 1,
+  "status": "implemented_inactive",
+  "activation_enabled": false,
+  "owner": "github_control_plane",
+  "purpose": "Durable GitHub-native issue-based V3 result transport. Not a new research queue, retry owner, semantic stage or scheduler.",
+  "authorization": "2026-12-01 owner request to develop a nonblocking, serialized stack of Dossier result writes",
+  "scope_owner": "current GitHub-issued data/production/pre_ai/taste_steam_review_dossier_work.json",
+  "issue_transport": {
+    "title_pattern": "[DOSSIER-V3] App_{appid}--{snapshot_id}",
+    "body": "exact existing 18-field JSON object, no envelope",
+    "actor_login": "kentrap2011-hub",
+    "visibility": "repository issue",
+    "discovery": "open issues, server-assigned issue-number order",
+    "editable_before_ingest": true,
+    "immutable_after_main_commit": true,
+    "manual_standing_authorization_required": true
+  },
+  "action": {
+    "workflow": ".github/workflows/ingest-dossier-v3-issue-queue.yml",
+    "candidate_destination": "data/ai_inbox/dossier_v3/App_{appid}--{snapshot_id}.json",
+    "branch": "main",
+    "git_push_actor": "GitHub Actions",
+    "serialization_group": "taste-steam-review-dossier-canonical-writer",
+    "replay": "on owner issue open/reopen or explicit workflow_dispatch only",
+    "scheduler_added": false,
+    "main_transport_commit": "single non-force atomic tree/ref update for all valid available entries",
+    "writer_dispatch": "workflow_dispatch of the existing ingest-dossier-v3.yml, because GITHUB_TOKEN pushes do not wake push workflows"
+  },
+  "per_item_outcomes": [
+    "candidate_submitted",
+    "already_submitted",
+    "accepted_receipt_exists",
+    "rejected_validation",
+    "rejected_collision",
+    "transport_failed"
+  ],
+  "failure_model": {
+    "invalid_or_failed_ticket_does_not_block_siblings": true,
+    "no_overwrite": true,
+    "failed_ticket_keeps_original_issue_body": true,
+    "terminal_failure_comment_and_closed_issue": true,
+    "global_ref_or_dispatch_failure_preserves_issues_open": true,
+    "non_fast_forward_rechecks_current_manifest_and_identity": true,
+    "maximum_bounded_cas_attempts": 3,
+    "no_semantic_research_retry": true,
+    "no_automatic_reopening_or_research": true,
+    "duplicate_ticket_never_creates_second_candidate": true
+  },
+  "state_distinction": {
+    "issue_open": "queued_for_transport_not_submitted",
+    "issue_closed_candidate_submitted": "candidate_persisted_not_canonically_accepted",
+    "canonical_acceptance": "existing immutable data/control/dossier_v3/accepted receipt only"
+  },
+  "activation_requires": [
+    "reviewed and merged source on main",
+    "passing isolated failure-injection tests",
+    "independent security and permissions check for Issues and workflow_dispatch",
+    "a real bounded owner-initiated test proving GitHub-token dispatch and existing canonical V3 acceptance",
+    "separate owner decision to flip status=authorized and activation_enabled=true and switch worker prompts"
+  ],
+  "retained": [
+    "V3 exact manifest/snapshot/AppID/title and 18 fields",
+    "GitHub canonical validation, receipts and Deep recomputation",
+    "owner-initiated manual invocation, max 40 new candidate issue submissions",
+    "no new scheduled ChatGPT task",
+    "no automatic semantic retries or changes to Dossier/Deep queue construction"
+  ]
+}
