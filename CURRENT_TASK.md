@@ -1794,3 +1794,13 @@ Status: `independently_accepted_producer_only_ready_for_director_merge_review`.
 - Confirmed isolated offline CI: final integration run `38114595702` SUCCESS, existing chain QA `38114595700` SUCCESS, backlog dispositions `38114595706` SUCCESS on tested implementation head `b126cd8`.
 - Original Research year XFAIL remains a **required ЧАТ 1 cross-PR fix and joint retest**, followed by evidence parity, shadow quality and separate activation authority. Production/Deep/Fast and Scheduled Tasks remain unchanged.
 - report: `reviews/worker_reports/dossier-async-github-final-acceptance-integration-01.md`; worker stops; Director reviews PR separately.
+
+
+## ЧАТ 1 — Dossier V3 R06 permanent activation (2026-12-01)
+
+- Status: `implemented_awaiting_director_merge_and_live_verification`, worker stopped; no autonomous V3 end-to-end acceptance claimed.
+- Task: `WORKER_TASK_DOSSIER_V3_R06_PRODUCTION_ACTIVATION_01.md`; PR [#529](https://github.com/kentrap2011-hub/steam-kz-deals-2/pull/529), head `implement/dossier-v3-r06-production-activation-01`.
+- Existing scheduled `Taste Steam Review Dossier` task `6ab3fff7016881919ac6475022e31b5e` was reconfigured and enabled with fail-closed V3 bootstrap. Until main flags change through owner-accepted PR, no V3 semantic execution is authorized.
+- Proposed owner-authorized canonical V3 contract/Deep flags and 18-field one-table create-only research producer are confined to source PR; all original OLD/Lean data and other scheduled tasks left unchanged.
+- Worker report: `reviews/worker_reports/dossier-v3-r06-production-activation-01.md`. Full real LIVE gate: PR accepted with mandatory current-head CI and actual scheduled producer → main create-only candidate → ingest Actions → durable accepted receipt/store → eligible refreshed Deep work.
+- No second independent QA, manual backlog run, sample-to-production copy or self-merge. Existing concurrent work sections above remain untouched.
