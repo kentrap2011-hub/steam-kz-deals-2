@@ -2,7 +2,7 @@
   "contract": "DOSSIER-V3-CANONICAL-TRANSPORT-DEEP-V1",
   "version": 1,
   "status": "authorized",
-  "purpose": "GitHub-owned owner-authorized single-table V3 candidate acceptance, append-only canonical store/receipt and additive normal Deep reader using the existing ChatGPT Scheduled Dossier task; old and Lean remain read-only fallback when V3 is disabled.",
+  "purpose": "GitHub-owned owner-authorized single-table V3 acceptance, append-only canonical store/receipt and additive normal Deep reader. Standing fresh-owner-initiated manual R06 launches are permitted by execution_ownership_contract; the actual external ChatGPT Scheduled Task remains disabled and is not authorized by the ingest-compatibility flag. Old/Lean remain read-only fallback when V3 is disabled.",
   "owner": "github_control_plane",
   "predecessor": "config/dossier_v3_isolated_contract.json",
   "flags": {
@@ -29,7 +29,9 @@
     "scheduled_worker_prompt": "config/dossier_v3_scheduled_worker_prompt.md",
     "scheduled_worker_id": "chatgpt_scheduled_task:6ab3fff7016881919ac6475022e31b5e",
     "scheduled_worker_mode": "existing_scheduled_dossier_worker_not_new_scheduler",
-    "research_mode": "r06_one_stage_fresh_external_research_single_exact_18_field_table"
+    "research_mode": "r06_one_stage_fresh_external_research_single_exact_18_field_table",
+    "manual_worker_prompt": "config/dossier_v3_manual_40_trial_prompt.md",
+    "manual_worker_mode": "standing_explicit_owner_launch_one_invocation_at_a_time"
   },
   "accepted": {
     "store": "data/cache/dossier_v3",
@@ -69,6 +71,9 @@
     "enable_requires_separately_accepted_contract_and_e2e_real_evidence_trial": false,
     "owner_authorization": "2026-12-01 owner Включай; WORKER_TASK_DOSSIER_V3_R06_PRODUCTION_ACTIVATION_01.md",
     "post_merge_live_verification_required": true,
-    "no_live_claim_until_github_main_and_unattended_candidate_receipt": true
+    "no_live_claim_until_github_main_and_unattended_candidate_receipt": true,
+    "manual_launch_standing_authorization_source": "config/execution_ownership_contract.json#explicit_manual_semantic_worker_chats.dossier_v3_manual_40_trial",
+    "scheduled_worker_enabled_is_github_ingest_compatibility_not_external_scheduler_state": true,
+    "external_schedule_must_remain_disabled_for_manual_only_policy": true
   }
 }

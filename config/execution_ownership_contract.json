@@ -279,7 +279,7 @@
     "ordinary_interactive_chat_role_unchanged": true,
     "dossier_v3_manual_40_trial": {
       "allowed": true,
-      "authorization_source": "2026-12-01 owner explicit authorization for one manual Dossier V3 R06 40-new-game trial after 20-game quality audit (PR #534)",
+      "authorization_source": "2026-12-01 owner standing authorization: manually launch Dossier V3 R06 whenever explicitly requested, following completed 40-game trial; WORKER_TASK_DOSSIER_V3_R06_STANDING_MANUAL_LAUNCH_PERMISSION_IMPLEMENT_01.md",
       "canonical_launcher_prompt": "config/dossier_v3_manual_40_trial_prompt.md",
       "canonical_worker_prompt": "config/dossier_v3_scheduled_worker_prompt.md",
       "canonical_contract": "config/dossier_v3_canonical_contract.json",
@@ -290,7 +290,7 @@
       "may_create_or_modify_scheduled_task": false,
       "scope": "current GitHub-issued prepared_required_items in exact manifest order; already accepted candidates are handled by canonical receipt rules, not a hardcoded prior-game list",
       "manual_invocation_max_new_create_only_submissions": 40,
-      "limit_type": "this one-off manual invocation maximum; not a daily quota, automatic batch limit, GitHub scope filter, permanent trial ceiling, or scheduler parameter",
+      "limit_type": "maximum 40 NEW successful create-only candidate submissions per separate owner-launched manual invocation; not a lifetime, daily or project quota, GitHub scope filter, automatic batch limit or scheduler parameter",
       "github_owns": [
         "manifest snapshot, exact current required scope and ordered items",
         "candidate identity and immutable GitHub acceptance receipts",
@@ -301,7 +301,7 @@
         "read fresh exact manifest/contract and candidate or receipt per item",
         "perform neutral fresh external research for next GitHub-selected not-yet-accepted required item",
         "publish one complete 18-field JSON candidate create-only at exact canonical path on main",
-        "continue sequentially until at most forty NEW successful submissions or observed stop condition",
+        "continue sequentially within this explicitly owner-started invocation until at most forty NEW successful submissions or observed stop condition",
         "report number actually submitted and precise failure/exhaustion reason"
       ],
       "forbidden": [
@@ -312,8 +312,12 @@
         "write canonical cache/receipts, Deep, source/workflow/queue/contract or schedule",
         "create new recurring producer, quota, secondary queue, retry loop or backlog manager",
         "continue after the 40th successful NEW candidate submission",
-        "reset cumulative results across new invocations without fresh explicit owner permission"
-      ]
+        "self-start a second invocation, automatically continue after stopping, or treat a previous chat/one-time trial as authorization without the current merged standing contract and a fresh explicit owner launch"
+      ],
+      "authorization_mode": "standing_owner_initiated_manual_only",
+      "standing_authorization": true,
+      "authorization_effective_only_from_reviewed_merged_main": true,
+      "no_repeated_one_time_grant_or_director_registration_required": true
     },
     "russian_description_one_shot": {
       "allowed": true,
