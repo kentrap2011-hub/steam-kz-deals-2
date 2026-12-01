@@ -217,6 +217,15 @@ def build_state_index(context_rows=None, projection_doc=None, taste_entries=None
     deep_work_doc = progressive_pass2.load_json(progressive_pass2.WORK)
     lite_active = deep_lite.contract()['active']
     lite_matches = deep_lite.accepted_current_index(deep_work_doc)
+    deep_ready_families = {
+        row.get('family_id') for row in deep_work_doc.get('items') or []
+        if row.get('family_id')
+    }
+    lite_work_doc = deep_lite.load(deep_lite.WORK) if lite_active else {}
+    lite_ready_families = {
+        row.get('family_id') for row in lite_work_doc.get('items') or []
+        if row.get('family_id')
+    }
     current_pin_identity = ((generation.get('profile_pin') or {}).get('profile_identity') or {})
     current_profile_version_date = progressive_profile_content_dates.profile_version_date(
         current_pin_identity
@@ -393,7 +402,10 @@ def build_state_index(context_rows=None, projection_doc=None, taste_entries=None
             effective_source = 'none'
 
         state['pass1_attempted'] = pass1_entry is not None
-        state['pass2_attempted'] = deep_entry is not None or lite_entry is not None
+        state['pass2_attempted'] = (
+            lite_entry is not None if lite_active
+            else deep_entry is not None
+        )
         state['_fast_last_write_at_utc'] = (
             _normalize_utc_timestamp(pass1_entry.get('accepted_at_utc'))
             if isinstance(pass1_entry, dict) else None
@@ -403,9 +415,13 @@ def build_state_index(context_rows=None, projection_doc=None, taste_entries=None
             if isinstance(deep_entry, dict) else None
         )
         if lite_active and not lite_complete:
-            deep_stage = 'eligible' if deep_work_available else 'waiting_for_dossier'
+            deep_stage = (
+                'eligible_or_pending'
+                if family_id in deep_ready_families or family_id in lite_ready_families
+                else 'waiting_for_dossier'
+            )
             deep_outcome = None
-            effective_source = None
+            effective_source = 'none'
         state['fast_stage_state'] = fast_stage_state
         state['fast_stage_outcome'] = fast_stage_outcome
         state['dossier_stage_state'] = dossier_stage
@@ -413,8 +429,12 @@ def build_state_index(context_rows=None, projection_doc=None, taste_entries=None
         state['deep_stage_outcome'] = deep_outcome
         state['deep_recovery_state'] = deep_recovery
         state['effective_analysis_source'] = effective_source
-        state['deep_authoritative_completed'] = lite_complete or deep_authoritative is not None
-        state['deep_first_pass_attempted'] = deep_entry is not None or lite_entry is not None
+        state['deep_authoritative_completed'] = (
+            lite_complete if lite_active else deep_authoritative is not None
+        )
+        state['deep_first_pass_attempted'] = (
+            lite_entry is not None if lite_active else deep_entry is not None
+        )
         state['deep_history'] = history_projection
         state['_current_profile_version_at_utc'] = current_profile_version_date
         state['_deep_completed_profile_versions'] = sorted({
