@@ -288,7 +288,7 @@
       "requires_reviewed_merged_source_on_main": true,
       "recurring_schedule_allowed": false,
       "may_create_or_modify_scheduled_task": false,
-      "scope": "current GitHub-issued prepared_required_items in exact manifest order; existing 20 accepted are not researched anew",
+      "scope": "current GitHub-issued prepared_required_items in exact manifest order; already accepted candidates are handled by canonical receipt rules, not a hardcoded prior-game list",
       "manual_invocation_max_new_create_only_submissions": 40,
       "limit_type": "this one-off manual invocation maximum; not a daily quota, automatic batch limit, GitHub scope filter, permanent trial ceiling, or scheduler parameter",
       "github_owns": [
