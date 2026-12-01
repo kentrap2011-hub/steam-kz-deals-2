@@ -147,6 +147,74 @@ def anchors(cfg, profile, current_state):
     return out
 
 
+def _current_v3_backfill(source, known_work_ids, at):
+    """Eligible V3 games omitted by the old V2 completion/migration source.
+
+    Never mutate the archived V2 state. Newly unanalyzed games precede historical
+    completed games; the latter are considered oldest-first for Lite refresh.
+    Accepted V3 receipts are still required before any extra item becomes runnable.
+    """
+    import progressive_pass1
+    import progressive_pass2
+    from dossier_v3_canonical import inspect_accepted
+
+    v3_store = ROOT / "data/cache/dossier_v3"
+    if not v3_store.is_dir():
+        return []
+    accepted_appids = {
+        path.name.split("--", 1)[0].removeprefix("App_")
+        for path in v3_store.glob("App_*--*.json")
+    }
+    context = progressive_pass1.load_jsonl(progressive_pass1.PROGRESSIVE_CONTEXT)
+    projection = progressive_pass2.load_json(progressive_pass1.TASTE_PROJECTION)
+    queue = progressive_pass1.load_jsonl(progressive_pass1.TASTE_QUEUE)
+    generation, bindings, queue_by_family = progressive_pass1.current_bindings(
+        context, projection, queue
+    )
+    if generation.get("semantic_generation_id") != source.get("semantic_generation_id"):
+        raise ValueError("Deep Lite current-generation backfill differs from canonical work")
+    last_deep = progressive_pass2.load_state().get("entries") or {}
+    default_binding = progressive_pass2.current_dossier_binding()
+    extra = []
+    for family_id, binding in bindings.items():
+        appid = str(binding.get("appid") or "")
+        if appid not in accepted_appids or binding.get("work_id") in known_work_ids:
+            continue
+        queue_row = queue_by_family.get(family_id)
+        if not isinstance(queue_row, dict):
+            continue
+        dossier_record = progressive_pass2.canonical_dossier_loader(appid)
+        if not isinstance(dossier_record, dict) or (dossier_record.get("doc") or {}).get("schema") != "DOSSIER-V3-CANONICAL-V1":
+            continue
+        title = progressive_pass2._semantic_input(queue_row).get("title")
+        try:
+            accepted = inspect_accepted(
+                dossier_record, repo_root=ROOT, now=at,
+                expected_appid=appid, expected_title=title, stage="deep"
+            )
+            eligible, _ = progressive_pass2.dossier_is_eligible(
+                binding=binding,
+                semantic_input=progressive_pass2._semantic_input(queue_row),
+                dossier_record=dossier_record,
+                current_binding=accepted["binding"],
+                now=at,
+            )
+            if not eligible:
+                continue
+            item = progressive_pass2.make_work_item(
+                binding, queue_row, dossier_record, accepted["binding"],
+                work_mode="normal_first_pass"
+            )
+        except (ValueError, KeyError, TypeError, OSError):
+            continue
+        prior = last_deep.get(family_id) or {}
+        attempted = bool(prior.get("normal_first_pass_attempted"))
+        accepted_at = str(prior.get("accepted_at_utc") or "")
+        extra.append((1 if attempted else 0, accepted_at, appid, item))
+    extra.sort(key=lambda t: (t[0], t[1], t[2]))
+    return [row[3] for row in extra]
+
+
 def build_work(source=None, current_state=None, at=None):
     cfg = contract()
     source = source if source is not None else load(SOURCE_WORK)
@@ -165,7 +233,17 @@ def build_work(source=None, current_state=None, at=None):
     out = []
     blocked = []
     baseline = anchors(cfg, {**profile, "semantic_bindings": source.get("semantic_bindings")}, current_state)
-    for src in source.get("items") or []:
+    if not baseline:
+        raise ValueError("current profile version has no verified comparison anchors")
+    primary = [src for src in source.get("items") or [] if src.get("work_mode") == "normal_first_pass"]
+    known_work_ids = {row["work_id"] for row in primary}
+    # During active cutover the old V2 authoritative completions may no longer
+    # occur in its own queue. Give them new Lite work from exact accepted V3.
+    backfill = (
+        _current_v3_backfill(source, known_work_ids, at)
+        if cfg["active"] else []
+    )
+    for src in primary + backfill:
         if src.get("work_mode") != "normal_first_pass":
             continue
         if (
@@ -203,6 +281,10 @@ def build_work(source=None, current_state=None, at=None):
         "contract": WORK_CONTRACT, "schema_version": 1,
         "mode": cfg["status"], "active": cfg["active"],
         "source_work_sha256": sha256(source),
+        "eligible_backfill_sha256": sha256([
+            {"work_id": row["work_id"], "dossier_sha": row["dossier_content_sha256"]}
+            for row in backfill
+        ]),
         "profile_pin": profile, "semantic_bindings": source.get("semantic_bindings"),
         "items": out, "blocked": blocked,
     }
