@@ -586,6 +586,15 @@ Currentness invariant after PPD-012:
 
 ---
 
+## Pages artifact retry identity and two-dimensional freshness (2026-12-01, main@807e118d361590faa50525c3bcb8731365b9644d)
+
+- Site deploy: `.github/workflows/deploy-visual.yml` stages immutable `data/production/visual/current.json` into `web/data/current.json`; `scripts/stage_site_optional_sections.py` and `scripts/visual_freshness_receipt.py verify-receipt` must remain fail-closed. Artifact is now `github-pages-attempt-${{ github.run_attempt }}`; `scripts/pages_artifact_identity.py` checks current run/head and bounded API visibility before `deploy-pages@v4` selects that same attempt. Test: `scripts/test_pages_artifact_identity.py` in PR-only `validate-site-deploy-isolation.yml`.
+- Evidence: run `46643254438` attempt 1 artifact `15486785712`, deploy API found 0 immediately after upload; attempt 2 uploaded `15487360086` and API found both `github-pages` artifacts. Do not retry this old run. Subsequent push deploy `46644400116` succeeded and staged visual Git blob `25ad48a9c00210362dec11f0756ddc5485507da7` but was `unbound/non_workflow_run`; successful workflow is not live-byte readback.
+- Semantic freshness: `scripts/visual_freshness_receipt.py::create_receipt` distinguishes a current deterministic/paid catalogue from completeness of historical/Deep semantic analysis; active queue with Phase B/PASS 2 retains `degraded/no_fresh_build` despite exact material binding. `web/paid-freshness-ui.js` independently reads `paid_list_freshness.source_mailing_updated_at_utc`, not the overall semantic receipt. Regression: `scripts/test_visual_freshness_receipt.py::test_open_pass2_preserves_semantics_without_claiming_full_freshness`.
+- Worker report: `reviews/worker_reports/pages-artifact-and-degraded-visual-recovery-01.md`. A PR-only green check does not attest live Pages bytes; Director-controlled merge and one receipt-pinned normal publication with cache-bypassed readback are separate acceptance steps.
+
+---
+
 ## Site Pages deploy: independent optional sections (2026-10-21, base a2f734d15ddd)
 
 - Core source/staged Git-blob and SHA256 preflight: `scripts/stage_site_optional_sections.py::check_core`; canonical visual `data/production/visual/current.json` remains byte-identical in `web/data/current.json` and mandatory `scripts/visual_freshness_receipt.py verify-receipt` stays in `.github/workflows/deploy-visual.yml`.
