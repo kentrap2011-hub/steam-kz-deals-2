@@ -1,8 +1,8 @@
 {
   "contract": "DEEP-LITE-V1",
   "schema_version": 1,
-  "status": "pilot_only",
-  "active": false,
+  "status": "production_active",
+  "active": true,
   "authorization": "WORKER_TASK_DEEP_LITE_ONE_PASS_PILOT_PERMANENT_ACTIVATION_01.md",
   "control_plane": "github",
   "external_worker": "one_pass_semantic_only",
@@ -97,5 +97,13 @@
     "director_merge_if_required",
     "external_deep_worker_enabled",
     "post_cutover_receipt_and_visual_readback"
-  ]
+  ],
+  "activation_authority": {
+    "owner_task": "WORKER_TASK_DEEP_LITE_ONE_PASS_PILOT_PERMANENT_ACTIVATION_01.md",
+    "pilot_validation": "github_actions_validate_deep_lite_one_pass_pilot",
+    "pilot_result_count": 6,
+    "source_pr": 552,
+    "requires_merge_and_live_receipt": true,
+    "developer_self_merge_prohibited": true
+  }
 }
