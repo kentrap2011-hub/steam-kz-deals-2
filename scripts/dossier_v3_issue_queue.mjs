@@ -84,6 +84,18 @@ async function finish(github,result,issue,state,detail) {
     await github.rest.issues.update({owner:OWNER,repo:REPO,issue_number:issue.number,state:'closed'});
   } catch(e) {result.errors.push({issue:issue.number,phase:'record_outcome',error:String(e.message||e)});}
 }
+async function ensureWriterWake(github,r) {
+  // GitHub Actions concurrency has only one pending slot. A newer issue-drain
+  // run may replace a waiting ingest run, so EVERY active drain re-wakes intake
+  // (even when no open tickets remain). The last drain restores liveness.
+  try {
+    await github.rest.actions.createWorkflowDispatch({owner:OWNER,repo:REPO,
+      workflow_id:'ingest-dossier-v3.yml',ref:'main'});
+    r.dispatch='requested';
+  } catch(e) {
+    r.dispatch='failed';r.errors.push({phase:'dispatch',error:String(e.message||e)});
+  }
+}
 export async function drainQueue(github,{maxCasAttempts=3}={}) {
   const r={submitted:[],already_submitted:[],accepted:[],rejected:[],failed:[],errors:[],dispatch:'none'};
   const raw=await get(github,CONTRACT);
@@ -96,7 +108,7 @@ export async function drainQueue(github,{maxCasAttempts=3}={}) {
     {owner:OWNER,repo:REPO,state:'open',sort:'created',direction:'asc',per_page:100});
   const tickets=relevantTickets(issues);
   r.total_open=tickets.length;
-  if(!tickets.length){r.status='empty';return r;}
+  if(!tickets.length){await ensureWriterWake(github,r);r.status='empty';return r;}
   const originalHead=await head(github);
   const manifest=await currentManifest(github,originalHead);
   const prepared=[],seen=new Set();
@@ -125,7 +137,7 @@ export async function drainQueue(github,{maxCasAttempts=3}={}) {
       await finish(github,r,issue,'transport_failed',e.message);
     }
   }
-  if(!prepared.length){r.status='per_item_failures';return r;}
+  if(!prepared.length){await ensureWriterWake(github,r);r.status='per_item_failures';return r;}
   const committed=[],existing=[],collisions=[];
   let work=prepared,pushed=false;
   for(let attempt=1;attempt<=maxCasAttempts && work.length;attempt++) {
@@ -186,14 +198,7 @@ export async function drainQueue(github,{maxCasAttempts=3}={}) {
   if(!pushed){r.status='blocked_main_write';return r;}
   // GITHUB_TOKEN pushes never trigger ordinary push workflows. Dispatch the
   // existing canonical V3 intake through the explicitly supported exception.
-  const dispatchNeeded=committed.length || existing.some(x=>x.current==='existing');
-  if(dispatchNeeded) {
-    try {
-      await github.rest.actions.createWorkflowDispatch({owner:OWNER,repo:REPO,
-        workflow_id:'ingest-dossier-v3.yml',ref:'main'});
-      r.dispatch='requested';
-    } catch(e){r.dispatch='failed';r.errors.push({phase:'dispatch',error:String(e.message||e)});}
-  }
+  await ensureWriterWake(github,r);
   for(const item of committed) {
     r.submitted.push({issue:item.issue.number,appid:item.appid,path:item.path});
     if(r.dispatch==='requested')await finish(github,r,item.issue,'candidate_submitted','Commit '+r.commit);
