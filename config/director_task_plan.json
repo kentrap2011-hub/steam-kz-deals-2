@@ -4266,6 +4266,24 @@
       "updated_on": "2026-12-01",
       "updated_at_utc": "2026-12-01T12:06:21Z",
       "recent_completion": true
+    },
+    {
+      "id": "pages-artifact-and-degraded-visual-recovery-01",
+      "title": "Восстановить публикацию GitHub Pages и корректно показать свежесть каталога",
+      "goal": "Исправить Pages artifact retry/duplicate failure, проверить истинность degraded/no_fresh_build при свежем платном каталоге, сохранить строгие integrity gates и после приёмки source PR подтвердить одну штатную публикацию реального сайта по уже данному разрешению владельца.",
+      "status": "active",
+      "effort": "средняя",
+      "effort_reason": "Точечный анализ двух уже идентифицированных сигналов, PR-only регрессионные тесты, exact-HEAD проверки и одно подтверждение опубликованных live-байтов после принятия.",
+      "urgency": "высокая",
+      "urgency_reason": "На GitHub 2026-12-01 12:08Z новый paid visual, но live Pages не доказан. Workflow deploy 46643254438: попытка 1 не получила artifact metadata, попытка 2 получила duplicate github-pages artifacts.",
+      "task_file": "WORKER_TASK_PAGES_ARTIFACT_AND_DEGRADED_VISUAL_RECOVERY_01.md",
+      "worker_slot": "ЧАТ 2",
+      "order": null,
+      "depends_on": [],
+      "blocker": "",
+      "updated_on": "2026-12-01",
+      "updated_at_utc": "2026-12-01T12:15:00Z",
+      "recent_completion": false
     }
   ]
 }
