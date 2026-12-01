@@ -5,11 +5,11 @@
 
 `DIRECTOR_HANDOFF_CURRENT.md` is the required compact entry point for the next Director chat. Do not reconstruct context by broadly scanning GitHub; read the handoff + current top Board state, then inspect only exact files needed for the user's current request.
 
-## НОВОЕ НАЗНАЧЕНИЕ — постоянное разрешение ручного Dossier V3 R06, 2026-12-01
+## ПРИНЯТО — постоянное разрешение ручного Dossier V3 R06, 2026-12-01
 
-- **НОВЫЙ ЧАТ 2 — зарезервирован, ожидает запуска пользователем:** `dossier-v3-r06-standing-manual-launch-permission-implement-01` → `WORKER_TASK_DOSSIER_V3_R06_STANDING_MANUAL_LAUNCH_PERMISSION_IMPLEMENT_01.md`. Владелец прямо разрешил постоянные **только им самим инициируемые** ручные запуски V3 без нового одноразового разрешения в GitHub перед каждым запуском. Работник адресно исправляет ownership contract и ручной launcher; **не исследует игры**, не включает Scheduled Task, не меняет очередь/ingest/Deep. Один source PR + существующие проверки, приёмка директором после exact-HEAD CI.
-- **ЧАТ 1:** ранее выдан новый ручной launcher, но подтверждённого запуска физической беседы пока нет; не выдавать ему новое задание и не считать завершённым или гарантированно работающим. Для независимого изменения правил выбран номер 2 во избежание коллизии.
-- **Пока source PR не принят в `main`:** текущая one-off запись `config/execution_ownership_contract.json` не является постоянным разрешением. Нельзя объявлять будущие повторы беспрепятственно разрешёнными до интеграции и повторной проверки реального `main`.
+- **Задача выполнена, source PR #540 MERGED:** `dossier-v3-r06-standing-manual-launch-permission-implement-01` / `WORKER_TASK_DOSSIER_V3_R06_STANDING_MANUAL_LAUNCH_PERMISSION_IMPLEMENT_01.md`. Verified exact PR HEAD `770168122fe63fe12caf9f02a7060140138a7b31`, 8/8 required-relevant PR checks success, director merge commit `034adf129b9b7bc7e0a47d8ed1269977dbc51b54`.
+- **Постоянное разрешение действует из `main`:** владелец может запускать *новый ручной ChatGPT Dossier V3 R06* по собственной явной команде без нового one-time GitHub grant или директорской регистрации. Каждый запуск обязан читать текущие разрешение и готовность из `main`. Максимум **40 новых успешных candidate submissions за один запуск**, без глобального лимита; только следующие GitHub-issued игры, ранее принятые пропускаются. Автоматический Scheduled Task остаётся выключенным; GitHub сохраняет scope/order/ingest/receipts/Deep.
+- **ЧАТ 2 — свободен после финальной сдачи и принятия PR #540.** ЧАТ 1: прежний отдельный manual launcher был выдан пользователю, но подтверждения его запуска по состоянию этой записи нет. Не запускать повторный анализ 40 уже принятых игр.
 
 ## ТЕКУЩИЙ ИТОГ — ручной Dossier V3 R06, 2026-12-01
 
