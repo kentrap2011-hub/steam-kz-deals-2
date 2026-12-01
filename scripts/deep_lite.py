@@ -85,7 +85,7 @@ def exact_dossier(item, at=None):
         raise ValueError("Dossier appid mismatch")
     if doc.get("title") != (item.get("semantic_input") or {}).get("title"):
         raise ValueError("Dossier work-title/edition mismatch")
-    if sha256(doc) != item.get("dossier_content_sha256"):
+    if hashlib.sha256(path.read_bytes()).hexdigest() != item.get("dossier_content_sha256"):
         raise ValueError("Dossier exact content mismatch")
     if utc(doc.get("expires_at_utc")) <= at:
         raise ValueError("Dossier expired at acceptance boundary")
