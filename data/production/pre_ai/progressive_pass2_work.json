@@ -56,8 +56,8 @@
     "deep_completed_fit_count": 13,
     "deep_completed_not_fit_count": 6,
     "deep_incomplete_or_recovery_count": 2,
-    "deep_waiting_for_dossier_count": 471,
-    "deep_ready_or_pending_count": 6,
+    "deep_waiting_for_dossier_count": 470,
+    "deep_ready_or_pending_count": 7,
     "deep_normal_first_pass_remaining_count": 477,
     "deep_remaining_until_all_authoritative_count": 479,
     "deep_normal_first_pass_complete": false,
@@ -66,9 +66,9 @@
     "recovery_eligible_count": 0,
     "recovery_pending_count": 0,
     "current_analysis_incomplete_count": 0,
-    "dossier_waiting_count": 471,
+    "dossier_waiting_count": 470,
     "pass2_attempted_count": 21,
-    "pass2_eligible_count": 6,
+    "pass2_eligible_count": 7,
     "deep_history_contract": "PROGRESSIVE-DEEP-COMPLETED-HISTORY-V1",
     "deep_profile_version_unique_game_counts": {
       "legacy-unverified:02873cd73be3f673db7c516da956ffcf13ea8b315216dbe4eaae9523716bf88a": 7,
@@ -90,7 +90,7 @@
     "deep_older_version_only_count": 136,
     "deep_never_completed_count": 343,
     "deep_current_version_remaining_count": 479,
-    "normal_pass2_eligible_count": 6,
+    "normal_pass2_eligible_count": 7,
     "deep_normal_work_paused_for_legacy_reanalysis": false,
     "deep_normal_work_paused_for_score_explainability_migration": false,
     "legacy_full_reanalysis": {
@@ -466,6 +466,61 @@
       "result_submission_path": "data/ai_inbox/progressive_pass2/results/520f5c0dee08239e--eb32ff2bb7147401ec377a0270463ee8912a2813d02b340f43546a149f8355de--8676f4ba2c48a56c8721f62fdb9d75a23899d3ceed6db2a6518ee343613dd39a.json",
       "terminal_execution_submission_path": "data/ai_inbox/progressive_pass2/execution_receipts/520f5c0dee08239e--eb32ff2bb7147401ec377a0270463ee8912a2813d02b340f43546a149f8355de--8676f4ba2c48a56c8721f62fdb9d75a23899d3ceed6db2a6518ee343613dd39a.json",
       "sequence": 6
+    },
+    {
+      "semantic_generation_id": "520f5c0dee08239e5efa494f77052744c43678e2ba55f444f89cacaefeaea42a",
+      "profile_semantic_sha256": "84f356df7b07f8ce57585909bacf79407667cf040b4e2cdb698e565da27996da",
+      "family_id": "game:1076200",
+      "taste_subject_key": "App_1076200",
+      "appid": "1076200",
+      "taste_fingerprint": "b7bcf963a2ccf932a359f2816a2a52190314a8322b51f42414b156992e3857fd",
+      "candidate_context_sha256": "672c32c36812dd6657118605a7c7f0027db85ea6c7e6afef8297357f36a62231",
+      "profile_pin_sha256": "7f3c1e8504197ab6903de0837c02b77692979a8d0a7843b93e8cc7c5eaaa09cb",
+      "work_id": "fe40d820144f7b325769a410a41cb5f978ec1dcdc1ecbd6fa4685cd837942bb4",
+      "taste_model_version": "taste-v3",
+      "taste_semantics_sha256": "0dbcc4c167a995bf6505b4e1e361e38103c5eacb254a308b4ba6d5ae13eb2828",
+      "candidate_context_contract_blob_sha": "077dd7cf1f1c300f5029a34be87f056d25d01804",
+      "work_mode": "normal_first_pass",
+      "semantic_input": {
+        "title": "Roguebook",
+        "short_description": "Embrace the challenge of a roguelike deckbuilder with unique mechanics from the developers of Faeria and Richard Garfield, creator of Magic: The Gathering™. Build a team of two heroes, unleash powerful combos and defeat the legends of the Roguebook!",
+        "bundle_members": [],
+        "fit_tags": [
+          "RPG",
+          "Singleplayer"
+        ],
+        "core_fit_count": 0,
+        "release_date": "17 Jun, 2021",
+        "release_year": null,
+        "semantic_condition": {
+          "ai_condition": "taste_subject_include_controls_purchase_family",
+          "requires_ai_base_support": false,
+          "base_appids": [
+            "1076200"
+          ]
+        }
+      },
+      "dossier_path": "data/cache/dossier_v3/App_1076200--3e65cb431e6708ea8112fe4946254e7387bc552063c3bddb47ebad4613dcd96a.json",
+      "dossier_content_sha256": "9e3a74602446ca16a0c853871b5f649f040b80d4221b5ef707d3e93de03d4808",
+      "dossier_compatibility_binding": {
+        "contract": "DOSSIER-V3-CANONICAL-DEEP-V1",
+        "dossier_format": "DOSSIER-V3-CANONICAL-V1",
+        "schema_sha256": "8cdde0e2516fc29bc3c4c7b51e2c787ca18a2bb021e4375143396b4d4b67115d",
+        "receipt_content_sha256": "873c679b91c802c1676ef45d4d7ecfe81e80c22dabaf78f2835754ef326eeb0e"
+      },
+      "dossier_expires_at_utc": "2026-12-21T05:52:17.625775+00:00",
+      "recovery_authorization_id": null,
+      "recovery_reason": null,
+      "recovery_condition_binding": null,
+      "score_evidence_contract": {
+        "schema_version": 1,
+        "contract": "DEEP-SCORE-EVIDENCE-V1",
+        "required": true
+      },
+      "authorization_id": "788b98027f7d8768a98307e95d555abde727b45aa32dade5308bd300bd15b2fa",
+      "result_submission_path": "data/ai_inbox/progressive_pass2/results/520f5c0dee08239e--fe40d820144f7b325769a410a41cb5f978ec1dcdc1ecbd6fa4685cd837942bb4--788b98027f7d8768a98307e95d555abde727b45aa32dade5308bd300bd15b2fa.json",
+      "terminal_execution_submission_path": "data/ai_inbox/progressive_pass2/execution_receipts/520f5c0dee08239e--fe40d820144f7b325769a410a41cb5f978ec1dcdc1ecbd6fa4685cd837942bb4--788b98027f7d8768a98307e95d555abde727b45aa32dade5308bd300bd15b2fa.json",
+      "sequence": 7
     }
   ]
 }
