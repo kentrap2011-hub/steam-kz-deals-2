@@ -128,6 +128,15 @@ class DeepLiteTest(unittest.TestCase):
                 self.assertEqual(state["deep_stage_state"], "completed")
                 self.assertEqual(ranking_stage_from_state(state), "deep_fit")
                 self.assertEqual(state["deep_lite"]["item_id"], item["item_id"])
+            # After cutover no old Fast/Deep fit is allowed to masquerade as
+            # current Lite authority on the next unprocessed game.
+            pending = next(item for item in self.work["items"] if item["appid"] not in IDS)
+            pending_state = state_index[pending["family_id"]]
+            self.assertEqual(pending_state["analysis_state"], "not_analyzed")
+            self.assertEqual(pending_state["analysis_semantic_source"], "deep_lite_pending")
+            self.assertNotEqual(pending_state["effective_analysis_source"], "fast")
+            taste_rows = deep_lite.current_fit_semantic_entries()
+            self.assertEqual(len(taste_rows), 6)
             sample = self.by_appid[IDS[0]]
             score = state_index[sample["family_id"]]["deep_lite_fit_points"]
             test_game = {
