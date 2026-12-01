@@ -1811,3 +1811,12 @@ Status: `independently_accepted_producer_only_ready_for_director_merge_review`.
 - Proposed owner-authorized canonical V3 contract/Deep flags and 18-field one-table create-only research producer are confined to source PR; all original OLD/Lean data and other scheduled tasks left unchanged.
 - Worker report: `reviews/worker_reports/dossier-v3-r06-production-activation-01.md`. Full real LIVE gate: PR accepted with mandatory current-head CI and actual scheduled producer → main create-only candidate → ingest Actions → durable accepted receipt/store → eligible refreshed Deep work.
 - No second independent QA, manual backlog run, sample-to-production copy or self-merge. Existing concurrent work sections above remain untouched.
+
+## ЧАТ 3 — Deep Lite (worker, PR #552; отдельная работа)
+
+- Источник: `WORKER_TASK_DEEP_LITE_ONE_PASS_PILOT_PERMANENT_ACTIVATION_01.md`, `main`.
+- Branch: `implement/deep-lite-one-pass-20261201-chat3`; source PR: [#552](https://github.com/kentrap2011-hub/steam-kz-deals-2/pull/552).
+- Сделано: отдельный контракт и одноэтапный оценщик, шесть исследованных и сохранённых JSON, exact-bound ingest, версия для прямого подключения к текущему рейтингу, GitHub Actions QA и writer.
+- Запреты: ручной Dossier V3 и его внешнее расписание не менялись; старый Deep V2/двухэтапный эксперимент не удаляется.
+- Статус: **IMPLEMENTATION_QA_IN_PROGRESS** — нужен зелёный exact HEAD тест интерфейса рейтинга, затем только условная активация в main через директорскую приёмку и read-back постоянного запуска.
+- Worker-report: `reviews/worker_reports/deep-lite-one-pass-pilot-permanent-activation-01.md`.
