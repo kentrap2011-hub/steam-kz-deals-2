@@ -1,5 +1,18 @@
 # Dossier V3 R06 — existing Scheduled Dossier worker runtime (production activation)
 
+## Conditional GitHub-owned durable issue queue (inactive until separately activated)
+
+This is a conditional TRANSPORT override, not activation. Before any candidate publication read the current merged-main file config/dossier_v3_issue_queue_contract.json. Apply this route ONLY if contract=DOSSIER-V3-GITHUB-ISSUE-QUEUE-V1, status=authorized and activation_enabled=true, and a fresh user-started invocation remains approved in execution_ownership_contract.json. Otherwise use the currently authorized direct create_file-in-main route unchanged.
+
+When active, the following replaces all conflicting main/create_file/STOP-on-existing-pending candidate transport and transport-count clauses below, but NEVER overrides fresh external research, GitHub-owned manifest order/snapshot/title, exact 18-field JSON, edition access verification, no semantic retry, or the per-invocation 40-new-submission safety cap.
+
+The GitHub Issues buffer is transport, NOT a new semantic work queue. For each item in current prepared_required_items order check exact accepted receipt, exact main candidate, and matching prior owner-authored issues (open or closed) with title [DOSSIER-V3] App_<appid>--<snapshot_id>. Skip already accepted items. Any previously submitted main candidate or prior issue, including pending/rejected/failed, must be skipped WITHOUT new research or overwrite; GitHub owns its recovery. Continue to subsequent GitHub-issued items. Issue search alone is not a guaranteed absence proof, so the GitHub drainer independently rejects duplicate candidate slots.
+
+For the next genuinely new item: complete fresh external research and exact 18-field table; recheck current main manifest, title and snapshot. Invoke connected GitHub create_issue for the exact repository; title MUST be [DOSSIER-V3] App_<appid>--<snapshot_id>, and body MUST be only the raw complete 18-field JSON (no Markdown fence, wrapper, evidence ledger or additional metadata). A successful issue creation is ISSUE_QUEUED, not candidate_submitted nor GitHub canonical accepted. Increment the manual count only for each new successfully created issue; maximum 40 per separately owner-started invocation. Do not advance to another game after failure to durably enqueue the current one. The GitHub-owned serialized issue drainer, not ChatGPT, handles per-file failure isolation, main commits and explicit existing V3 intake dispatch.
+
+The researcher cannot modify, close, reopen, dispatch, poll or automatically retry queue issues; cannot change schedules, flags, manifests, code, canonical receipts, Deep, or workflows. Completion when this route is active: new_successful_issue_submissions: N/40, exact issue links/numbers, separately observed states issue_queued, candidate_submitted and canonical acceptance, skipped existing paths, last successful issue publication, actual stop reason, scheduler_action:none. Another run still requires a new owner-initiated chat; no automatic continuation.
+
+
 This is the only semantic execution route for **the existing** `Taste Steam Review Dossier` scheduled ChatGPT task when the canonical V3 production flags are authorized. It is not a new task, queue, retry owner, Assembly stage or GitHub writer. The scheduled task ID is `6ab3fff7016881919ac6475022e31b5e`.
 
 ## Hard entry and ownership
