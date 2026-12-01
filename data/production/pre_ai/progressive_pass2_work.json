@@ -56,8 +56,8 @@
     "deep_completed_fit_count": 13,
     "deep_completed_not_fit_count": 6,
     "deep_incomplete_or_recovery_count": 2,
-    "deep_waiting_for_dossier_count": 460,
-    "deep_ready_or_pending_count": 17,
+    "deep_waiting_for_dossier_count": 459,
+    "deep_ready_or_pending_count": 18,
     "deep_normal_first_pass_remaining_count": 477,
     "deep_remaining_until_all_authoritative_count": 479,
     "deep_normal_first_pass_complete": false,
@@ -66,9 +66,9 @@
     "recovery_eligible_count": 0,
     "recovery_pending_count": 0,
     "current_analysis_incomplete_count": 0,
-    "dossier_waiting_count": 460,
+    "dossier_waiting_count": 459,
     "pass2_attempted_count": 21,
-    "pass2_eligible_count": 17,
+    "pass2_eligible_count": 18,
     "deep_history_contract": "PROGRESSIVE-DEEP-COMPLETED-HISTORY-V1",
     "deep_profile_version_unique_game_counts": {
       "legacy-unverified:02873cd73be3f673db7c516da956ffcf13ea8b315216dbe4eaae9523716bf88a": 7,
@@ -90,7 +90,7 @@
     "deep_older_version_only_count": 136,
     "deep_never_completed_count": 343,
     "deep_current_version_remaining_count": 479,
-    "normal_pass2_eligible_count": 17,
+    "normal_pass2_eligible_count": 18,
     "deep_normal_work_paused_for_legacy_reanalysis": false,
     "deep_normal_work_paused_for_score_explainability_migration": false,
     "legacy_full_reanalysis": {
@@ -981,6 +981,60 @@
     {
       "semantic_generation_id": "520f5c0dee08239e5efa494f77052744c43678e2ba55f444f89cacaefeaea42a",
       "profile_semantic_sha256": "84f356df7b07f8ce57585909bacf79407667cf040b4e2cdb698e565da27996da",
+      "family_id": "game:1119730",
+      "taste_subject_key": "App_1119730",
+      "appid": "1119730",
+      "taste_fingerprint": "6a7290a13947e8dd4096b3e8b349f41a0b3ab118907ee07772af95b42a95e9eb",
+      "candidate_context_sha256": "187267449f0432758df7f509efb79291c60cab075b000690833fe41b0c7fdc9f",
+      "profile_pin_sha256": "7f3c1e8504197ab6903de0837c02b77692979a8d0a7843b93e8cc7c5eaaa09cb",
+      "work_id": "6cdd5effe1ac50d1e8e1cc32c3cfae21586c267c63a54e923a83a7f85385f810",
+      "taste_model_version": "taste-v3",
+      "taste_semantics_sha256": "0dbcc4c167a995bf6505b4e1e361e38103c5eacb254a308b4ba6d5ae13eb2828",
+      "candidate_context_contract_blob_sha": "077dd7cf1f1c300f5029a34be87f056d25d01804",
+      "work_mode": "normal_first_pass",
+      "semantic_input": {
+        "title": "Ranch Simulator: Build, Hunt, Farm",
+        "short_description": "Builder. Farmer. Hunter. Trader. Ranching certainly isn’t your average job. Think you have the skills to turn your family’s rundown homestead into the most prosperous ranch in the valley? Then it’s time to head out into the wilderness in this captivating single and multiplayer open-world simulator.",
+        "bundle_members": [],
+        "fit_tags": [
+          "Open World"
+        ],
+        "core_fit_count": 1,
+        "release_date": "3 Nov, 2023",
+        "release_year": null,
+        "semantic_condition": {
+          "ai_condition": "taste_subject_include_controls_purchase_family",
+          "requires_ai_base_support": false,
+          "base_appids": [
+            "1119730"
+          ]
+        }
+      },
+      "dossier_path": "data/cache/dossier_v3/App_1119730--3e65cb431e6708ea8112fe4946254e7387bc552063c3bddb47ebad4613dcd96a.json",
+      "dossier_content_sha256": "2a6dc450479d13265e96803f73d9f30041b8e7c7191d4bd1c05340d82132bde4",
+      "dossier_compatibility_binding": {
+        "contract": "DOSSIER-V3-CANONICAL-DEEP-V1",
+        "dossier_format": "DOSSIER-V3-CANONICAL-V1",
+        "schema_sha256": "8cdde0e2516fc29bc3c4c7b51e2c787ca18a2bb021e4375143396b4d4b67115d",
+        "receipt_content_sha256": "cf637656fb1ae127ea7bdf1e429a14c9a4d47a0a0a8b9ea533cbc7571a14e580"
+      },
+      "dossier_expires_at_utc": "2026-12-21T08:36:39.545690+00:00",
+      "recovery_authorization_id": null,
+      "recovery_reason": null,
+      "recovery_condition_binding": null,
+      "score_evidence_contract": {
+        "schema_version": 1,
+        "contract": "DEEP-SCORE-EVIDENCE-V1",
+        "required": true
+      },
+      "authorization_id": "8911ecada2684d65d1f9421127905a490e3fc6e79e3ef6b3b0b9b755ac99a3d3",
+      "result_submission_path": "data/ai_inbox/progressive_pass2/results/520f5c0dee08239e--6cdd5effe1ac50d1e8e1cc32c3cfae21586c267c63a54e923a83a7f85385f810--8911ecada2684d65d1f9421127905a490e3fc6e79e3ef6b3b0b9b755ac99a3d3.json",
+      "terminal_execution_submission_path": "data/ai_inbox/progressive_pass2/execution_receipts/520f5c0dee08239e--6cdd5effe1ac50d1e8e1cc32c3cfae21586c267c63a54e923a83a7f85385f810--8911ecada2684d65d1f9421127905a490e3fc6e79e3ef6b3b0b9b755ac99a3d3.json",
+      "sequence": 16
+    },
+    {
+      "semantic_generation_id": "520f5c0dee08239e5efa494f77052744c43678e2ba55f444f89cacaefeaea42a",
+      "profile_semantic_sha256": "84f356df7b07f8ce57585909bacf79407667cf040b4e2cdb698e565da27996da",
       "family_id": "game:1105670",
       "taste_subject_key": "App_1105670",
       "appid": "1105670",
@@ -1031,7 +1085,7 @@
       "authorization_id": "d12b8c38451eda195c2e8b4cfe27e2dc7684ab50a0345d9297084af19304b827",
       "result_submission_path": "data/ai_inbox/progressive_pass2/results/520f5c0dee08239e--1039fa25c000a09c46c63914ecc98c6d7924842f36733d020eb627d2c4fda964--d12b8c38451eda195c2e8b4cfe27e2dc7684ab50a0345d9297084af19304b827.json",
       "terminal_execution_submission_path": "data/ai_inbox/progressive_pass2/execution_receipts/520f5c0dee08239e--1039fa25c000a09c46c63914ecc98c6d7924842f36733d020eb627d2c4fda964--d12b8c38451eda195c2e8b4cfe27e2dc7684ab50a0345d9297084af19304b827.json",
-      "sequence": 16
+      "sequence": 17
     },
     {
       "semantic_generation_id": "520f5c0dee08239e5efa494f77052744c43678e2ba55f444f89cacaefeaea42a",
@@ -1086,7 +1140,7 @@
       "authorization_id": "8bf75cf28d47c392f486591e9e908d872bf29318f557e1a02cb3d49005784ed0",
       "result_submission_path": "data/ai_inbox/progressive_pass2/results/520f5c0dee08239e--10c760b6bff8f3eb4ef4e5f0e74a595ba1a5e62f3d1f9da7f791b7baca2c4d8b--8bf75cf28d47c392f486591e9e908d872bf29318f557e1a02cb3d49005784ed0.json",
       "terminal_execution_submission_path": "data/ai_inbox/progressive_pass2/execution_receipts/520f5c0dee08239e--10c760b6bff8f3eb4ef4e5f0e74a595ba1a5e62f3d1f9da7f791b7baca2c4d8b--8bf75cf28d47c392f486591e9e908d872bf29318f557e1a02cb3d49005784ed0.json",
-      "sequence": 17
+      "sequence": 18
     }
   ]
 }
