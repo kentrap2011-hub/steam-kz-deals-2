@@ -20,7 +20,12 @@ def read_submissions(paths):
 
 def pilot():
     config = deep_lite.contract()
-    manifest = deep_lite.build_work()
+    manifest = deep_lite.build_work(
+        current_state={
+            "contract": deep_lite.STATE_CONTRACT, "schema_version": 1,
+            "entries": {}, "order": [],
+        },
+    )
     selected = (config.get("pilot") or {}).get("appids") or []
     if len(set(selected)) < 6:
         raise ValueError("pilot requires six distinct declared games")
@@ -76,9 +81,35 @@ def live_ingest():
 
     paths = sorted(deep_lite.INBOX.glob("*.json"))
     results = list(read_submissions(paths))
-    new_state, report = deep_lite.ingest_results(work, results)
-    if report["accepted"]:
+    starting = deep_lite.state()
+    # The six real, CI-accepted pilot responses are not re-researched.
+    # Seed only if each result still exactly matches the current authorized
+    # GitHub work item. A stale pilot is ignored, not smuggled into production.
+    seeded = []
+    if not starting["entries"]:
+        pilot_paths = sorted(PILOT_SUBMISSIONS.glob("App_*.json"))
+        eligible_ids = {row["item_id"] for row in work.get("items") or []}
+        current_pilot = [
+            (path, doc) for path, doc in read_submissions(pilot_paths)
+            if isinstance(doc, dict) and doc.get("item_id") in eligible_ids
+        ]
+        if current_pilot:
+            starting, seed_report = deep_lite.ingest_results(
+                work, current_pilot, starting_state=starting
+            )
+            if seed_report["rejected"]:
+                raise ValueError("previously verified pilot unexpectedly failed production binding")
+            seeded = seed_report["accepted"]
+    new_state, report = deep_lite.ingest_results(
+        work, results, starting_state=starting
+    )
+    report["pilot_seeded"] = seeded
+    if report["accepted"] or seeded:
         deep_lite.dump(deep_lite.STATE, new_state)
+        # Exact subsequent work must exclude completed pilot/live entries.
+        deep_lite.dump(
+            deep_lite.WORK, deep_lite.build_work(current_state=new_state)
+        )
 
     # Move every consumed result out of the inbox to allow independent retries.
     # A rejected sibling cannot block the next good result; its exact original
