@@ -5,13 +5,14 @@
 
 `DIRECTOR_HANDOFF_CURRENT.md` is the required compact entry point for the next Director chat. Do not reconstruct context by broadly scanning GitHub; read the handoff + current top Board state, then inspect only exact files needed for the user's current request.
 
-## ТЕКУЩИЕ НАЗНАЧЕНИЯ — завершение интеграции Dossier V3 R06, 2026-11-30
+## ТЕКУЩИЕ НАЗНАЧЕНИЯ — независимая L3 QA Dossier V3 R06, 2026-12-01
 
-- **НОВЫЙ ЧАТ 1 — зарезервирован, ожидает запуска пользователем:** `dossier-v3-r06-end-to-end-integration-01` → `WORKER_TASK_DOSSIER_V3_R06_END_TO_END_INTEGRATION_01.md`. Использовать уже разработанные PR #512 и #513, закрепить выбранный процесс R06 и провести один настоящий изолированный путь V3 JSON → GitHub acceptance → Deep-readable input. Без нового исследования шести игр, бесконечных аудитов, включения production или самостоятельного merge.
-- **Предыдущее назначение ЧАТА 1 завершено:** `dossier-v3-six-game-research-sandbox-01`, итог `reviews/worker_reports/dossier-v3-six-game-research-sandbox-01.md` в sandbox PR #516: шесть записей созданы, но независимое внешнее исследование **не подтверждено и признано некорректным**. Слот освободился после финального отчёта, а не вследствие merge.
-- **Выбранный независимый прогон V3 — R06:** шесть чистых исследовательских 18-польных JSON и реальные временные метки в draft PR #521. R07/R08 не выбраны; PR #521 не означает production acceptance.
-- **PR #512 и #513 — источник существующей неактивной реализации:** пока draft, не merged. R06 → GitHub → Deep технически ещё не доказана целиком; отдельный sender/coordinator может оставаться внешней зависимостью. Не заявлять, что GitHub сам получает произвольный текст из ChatGPT.
-- **ЧАТЫ 2 и 3 — свободны.** Постоянный production, включение recurring ChatGPT, auto scheduling и Deep semantic execution остаются вне пользовательского разрешения.
+- **НОВЫЙ ЧАТ 2 — зарезервирован, ожидает запуска пользователем:** `dossier-v3-r06-l3-independent-security-qa-01` → `WORKER_TASK_DOSSIER_V3_R06_L3_INDEPENDENT_SECURITY_QA_01.md`. Независимая адресная проверка безопасности текущего source PR #513: GitHub-owned приём, permissions/identity/receipt/concurrency, Deep reader, выключенное production; только report-only PR. Никаких повторных исследований или нового source кода.
+- **ЧАТ 1 — свободен:** `dossier-v3-r06-end-to-end-integration-01` завершён, report `reviews/worker_reports/dossier-v3-r06-end-to-end-integration-01.md` на ветке PR #513. Реальный GitHub sandbox run #46488374311 прошёл, один R06 JSON дошёл до Deep preflight. Источник пока draft.
+- **ЧАТ 3 — свободен.** Других новых поручений нет.
+- **Ранее данное MERGE-разрешение:** пользователь прямо разрешил принять PR #513 после обязательных условий. Последние 9/9 CI exact HEAD PASS; независимая L3 QA пока не выполнена. QA-чат не объединяет исходный PR и не включает production.
+- **Выбран R06:** отдельный исследовательский PR #521; R07/R08 не выбраны. ЧАТ 2 не исследует игры и не меняет продуктовую цель.
+- **Граница:** пока работает ручная передача через авторизованную GitHub-интеграцию; автономного ChatGPT→GitHub отправителя нет. Production, расписание, Deep semantic execution не разрешены и выключены.
 
 ## АКТУАЛЬНОЕ СОСТОЯНИЕ — вложенные DLC, 2026-11-05
 
