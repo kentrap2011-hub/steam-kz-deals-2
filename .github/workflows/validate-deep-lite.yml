@@ -8,6 +8,12 @@ on:
       - "scripts/deep_lite.py"
       - "scripts/ingest_deep_lite.py"
       - "scripts/test_deep_lite.py"
+      - "scripts/progressive_personalization.py"
+      - "scripts/priority_ranking.py"
+      - "scripts/build_final_visual_payload.py"
+      - "scripts/build_progressive_pass2_work.py"
+      - ".github/workflows/ingest-deep-lite.yml"
+      - ".github/workflows/build-daily-visual-payload.yml"
       - "reviews/deep_lite_pilot/**"
       - ".github/workflows/validate-deep-lite.yml"
   workflow_dispatch:
@@ -26,8 +32,15 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Run source and real six-game semantic pilot regressions
+      - name: Compile GitHub-owned Deep Lite producer and site integrations
+        run: python -m py_compile scripts/deep_lite.py scripts/ingest_deep_lite.py scripts/progressive_personalization.py scripts/priority_ranking.py scripts/build_final_visual_payload.py
+      - name: Run source, active-mode projection and real six-game semantic regressions
         run: python scripts/test_deep_lite.py
+      - name: Existing ranking and card explanations must remain compatible
+        run: |
+          python scripts/test_progressive_personalization.py
+          python scripts/validate_priority_ranking.py
+          python scripts/test_card_explanation_policy.py
       - name: Exercise actual six-game GitHub-owned sandbox ingest
         run: python scripts/ingest_deep_lite.py --pilot
       - name: Verify accepted six-game receipt and ranking
