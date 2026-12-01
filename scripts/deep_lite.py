@@ -20,6 +20,9 @@ INBOX = ROOT / "data/ai_inbox/deep_lite/results"
 CONTRACT = "DEEP-LITE-RESULT-V1"
 STATE_CONTRACT = "DEEP-LITE-STATE-V1"
 WORK_CONTRACT = "DEEP-LITE-WORK-V1"
+# Source and V3 receipts are immutable within one GitHub checkout invocation;
+# avoid repeating dozens of Git provenance checks for the same site refresh.
+_BACKFILL_CACHE = {}
 IDENTITY_FIELDS = (
     "item_id", "appid", "work_id", "profile_pin_sha256",
     "profile_semantic_sha256", "dossier_path", "dossier_content_sha256",
@@ -158,6 +161,10 @@ def _current_v3_backfill(source, known_work_ids, at):
     import progressive_pass2
     from dossier_v3_canonical import inspect_accepted
 
+    cache_key = (sha256(source), tuple(sorted(known_work_ids)), str(at or "current"))
+    if cache_key in _BACKFILL_CACHE:
+        return list(_BACKFILL_CACHE[cache_key])
+
     v3_store = ROOT / "data/cache/dossier_v3"
     if not v3_store.is_dir():
         return []
@@ -211,7 +218,9 @@ def _current_v3_backfill(source, known_work_ids, at):
         accepted_at = str(prior.get("accepted_at_utc") or "")
         extra.append((1 if attempted else 0, accepted_at, appid, item))
     extra.sort(key=lambda t: (t[0], t[1], t[2]))
-    return [row[3] for row in extra]
+    result = [row[3] for row in extra]
+    _BACKFILL_CACHE[cache_key] = tuple(result)
+    return list(result)
 
 
 def build_work(source=None, current_state=None, at=None):
