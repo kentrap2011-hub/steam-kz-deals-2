@@ -10,7 +10,7 @@ Repository: `kentrap2011-hub/steam-kz-deals-2`. GitHub is the control plane; thi
    - `nuances`: short array of important features or uncertainty; can be empty;
    - `placement_reason`: 1–3 Russian sentences explaining why above/below supplied named comparison games;
    - `fit_status`: `fit`, `not_fit` or `insufficient`;
-   - `relative_placement`: `above_anchor_id` and `below_anchor_id`, using prepared anchor IDs, ordered high-to-low. Use null at one boundary. `not_fit`/ `insufficient` have null bounds.
+   - `relative_placement`: `higher_anchor_id` and `lower_anchor_id`, using prepared anchor IDs, ordered high-to-low. Use null at one boundary. `higher_anchor_id` names an anchor rated HIGHER than the candidate; `lower_anchor_id` names an anchor rated LOWER than the candidate. `not_fit`/ `insufficient` have null bounds.
    - echo exact identity fields from the prepared item: `contract`, `schema_version`, `item_id`, `appid`, `work_id`, `profile_pin_sha256`, `profile_semantic_sha256`, `dossier_path`, `dossier_content_sha256`, `authorization_id`.
 5. Do not assign arbitrary factor grids, confidence percentages, score decimals, economic points, Wishlist points or source-evidence indices. GitHub converts the ordinal placement into a 0–56 fit score, then separately adds deterministic Wishlist +0/+4 and purchase +0–40. No mandatory second semantic pass.
 6. Send each new result create-only to its GitHub-owned `submission_path`; do not overwrite or invent alternate paths. GitHub validates identity and placement, accepts independently from siblings and preserves old history. Never treat create-only submission alone as canonical acceptance.
