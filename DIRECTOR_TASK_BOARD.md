@@ -5,14 +5,13 @@
 
 `DIRECTOR_HANDOFF_CURRENT.md` is the required compact entry point for the next Director chat. Do not reconstruct context by broadly scanning GitHub; read the handoff + current top Board state, then inspect only exact files needed for the user's current request.
 
-## ТЕКУЩИЕ НАЗНАЧЕНИЯ — независимая L3 QA Dossier V3 R06, 2026-12-01
+## ТЕКУЩИЕ НАЗНАЧЕНИЯ — Dossier V3 R06: source принят, отдельная QA необязательна, 2026-12-01
 
-- **НОВЫЙ ЧАТ 2 — зарезервирован, ожидает запуска пользователем:** `dossier-v3-r06-l3-independent-security-qa-01` → `WORKER_TASK_DOSSIER_V3_R06_L3_INDEPENDENT_SECURITY_QA_01.md`. Независимая адресная проверка безопасности текущего source PR #513: GitHub-owned приём, permissions/identity/receipt/concurrency, Deep reader, выключенное production; только report-only PR. Никаких повторных исследований или нового source кода.
-- **ЧАТ 1 — свободен:** `dossier-v3-r06-end-to-end-integration-01` завершён, report `reviews/worker_reports/dossier-v3-r06-end-to-end-integration-01.md` на ветке PR #513. Реальный GitHub sandbox run #46488374311 прошёл, один R06 JSON дошёл до Deep preflight. Источник пока draft.
-- **ЧАТ 3 — свободен.** Других новых поручений нет.
-- **Ранее данное MERGE-разрешение:** пользователь прямо разрешил принять PR #513 после обязательных условий. Последние 9/9 CI exact HEAD PASS; независимая L3 QA пока не выполнена. QA-чат не объединяет исходный PR и не включает production.
-- **Выбран R06:** отдельный исследовательский PR #521; R07/R08 не выбраны. ЧАТ 2 не исследует игры и не меняет продуктовую цель.
-- **Граница:** пока работает ручная передача через авторизованную GitHub-интеграцию; автономного ChatGPT→GitHub отправителя нет. Production, расписание, Deep semantic execution не разрешены и выключены.
+- **ЧАТЫ 1, 2 и 3 — свободны.** ЧАТ 1 завершил интеграцию R06; ЧАТ 2 завершил независимую QA. Результат QA — PASS_FOR_DIRECTOR_MERGE, [report-only PR #526](https://github.com/kentrap2011-hub/steam-kz-deals-2/pull/526), без требуемых исправлений.
+- **Исходный V3 PR #513 принят в main:** source merge SHA `bf68fd24356183842e5347fcbb18dd5490e82e9f`, обязательные 9/9 checks exact HEAD PASS, one-off sandbox Action #46488374311 PASS. Вся V3 интеграция остаётся **default OFF**; не считать это разрешением live production, Deep semantic execution или расписания.
+- **Выбран процесс R06**, результат шести исследованных игр находится в отдельном draft PR #521; предыдущие сравнения R07/R08 не заменяют его.
+- **Решение пользователя 2026-12-01:** убрать обязательную независимую QA по категориям L2/L3 и для governance-правок. Директор проверяет конкретные применимые риски, обязательные CI, scope и пользовательское разрешение; необязательную отдельную QA назначать только по явной просьбе/согласию. Основание `PROJECT_DECISIONS.md#DIRECTOR-QA-OPT-IN-20261201`.
+- **Оставшаяся эксплуатационная зависимость:** реальный разовый sender — ручная GitHub интеграция. Автономного ChatGPT→GitHub coordinator нет; production, автоматическое расписание и настоящий Deep семантический прогон не включены, требуют отдельного решения пользователя.
 
 ## АКТУАЛЬНОЕ СОСТОЯНИЕ — вложенные DLC, 2026-11-05
 
