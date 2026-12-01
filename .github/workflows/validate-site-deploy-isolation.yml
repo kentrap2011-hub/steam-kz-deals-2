@@ -7,6 +7,8 @@ on:
       - '.github/workflows/validate-site-deploy-isolation.yml'
       - 'scripts/stage_site_optional_sections.py'
       - 'scripts/test_site_deploy_isolation.py'
+      - 'scripts/pages_artifact_identity.py'
+      - 'scripts/test_pages_artifact_identity.py'
       - 'scripts/test_visual_freshness_receipt.py'
       - 'scripts/visual_freshness_receipt.py'
       - 'scripts/test_visual_material_freshness_guard.py'
@@ -33,6 +35,7 @@ jobs:
         run: |
           python -m py_compile scripts/stage_site_optional_sections.py
           python scripts/test_site_deploy_isolation.py
+          python scripts/test_pages_artifact_identity.py
       - name: Synthetic provenance mismatch and material regression (not Deploy)
         run: |
           python scripts/test_visual_freshness_receipt.py
