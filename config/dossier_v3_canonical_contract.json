@@ -37,7 +37,7 @@
       "status": "implemented_inactive",
       "activation_enabled": false,
       "purpose": "durable GitHub-owned write transport, no change to the canonical Dossier scope/queue or accepted cache",
-      "mode_when_activated": "owner-authored GitHub issue -> serialized GitHub Actions one-add candidate commit on main -> existing canonical intake via workflow_dispatch",
+      "mode_when_activated": "owner-authored issue -> independent GitHub Git commit per candidate -> same serialized GitHub Actions job invokes existing strict canonical intake and Deep work refresh",
       "worker_write_directly_to_main_when_activated": false,
       "original_create_only_main_route_retained_until_separate_activation": true,
       "schedule_action": "none"
@@ -73,7 +73,8 @@
     "condition": "all three flags true AND exact main-branch owner-authorized input",
     "test_workflow": ".github/workflows/validate-dossier-v3-canonical.yml",
     "issue_queue_path": ".github/workflows/ingest-dossier-v3-issue-queue.yml",
-    "issue_queue_existing_v3_intake_dispatch": true
+    "issue_queue_existing_v3_intake_dispatch": false,
+    "issue_queue_same_job_canonical_intake": true
   },
   "activation": {
     "production_enabled": true,
