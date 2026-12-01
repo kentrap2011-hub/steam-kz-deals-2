@@ -118,3 +118,19 @@ test('conflicting candidate remains immutable, later file delivered',async()=>{
   assert.deepEqual(r.submitted.map(x=>x.appid),['22']);
   assert.ok(h.files.get(path).includes('someone else'));
 });
+
+test('empty drain re-wakes canonical writer after pending-run coalescing',async()=>{
+  const h=harness([]);
+  const r=await drainQueue(h.github);
+  assert.equal(r.status,'empty');
+  assert.equal(r.dispatch,'requested');
+  assert.equal(h.events.filter(x=>x.op==='dispatch').length,1);
+});
+
+test('all bad issues still wake canonical intake for earlier delivered files',async()=>{
+  const h=harness([issue(1,'11','Wrong title')]);
+  const r=await drainQueue(h.github);
+  assert.equal(r.status,'per_item_failures');
+  assert.equal(r.rejected.length,1);
+  assert.equal(r.dispatch,'requested');
+});
