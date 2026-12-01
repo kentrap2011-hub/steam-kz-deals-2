@@ -1,5 +1,7 @@
 # WORKER_TASK_DOSSIER_V3_R06_MANUAL40_QUALITY_COMPARISON_20_BASELINE_01.md
 
+> **CLOSED — OWNER ACCEPTED OUTCOME (2026-12-01). DO NOT LAUNCH THIS TASK.** The owner reports that the 40-game quality check was already done in another chat and concludes that there is **no overall quality degradation** compared with the first 20; **localization/Russian-language coverage is described slightly less thoroughly**. No separate source-backed 40-game audit report is present in main at closure, so this is an **owner-reported assessment**, not a newly verified independent audit. The owner explicitly canceled any repeat analysis. The reserved NEW CHAT 1 slot is released. No permanent manual batch size is authorized by this closure; scheduled Dossier remains disabled. The original task below is retained solely as historical assignment, not execution authority.
+
 Repository: kentrap2011-hub/steam-kz-deals-2
 Source of truth / base branch: main
 Task ID: dossier-v3-r06-manual40-quality-comparison-20-baseline-01
