@@ -749,3 +749,13 @@ Currentness invariant after PPD-012:
 - **Regression:** `scripts/test_pre_ai_family_current_packages.py` and PR-only `.github/workflows/validate-pre-ai-family-identity.yml`. CI uses full-history checkout only for separate existing visual-material fixture; that is unrelated to family-history comparisons.
 - **Downstream:** verify fresh full paid visual and site-status after Director-authorized merge and subsequent GitHub-owned cycle. Giveaway-only, skipped full-build and isolated Pages artifact incident are not paid-catalog evidence.
 - **Report:** `reviews/worker_reports/site-nov23-stale-preai-publication-repair-01.md`.
+
+---
+
+## Deep Lite (2026-12-01; CHAT 3, source PR #552)
+
+- **Authority:** `main` task `WORKER_TASK_DEEP_LITE_ONE_PASS_PILOT_PERMANENT_ACTIVATION_01.md` and `config/deep_lite_contract.json`. Feature branch `implement/deep-lite-one-pass-20261201-chat3`; worker report `reviews/worker_reports/deep-lite-one-pass-pilot-permanent-activation-01.md`.
+- **Source → semantic:** `data/production/pre_ai/progressive_pass2_work.json` + exact accepted canonical V3 and pinned profile → `scripts/deep_lite.py::build_work` (new first, valid oldest prior Deep via accepted V3 backfill) → `data/production/pre_ai/deep_lite_work.json` → existing, separately controlled `Progressive Deep Worker` task reads `config/deep_lite_worker_prompt.md`, emits exactly one result per item under `data/ai_inbox/deep_lite/results/`.
+- **Acceptance → site:** `.github/workflows/ingest-deep-lite.yml` → `scripts/ingest_deep_lite.py` (exact identity + V3 receipt, independent sibling quarantine) → `data/cache/deep_lite_state.json` → `progressive_personalization.build_state_index` → `priority_ranking` (Lite fit 0–56 + wishlist 0/4 + purchase 0–40) → `build-final-visual`/site.
+- **Validation:** `reviews/deep_lite_pilot/20261201/submissions/App_*.json` six real qualitative one-pass evaluations; `.github/workflows/validate-deep-lite.yml`, `scripts/test_deep_lite.py`, PR exact HEAD. Pilot sandbox cannot itself authorize a live claim.
+- **Cutover:** until approved PR merged to `main` and enabled Deep Worker + accepted live receipt/site readback, `main` remains legacy. Once active, old Fast/V1/V2 may remain in audit history but cannot serve current site ranking; manual Dossier V3 and its disabled scheduled task are untouched. Director merges source; worker does not self-merge.
