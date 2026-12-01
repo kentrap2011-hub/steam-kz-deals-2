@@ -522,4 +522,11 @@ def main():
 
 
 if __name__ == '__main__':
-    main()
+    # This suite asserts frozen Fast/Deep Phase B behavior. Deep Lite cutover
+    # has its own exact current state / site tests in test_deep_lite.py; preserve
+    # the historical regression's intended inactive contract explicitly.
+    from unittest.mock import patch
+    import deep_lite
+    prior = dict(deep_lite.contract(), active=False, status='pilot_only')
+    with patch.object(deep_lite, 'contract', return_value=prior):
+        main()
