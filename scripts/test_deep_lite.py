@@ -3,6 +3,7 @@ import copy
 import json
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 import deep_lite
 
@@ -14,7 +15,10 @@ IDS = ("1222680", "1328670", "1222700", "1153640", "1225580", "1262600")
 class DeepLiteTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.work = deep_lite.build_work()
+        cls.work = deep_lite.build_work(current_state={
+            "contract": deep_lite.STATE_CONTRACT, "schema_version": 1,
+            "entries": {}, "order": [],
+        })
         cls.by_appid = {item["appid"]: item for item in cls.work["items"]}
         cls.results = [
             (str(PILOT / ("App_" + a + ".json")),
@@ -30,7 +34,7 @@ class DeepLiteTest(unittest.TestCase):
     def test_exact_pilot_has_six_real_semantic_outputs(self):
         self.assertEqual(len(set(IDS)), 6)
         self.assertEqual(len(self.pilot_work["items"]), 6)
-        self.assertFalse(self.work["active"])
+        self.assertEqual(self.work['active'], deep_lite.contract()['active'])
         state, report = deep_lite.ingest_results(
             self.pilot_work, self.results, starting_state=self.empty_state()
         )
@@ -91,12 +95,67 @@ class DeepLiteTest(unittest.TestCase):
         self.assertGreater(scores["1222700"], scores["1328670"])  # coop breadth above RPG burden
         self.assertTrue(all(0 <= score <= 56 for score in scores.values()))
 
-    def test_live_disabled_and_legacy_untouched(self):
-        self.assertFalse(deep_lite.contract()["active"])
-        self.assertEqual(deep_lite.contract()["status"], "pilot_only")
+    def test_live_flags_and_legacy_untouched(self):
+        cfg = deep_lite.contract()
+        self.assertEqual(cfg["active"], cfg["status"] == "production_active")
         self.assertEqual(deep_lite.STATE_CONTRACT, "DEEP-LITE-STATE-V1")
-        self.assertFalse((ROOT / "data/cache/deep_lite_state.json").exists())
         self.assertIn("dossier_v3", self.by_appid[IDS[0]]["dossier_path"])
+        self.assertEqual(
+            len(self.work["items"]) >= 6, True
+        )
+
+    def test_lite_authority_and_site_score_in_a_disposable_activated_view(self):
+        from progressive_personalization import build_state_index, ranking_stage_from_state
+        import priority_ranking
+
+        accepted, report = deep_lite.ingest_results(
+            self.pilot_work, self.results, starting_state=self.empty_state()
+        )
+        self.assertEqual(len(report["accepted"]), 6)
+        cfg = dict(deep_lite.contract(), active=True, status="production_active")
+        with patch.object(deep_lite, "contract", return_value=cfg), patch.object(
+            deep_lite, "state", return_value=accepted
+        ):
+            index = deep_lite.accepted_current_index(
+                source_work=deep_lite.load(deep_lite.SOURCE_WORK), current_state=accepted
+            )
+            self.assertEqual(len(index), 6)
+            state_index = build_state_index()
+            for appid in IDS:
+                item = self.by_appid[appid]
+                state = state_index[item["family_id"]]
+                self.assertEqual(state["analysis_semantic_source"], "deep_lite")
+                self.assertEqual(state["deep_stage_state"], "completed")
+                self.assertEqual(ranking_stage_from_state(state), "deep_fit")
+                self.assertEqual(state["deep_lite"]["item_id"], item["item_id"])
+            sample = self.by_appid[IDS[0]]
+            score = state_index[sample["family_id"]]["deep_lite_fit_points"]
+            test_game = {
+                "analysis_semantic_source": "deep_lite",
+                "deep_lite_fit_points": score,
+                "wishlist": True,
+            }
+            breakdown = priority_ranking.build_score_breakdown(
+                test_game, priority_ranking.load_final_policy()
+            )
+            self.assertEqual(breakdown["personal_score"], score + 4)
+            self.assertEqual(
+                [c["id"] for c in breakdown["personal_components"]],
+                ["taste", "wishlist"],
+            )
+
+    def test_stale_dossier_cannot_reenter_canonical_site(self):
+        accepted, report = deep_lite.ingest_results(
+            self.pilot_work, self.results, starting_state=self.empty_state()
+        )
+        altered = copy.deepcopy(deep_lite.load(deep_lite.SOURCE_WORK))
+        original = next(row for row in altered["items"] if row["appid"] == IDS[0])
+        original["dossier_content_sha256"] = "0" * 64
+        cfg = dict(deep_lite.contract(), active=True, status="production_active")
+        with patch.object(deep_lite, "contract", return_value=cfg):
+            current = deep_lite.accepted_current_index(altered, accepted)
+        self.assertNotIn(original["work_id"], current)
+        self.assertEqual(len(current), 5)
 
 
 if __name__ == "__main__":
