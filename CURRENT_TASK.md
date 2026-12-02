@@ -1,8 +1,8 @@
-## ЧАТ 4 — Site publication / Deep Lite #609 (2026-12-02)
+## ЧАТ 4 — Site statistics / personalized ranking (2026-12-02)
 
-- **READY_DIRECTOR_MERGE** — PR #609, exact HEAD `14f3d97209a3a050fd1adb13e5a66a52b4ea40ed`, 7/7 observed CI success, zero failures/pending. #607 overlap resolved, no production data edits. Real read-only build: 100 cards, 81 visible Lite, zero quarantine. GitHub mergeability at final check: null; recheck before acceptance.
-- Director merge only. Actual post-merge Pages status/feed/UI HTTP readback remains mandatory; no live repair claim. No new semantic analysis or manual production dispatch.
-- Evidence: `reviews/worker_reports/site-statistics-v3-deep-scope-fix-01.md`.
+- **MERGED_LIVE_VERIFIED** — #627 merged; actual Pages readback 18:28:56 UTC confirms 100 cards, 66 exact accepted Lite with correct order, current status fresh_exact_live. Canonical visual commit `964e789b6b379fd08903562dc0e1af4d2d1cbd59`.
+- Automatic chain: Ingest Deep Lite run 46937654489 → visual producer 46939301861 success and exact persistence → actual Pages deployment 46940408727 success. Latest three accepted results present in published ranking. No additional code changes; no new post-merge batch observed yet.
+- Director may close this task. Full evidence: `reviews/worker_reports/site-statistics-v3-deep-scope-fix-01.md`.
 
 # CURRENT TASK
 
