@@ -17,6 +17,8 @@ from dossier_v3_canonical import (
     DOC_SCHEMA, RECEIPT_SCHEMA, _valid_time, enabled, table_sha256,
 )
 from taste_steam_review_dossier import atomic_write_json
+from taste_steam_review_dossier_daily import load_contract
+from dossier_lean_canonical_dual import versioned_dossier_state
 
 OUTPUT = Path("data/production/pre_ai/dossier_v3_manual_work.json")
 LEGACY = Path("data/cache/taste_steam_review_dossiers")
@@ -36,6 +38,9 @@ def blob_sha(raw):
 def assignment(manifest):
     if (manifest.get("schema") != "TASTE-STEAM-REVIEW-DOSSIER-WORK-V2"
             or manifest.get("schema_version") != 2
+            or manifest.get("status") not in {"work_required", "complete"}
+            or type(manifest.get("ttl_days")) is not int
+            or not 1 <= manifest["ttl_days"] <= 365
             or not SNAPSHOT.fullmatch(str(manifest.get("snapshot_id", "")))
             or not isinstance(manifest.get("items"), list)
             or not isinstance(manifest.get("prepared_required_items"), list)):
@@ -87,15 +92,27 @@ def accepted_history(root):
     return history, blocked
 
 
-def legacy_history(root, appid):
+def legacy_history(root, appid, title, *, now, ttl, contract):
     path = root / LEGACY / f"App_{appid}.json"
     if not path.exists() and not path.is_symlink():
-        return False, None
+        return False, None, False
     try:
         doc = read(path)
-        return True, _valid_time(doc.get("generated_at_utc"))
+        date = _valid_time(doc.get("generated_at_utc"))
     except (ValueError, TypeError, OSError, AttributeError):
-        return True, None
+        return True, None, False
+    # Match the existing legacy manifest builder's compatibility/TTL policy.
+    expires = _valid_time(doc.get("expires_at_utc"))
+    if date is None or date > now or expires is None or expires <= now:
+        return True, date, False
+    try:
+        state, _ = versioned_dossier_state(
+            doc, contract, store_dir=root / LEGACY, appid=appid,
+            now=now, expected_title=title, expected_ttl_days=ttl,
+        )
+        return True, date, state == "fresh"
+    except (ValueError, KeyError, TypeError, OSError, AttributeError):
+        return True, date, False
 
 
 def build_projection(root, *, now=None):
@@ -106,6 +123,7 @@ def build_projection(root, *, now=None):
     by_id = assignment(manifest)
     snapshot = manifest["snapshot_id"]
     history, blocked = accepted_history(root)
+    legacy_contract = load_contract(root / "config/taste_steam_review_dossier_contract.json")
     counts = Counter()
     ordered = []
     for index, row in enumerate(manifest["prepared_required_items"]):
@@ -113,7 +131,7 @@ def build_projection(root, *, now=None):
         records = history.get(appid, [])
         # A current-snapshot receipt is immutable; never assign this slot again.
         if (appid, snapshot) in blocked:
-            valid_slot = any(r[0] is not None and r[2] == title and r[3] == snapshot for r in records)
+            valid_slot = any(r[0] is not None and r[0] <= now and r[2] == title and r[3] == snapshot for r in records)
             counts["accepted_current_snapshot" if valid_slot else "blocked_receipt"] += 1
             continue
         slot = root / INBOX / f"App_{appid}--{snapshot}.json"
@@ -122,13 +140,16 @@ def build_projection(root, *, now=None):
             continue
         dated = [r for r in records if r[0] is not None and r[0] <= now]
         latest = max(dated, key=lambda r: (r[0], r[3]), default=None)
-        if latest and latest[2] == title and latest[1] > now:
+        if latest and len(dated) == len(records) and latest[2] == title and latest[1] > now:
             counts["fresh_v3"] += 1
             continue
-        # The fixed source manifest already excludes valid fresh OLD/Lean
-        # dossiers at preparation. Its invalid/stale reasons are not proof
-        # of freshness, but are evidence of previous research.
-        old_exists, old_date = legacy_history(root, appid)
+        # Also recognize OLD/Lean history and newly accepted compatible legacy
+        # evidence, without treating an invalid legacy record as fresh.
+        old_exists, old_date, old_fresh = legacy_history(
+            root, appid, title, now=now, ttl=manifest["ttl_days"], contract=legacy_contract)
+        if old_fresh:
+            counts["fresh_legacy"] += 1
+            continue
         previous = bool(records or old_exists or row.get("reason") == "refresh_required"
                         or by_id[appid].get("state") in {"stale", "invalid", "invalid_future"})
         dates = [r[0] for r in dated]
