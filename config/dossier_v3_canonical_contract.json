@@ -20,7 +20,8 @@
     "issuer": "github_selected_daily_dossier_scope",
     "history": "candidate source commit must contain exact manifest and submission",
     "manual_work_projection": "data/production/pre_ai/dossier_v3_manual_work.json",
-    "manual_work_projection_policy": "GitHub-derived ordered subset of prepared_required_items; immutable source snapshot unchanged; omit accepted current-snapshot and submitted slots plus fresh exact-title V3 receipts across snapshots and compatible fresh legacy evidence; never-researched first, then oldest known latest research date, unknown dates last within refresh; no worker-controlled order or new assignment authority"
+    "manual_work_projection_policy": "GitHub-derived ordered subset of prepared_required_items; immutable source snapshot unchanged; omit accepted current-snapshot and submitted slots plus fresh exact-title V3 receipts across snapshots and compatible fresh legacy evidence; never-researched first, then oldest known latest research date, unknown dates last within refresh; no worker-controlled order or new assignment authority",
+    "historical_snapshot_policy": "recover exact pre-submission committed first-parent snapshot; validate original and identical current required AppID/title, complete per-game rows, evidence and edition scope; preserve original path and hash plus current acceptance binding; no incompatible or expired replay"
   },
   "transport": {
     "candidate_dir": "data/ai_inbox/dossier_v3",
