@@ -1,6 +1,8 @@
 """CLI for source-only Deep Lite pilot and gated live canonical ingest."""
 import argparse
 import json
+import re
+import subprocess
 from pathlib import Path
 
 import deep_lite
@@ -64,14 +66,65 @@ def live_build():
     return {"prepared": len(work["items"]), "blocked": len(work["blocked"])}
 
 
+def committed_manual_work(path, doc):
+    """Recover only a self-hashed GitHub work snapshot committed before submission.
+
+    Never trust a worker-supplied snapshot or edit a stale manifest ID. Production
+    checkout has full main history, including on fresh-main retry worktrees.
+    """
+    if not isinstance(doc, dict):
+        return None
+    manifest = doc.get("manifest_id")
+    if not isinstance(manifest, str) or not re.fullmatch(r"[0-9a-f]{64}", manifest):
+        return None
+    expected_path = "data/ai_inbox/deep_lite/results/batch_" + manifest + ".json"
+    if path != expected_path:
+        return None
+
+    def git(*args):
+        return subprocess.check_output(["git", "-C", str(ROOT), *args], text=True)
+
+    origin = git("log", "--first-parent", "--diff-filter=A", "-1", "--format=%H",
+                 "HEAD", "--", path).strip()
+    if not origin:
+        return None
+    # The submitted bytes must be the create-only committed payload.
+    if json.loads(git("show", origin + ":" + path)) != doc:
+        return None
+    work_path = str(deep_lite.WORK.relative_to(ROOT))
+    # Pickaxe selects changes introducing/removing this exact ID, rather than
+    # reading every large historical queue. Only first-parent main history
+    # preceding the submission is eligible; a same-commit forged work is not.
+    commits = git("log", "--first-parent", "--format=%H", "-S", manifest,
+                  origin + "^", "--", work_path).splitlines()
+    for commit in commits:
+        try:
+            candidate = json.loads(git("show", commit + ":" + work_path))
+        except (subprocess.CalledProcessError, ValueError):
+            continue
+        if not isinstance(candidate, dict) or candidate.get("manual_manifest_id") != manifest:
+            continue
+        if (candidate.get("contract") != deep_lite.WORK_CONTRACT
+                or candidate.get("schema_version") != 1
+                or candidate.get("active") is not True
+                or candidate.get("mode") != "production_active"
+                or candidate.get("manual_submission_path") != expected_path):
+            continue
+        material = {k: v for k, v in candidate.items()
+                    if k not in ("manual_manifest_id", "manual_submission_path")}
+        if deep_lite.sha256(material) == manifest:
+            return candidate
+    return None
+
+
 def live_ingest():
     if not deep_lite.contract()["active"]:
         raise ValueError("production Deep Lite is not activated")
     work = deep_lite.load(deep_lite.WORK)
     if work.get("contract") != deep_lite.WORK_CONTRACT or not work.get("active"):
         raise ValueError("live Deep Lite work has no active canonical binding")
-    # Never accept an earlier frozen work snapshot after GitHub has changed the
-    # canonical Deep scope or one of its exact Dossier/profile bindings.
+    # The working queue itself must be current. Older submitted manifests are
+    # resolved from committed history below, never treated as current authority.
     recomputed = deep_lite.build_work()
     if (
         work.get("source_work_sha256") != recomputed.get("source_work_sha256")
@@ -87,7 +140,16 @@ def live_ingest():
     report = {"accepted": [], "rejected": [], "duplicate": [], "pilot_seeded": []}
     clean_batches = set()
     for path, doc in read_submissions(paths):
-        new_state, result = deep_lite.ingest_manual_batch(work, path, doc, starting_state=new_state)
+        if isinstance(doc, dict) and doc.get("manifest_id") == recomputed.get("manual_manifest_id"):
+            new_state, result = deep_lite.ingest_manual_batch(recomputed, path, doc, starting_state=new_state)
+        else:
+            original = committed_manual_work(path, doc)
+            if original is None:
+                result = {"accepted": [], "duplicate": [], "rejected": [
+                    {"file": path, "reason": "invalid or unproved historical manual batch"}]}
+            else:
+                new_state, result = deep_lite.ingest_manual_batch(
+                    original, path, doc, starting_state=new_state, current_work=recomputed)
         for key in ("accepted", "rejected", "duplicate"):
             report[key].extend(result[key])
         if not result["rejected"] and result["accepted"]:

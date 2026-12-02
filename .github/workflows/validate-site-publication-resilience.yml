@@ -35,8 +35,10 @@ on:
       - ".github/workflows/validate-site-publication-resilience.yml"
   # PR #606 recovery: exact HEAD CI also reruns after archived-pilot/audit repairs.
   push:
-    branches: [main, 'fix/dossier-v3-current-priority-work-20261202', 'fix/site-deep-lite-statistics-20261202-chat4']
+    branches: [main, 'fix/dossier-v3-current-priority-work-20261202', 'fix/site-deep-lite-statistics-20261202-chat4', 'fix/deep-lite-inflight-manifest-drift-01']
     paths:
+      # Common exact-head recovery trigger for existing read-only checks.
+      - ".github/workflows/validate-dossier-v3-canonical.yml"
       - "config/site_publication_resilience_contract.json"
       - "scripts/site_publication_resilience.py"
       - "scripts/isolate_site_publication_defects.py"

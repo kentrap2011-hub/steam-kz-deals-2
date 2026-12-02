@@ -3,7 +3,7 @@ name: Validate inactive Dossier GitHub eventual chain acceptance QA
 on:
   # Recovery of missing pull_request delivery for PR #596; same read-only jobs.
   push:
-    branches: ['fix/dossier-v3-current-priority-work-20261202']
+    branches: ['fix/dossier-v3-current-priority-work-20261202', 'fix/deep-lite-inflight-manifest-drift-01']
   pull_request:
     paths:
       - "scripts/test_dossier_two_stage_eventual_chain_qa.py"
