@@ -18,7 +18,9 @@
     "exact_appid_title_match": true,
     "prepared_required_only": true,
     "issuer": "github_selected_daily_dossier_scope",
-    "history": "candidate source commit must contain exact manifest and submission"
+    "history": "candidate source commit must contain exact manifest and submission",
+    "manual_work_projection": "data/production/pre_ai/dossier_v3_manual_work.json",
+    "manual_work_projection_policy": "GitHub-derived ordered subset of prepared_required_items; immutable source snapshot unchanged; omit accepted current-snapshot and submitted slots plus fresh exact-title V3 receipts across snapshots and compatible fresh legacy evidence; never-researched first, then oldest known latest research date, unknown dates last within refresh; no worker-controlled order or new assignment authority"
   },
   "transport": {
     "candidate_dir": "data/ai_inbox/dossier_v3",

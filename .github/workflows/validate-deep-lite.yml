@@ -1,6 +1,9 @@
 name: Validate Deep Lite one-pass pilot
 
 on:
+  # Recovery of missing pull_request delivery for PR #596; same read-only jobs.
+  push:
+    branches: ['fix/dossier-v3-current-priority-work-20261202', 'fix/deep-lite-inflight-manifest-drift-01']
   pull_request:
     paths:
       - "config/deep_lite_contract.json"

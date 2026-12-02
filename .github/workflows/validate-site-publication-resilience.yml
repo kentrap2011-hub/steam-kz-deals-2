@@ -33,8 +33,9 @@ on:
       - ".github/workflows/build-daily-visual-payload.yml"
       - ".github/workflows/deploy-visual.yml"
       - ".github/workflows/validate-site-publication-resilience.yml"
+  # Recovery of missing pull_request delivery for PR #596; retain main scope.
   push:
-    branches: [main]
+    branches: [main, 'fix/dossier-v3-current-priority-work-20261202', 'fix/deep-lite-inflight-manifest-drift-01']
     paths:
       - "config/site_publication_resilience_contract.json"
       - "scripts/site_publication_resilience.py"

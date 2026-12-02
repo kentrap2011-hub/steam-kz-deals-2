@@ -1,6 +1,9 @@
 name: Validate site task registry and page
 
 on:
+  # Recovery of missing pull_request delivery for PR #596; same read-only jobs.
+  push:
+    branches: ['fix/dossier-v3-current-priority-work-20261202', 'fix/deep-lite-inflight-manifest-drift-01']
   # Required checks must run for every PR, including non-task code changes.
   pull_request:
   workflow_dispatch:
