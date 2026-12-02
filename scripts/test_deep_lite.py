@@ -287,6 +287,18 @@ class DeepLiteTest(unittest.TestCase):
             self.assertEqual(pending_state["analysis_state"], "not_analyzed")
             self.assertEqual(pending_state["analysis_semantic_source"], "deep_lite_pending")
             self.assertNotEqual(pending_state["effective_analysis_source"], "fast")
+            # Real accepted Lite rows have no required archived V2 revision.
+            # Exercise the actual full-scope visual producer partition, not just
+            # individual cards (the post-#606 production failure).
+            from progressive_personalization import build_processing_status, validate_processing_status
+            status = build_processing_status(state_index, None)
+            validate_processing_status(status)
+            self.assertEqual(status["deep_authoritative_completed_count"], 6)
+            self.assertEqual(status["deep_current_version_completed_count"], 6)
+            self.assertEqual(status["deep_total_current_coverage_target"],
+                             status["deep_current_version_completed_count"]
+                             + status["deep_historical_only_not_current_compatible_count"]
+                             + status["deep_never_completed_count"])
             taste_rows = deep_lite.current_fit_semantic_entries()
             self.assertEqual(len(taste_rows), 6)
             sample = self.by_appid[IDS[0]]

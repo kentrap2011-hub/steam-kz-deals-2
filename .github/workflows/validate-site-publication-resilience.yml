@@ -35,7 +35,7 @@ on:
       - ".github/workflows/validate-site-publication-resilience.yml"
   # PR #606 recovery: exact HEAD CI also reruns after archived-pilot/audit repairs.
   push:
-    branches: [main, 'fix/dossier-v3-current-priority-work-20261202', 'fix/site-deep-lite-statistics-20261202-chat4', 'fix/deep-lite-inflight-manifest-drift-01']
+    branches: [main, 'fix/dossier-v3-current-priority-work-20261202', 'fix/site-deep-lite-statistics-20261202-chat4', 'fix/deep-lite-inflight-manifest-drift-01', 'fix/site-lite-live-publication-20261202-chat4']
     paths:
       # Common exact-head recovery trigger for existing read-only checks.
       - ".github/workflows/validate-dossier-v3-canonical.yml"
@@ -88,6 +88,40 @@ jobs:
           node web/progressive-personalization-ui.test.js
           node web/deep-history-ui.test.js
           python scripts/test_progressive_profile_content_dates.py
+
+      - name: Verify live readback helper and real accepted-Lite visual build (read-only)
+        env:
+          FORCE_VISUAL_BUILD: '1'
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python scripts/test_live_site_readback.py
+          python scripts/build_final_visual_payload.py
+          python scripts/normalize_visual_media_urls.py
+          python scripts/isolate_site_publication_defects.py data/production/visual/current.json
+          python scripts/build_site_status.py
+          python scripts/build_site_status.py --validate-current data/production/site/current_status.json
+          python scripts/validate_card_explanations.py data/production/visual/current.json 30
+          PYTHONPATH=scripts python - <<'PY'
+          import json
+          from pathlib import Path
+          import deep_lite
+          status=json.loads(Path('data/production/site/current_status.json').read_text())['processing_status']
+          visual=json.loads(Path('data/production/visual/current.json').read_text())
+          current=deep_lite.accepted_current_index()
+          ids={entry['item_id']: entry for entry,item in current.values() if entry['fit_status']=='fit'}
+          rows=[row for row in visual['items'] if row.get('analysis_semantic_source')=='deep_lite']
+          if ids:
+              assert rows, 'accepted current fit results not represented in visual'
+          for row in rows:
+              entry=ids[row['deep_lite']['item_id']]
+              assert row['deep_lite_fit_points']==entry['fit_points']
+              assert isinstance(row['total_score'], (float,int))
+          assert [row['priority_rank'] for row in visual['items']]==list(range(1,len(visual['items'])+1))
+          assert status['deep_lite_fit_count']==len(ids)
+          assert not (status.get('site_quarantine_category_counts') or {}).get('card_binding'), 'current Lite binding quarantined'
+          print('CURRENT_ACCEPTED_LITE_VISUAL_OK', len(rows), 'visible of', len(ids), 'accepted fit')
+          PY
 
       - name: Validate current canonical status projection
         run: |

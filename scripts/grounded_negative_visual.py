@@ -152,7 +152,36 @@ def canonical_fit_from_structured_risks(game, risks):
     game['fit_adjustment_reason'] = reason
 
 
-def has_current_personalized_binding(game, projection):
+def has_current_personalized_binding(game, projection, taste_entry=None):
+    if game.get('analysis_semantic_source') == 'deep_lite':
+        # The supplied entry is from effective_taste_entries(), which resolves
+        # exact current accepted Lite results, never a stale V2 cache hit.
+        entry = taste_entry or {}
+        lite = game.get('deep_lite') or {}
+        return (
+            entry.get('semantic_source') == 'deep_lite'
+            and entry.get('verdict') == 'INCLUDE'
+            and bool(entry.get('deep_lite_item_id'))
+            and lite.get('item_id') == entry['deep_lite_item_id']
+            and bool(entry.get('dossier_content_sha256'))
+            and lite.get('dossier_content_sha256') == entry['dossier_content_sha256']
+            and bool(entry.get('semantic_generation_id'))
+            and game.get('analysis_semantic_generation_id') == entry['semantic_generation_id']
+            and type(entry.get('deep_lite_fit_points')) in {int, float}
+            and 0 <= entry['deep_lite_fit_points'] <= 56
+            and lite.get('fit_points') == game.get('deep_lite_fit_points') == entry['deep_lite_fit_points']
+            and lite.get('fit_status') == 'fit'
+            and lite.get('positives') == entry.get('deep_lite_positives')
+            and lite.get('negatives') == entry.get('deep_lite_negatives')
+            and lite.get('nuances') == entry.get('deep_lite_nuances')
+            and lite.get('placement_reason') == entry.get('deep_lite_placement_reason')
+            and game.get('analysis_state') == 'analyzed_fit'
+            and game.get('analysis_resolution_pass') == 'pass2'
+            and game.get('pass2_attempted') is True
+            and game.get('deep_stage_state') == 'completed'
+            and game.get('deep_stage_outcome') == 'fit'
+            and game.get('effective_analysis_source') == 'deep'
+        )
     if projection.get('status') == 'cache_hit':
         return True
     source = game.get('analysis_semantic_source')
@@ -193,7 +222,7 @@ def apply_to_document(ready, *, contexts, taste_entries, projections):
         projection = projection if isinstance(projection, dict) else {}
 
         readiness = negative_readiness(taste_entry)
-        current_bound = has_current_personalized_binding(game, projection)
+        current_bound = has_current_personalized_binding(game, projection, taste_entry)
         verdict = taste_entry.get('verdict')
         if not current_bound or verdict != 'INCLUDE':
             unresolved.append({
@@ -217,6 +246,14 @@ def apply_to_document(ready, *, contexts, taste_entries, projections):
             # Exact object identity is known but its personalized presentation
             # authority is not. Hide only this card instead of freezing unrelated
             # current cards/status.
+            continue
+        if game.get('analysis_semantic_source') == 'deep_lite':
+            # Lite negatives are exact qualitative cautions, not V2 structured
+            # score findings. Keep the accepted score and producer cautions;
+            # never reclassify them through the frozen V2 negative mapper.
+            for field in ('risks', 'risk_codes', 'risk_status', 'risk_provenance'):
+                game.pop(field, None)
+            corrected.append(game)
             continue
         if not readiness['negative_analysis_ready']:
             # Progressive Phase A allows a trustworthy fit card before richer
