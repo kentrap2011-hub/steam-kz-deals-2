@@ -1,11 +1,14 @@
 """Real exact-receipt six-game Deep Lite pilot + adverse transport regressions."""
 import copy
 import json
+import subprocess
+import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
 
 import deep_lite
+import ingest_deep_lite
 
 ROOT = Path(__file__).resolve().parents[1]
 PILOT = ROOT / "reviews/deep_lite_pilot/20261201/submissions"
@@ -141,6 +144,98 @@ class DeepLiteTest(unittest.TestCase):
         )
         self.assertFalse(state["entries"])
         self.assertTrue(report["rejected"])
+
+    def historical_manual_fixture(self):
+        old, batch = self.manual_fixture()
+        pin = {"repository": "owner/profile", "path": "gaming_taste_live.json",
+               "blob_sha": "blob", "content_sha256": "content", "bytes": 42}
+        old["profile_pin"] = {"pin_sha256": "old-pin", "profile_identity": pin}
+        for item in old["items"]:
+            item["profile_pin_sha256"] = "old-pin"
+        current = copy.deepcopy(old)
+        current["profile_pin"]["pin_sha256"] = "new-pin"
+        current["profile_pin"]["profile_identity"]["resolved_commit_sha"] = "other-commit"
+        for item in current["items"]:
+            item["profile_pin_sha256"] = "new-pin"
+        return old, current, batch
+
+    def test_inflight_queue_drift_preserves_unchanged_rows_and_original_order(self):
+        old, current, batch = self.historical_manual_fixture()
+        baseline, _ = deep_lite.ingest_manual_batch(
+            old, "batch_example.json", batch, starting_state=self.empty_state())
+        # Changed Dossier, disappeared game and a new unrelated game.
+        current["items"][1]["dossier_content_sha256"] = "changed"
+        current["items"].pop(2)
+        new = copy.deepcopy(current["items"][0])
+        new.update(appid="99999", item_id="new-item")
+        current["items"].append(new)
+        # New accepted anchors must not rewrite the original comparative order.
+        for item in current["items"]:
+            item["reference_anchors"] = [{"anchor_id": "unseen", "fit_points": 40}]
+        state, report = deep_lite.ingest_manual_batch(
+            old, "batch_example.json", batch, starting_state=self.empty_state(),
+            current_work=current)
+        self.assertEqual(len(report["accepted"]), 4, report)
+        self.assertEqual(len(report["rejected"]), 2, report)
+        for id_, entry in state["entries"].items():
+            self.assertEqual(entry["fit_points"], baseline["entries"][id_]["fit_points"])
+            self.assertEqual(entry["profile_pin_sha256"], "new-pin")
+            self.assertEqual(entry["source_profile_pin_sha256"], "old-pin")
+            self.assertEqual(entry["source_manifest_id"], "example")
+        self.assertNotIn("new-item", state["entries"])
+        self.assertEqual(state["order"], [k for k in baseline["order"] if k in state["entries"]])
+
+    def test_inflight_changed_profile_bytes_or_semantic_context_fail_closed(self):
+        old, current, batch = self.historical_manual_fixture()
+        current["profile_pin"]["profile_identity"]["content_sha256"] = "changed"
+        state, report = deep_lite.ingest_manual_batch(
+            old, "batch_example.json", batch, starting_state=self.empty_state(),
+            current_work=current)
+        self.assertFalse(state["entries"])
+        self.assertEqual(len(report["rejected"]), 6)
+        old, current, batch = self.historical_manual_fixture()
+        current["items"][0]["semantic_input"]["title"] = "changed title"
+        state, report = deep_lite.ingest_manual_batch(
+            old, "batch_example.json", batch, starting_state=self.empty_state(),
+            current_work=current)
+        self.assertEqual(len(report["accepted"]), 5)
+        self.assertEqual(len(report["rejected"]), 1)
+
+    def test_historical_manifest_requires_real_prior_committed_work(self):
+        old, current, batch = self.historical_manual_fixture()
+        old.update(contract=deep_lite.WORK_CONTRACT, schema_version=1,
+                   mode="production_active", active=True)
+        old.pop("manual_manifest_id", None)
+        old.pop("manual_submission_path", None)
+        manifest = deep_lite.sha256(old)
+        rel = "data/ai_inbox/deep_lite/results/batch_" + manifest + ".json"
+        old.update(manual_manifest_id=manifest, manual_submission_path=rel)
+        batch["manifest_id"] = manifest
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            work_path = root / "data/production/pre_ai/deep_lite_work.json"
+            def git(*args):
+                subprocess.run(["git", "-C", td, *args], check=True,
+                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            git("init")
+            git("config", "user.name", "test")
+            git("config", "user.email", "test@example.invalid")
+            deep_lite.dump(work_path, old)
+            git("add", ".")
+            git("commit", "-m", "prepare original manifest")
+            deep_lite.dump(work_path, current)
+            git("add", ".")
+            git("commit", "-m", "refresh queue while analysis runs")
+            deep_lite.dump(root / rel, batch)
+            git("add", ".")
+            git("commit", "-m", "submit original analysis")
+            with patch.object(ingest_deep_lite, "ROOT", root), patch.object(deep_lite, "WORK", work_path):
+                self.assertEqual(ingest_deep_lite.committed_manual_work(rel, batch), old)
+                forged = {**batch, "manifest_id": "0" * 64}
+                self.assertIsNone(ingest_deep_lite.committed_manual_work(rel, forged))
+                changed = copy.deepcopy(batch)
+                changed["ranked_games"][0]["placement_reason"] = "changed after creation"
+                self.assertIsNone(ingest_deep_lite.committed_manual_work(rel, changed))
 
     def test_profile_refresh_uses_current_ratings(self):
         profile = {"profile_identity": {"content_sha256": "new-version-test"}}
