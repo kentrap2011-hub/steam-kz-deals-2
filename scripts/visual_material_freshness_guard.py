@@ -15,7 +15,22 @@ VISUAL_PATH = "data/production/visual/current.json"
 # projected into the full visual production_contract and therefore materially bind
 # one deterministic full build. Duplicate source paths are intentional where the
 # contract exposes both general and scoped provenance keys.
+# Absence is an explicit material identity before the first Lite acceptance.
+# The same guard detects a first state/work creation during a visual build.
+DEEP_LITE_MATERIAL_BINDINGS = {
+    "deep_lite_contract_blob_sha": "config/deep_lite_contract.json",
+    "deep_lite_helper_blob_sha": "scripts/deep_lite.py",
+    "deep_lite_source_work_blob_sha": "data/production/pre_ai/progressive_pass2_work.json",
+    "deep_lite_work_blob_sha": "data/production/pre_ai/deep_lite_work.json",
+    "deep_lite_state_blob_sha": "data/cache/deep_lite_state.json",
+}
+OPTIONAL_MATERIAL_PATHS = {
+    DEEP_LITE_MATERIAL_BINDINGS["deep_lite_work_blob_sha"],
+    DEEP_LITE_MATERIAL_BINDINGS["deep_lite_state_blob_sha"],
+}
+ABSENT_MATERIAL = "absent"
 FULL_VISUAL_MATERIAL_BINDINGS: dict[str, str] = {
+    **DEEP_LITE_MATERIAL_BINDINGS,
     "visual_builder_blob_sha": "scripts/build_visual_feed_v2.py",
     "final_visual_producer_blob_sha": "scripts/build_final_visual_payload.py",
     "card_explanation_policy_blob_sha": "scripts/card_explanation_policy.py",
@@ -62,6 +77,8 @@ def _git(repo: Path, *args: str) -> str:
 
 
 def _blob_at_ref(repo: Path, ref: str, path: str) -> str:
+    if path in OPTIONAL_MATERIAL_PATHS and not _git(repo, "ls-tree", ref, "--", path):
+        return ABSENT_MATERIAL
     try:
         return _git(repo, "rev-parse", f"{ref}:{path}")
     except subprocess.CalledProcessError as exc:
@@ -70,9 +87,15 @@ def _blob_at_ref(repo: Path, ref: str, path: str) -> str:
 
 def _working_blob(repo: Path, path: str) -> str:
     file_path = repo / path
+    if path in OPTIONAL_MATERIAL_PATHS and not file_path.exists():
+        return ABSENT_MATERIAL
     if not file_path.is_file():
         raise MaterialDrift(f"missing material path in working tree: {path}")
     return _git(repo, "hash-object", path)
+
+
+def deep_lite_working_bindings(repo: Path) -> dict[str, str]:
+    return {key: _working_blob(repo, path) for key, path in DEEP_LITE_MATERIAL_BINDINGS.items()}
 
 
 def unique_material_paths() -> tuple[str, ...]:
