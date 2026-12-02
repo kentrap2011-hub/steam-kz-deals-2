@@ -117,6 +117,7 @@ function renderQueueControls(g,pos){
   $('endBtn').classList.toggle('hidden',deferred);
   $('restoreDeferredBtn').classList.toggle('hidden',!deferred);
   $('deferredInfo').classList.toggle('hidden',!deferred);
+  $('deferredControls').classList.toggle('hidden',!count&&!deferred);
 }
 function renderQueueMode(){
   const btn=$('urgencyBtn');if(!btn)return;
@@ -354,7 +355,7 @@ function sendCurrentToEnd(){
   const g=currentGame();if(!g)return;const i=currentIndex();const r=rec(g.id);if(r.manual_end_at)return;
   r.manual_end_at=Date.now();
   // Ensure FIFO even when multiple actions have the same timestamp or clock moves backwards.
-  r.manual_end_at=Math.max(r.manual_end_at,...Object.values(state.games).filter(x=>x!==r&&x?.manual_end_at).map(x=>(Number(x.manual_end_at)||0)+1));
+  r.manual_end_at=Object.values(state.games).reduce((latest,x)=>x!==r&&x?.manual_end_at?Math.max(latest,(Number(x.manual_end_at)||0)+1):latest,r.manual_end_at);
   state.queue.ids.splice(i,1);state.queue.ids.push(g.id);state.queue.cursor=Math.min(i,state.queue.ids.length-1);
   markSeen(g);saveState();notify(`${g.title} → игра отложена`);render();window.scrollTo({top:0,behavior:'smooth'});
 }
