@@ -1179,11 +1179,18 @@ jobs:
             fi
 
             if ! git rebase origin/main; then
-              git rebase --abort || true
-              echo "reason=canonical_rebase_failed" >> "$GITHUB_OUTPUT"
-              exit 1
+              # A simultaneous independently generated status must not discard
+              # a fully validated visual. All other conflicts remain fatal.
+              if ! python scripts/visual_material_freshness_guard.py recover-status-rebase \
+                --state /tmp/full-visual-material-state.json --candidate-ref origin/main; then
+                git rebase --abort || true
+                echo "reason=canonical_rebase_failed" >> "$GITHUB_OUTPUT"
+                exit 1
+              fi
             fi
             validate_exact_visual_binding
+            python scripts/visual_material_freshness_guard.py verify-ref \
+              --state /tmp/full-visual-material-state.json --ref HEAD
             sleep $((attempt * 3))
           done
 
