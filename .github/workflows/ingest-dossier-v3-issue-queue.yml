@@ -50,6 +50,7 @@ jobs:
       # workflow_dispatch can lose wakeups when shared-concurrency runs coalesce.
       # The existing strict Python validator/receipt/Deep projection is reused.
       - name: Canonical GitHub V3 acceptance and Deep eligibility
+        id: canonical_v3
         if: steps.drain.outputs.active == 'true' && steps.drain.outputs.has_pending == 'true'
         shell: bash
         run: |
@@ -106,3 +107,8 @@ jobs:
             if (outcomes.errors.length || outcomes.pending.length) {
               core.setFailed('One or more durable tickets need a new owner event or explicit workflow_dispatch; accepted siblings were processed');
             }
+
+      # Finalization failures must not hide a successful canonical V3 publication.
+      - name: Refresh Deep Lite after canonical V3 issue publication
+        if: ${{ !cancelled() && steps.canonical_v3.outcome == 'success' }}
+        run: bash scripts/persist_deep_lite.sh
