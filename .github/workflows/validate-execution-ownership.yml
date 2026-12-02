@@ -38,8 +38,9 @@ on:
       - ".github/workflows/export-steamdb-miss-manifest.yml"
       - ".github/workflows/build-daily-visual-payload.yml"
       - ".github/workflows/validate-execution-ownership.yml"
+  # PR #606 recovery: run the existing read-only validation on source-branch push.
   push:
-    branches: [main]
+    branches: [main, 'fix/site-deep-lite-statistics-20261202-chat4']
     paths:
       - "config/taste_steam_review_dossier_manual_one_shot_prompt.md"
       - "scripts/test_taste_dossier_manual_one_shot_authorization.py"
@@ -82,7 +83,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: validate-execution-ownership
+  group: validate-execution-ownership${{ github.ref == 'refs/heads/fix/site-deep-lite-statistics-20261202-chat4' && '-pr606' || '' }}
   cancel-in-progress: true
 
 jobs:

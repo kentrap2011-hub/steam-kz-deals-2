@@ -1,6 +1,9 @@
 name: Validate site task registry and page
 
 on:
+  # PR #606 recovery of missing pull_request delivery; identical read-only jobs.
+  push:
+    branches: ['fix/site-deep-lite-statistics-20261202-chat4']
   # Required checks must run for every PR, including non-task code changes.
   pull_request:
   workflow_dispatch:

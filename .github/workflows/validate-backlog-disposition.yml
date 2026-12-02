@@ -12,8 +12,9 @@ on:
       - "scripts/validate_backlog_dispositions.py"
       - "scripts/test_backlog_disposition_validator.py"
       - ".github/workflows/validate-backlog-disposition.yml"
+  # PR #606 recovery: run the existing read-only validation on source-branch push.
   push:
-    branches: [main]
+    branches: [main, 'fix/site-deep-lite-statistics-20261202-chat4']
     paths:
       - "BACKLOG.md"
       - "WORKER_TASK*.md"
@@ -48,4 +49,8 @@ jobs:
         env:
           BASE_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
           HEAD_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
-        run: python scripts/validate_backlog_dispositions.py --base "$BASE_SHA" --head "$HEAD_SHA"
+        run: |
+          if [ "${{ github.ref }}" = "refs/heads/fix/site-deep-lite-statistics-20261202-chat4" ] && [ "${{ github.event_name }}" = "push" ]; then
+            BASE_SHA="$(git merge-base origin/main "$HEAD_SHA")"
+          fi
+          python scripts/validate_backlog_dispositions.py --base "$BASE_SHA" --head "$HEAD_SHA"

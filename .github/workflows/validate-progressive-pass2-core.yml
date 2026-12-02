@@ -1,6 +1,7 @@
 name: Validate Progressive PASS 2 core
 
 on:
+  # PR #606 recovery: existing push validation also covers the source branch.
   push:
     paths:
       - "config/execution_ownership_contract.json"

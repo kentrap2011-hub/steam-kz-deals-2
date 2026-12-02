@@ -1,6 +1,9 @@
 name: Validate Deep Lite one-pass pilot
 
 on:
+  # PR #606 recovery of missing pull_request delivery; identical read-only jobs.
+  push:
+    branches: ['fix/site-deep-lite-statistics-20261202-chat4']
   pull_request:
     paths:
       - "config/deep_lite_contract.json"

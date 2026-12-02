@@ -33,8 +33,9 @@ on:
       - ".github/workflows/build-daily-visual-payload.yml"
       - ".github/workflows/deploy-visual.yml"
       - ".github/workflows/validate-site-publication-resilience.yml"
+  # PR #606 recovery: run the existing read-only validation on source-branch push.
   push:
-    branches: [main]
+    branches: [main, 'fix/site-deep-lite-statistics-20261202-chat4']
     paths:
       - "config/site_publication_resilience_contract.json"
       - "scripts/site_publication_resilience.py"
