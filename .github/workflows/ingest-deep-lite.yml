@@ -6,6 +6,8 @@ on:
     branches: [main]
     paths:
       - "config/deep_lite_contract.json"
+      - ".github/workflows/ingest-deep-lite.yml"
+      - "scripts/persist_deep_lite.sh"
       - "data/production/pre_ai/progressive_pass2_work.json"
       - "data/ai_inbox/deep_lite/results/*.json"
 
@@ -16,6 +18,7 @@ permissions:
 # individually and a rejected item never prevents valid items from committing.
 concurrency:
   group: taste-steam-review-dossier-canonical-writer
+  queue: max
   cancel-in-progress: false
 
 jobs:
@@ -33,44 +36,5 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Gate exact authorized Deep Lite version
-        id: guard
-        shell: bash
-        run: |
-          set -euo pipefail
-          python - <<'PY' >> "$GITHUB_OUTPUT"
-          import json
-          from pathlib import Path
-          x = json.loads(Path("config/deep_lite_contract.json").read_text(encoding="utf-8"))
-          active = x.get("contract") == "DEEP-LITE-V1" and x.get("status") == "production_active" and x.get("active") is True
-          print("active=" + ("true" if active else "false"))
-          PY
-
-      - name: Refresh exact current GitHub work
-        if: steps.guard.outputs.active == 'true'
-        run: python scripts/ingest_deep_lite.py --live-build
-
-      - name: Independently accept, quarantine or skip each result
-        if: steps.guard.outputs.active == 'true'
-        run: python scripts/ingest_deep_lite.py --live-ingest
-
-      - name: Persist Deep Lite scope, canonical state, source receipts and quarantine
-        if: steps.guard.outputs.active == 'true'
-        shell: bash
-        run: |
-          set -euo pipefail
-          git config user.name "steam-kz-bot"
-          git config user.email "steam-kz-bot@users.noreply.github.com"
-          for path in             data/production/pre_ai/deep_lite_work.json             data/cache/deep_lite_state.json             data/cache/deep_lite_ingest_report.json             data/ai_inbox/deep_lite/results             data/quarantine/deep_lite/results; do
-            if [[ -e "$path" ]] || git ls-files --error-unmatch "$path" >/dev/null 2>&1 ||                [[ -n "$(git ls-files -- "$path")" ]]; then
-              git add -A -- "$path"
-            fi
-          done
-          if git diff --cached --quiet; then
-            echo "Deep Lite exact canonical state unchanged"
-            exit 0
-          fi
-          git diff --cached --check
-          git commit -m "data(deep-lite): ingest independent exact-bound one-pass results"
-          # Fail closed on non-FF changes, never force/push stale analysis into main.
-          git push origin HEAD:refs/heads/main
+      - name: Recompute and persist Deep Lite from current main
+        run: bash scripts/persist_deep_lite.sh

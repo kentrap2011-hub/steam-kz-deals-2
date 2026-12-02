@@ -366,6 +366,10 @@ jobs:
             sleep $((attempt * 3))
           done
 
+      - name: Refresh Deep Lite after canonical main Dossier publication
+        if: github.event_name == 'push'
+        run: bash scripts/persist_deep_lite.sh
+
       - name: Fail closed when current head transport was rejected with zero progress
         if: steps.dossier_drain.outputs.status == 'retryable_transport_rejected_head_blocked_zero_progress'
         run: |

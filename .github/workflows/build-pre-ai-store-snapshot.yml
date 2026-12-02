@@ -282,3 +282,7 @@ jobs:
             sleep $((attempt * 3))
           done
           exit 1
+
+      # GitHub-token pushes do not wake on:push; refresh inside this existing job.
+      - name: Refresh Deep Lite after canonical pre-AI publication
+        run: bash scripts/persist_deep_lite.sh

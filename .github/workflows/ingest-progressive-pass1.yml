@@ -74,3 +74,6 @@ jobs:
             sleep $((attempt * 3))
           done
           exit 1
+
+      - name: Refresh Deep Lite after canonical Deep eligibility publication
+        run: bash scripts/persist_deep_lite.sh

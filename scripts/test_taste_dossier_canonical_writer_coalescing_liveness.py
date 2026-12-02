@@ -47,6 +47,13 @@ V3_CANONICAL_WRITERS = {
 }
 
 
+# Deep Lite consumes already canonical Dossier receipts and exact Deep work.
+# Its retry/reconciliation boundary is the dedicated GitHub-owned writer.
+DEEP_LITE_CANONICAL_WRITERS = {
+    ".github/workflows/ingest-deep-lite.yml",
+}
+
+
 def _write_json(path, value):
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -261,12 +268,27 @@ class CanonicalWriterCoalescingLivenessTests(unittest.TestCase):
                 actual.add(rel)
                 text_by_path[rel] = text
 
-        self.assertEqual(actual, WRITERS | ISOLATED_SANDBOX_ONLY_WRITERS | V3_CANONICAL_WRITERS)
+        self.assertEqual(actual, WRITERS | ISOLATED_SANDBOX_ONLY_WRITERS |
+                         V3_CANONICAL_WRITERS | DEEP_LITE_CANONICAL_WRITERS)
         for rel in sorted(actual):
             # Shared GitHub Actions group uses 2026 queue:max rather than
             # cancelling the previous pending run under a later event.
             self.assertIn("queue: max", text_by_path[rel])
             self.assertIn("cancel-in-progress: false", text_by_path[rel])
+        for rel in sorted(DEEP_LITE_CANONICAL_WRITERS):
+            workflow = text_by_path[rel]
+            self.assertIn(WRITER_GROUP, workflow)
+            self.assertIn("contents: write", workflow)
+            self.assertNotIn("schedule:", workflow)
+            self.assertIn("run: bash scripts/persist_deep_lite.sh", workflow)
+            writer = (ROOT / "scripts/persist_deep_lite.sh").read_text(encoding="utf-8")
+            self.assertIn("for attempt in 1 2 3; do", writer)
+            self.assertLess(writer.index('base="$(fetch_main)"'),
+                            writer.index("python scripts/ingest_deep_lite.py --live-build"))
+            self.assertLess(writer.index("python scripts/ingest_deep_lite.py --live-build"),
+                            writer.index("python scripts/ingest_deep_lite.py --live-ingest"))
+            self.assertLess(writer.index("python scripts/ingest_deep_lite.py --live-ingest"),
+                            writer.index("push origin HEAD:refs/heads/main"))
         for rel in sorted(V3_CANONICAL_WRITERS):
             workflow = text_by_path[rel]
             self.assertIn(WRITER_GROUP, workflow)
