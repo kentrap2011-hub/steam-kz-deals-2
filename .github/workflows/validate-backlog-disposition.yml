@@ -12,7 +12,7 @@ on:
       - "scripts/validate_backlog_dispositions.py"
       - "scripts/test_backlog_disposition_validator.py"
       - ".github/workflows/validate-backlog-disposition.yml"
-  # PR #606 recovery: run the existing read-only validation on source-branch push.
+  # PR #606 recovery: preserve the same backlog audit on the corrected source HEAD.
   push:
     branches: [main, 'fix/site-deep-lite-statistics-20261202-chat4']
     paths:

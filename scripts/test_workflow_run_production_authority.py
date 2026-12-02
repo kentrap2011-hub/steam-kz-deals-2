@@ -19,6 +19,8 @@ EXPECTED_MUTATING_WORKFLOW_RUN_JOBS = {
     ("build-feed.yml", "build"),
     ("build-mailing-feed.yml", "build"),
     ("build-pre-ai-store-snapshot.yml", "build"),
+    # Existing independent site-status producer: exact successful main Lite intake only.
+    ("build-site-current-status.yml", "build"),
     ("build-steamdb-cache-classification.yml", "build"),
     ("checkpoint-steamdb-history.yml", "checkpoint"),
     ("export-steamdb-miss-manifest.yml", "export"),
@@ -111,6 +113,10 @@ def main():
         f"expected={sorted(EXPECTED_MUTATING_WORKFLOW_RUN_JOBS)} "
         f"actual={sorted(discovered)}"
     )
+
+    site_status = (WORKFLOWS / "build-site-current-status.yml").read_text(encoding="utf-8")
+    assert 'workflows: ["Ingest Deep Lite one-pass item"]' in site_status
+    assert "types: [completed]" in site_status
 
     # PR validation remains enabled, while its collector mutation stays disabled.
     steam = (WORKFLOWS / "steam-test.yml").read_text(encoding="utf-8")

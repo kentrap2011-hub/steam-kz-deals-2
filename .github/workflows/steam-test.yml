@@ -47,7 +47,7 @@ on:
   push:
     branches:
       - main
-      # PR #606 CI delivery recovery, regression only; collect is excluded below.
+      # PR #606 exact HEAD regression-only recovery; the collector remains excluded on this branch.
       - fix/site-deep-lite-statistics-20261202-chat4
     paths:
       - "scripts/steam_production.py"
