@@ -162,11 +162,13 @@ Production ranking **не меняется**. В `web/app.js` есть отде�
 - кнопка **`⏱ Срочные` выключена (default)** → локальная очередь следует готовому production `priority_rank`: `stage → stage score → title/id`;
 - кнопка **`✓ Срочные` включена** → локальный view-mode: `stage → urgency → stage score → title/id`; срочность никогда не пересекает границу Deep/Fast/unresolved;
 - выбранный режим хранится в localStorage как `state.settings.urgency_first`;
-- `QUEUE_VERSION=5` заставляет старое состояние один раз пересобрать очередь по новому default;
+- `QUEUE_VERSION=7` сохраняет старые игровые записи и пересобирает очередь по текущему default;
 - при переключении `buildQueue()` сохраняет текущую открытую игру, если она остаётся активной;
 - UI не выводит semantic stage из истории или значков: default использует producer-owned `priority_rank`, а explicit urgency view — опубликованные `ranking_stage_rank`, `sale_expiry_urgency_rank` и stage score.
 
-**Критически:** `manual_end_at` («В конец очереди») остаётся абсолютным локальным override в обоих режимах. `canonicalQueueIds()` сначала формирует automatic order, затем всегда отделяет manual items и ставит их после automatic items; manual items сохраняют порядок по времени отправки в конец.
+**Критически:** `manual_end_at` («Отложить игру») остаётся абсолютным локальным override в обоих режимах. `canonicalQueueIds()` сначала формирует automatic order, затем всегда отделяет manual items и ставит их после automatic items; manual items сохраняют порядок по времени отправки в конец.
+
+**Уточнение 2026-12-02, branch `fix/site-deferred-feed-controls-20261202`, base `df9182b4871201fce70eebdf5805ef9ef10f4615`:** `goToLast` меняет курсор без переупорядочивания, `restoreCurrentDeferred` / `resetAllDeferred` снимают только `manual_end_at`, после чего `buildQueue` использует текущий published rank (с выбранным urgency view). Reset требует подтверждения и охватывает также отсутствующие в текущем payload игры. История Deep остаётся в producer/storage и Statistics, не в карточке. Проверки: `web/progressive-personalization-ui.test.js`, `web/deferred-feed-mobile.test.js`, существующий `validate-browser-deep-feed-refresh.yml`.
 
 `renderPriority()` учитывает локальный режим:
 - без срочности показывает позицию в текущей очереди и явно пишет, что срочность сейчас не влияет на порядок;
