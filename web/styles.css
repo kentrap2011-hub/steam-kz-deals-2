@@ -9,9 +9,8 @@
 /* Compact feed controls; wrap without horizontal scrolling on narrow screens. */
 .position-row{flex-wrap:wrap}
 .position-actions{flex-wrap:wrap;justify-content:flex-end;max-width:100%}
-.position-actions .small-btn{min-height:36px;white-space:normal}
+.position-actions .small-btn{min-height:44px;white-space:normal}
 .deferred-controls{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;margin:0 2px 8px;color:var(--muted);font-size:12px}
-.deferred-controls:has(> .hidden:first-child):has(> .hidden:last-child){display:none}
-.deferred-controls .small-btn{margin-left:auto;max-width:100%;min-height:36px}
+.deferred-controls .small-btn{margin-left:auto;max-width:100%;min-height:44px}
 .actions .deferred-action{grid-column:1/-1;padding:8px;overflow-wrap:anywhere}
 @media(max-width:430px){.position-actions{width:100%;justify-content:flex-start}.position-actions #seenInfo{flex:1 0 100%}.deferred-controls .small-btn{margin-left:0}}
