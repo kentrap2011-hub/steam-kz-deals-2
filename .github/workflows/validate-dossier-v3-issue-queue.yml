@@ -1,6 +1,9 @@
 name: Validate inactive Dossier V3 issue transport
 
 on:
+  # Recovery of missing pull_request delivery for PR #596; same read-only jobs.
+  push:
+    branches: ['fix/dossier-v3-current-priority-work-20261202']
   pull_request:
     paths:
       - 'scripts/dossier_v3_issue_queue.mjs'
