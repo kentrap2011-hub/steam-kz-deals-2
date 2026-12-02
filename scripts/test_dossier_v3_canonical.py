@@ -338,7 +338,22 @@ class CanonicalV3Tests(unittest.TestCase):
         self.assertIn(name, workflow)
         tail = workflow.split(name, 1)[1]
         self.assertIn("        run: |", tail)
-        script = textwrap.dedent(tail.split("        run: |", 1)[1])
+        # Extract the YAML literal block, not all subsequent workflow steps.
+        # The next step is a separate Deep Lite refresh after the V3 push.
+        body = tail.split("        run: |", 1)[1].splitlines()
+        script_lines = []
+        for line in body:
+            if line.strip() and not line.startswith("          "):
+                break
+            script_lines.append(line)
+        self.assertIn("git push origin HEAD:refs/heads/main", "\n".join(script_lines))
+        script = textwrap.dedent("\n".join(script_lines)) + "\n"
+        refresh = "      - name: Refresh Deep Lite after canonical V3 publication"
+        self.assertIn(refresh, tail)
+        self.assertLess(tail.index("git push origin HEAD:refs/heads/main"), tail.index(refresh))
+        refresh_step = tail.split(refresh, 1)[1]
+        self.assertIn("if: steps.gate.outputs.activated == 'true'", refresh_step)
+        self.assertIn("run: bash scripts/persist_deep_lite.sh", refresh_step)
         result = subprocess.run(
             ["bash", "-n"], input=script, text=True,
             capture_output=True, check=False,
