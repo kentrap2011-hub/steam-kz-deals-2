@@ -226,6 +226,32 @@ else:
         assert not git(repo, "status", "--porcelain")
 
 
+def test_status_rebase_does_not_recover_changed_lite_state():
+    with tempfile.TemporaryDirectory() as td:
+        repo = make_repo(Path(td))
+        status_path = repo / guard.STATUS_PATH
+        write(status_path, "base\n")
+        commit_all(repo, "seed status")
+        git(repo, "checkout", "-q", "-b", "visual")
+        state = guard.capture_state(repo)
+        write(status_path, "visual\n")
+        commit_all(repo, "visual")
+        git(repo, "checkout", "-q", "main")
+        write(status_path, "concurrent status\n")
+        write(repo / "data/cache/deep_lite_state.json", '{"entries":{"new":{}}}\n')
+        commit_all(repo, "concurrent new Lite acceptance")
+        git(repo, "checkout", "-q", "visual")
+        assert subprocess.run(["git", "rebase", "main"], cwd=repo).returncode != 0
+        assert git(repo, "diff", "--name-only", "--diff-filter=U") == guard.STATUS_PATH
+        try:
+            guard.recover_status_only_rebase(state, repo, "main")
+        except guard.MaterialDrift as exc:
+            assert "material inputs changed" in str(exc)
+        else:
+            raise AssertionError("new accepted Lite state must require a fresh rebuild")
+        git(repo, "rebase", "--abort")
+
+
 def test_status_rebase_does_not_resolve_unrelated_conflict():
     with tempfile.TemporaryDirectory() as td:
         repo = make_repo(Path(td))
@@ -278,6 +304,7 @@ def main() -> None:
     test_first_lite_acceptance_is_material()
     test_concurrent_status_only_rebase_preserves_visual_and_recomputes_projection()
     test_status_rebase_does_not_resolve_unrelated_conflict()
+    test_status_rebase_does_not_recover_changed_lite_state()
     test_workflow_has_guarded_rebuild_path(repo_root)
     print("VISUAL_MATERIAL_FRESHNESS_GUARD_TESTS=PASS")
 
