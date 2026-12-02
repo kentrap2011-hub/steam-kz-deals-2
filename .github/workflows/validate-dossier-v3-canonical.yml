@@ -2,7 +2,7 @@ name: Validate authorized Dossier V3 canonical intake and Deep adapter
 
 on:
   # Recovery of missing pull_request delivery for PR #596; same read-only jobs.
-  # PR #607 exact-HEAD validation marker: PASS 2, ownership and site checks after main sync.
+  # PR #635 exact-HEAD validation marker: PASS 2, ownership and site checks after snapshot repair.
   push:
     branches: ['fix/dossier-v3-current-priority-work-20261202', 'fix/deep-lite-inflight-manifest-drift-01', 'fix/dossier-v3-inflight-snapshot-drift-20261202']
   pull_request:
