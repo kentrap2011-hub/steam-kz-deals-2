@@ -5,6 +5,7 @@ import hashlib
 import json
 from pathlib import Path
 import subprocess
+import tempfile
 import unittest
 from unittest.mock import patch
 
@@ -87,6 +88,20 @@ class LegacyCompatibilityTests(unittest.TestCase):
             self.assertEqual(item["dossier_content_sha256"], record(item["appid"])["content_sha256"])
         print("REAL_LEGACY_BACKFILL_PASS", sorted(REAL))
 
+    def test_uncommitted_copy_is_not_accepted_evidence(self):
+        appid = "208650"
+        rec = record(appid)
+        as_of = datetime.fromisoformat(git("show", "-s", "--format=%cI", REAL[appid]).decode().strip())
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            subprocess.run(["git", "init", "-q", str(root)], check=True)
+            disk = root / rec["path"]
+            disk.parent.mkdir(parents=True)
+            disk.write_bytes((ROOT / rec["path"]).read_bytes())
+            with self.assertRaisesRegex(ValueError, "not exact committed canonical evidence"):
+                inspect_accepted_legacy(rec, repo_root=root, now=as_of,
+                    expected_appid=appid, expected_title=rec["doc"]["title"], contract=CONTRACT)
+
     def test_current_canonical_legacy_census(self):
         now = datetime.now(timezone.utc)
         manifest = deep_lite.load(ROOT / MANIFEST)
@@ -97,6 +112,8 @@ class LegacyCompatibilityTests(unittest.TestCase):
             stats["all_files"] += 1
             doc = json.loads(path.read_bytes())
             stats["format:" + str(doc.get("schema"))] += 1
+            expiry = datetime.fromisoformat(doc["expires_at_utc"].replace("Z", "+00:00"))
+            stats["all_expired" if expiry <= now else "all_unexpired"] += 1
             if appid not in scope:
                 continue
             stats["in_scope"] += 1
