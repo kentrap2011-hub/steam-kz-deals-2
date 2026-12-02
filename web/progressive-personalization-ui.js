@@ -273,15 +273,16 @@
   }
   function selectStatisticsStatus(visualStatus, siteDocument, visualContract, visualLiteActive=false){
     visualStatus=visualStatus||{};
+    const current=(siteDocument&&siteDocument.processing_status)||null;
+    // A validated active Lite status supersedes the older two-stage model.
+    if(current&&current.deep_lite_active===true)return current;
     // Only the visual owns the two-stage cutover and its card projections.
     if(visualContract===TWO_STAGE_CONTRACT ||
        visualStatus.deep_two_stage_site_contract===TWO_STAGE_CONTRACT){
       return visualStatus;
     }
-    const current=(siteDocument&&siteDocument.processing_status)||null;
     // Deep Lite supersedes the archived Fast/Deep counters. If the optional
     // current status was omitted, never present old counters as Lite results.
-    if(current&&current.deep_lite_active===true)return current;
     if(visualStatus.deep_lite_active===true||visualLiteActive){
       if(visualStatus.deep_lite_active===true)return visualStatus;
       return {...(current||visualStatus),deep_lite_active:true};
@@ -326,7 +327,13 @@
             status.deep_lite_last_intake_stale_batch===true?'Последний пакет отклонён как устаревший или некорректный. Его оценки не попали в ленту.':'',
           ].filter(Boolean).join(' '),
       };
-      return [sections.find(section=>section.key==='dossier'),lite,
+      const dossier=sections.find(section=>section.key==='dossier');
+      const currentDossier=status.dossier_v3_observability==='available'?dossier:{
+        key:'dossier',title:'Подготовка досье V3',showLastWrite:false,
+        scopeLabel:'Игр в текущем задании V3',denominator:null,rows:[],
+        note:'Актуальная статистика Dossier V3 ещё не опубликована; старые счётчики V2 не используются.',
+      };
+      return [currentDossier,lite,
         ...sections.filter(section=>['translation','publication','offers'].includes(section.key))];
     }
     if(status.deep_two_stage_site_contract===TWO_STAGE_CONTRACT){
