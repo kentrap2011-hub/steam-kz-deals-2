@@ -13,6 +13,8 @@ on:
       - 'web/progressive-personalization-ui.js'
       - 'web/site-deep-status-browser-feed-refresh.test.js'
       - 'web/site-deep-count-queue.test.js'
+      - 'web/deferred-feed-mobile.test.js'
+      - 'web/styles.css'
       - 'scripts/test_feed_bootstrap_cache_identity.js'
       - '.github/workflows/validate-browser-deep-feed-refresh.yml'
 
@@ -40,6 +42,8 @@ jobs:
         run: node web/site-deep-count-queue.test.js
       - name: Existing Progressive indicator/statistics regression
         run: node web/progressive-personalization-ui.test.js
+      - name: Real mobile Chromium layout, reload and queue controls
+        run: node web/deferred-feed-mobile.test.js
       - name: Static version pin and safe-refresh UI accessibility
         run: |
           node -e "const fs=require('fs'),a=fs.readFileSync('web/index.html','utf8');for(const x of ['feed-bootstrap.js?v=popover-outside-dismiss-01','feed-sync.css?v=compact-freshness-ux-01','id=\"feedStatusToggle\"','id=\"feedRefreshBtn\"','aria-live=\"polite\"','aria-controls=\"feedSyncDetails\"'])if(!a.includes(x))throw Error('Missing '+x)"
