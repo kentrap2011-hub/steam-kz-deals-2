@@ -3,7 +3,7 @@ name: Validate inactive Dossier V3 issue transport
 on:
   # Recovery of missing pull_request delivery for PR #596; same read-only jobs.
   push:
-    branches: ['fix/dossier-v3-current-priority-work-20261202', 'fix/deep-lite-inflight-manifest-drift-01']
+    branches: ['fix/dossier-v3-current-priority-work-20261202', 'fix/deep-lite-inflight-manifest-drift-01', 'fix/dossier-v3-inflight-snapshot-drift-20261202']
   pull_request:
     paths:
       - 'scripts/dossier_v3_issue_queue.mjs'
@@ -17,6 +17,7 @@ on:
       - '.github/workflows/dossier-lean-writer-auto-ready.yml'
       - '.github/workflows/ingest-dossier-v3.yml'
       - 'config/dossier_v3_issue_queue_contract.json'
+      - 'config/dossier_v3_snapshot_recovery_20261202.json'
       - 'config/dossier_v3_manual_40_trial_prompt.md'
       - 'config/dossier_v3_manual_issue_transport.md'
       - 'config/execution_ownership_contract.json'
