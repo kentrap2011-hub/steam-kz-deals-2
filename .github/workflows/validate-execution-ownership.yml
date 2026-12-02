@@ -42,6 +42,8 @@ on:
   push:
     branches: [main, 'fix/dossier-v3-current-priority-work-20261202', 'fix/deep-lite-inflight-manifest-drift-01']
     paths:
+      # Shared recovery marker: exact same HEAD for PASS 2 and all validation jobs.
+      - ".github/workflows/validate-dossier-v3-canonical.yml"
       - "config/taste_steam_review_dossier_manual_one_shot_prompt.md"
       - "scripts/test_taste_dossier_manual_one_shot_authorization.py"
       - "reviews/worker_reports/dossier-v1-explicit-manual-one-shot-authorization-01.md"
