@@ -1,8 +1,8 @@
-## ЧАТ 4 — Site statistics / Deep Lite #606 (2026-12-02)
+## ЧАТ 4 — Site publication / Deep Lite #609 (2026-12-02)
 
-- **READY_DIRECTOR_MERGE** — PR #606, exact HEAD `7a1f62cefa6a04aa89f6349e78141c7d6f4689da`, 13 CI success, zero failures/pending, production collect skipped by branch guard, mergeable clean at verification. #596 synchronization preserved.
-- Director merge only; then verify actual published status and ranking against current accepted Lite state, not archival pilot. No live repair claim until readback.
-- Evidence: `reviews/worker_reports/site-statistics-v3-deep-scope-fix-01.md`, exact-head CI recovery section. Normal main collector trigger may run because steam-test.yml is changed; no manual production dispatch.
+- **READY_DIRECTOR_MERGE** — PR #609, exact HEAD `14f3d97209a3a050fd1adb13e5a66a52b4ea40ed`, 7/7 observed CI success, zero failures/pending. #607 overlap resolved, no production data edits. Real read-only build: 100 cards, 81 visible Lite, zero quarantine. GitHub mergeability at final check: null; recheck before acceptance.
+- Director merge only. Actual post-merge Pages status/feed/UI HTTP readback remains mandatory; no live repair claim. No new semantic analysis or manual production dispatch.
+- Evidence: `reviews/worker_reports/site-statistics-v3-deep-scope-fix-01.md`.
 
 # CURRENT TASK
 
