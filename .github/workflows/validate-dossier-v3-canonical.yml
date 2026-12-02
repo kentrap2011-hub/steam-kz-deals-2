@@ -12,6 +12,9 @@ on:
       - "scripts/dossier_v3_isolated.py"
       - "scripts/dossier_v3_canonical.py"
       - "scripts/test_dossier_v3_canonical.py"
+      - "scripts/build_dossier_v3_manual_work.py"
+      - "scripts/test_dossier_v3_manual_work.py"
+      - "scripts/persist_dossier_v3_manual_work.sh"
       - "scripts/progressive_pass2.py"
       - ".github/workflows/ingest-dossier-v3.yml"
       - ".github/workflows/validate-dossier-v3-canonical.yml"
@@ -61,3 +64,19 @@ jobs:
         run: python3 scripts/test_dossier_v3_canonical.py -v
       - name: Original V3 fixture baseline
         run: python3 scripts/test_dossier_v3_isolated.py -v
+
+      - name: Validate manual priority projection and current source read-only
+        run: |
+          bash -n scripts/persist_dossier_v3_manual_work.sh
+          python3 scripts/test_dossier_v3_manual_work.py -v
+          PYTHONPATH=scripts python3 - <<'PY'
+          from build_dossier_v3_manual_work import ROOT, build_projection
+          result = build_projection(ROOT)
+          print({k: v for k, v in result.items() if k != "ordered_items"})
+          assert result["work_count"] == len(result["ordered_items"])
+          assert sum(result["counts"].values()) == result["source_required_count"]
+          assert [r["reason"] for r in result["ordered_items"]] == sorted(
+              r["reason"] for r in result["ordered_items"])
+          assert len({r["appid"] for r in result["ordered_items"]}) == result["work_count"]
+          print("First ten assignments:", result["ordered_items"][:10])
+          PY
