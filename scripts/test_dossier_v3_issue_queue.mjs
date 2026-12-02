@@ -1,4 +1,5 @@
 import {test} from 'node:test';
+import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
 import {drainQueue, finalizeQueue, parseTicket, FIELD_NAMES} from './dossier_v3_issue_queue.mjs';
 
@@ -225,4 +226,72 @@ test('forty queued games: three independent failures never block remaining 37',a
   assert.equal(h.files.has(path('1')),false);
   assert.equal(h.files.has(path('2')),true);
   assert.equal(h.files.has(path('40')),true);
+});
+
+test('compatible historical issue keeps original snapshot path, incompatible sibling remains open',async()=>{
+  const old='b'.repeat(64);
+  const a=issue(1,'11','Game 11',{title:'[DOSSIER-V3] App_11--'+old});
+  const b=issue(2,'22','Game 22',{title:'[DOSSIER-V3] App_22--'+old});
+  const h=harness([a,b,issue(3,'33','Game 33')]);
+  const seen=[];
+  const r=await drainQueue(h.github,{verifyRebind:(item,base)=>{
+    seen.push([item.appid,base]);
+    return {compatible:item.appid==='11',reason:'V3 incompatible snapshot: missing assignment'};
+  }});
+  assert.deepEqual(r.submitted.map(x=>x.appid),['11','33']);
+  assert.deepEqual(r.deferred.map(x=>x.appid),['22']);
+  assert.equal(h.files.has(INBOX+'App_11--'+old+'.json'),true);
+  assert.equal(h.files.has(path('11')),false);
+  assert.equal(h.issues.every(x=>x.state==='open'),true);
+  assert.equal(seen.length,2);
+  h.files.set(RECEIPT+'App_11--'+old+'.json',JSON.stringify({
+    status:'github_canonical_writer_published',appid:'11',snapshot_id:old
+  }));
+  const outcome=await finalizeQueue(h.github,{rejected:[]},r.deferred.map(x=>x.issue));
+  assert.deepEqual(outcome.accepted,[1]);
+  assert.deepEqual(outcome.deferred,[2]);
+  assert.deepEqual(outcome.pending,[3]);
+});
+test('historical authority read failure leaves issue durable, later game commits',async()=>{
+  const old='b'.repeat(64);
+  const h=harness([issue(1,'11','Game 11',{title:'[DOSSIER-V3] App_11--'+old}),issue(2,'22','Game 22')]);
+  const r=await drainQueue(h.github,{verifyRebind:()=>{throw Error('Git history unavailable');}});
+  assert.equal(r.failed.length,1);
+  assert.deepEqual(r.submitted.map(x=>x.appid),['22']);
+  assert.equal(h.issues[0].state,'open');
+});
+test('canonical incompatible result remains durable after snapshot race',async()=>{
+  const h=harness([issue(1,'11','Game 11')]);
+  await drainQueue(h.github);
+  const r=await finalizeQueue(h.github,{rejected:[{path:path('11'),reason:'V3 incompatible snapshot: game removed'}]});
+  assert.deepEqual(r.deferred,[1]);
+  assert.equal(h.issues[0].state,'open');
+});
+
+test('exact closed recovery grant reopens only unchanged owner ticket with stale outcome',async()=>{
+  const old='b'.repeat(64), created_at='2026-12-02T16:20:00Z';
+  const a=issue(592,'11','Game 11',{state:'closed',created_at,title:'[DOSSIER-V3] App_11--'+old});
+  const b=issue(593,'22','Game 22',{state:'closed',created_at,title:'[DOSSIER-V3] App_22--'+old});
+  const c=issue(594,'33','Game 33',{state:'closed',created_at,title:'[DOSSIER-V3] App_33--'+old});
+  const h=harness([a,b,c]);
+  const entries=[a,b,c].map(x=>({number:x.number,title:x.title,created_at,
+    body_sha256:createHash('sha256').update(x.body).digest('hex')}));
+  b.body=JSON.stringify({...JSON.parse(b.body),positives:'changed body'});
+  h.files.set('config/dossier_v3_snapshot_recovery_20261202.json',JSON.stringify({
+    contract:'DOSSIER-V3-EXACT-STALE-ISSUE-RECOVERY-V1',owner:'github_control_plane',
+    authorized:true,issues:entries
+  }));
+  const stale='Dossier V3 transport: rejected_validation. Stale issue snapshot\nThis is not canonical acceptance or a Deep verdict.';
+  const api=h.github.rest.issues;
+  api.get=async ({issue_number})=>({data:h.issues.find(x=>x.number===issue_number)});
+  api.listComments=()=>{};
+  h.github.paginate=async (fn,opts)=>fn===api.listComments?
+    [{user:{login:'github-actions[bot]'},body:opts.issue_number===594?'Dossier V3 transport: accepted_receipt_exists.':stale}]:
+    h.issues.filter(x=>x.state==='open');
+  const r=await drainQueue(h.github,{verifyRebind:()=>({compatible:true})});
+  assert.deepEqual(r.submitted.map(x=>x.appid),['11']);
+  assert.equal(a.state,'open');
+  assert.equal(b.state,'closed');
+  assert.equal(c.state,'closed');
+  assert.equal(r.failed.length,1);
 });

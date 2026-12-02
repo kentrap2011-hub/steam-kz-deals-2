@@ -61,7 +61,10 @@
     "per_item_commit_isolation": true,
     "same_job_canonical_writer": true,
     "issue_event_coalescing": "shared canonical-writer workflows use GitHub Actions queue:max to preserve up to 100 pending runs sequentially; above 100 may cancel; open issues remain durable for explicit workflow_dispatch",
-    "global_ref_or_canonical_failure_preserves_issues_open": true
+    "global_ref_or_canonical_failure_preserves_issues_open": true,
+    "compatible_historical_snapshot": "GitHub proves original committed assignment and identical current required work before transport; preserve original issue title/body and canonical path",
+    "incompatible_historical_snapshot": "defer open without claiming acceptance; preserve original research; re-evaluate only on existing authorized events",
+    "exact_owner_authorized_recovery": "config/dossier_v3_snapshot_recovery_20261202.json: exact four owner issues, pinned title, creation time, original body SHA256 and last stale rejection; no generic closed issue replay"
   },
   "state_distinction": {
     "issue_open": "queued_for_transport_not_submitted",

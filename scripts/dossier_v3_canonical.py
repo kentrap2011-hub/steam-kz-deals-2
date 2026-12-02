@@ -175,6 +175,79 @@ def _assignment(manifest, appid, title):
     return expected[0]
 
 
+class IncompatibleSnapshot(ValueError):
+    """Known incompatibility, distinct from an unavailable Git authority."""
+
+
+def _same_assignment(original, current, appid, title):
+    # Compare both complete per-game rows, not just AppID/title. Global queue
+    # order, counts, commercial offers and unrelated games are not research.
+    try:
+        _assignment(original, appid, title)
+        _assignment(current, appid, title)
+    except ValueError as exc:
+        raise IncompatibleSnapshot("V3 incompatible snapshot: game is no longer exact required work") from exc
+    for field in ("items", "prepared_required_items"):
+        old = [x for x in original[field] if isinstance(x, dict) and x.get("appid") == appid]
+        new = [x for x in current[field] if isinstance(x, dict) and x.get("appid") == appid]
+        if old != new:
+            raise IncompatibleSnapshot("V3 incompatible snapshot: per-game assignment changed")
+    for field in ("schema", "schema_version", "ttl_days", "identity_policy_revision",
+                  "story_dlc_scope_policy_revision", "web_evidence_contract_binding",
+                  "preparation_mode", "scope_source", "source_queue_path"):
+        if field not in original or field not in current or original[field] != current[field]:
+            raise IncompatibleSnapshot("V3 incompatible snapshot: missing/changed " + field)
+    # Package and DLC semantics must not silently change. Ignore unrelated
+    # package memberships only when their explicit member list is well formed.
+    def packages(m):
+        rows = m.get("package_member_mappings")
+        if not isinstance(rows, list) or any(
+            not isinstance(row, dict) or not isinstance(row.get("member_appids"), list)
+            for row in rows
+        ):
+            raise IncompatibleSnapshot("V3 incompatible snapshot: unproved package scope")
+        return [row for row in rows if appid in map(str, row["member_appids"])]
+    if packages(original) != packages(current):
+        raise IncompatibleSnapshot("V3 incompatible snapshot: package identity changed")
+    for field in ("story_dlc_scope",):
+        if field not in original or field not in current or original[field] != current[field]:
+            raise IncompatibleSnapshot("V3 incompatible snapshot: DLC classification changed")
+
+
+def historical_assignment(root, *, current_commit, prior_commit, snapshot, appid,
+                          title, when):
+    """Find exact historical first-parent GitHub work and prove current eligibility.
+
+    prior_commit is the current GitHub head before issue publication, or the
+    first parent of the candidate's one-add commit at canonical intake.
+    Never accept a worker-supplied manifest or merely substitute snapshot IDs.
+    """
+    if not SNAPSHOT.fullmatch(snapshot) or not APPID.fullmatch(appid):
+        raise IncompatibleSnapshot("V3 incompatible snapshot: malformed identity")
+    current, current_sha = _current_manifest(root, source_commit=current_commit)
+    if not _is_ancestor(root, prior_commit, current_commit):
+        raise ValueError("V3 historical authority is not in source history")
+    commits = _git(root, "log", "--first-parent", "--format=%H", "-S", snapshot,
+                   prior_commit, "--", str(MANIFEST)).decode().splitlines()
+    for commit in commits:
+        try:
+            original, original_sha = _current_manifest(root, source_commit=commit)
+        except (ValueError, KeyError, TypeError):
+            continue
+        if original["snapshot_id"] != snapshot:
+            continue
+        issued = _valid_time(original.get("prepared_at_utc"))
+        committed = _valid_time(_git(root, "show", "-s", "--format=%cI", commit).decode().strip())
+        # Git timestamps bound issue creation, not the later replay/acceptance.
+        if issued is None or committed is None or issued > when or committed > when:
+            continue
+        if when - issued >= timedelta(days=original["ttl_days"]):
+            raise IncompatibleSnapshot("V3 incompatible snapshot: original assignment expired")
+        _same_assignment(original, current, appid, title)
+        return original, original_sha, commit, current_sha
+    raise IncompatibleSnapshot("V3 incompatible snapshot: no prior committed owner assignment")
+
+
 def _expand(table):
     """No truncation; split human bullet lines into stable addressable references."""
     observations = []
@@ -243,15 +316,17 @@ def ingest_one(repo_root, candidate_relative, *, offline_fixture=False, now=None
     # by writing the manifest and candidate in the same commit.
     source_commit = _git(root, "rev-parse", "HEAD").decode().strip()
     manifest, manifest_sha = _current_manifest(root)
-    if manifest["snapshot_id"] != snapshot:
-        raise ValueError("stale/wrong snapshot submission")
+    stale = manifest["snapshot_id"] != snapshot
     history = _git(root, "log", source_commit, "-1", "--format=%H", "--", str(MANIFEST)).decode().strip()
-    candidate_commit = _git(root, "log", source_commit, "--diff-filter=A", "-1",
+    candidate_commit = _git(root, "log", "--first-parent", source_commit, "--diff-filter=A", "-1",
                             "--format=%H", "--", str(candidate_relative)).decode().strip()
-    if not history or not candidate_commit or history == candidate_commit:
-        raise ValueError("V3 candidate cannot issue own manifest authority")
-    if not _is_ancestor(root, history, candidate_commit):
-        raise ValueError("V3 owner manifest must precede candidate publication")
+    if not candidate_commit:
+        raise ValueError("stale/wrong snapshot submission: no committed candidate")
+    if not stale:
+        if not history or history == candidate_commit:
+            raise ValueError("V3 candidate cannot issue own manifest authority")
+        if not _is_ancestor(root, history, candidate_commit):
+            raise ValueError("V3 owner manifest must precede candidate publication")
     # Reject staged/uncommitted/mismatched values and non-create-only rebinding.
     incoming_bytes = _secure_file(root, candidate_relative).read_bytes()
     if incoming_bytes != _git_bytes(root, source_commit, candidate_relative):
@@ -268,6 +343,35 @@ def ingest_one(repo_root, candidate_relative, *, offline_fixture=False, now=None
     validate_table(table)
     if table["steam_appid"] != appid:
         raise ValueError("V3 filename AppID differs from table")
+    rebound = {}
+    if stale:
+        prior = _git(root, "rev-parse", candidate_commit + "^").decode().strip()
+        candidate_time = _valid_time(_git(root, "show", "-s", "--format=%cI",
+                                         candidate_commit).decode().strip())
+        if candidate_time is None:
+            raise ValueError("V3 missing candidate commit timestamp")
+        original, original_sha, authority, current_sha = historical_assignment(
+            root, current_commit=source_commit, prior_commit=prior, snapshot=snapshot,
+            appid=appid, title=table["title"], when=candidate_time)
+        # A stale submission must not supersede a fresh current slot or a newer
+        # accepted version. Even a damaged competing receipt fails closed.
+        current_name = "App_" + appid + "--" + manifest["snapshot_id"] + ".json"
+        if any((root / directory / current_name).exists()
+               for directory in (INBOX, STORE, RECEIPTS)):
+            raise IncompatibleSnapshot("V3 incompatible snapshot: current slot already exists")
+        checked_now = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
+        issued = _valid_time(original.get("prepared_at_utc"))
+        if issued is None or checked_now - issued >= timedelta(days=original["ttl_days"]):
+            raise IncompatibleSnapshot("V3 incompatible snapshot: original assignment expired")
+        for other in (root / RECEIPTS).glob("App_" + appid + "--*.json"):
+            old = _read(other)
+            expiry = _valid_time(old.get("expires_at_utc"))
+            if expiry is None or expiry > checked_now:
+                raise IncompatibleSnapshot("V3 incompatible snapshot: competing fresh/invalid receipt")
+        rebound = {"manifest_authority_commit": authority,
+                   "acceptance_manifest_sha256": current_sha,
+                   "acceptance_snapshot_id": manifest["snapshot_id"]}
+        manifest, manifest_sha = original, original_sha
     _assignment(manifest, appid, table["title"])
     if table["original_work_year"] is None or table["target_edition_year"] is None:
         raise ValueError("V3 original and edition years must be resolved for Deep")
@@ -297,6 +401,7 @@ def ingest_one(repo_root, candidate_relative, *, offline_fixture=False, now=None
         "generated_at_utc": canonical["generated_at_utc"],
         "expires_at_utc": canonical["expires_at_utc"],
         "ttl_days": manifest["ttl_days"],
+        **rebound,
         "receipt_note": "GitHub-created canonical transport, not independent review verification",
     }
     added = False
@@ -399,14 +504,41 @@ def inspect_accepted(record, *, repo_root=ROOT, now=None, expected_appid=None,
             or json.loads(raw_original.decode("utf-8")) != doc.get("source_table")
             or _git_bytes(root, source_commit, candidate_path) != raw_original):
         raise ValueError("V3 original candidate source provenance mismatch")
-    manifest, manifest_sha = _current_manifest(root, source_commit=source_commit)
+    if "manifest_authority_commit" in receipt:
+        if not _is_ancestor(root, origin_commit, source_commit) or not _is_ancestor(root, source_commit, _git(root, "rev-parse", "HEAD").decode().strip()):
+            raise ValueError("V3 rebound source history mismatch")
+        if _git(root, "log", "--first-parent", source_commit, "--diff-filter=A", "-1",
+                "--format=%H", "--", str(candidate_path)).decode().strip() != origin_commit:
+            raise ValueError("V3 rebound candidate origin mismatch")
+        prior = _git(root, "rev-parse", origin_commit + "^").decode().strip()
+        when = _valid_time(_git(root, "show", "-s", "--format=%cI", origin_commit).decode().strip())
+        if when is None:
+            raise ValueError("V3 rebound candidate timestamp missing")
+        manifest, manifest_sha, authority, accepted_sha = historical_assignment(
+            root, current_commit=source_commit, prior_commit=prior,
+            snapshot=stored_snapshot, appid=appid, title=doc["title"], when=when)
+        accepted_manifest, _ = _current_manifest(root, source_commit=source_commit)
+        generated = _valid_time(doc.get("generated_at_utc"))
+        issued = _valid_time(manifest.get("prepared_at_utc"))
+        if (authority != receipt["manifest_authority_commit"]
+                or accepted_sha != receipt.get("acceptance_manifest_sha256")
+                or accepted_manifest["snapshot_id"] != receipt.get("acceptance_snapshot_id")
+                or accepted_manifest["snapshot_id"] == stored_snapshot
+                or generated is None or issued is None
+                or generated - issued >= timedelta(days=manifest["ttl_days"])):
+            raise ValueError("V3 rebound receipt authority mismatch")
+        owner_commit = authority
+    else:
+        if any(key in receipt for key in ("acceptance_manifest_sha256", "acceptance_snapshot_id")):
+            raise ValueError("V3 incomplete rebound receipt")
+        manifest, manifest_sha = _current_manifest(root, source_commit=source_commit)
+        owner_commit = _git(root, "log", source_commit, "-1", "--format=%H",
+                            "--", str(MANIFEST)).decode().strip()
     if (manifest_sha != receipt.get("manifest_sha256")
             or manifest["snapshot_id"] != receipt["snapshot_id"]
             or manifest["ttl_days"] != receipt.get("ttl_days")):
         raise ValueError("V3 manifest authority mismatch")
     _assignment(manifest, appid, doc["title"])
-    owner_commit = _git(root, "log", source_commit, "-1", "--format=%H",
-                        "--", str(MANIFEST)).decode().strip()
     if owner_commit == origin_commit or not _is_ancestor(root, owner_commit, origin_commit):
         raise ValueError("V3 candidate did not descend from owner manifest")
     # The canonical record must be reproducible from the original table.
@@ -448,9 +580,27 @@ def candidate_path(appid, snapshot_id):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=["ingest", "probe"])
+    parser.add_argument("command", choices=["ingest", "probe", "check-rebind"])
+    parser.add_argument("--base")
+    parser.add_argument("--snapshot")
+    parser.add_argument("--appid")
+    parser.add_argument("--title")
+    parser.add_argument("--created-at")
     args = parser.parse_args()
-    if args.command == "probe":
+    if args.command == "check-rebind":
+        require("writer")
+        when = _valid_time(args.created_at)
+        if when is None or not re.fullmatch(r"[a-f0-9]{40}", args.base or ""):
+            raise ValueError("V3 issue creation/base authority missing")
+        try:
+            historical_assignment(ROOT, current_commit=args.base, prior_commit=args.base,
+                                  snapshot=args.snapshot or "", appid=args.appid or "",
+                                  title=args.title, when=when)
+        except IncompatibleSnapshot as exc:
+            print(json.dumps({"compatible": False, "reason": str(exc)}))
+        else:
+            print(json.dumps({"compatible": True}))
+    elif args.command == "probe":
         print(json.dumps({"enabled": enabled("writer"),
                           "deep_enabled": enabled("deep")}, sort_keys=True))
     else:

@@ -241,6 +241,114 @@ class CanonicalV3Tests(unittest.TestCase):
         self.assertNotEqual(first["binding"], new["binding"])
         self.assertTrue((self.root / v3.RECEIPTS / Path(first_path).name).is_file())
 
+    def install_history_fixture(self):
+        # Rebuild actual committed history, including a complete production-like
+        # semantic manifest, before the original create-only submission.
+        git(self.root, "reset", "--hard", "HEAD^")
+        self.manifest.update({
+            "prepared_at_utc": (datetime.now(UTC) - timedelta(days=3)).isoformat(),
+            "identity_policy_revision": "identity-v1",
+            "story_dlc_scope_policy_revision": "story-v1",
+            "web_evidence_contract_binding": {"worker_schema_sha256": "1" * 64},
+            "preparation_mode": "daily_fixed_full_backlog",
+            "scope_source": "daily_fixed_snapshot_of_full_current_canonical_taste_queue",
+            "source_queue_path": "data/production/pre_ai/chatgpt_taste_queue.jsonl",
+            "package_member_mappings": [],
+            "story_dlc_scope": {"classifications": []},
+        })
+        write_json(self.root, v3.MANIFEST, self.manifest)
+        git(self.root, "add", ".")
+        git(self.root, "commit", "-qm", "Complete GitHub historical assignment")
+        # Use a distinct snapshot ID introduced in this complete commit, rather
+        # than relying on a sparse fixture sharing an older ID.
+        self.manifest["snapshot_id"] = "c" * 64
+        write_json(self.root, v3.MANIFEST, self.manifest)
+        git(self.root, "add", ".")
+        git(self.root, "commit", "-qm", "Issue original complete snapshot")
+        self.candidate_relative = v3.candidate_path(APPID, "c" * 64)
+
+    def rollover(self, change=None):
+        current = json.loads(json.dumps(self.manifest))
+        current["snapshot_id"] = "d" * 64
+        current["items"].insert(0, {"appid": "999", "title": "Unrelated"})
+        current["prepared_required_items"].insert(0, {"appid": "999", "title": "Unrelated"})
+        if change:
+            change(current)
+        write_json(self.root, v3.MANIFEST, current)
+        git(self.root, "add", ".")
+        git(self.root, "commit", "-qm", "GitHub refreshes queue")
+
+    def commit_inflight_candidate(self):
+        write_json(self.root, self.candidate_relative, self.table)
+        git(self.root, "add", ".")
+        git(self.root, "commit", "-qm", "GitHub transports original exact table")
+
+    def test_historical_issue_arriving_after_rollover(self):
+        self.install_history_fixture()
+        self.rollover()
+        self.commit_inflight_candidate()
+        self.ingest_commit()
+        accepted = self.inspect()
+        self.assertEqual(accepted["doc"]["source_table"], self.table)
+        self.assertEqual(accepted["receipt"]["snapshot_id"], "c" * 64)
+        self.assertEqual(accepted["receipt"]["acceptance_snapshot_id"], "d" * 64)
+        self.assertNotEqual(accepted["receipt"]["manifest_authority_commit"],
+                            accepted["receipt"]["source_commit"])
+
+    def test_rollover_after_candidate_commit_before_writer(self):
+        self.install_history_fixture()
+        self.commit_inflight_candidate()
+        self.rollover()
+        self.ingest_commit()
+        self.assertEqual(self.inspect()["doc"]["source_table"], self.table)
+
+    def test_historical_changed_required_or_policy_is_not_accepted(self):
+        for change in (
+            lambda m: m["prepared_required_items"].pop(),
+            lambda m: m["items"][-1].update(title="Different edition"),
+            lambda m: m["prepared_required_items"][-1].update(reason="different"),
+            lambda m: m.update(web_evidence_contract_binding={"worker_schema_sha256": "2" * 64}),
+            lambda m: m.update(package_member_mappings=[{"member_appids": [APPID], "edition": "new"}]),
+            lambda m: m.update(story_dlc_scope={"classifications": [{"appid": APPID}]}),
+        ):
+            with self.subTest(change=change):
+                # Each changed manifest is committed independently against the
+                # same real original snapshot and candidate history.
+                if not hasattr(self, "_original_base"):
+                    self.install_history_fixture()
+                    self.commit_inflight_candidate()
+                    self._original_base = git(self.root, "rev-parse", "HEAD")
+                else:
+                    git(self.root, "reset", "--hard", self._original_base)
+                self.rollover(change)
+                with self.assertRaisesRegex(ValueError, "incompatible snapshot"):
+                    v3.ingest_one(self.root, self.candidate_relative,
+                                  offline_fixture=True, now=NOW)
+
+    def test_historical_current_candidate_cannot_be_superseded(self):
+        self.install_history_fixture()
+        self.commit_inflight_candidate()
+        self.rollover()
+        write_json(self.root, v3.candidate_path(APPID, "d" * 64), self.table)
+        git(self.root, "add", ".")
+        git(self.root, "commit", "-qm", "Current candidate")
+        with self.assertRaisesRegex(ValueError, "current slot already exists"):
+            v3.ingest_one(self.root, self.candidate_relative, offline_fixture=True, now=NOW)
+
+    def test_historical_receipt_authority_tamper_fails_closed(self):
+        self.install_history_fixture()
+        self.rollover()
+        self.commit_inflight_candidate()
+        self.ingest_commit()
+        path = v3.RECEIPTS / Path(self.candidate_relative).name
+        receipt = json.loads((self.root / path).read_text())
+        receipt["acceptance_manifest_sha256"] = "0" * 64
+        write_json(self.root, path, receipt)
+        git(self.root, "add", ".")
+        git(self.root, "commit", "-qm", "Tampered receipt")
+        with self.assertRaisesRegex(ValueError, "rebound receipt authority mismatch"):
+            self.inspect()
+
     def test_false_authority_from_same_commit_rejected(self):
         # Recreate a one-commit manifest+candidate with no older owner assignment.
         with tempfile.TemporaryDirectory(prefix="v3-bad-origin-") as dirname:

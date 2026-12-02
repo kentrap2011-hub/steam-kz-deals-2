@@ -3,7 +3,7 @@ name: Validate buffered Steam review dossier runtime
 on:
   # Recovery of missing pull_request delivery for PR #596; same read-only jobs.
   push:
-    branches: ['fix/dossier-v3-current-priority-work-20261202', 'fix/deep-lite-inflight-manifest-drift-01']
+    branches: ['fix/dossier-v3-current-priority-work-20261202', 'fix/deep-lite-inflight-manifest-drift-01', 'fix/dossier-v3-inflight-snapshot-drift-20261202']
   pull_request:
     paths:
       - "config/taste_steam_review_dossier_contract.json"
