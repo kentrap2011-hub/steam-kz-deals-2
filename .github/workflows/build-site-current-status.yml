@@ -2,6 +2,9 @@ name: Build site current status
 
 on:
   workflow_dispatch:
+  workflow_run:
+    workflows: ["Ingest Deep Lite one-pass item"]
+    types: [completed]
   push:
     branches: [main]
     paths:
@@ -10,6 +13,10 @@ on:
       - "data/cache/progressive_pass1_state.json"
       - "data/production/pre_ai/progressive_pass2_work.json"
       - "data/cache/progressive_pass2_state.json"
+      - "config/deep_lite_contract.json"
+      - "data/cache/deep_lite_state.json"
+      - "data/cache/deep_lite_ingest_report.json"
+      - "data/production/pre_ai/deep_lite_work.json"
       - "data/production/pre_ai/taste_steam_review_dossier_work.json"
       - "data/cache/dossier_v3/**"
       - "data/control/dossier_v3/accepted/**"
@@ -38,6 +45,7 @@ concurrency:
 
 jobs:
   build:
+    if: github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

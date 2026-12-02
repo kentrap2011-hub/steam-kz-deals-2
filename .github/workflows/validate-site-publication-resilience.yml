@@ -33,9 +33,9 @@ on:
       - ".github/workflows/build-daily-visual-payload.yml"
       - ".github/workflows/deploy-visual.yml"
       - ".github/workflows/validate-site-publication-resilience.yml"
-  # Recovery of missing pull_request delivery for PR #596; retain main scope.
+  # PR #606 recovery: exact HEAD CI also reruns after archived-pilot/audit repairs.
   push:
-    branches: [main, 'fix/dossier-v3-current-priority-work-20261202']
+    branches: [main, 'fix/dossier-v3-current-priority-work-20261202', 'fix/site-deep-lite-statistics-20261202-chat4']
     paths:
       - "config/site_publication_resilience_contract.json"
       - "scripts/site_publication_resilience.py"
@@ -49,6 +49,8 @@ on:
       - "web/deep-history-ui.test.js"
       - "web/deep-history.css"
       - ".github/workflows/validate-site-publication-resilience.yml"
+      - "scripts/test_workflow_run_production_authority.py"
+      - ".github/workflows/validate-deep-lite.yml"
 
 permissions:
   contents: read

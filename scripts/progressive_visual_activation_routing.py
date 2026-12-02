@@ -3,6 +3,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+import visual_material_freshness_guard as material_guard
+
 PAYLOAD = Path('data/production/pre_ai/chatgpt_payload.json')
 STORE = Path('data/production/pre_ai/store_snapshot.json')
 FAMILY = Path('data/production/pre_ai/family_graph.json')
@@ -319,6 +321,11 @@ def commercial_fallback_eligible(
     return all(contract.get(key) == value for key, value in expected.items())
 
 
+def lite_visual_bindings_match(visual, bindings):
+    contract = visual.get('production_contract') or {}
+    return all(key in contract and contract[key] == value for key, value in bindings.items())
+
+
 def classify_current_files():
     try:
         payload = _read(PAYLOAD)
@@ -331,6 +338,7 @@ def classify_current_files():
         contract_blob = _blob(PROGRESSIVE_CONTRACT)
         pass1_state_blob = _blob(PASS1_STATE)
         pass2_state_blob = _blob(PASS2_STATE)
+        lite_bindings = material_guard.deep_lite_working_bindings(Path('.'))
     except Exception as exc:
         return {
             'source_integrity_ok': False,
@@ -364,6 +372,12 @@ def classify_current_files():
         pass1_state_blob=pass1_state_blob,
         pass2_state_blob=pass2_state_blob,
     )
+    # A Lite acceptance/contract/work change must use the existing full
+    # producer, not a bounded commercial refresh of older personal ranks.
+    if integrity and not lite_visual_bindings_match(visual, lite_bindings):
+        compatible = False
+        fallback = False
+        reason = 'deep_lite_material_provenance_mismatch'
     return {
         'source_integrity_ok': integrity,
         'compatible': compatible,

@@ -5,6 +5,7 @@ import subprocess
 from datetime import datetime, timezone
 from pathlib import Path
 
+import deep_lite
 import progressive_pass1
 import progressive_pass2
 import progressive_personalization
@@ -84,6 +85,20 @@ def source_bindings():
             result[key] = subprocess.check_output(
                 ['git', 'rev-parse', 'HEAD:' + path], text=True
             ).strip()
+    # The absent initial state is explicitly legal in Deep Lite's canonical
+    # state() contract. Bind absence too, so the first acceptance invalidates
+    # a previously published zero. Never silently omit a missing binding.
+    result['deep_lite_contract_blob_sha'] = working_blob_sha(deep_lite.CONFIG)
+    if deep_lite.contract()['active']:
+        for key, path in (
+            ('deep_lite_state_blob_sha', deep_lite.STATE),
+            ('deep_lite_work_blob_sha', deep_lite.WORK),
+            ('deep_lite_ingest_report_blob_sha', ROOT / 'data/cache/deep_lite_ingest_report.json'),
+            ('deep_lite_context_blob_sha', progressive_pass1.PROGRESSIVE_CONTEXT),
+            ('deep_lite_taste_projection_blob_sha', progressive_pass1.TASTE_PROJECTION),
+            ('deep_lite_taste_queue_blob_sha', progressive_pass1.TASTE_QUEUE),
+        ):
+            result[key] = working_blob_sha(path) if Path(path).is_file() else None
     return result
 
 
@@ -220,6 +235,84 @@ def validate_stage_status(status):
     return status
 
 
+def build_deep_lite_metrics(source):
+    """Project exact-current Lite acceptance, not archived PASS2 completions.
+
+    A saved queue can lag a refreshed source snapshot; do not present its
+    length as current work until the source and V3 backfill identities match.
+    No external profile fetch or semantic calculation is performed here.
+    """
+    if not deep_lite.contract()['active']:
+        return {'deep_lite_active': False}
+    if source.get('contract') != 'PROGRESSIVE-PASS2-WORK-V1':
+        raise RuntimeError('invalid canonical Deep Lite source work')
+    total = (source.get('scope') or {}).get('deep_total_current_coverage_target')
+    if type(total) is not int or total < 0:
+        raise RuntimeError('invalid Deep Lite scope')
+    state = deep_lite.state()
+    accepted = deep_lite.accepted_current_index(source, state) if state['entries'] else {}
+    by_family = {}
+    for entry, item in accepted.values():
+        family = item.get('family_id')
+        if not family or family in by_family:
+            raise RuntimeError('duplicate or missing current Deep Lite family')
+        by_family[family] = entry
+    counts = {kind: sum(e['fit_status'] == kind for e in by_family.values())
+              for kind in ('fit', 'not_fit', 'insufficient')}
+    accepted_count = sum(counts.values())
+    if accepted_count != len(by_family) or accepted_count > total:
+        raise RuntimeError('Deep Lite current acceptance outside scope')
+    completed = counts['fit'] + counts['not_fit']
+    timestamps = [_normalized_timestamp(e.get('accepted_at_utc')) for e in by_family.values()]
+    if any(t is None for t in timestamps):
+        raise RuntimeError('current Deep Lite acceptance timestamp invalid')
+
+    work = deep_lite.load(deep_lite.WORK)
+    queue_current = (
+        work.get('contract') == deep_lite.WORK_CONTRACT
+        and work.get('active') is True
+        and work.get('source_work_sha256') == deep_lite.sha256(source)
+    )
+    if queue_current:
+        ids = {row['work_id'] for row in source.get('items') or []
+               if row.get('work_mode') == 'normal_first_pass'}
+        backfill = deep_lite._current_v3_backfill(source, ids, None)
+        queue_current = work.get('eligible_backfill_sha256') == deep_lite.sha256([
+            {'work_id': row['work_id'], 'dossier_sha': row['dossier_content_sha256']}
+            for row in backfill
+        ])
+    ready = None
+    if queue_current:
+        families = {row.get('family_id') for row in work.get('items') or []}
+        if (None in families or len(families) != len(work.get('items') or [])
+                or families.intersection(by_family)
+                or len(families) + accepted_count > total):
+            queue_current = False
+        else:
+            ready = len(families)
+    report = deep_lite.load(ROOT / 'data/cache/deep_lite_ingest_report.json')
+    rejected = report.get('rejected')
+    return {
+        'deep_lite_active': True,
+        'deep_lite_total_current_scope': total,
+        'deep_lite_accepted_count': accepted_count,
+        'deep_lite_completed_count': completed,
+        'deep_lite_fit_count': counts['fit'],
+        'deep_lite_not_fit_count': counts['not_fit'],
+        'deep_lite_insufficient_count': counts['insufficient'],
+        'deep_lite_remaining_count': total - completed,
+        'deep_lite_not_analyzed_count': total - accepted_count,
+        'deep_lite_queue_current': bool(queue_current),
+        'deep_lite_ready_count': ready,
+        'deep_lite_last_write_at_utc': max(timestamps, default=None),
+        'deep_lite_last_intake_rejected_count': len(rejected) if isinstance(rejected, list) else None,
+        'deep_lite_last_intake_stale_batch': any(
+            isinstance(row, dict) and row.get('reason') == 'invalid or stale manual batch'
+            for row in rejected
+        ) if isinstance(rejected, list) else None,
+    }
+
+
 def build_processing_status(generated_at):
     pass1_work = load_json(progressive_pass1.WORK)
     pass2_work = load_json(progressive_pass2.WORK)
@@ -238,6 +331,7 @@ def build_processing_status(generated_at):
     # V3 is a distinct, immutable, snapshot-bound accepted store. Do not mix
     # its completions into the legacy V2 group-progress counter or Deep claims.
     status.update(site_v3_statistics.build(ROOT.resolve()))
+    status.update(build_deep_lite_metrics(pass2_work))
 
     status.update(_copy_scope(pass2_scope, DEEP_SCOPE_FIELDS, 'Deep'))
     # The current Deep history scope is already projected by the canonical
@@ -371,12 +465,15 @@ def validate_document(doc, *, require_current_bindings=False):
         raise RuntimeError('site current status quarantine category mismatch')
 
     if require_current_bindings:
+        lite = build_deep_lite_metrics(load_json(progressive_pass2.WORK))
+        if any(key not in status or status[key] != value for key, value in lite.items()):
+            raise RuntimeError('Deep Lite statistics do not match exact current sources')
         current = source_bindings()
         published = doc.get('source_bindings') or {}
         mismatches = {
             key: {'published': published.get(key), 'current': value}
             for key, value in current.items()
-            if published.get(key) != value
+            if key not in published or published.get(key) != value
         }
         if mismatches:
             raise RuntimeError(

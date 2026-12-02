@@ -172,6 +172,19 @@ def test_visual_binding_uses_exact_build_bytes() -> None:
             raise AssertionError("stale visual provenance was accepted")
 
 
+def test_first_lite_acceptance_is_material():
+    with tempfile.TemporaryDirectory() as td:
+        repo = make_repo(Path(td))
+        path = "data/cache/deep_lite_state.json"
+        (repo / path).unlink()
+        commit_all(repo, "before first Lite acceptance")
+        state = guard.capture_state(repo)
+        assert state["build_blob_shas"][path] == guard.ABSENT_MATERIAL
+        write(repo / path, '{"entries":{"first":{}}}')
+        commit_all(repo, "first Lite acceptance")
+        assert any(row["path"] == path for row in guard.compare_parent(state, repo, "HEAD"))
+
+
 def test_workflow_has_guarded_rebuild_path(repo_root: Path) -> None:
     workflow = (repo_root / ".github/workflows/build-daily-visual-payload.yml").read_text(encoding="utf-8")
     required = (
@@ -194,6 +207,7 @@ def main() -> None:
     test_concurrent_dossier_or_deep_write_is_material()
     test_rebuild_state_then_second_material_drift_fails_closed()
     test_visual_binding_uses_exact_build_bytes()
+    test_first_lite_acceptance_is_material()
     test_workflow_has_guarded_rebuild_path(repo_root)
     print("VISUAL_MATERIAL_FRESHNESS_GUARD_TESTS=PASS")
 
