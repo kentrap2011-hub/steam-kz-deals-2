@@ -1128,6 +1128,79 @@
       "work_id": "4cc86f683de3b8ddbd68a2fb93923ea3da95731e45bb676c7c813de85cea7411"
     },
     {
+      "appid": "113020",
+      "authorization_id": "3ad8ee0ec70518d505c38e2f2fc9c09a052fbf069252e341f6573eebc6f62fc7",
+      "candidate_context_sha256": "08c07ea8b7d57dc3a141c1b22df5318c699447019645f98a26bda29db56d6a6c",
+      "dossier_content_sha256": "c5a3d80c9c4b650eb15a7bf9693f922c097256bb43d3dc2407e3375175db3684",
+      "dossier_path": "data/cache/dossier_v3/App_113020--c9a81ba9e7495de8aca1f9a9af3b8cdc38dc8ade75c4c79f2279e78872f2dac1.json",
+      "family_id": "game:113020",
+      "item_id": "4692e6c1f6b7d08a2f284317479e18ef44913c856052733bf73be78a23e9e21e",
+      "profile_pin_sha256": "faf48a6496404596fab45da472c16528c0d208df421180656e06b3272078a206",
+      "profile_semantic_sha256": "84f356df7b07f8ce57585909bacf79407667cf040b4e2cdb698e565da27996da",
+      "reference_anchors": [
+        {
+          "anchor_id": "rating:rdr2",
+          "fit_points": 50.4,
+          "source": "historical_owner_rating",
+          "title": "Red Dead Redemption II"
+        },
+        {
+          "anchor_id": "rating:mirror",
+          "fit_points": 44.8,
+          "source": "historical_owner_rating",
+          "title": "Mirror's Edge"
+        },
+        {
+          "anchor_id": "rating:witcher3",
+          "fit_points": 44.8,
+          "source": "historical_owner_rating",
+          "title": "The Witcher 3: Wild Hunt"
+        },
+        {
+          "anchor_id": "rating:prototype",
+          "fit_points": 39.2,
+          "source": "historical_owner_rating",
+          "title": "Prototype"
+        },
+        {
+          "anchor_id": "rating:stray",
+          "fit_points": 33.6,
+          "source": "historical_owner_rating",
+          "title": "Stray"
+        },
+        {
+          "anchor_id": "rating:mass-effect-original",
+          "fit_points": 22.4,
+          "source": "historical_owner_rating",
+          "title": "Mass Effect"
+        }
+      ],
+      "semantic_generation_id": "520f5c0dee08239e5efa494f77052744c43678e2ba55f444f89cacaefeaea42a",
+      "semantic_input": {
+        "bundle_members": [],
+        "core_fit_count": 1,
+        "fit_tags": [
+          "Stealth"
+        ],
+        "release_date": "24 Apr, 2013",
+        "release_year": null,
+        "semantic_condition": {
+          "ai_condition": "taste_subject_include_controls_purchase_family",
+          "base_appids": [
+            "113020"
+          ],
+          "requires_ai_base_support": false
+        },
+        "short_description": "Monaco: What's Yours Is Mine is a single player or co-op heist game.  Assemble a crack team of thieves, case the joint, and pull off the perfect heist.",
+        "title": "Monaco: What's Yours Is Mine"
+      },
+      "submission_path": "data/ai_inbox/deep_lite/results/4692e6c1f6b7d08a2f284317479e18ef44913c856052733bf73be78a23e9e21e.json",
+      "taste_fingerprint": "eae4ca10cfb38845d31edc59a7f9eeaaabf9b9e6f50bbffa5c9ca7bae2d496b7",
+      "taste_subject_key": "App_113020",
+      "title": "Monaco: What's Yours Is Mine",
+      "work_id": "5a0a3ca57ac4ad88ea112cd54001bf1f2419db4e238e5057656b8ac674af1b94"
+    },
+    {
       "appid": "1367550",
       "authorization_id": "8396c8e0480d699c3062e2ca497c55bf20d5c908647123876b6b8a32543b5368",
       "candidate_context_sha256": "bc5402f42e215a6105064388a0f88ef14723c530605ea8e94391c61e067339a1",
@@ -7313,8 +7386,8 @@
       "work_id": "e7637b3cb5f736ff0afacbe7cdc7a2a488aaf1bd5db66ebf915965c3cd21efc7"
     }
   ],
-  "manual_manifest_id": "971b08d13285467e6d6c710aeb321465c6e448b69a43c086aca1b5ebf79827de",
-  "manual_submission_path": "data/ai_inbox/deep_lite/results/batch_971b08d13285467e6d6c710aeb321465c6e448b69a43c086aca1b5ebf79827de.json",
+  "manual_manifest_id": "cf6d52122d64409347f7185cfb8fae6300896e31e531d8f248a07cc7ddaaf1ff",
+  "manual_submission_path": "data/ai_inbox/deep_lite/results/batch_cf6d52122d64409347f7185cfb8fae6300896e31e531d8f248a07cc7ddaaf1ff.json",
   "mode": "production_active",
   "profile_pin": {
     "authority": "github_pre_semantic_immutable_live_profile",
@@ -7340,5 +7413,5 @@
     "taste_model_version": "taste-v3",
     "taste_semantics_sha256": "0dbcc4c167a995bf6505b4e1e361e38103c5eacb254a308b4ba6d5ae13eb2828"
   },
-  "source_work_sha256": "5deb50eb254eab492fc909a4d70dc027748aad244225579be79d7d0779547287"
+  "source_work_sha256": "9cf5fa1a6db65202a1b2b620c5b419f38cde986cc0e52049f8d633ad209d5355"
 }
