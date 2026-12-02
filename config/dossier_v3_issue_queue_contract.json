@@ -1,11 +1,11 @@
 {
   "contract": "DOSSIER-V3-GITHUB-ISSUE-QUEUE-V1",
   "version": 1,
-  "status": "implemented_inactive",
-  "activation_enabled": false,
+  "status": "authorized",
+  "activation_enabled": true,
   "owner": "github_control_plane",
   "purpose": "Durable GitHub-native issue-based V3 result transport. Not a new research queue, retry owner, semantic stage or scheduler.",
-  "authorization": "2026-12-01 owner request to develop a nonblocking, serialized stack of Dossier result writes",
+  "authorization": "2026-12-02 owner explicit decision: activate now and verify during the first real manual invocation; PR #548 merged with 11/11 source checks",
   "scope_owner": "current GitHub-issued data/production/pre_ai/taste_steam_review_dossier_work.json",
   "issue_transport": {
     "title_pattern": "[DOSSIER-V3] App_{appid}--{snapshot_id}",
@@ -73,8 +73,8 @@
     "reviewed and merged source on main",
     "passing independent failure-injection tests including per-item Git write failure",
     "GitHub issue write permission, authenticated owner actor and workflow permissions verified",
-    "a real bounded owner-initiated test proving GitHub Issue -> one-add candidate commit -> existing canonical V3 acceptance receipt -> Deep queue refresh, with queue:max feature verified",
-    "separate owner decision to activate issue transport and update manual worker route; no external scheduled task"
+    "first real owner-initiated manual invocation is the post-activation end-to-end verification (Issue -> one-add candidate commit -> existing canonical V3 acceptance receipt -> Deep queue refresh, with queue:max feature verified); live verification remains pending until receipts are observed",
+    "explicit owner activation decision received 2026-12-02; manual worker uses issue transport; no external scheduled task"
   ],
   "retained": [
     "V3 exact manifest/snapshot/AppID/title and 18 fields",
@@ -83,5 +83,11 @@
     "no new scheduled ChatGPT task",
     "no automatic semantic retries or changes to Dossier/Deep queue construction",
     "current manual Dossier prompt continues direct create_file when new issue transport inactive; activated transport is strictly owner-issue-only"
-  ]
+  ],
+  "live_verification": {
+    "status": "pending_first_real_manual_invocation",
+    "owner_decision": "2026-12-02: activate now; verify in actual run",
+    "require_actual_candidate_and_receipt": true,
+    "no_live_delivery_claim_before_verification": true
+  }
 }
