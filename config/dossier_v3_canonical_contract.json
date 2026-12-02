@@ -24,7 +24,7 @@
     "candidate_dir": "data/ai_inbox/dossier_v3",
     "candidate_name": "App_{appid}--{snapshot_id}.json",
     "worker_payload": "exact_18_column_research_table_only",
-    "worker_publication": "one create-only GitHub candidate file; no author-run validation, proof ledger or PR",
+    "worker_publication": "owner-initiated manual invocation submits one exact 18-field JSON GitHub issue; GitHub writes and validates candidates; no author-run validation, proof ledger or PR",
     "stage": "read-only until strict GitHub-owned validator accepts",
     "scheduled_worker_prompt": "config/dossier_v3_scheduled_worker_prompt.md",
     "scheduled_worker_id": "chatgpt_scheduled_task:6ab3fff7016881919ac6475022e31b5e",
@@ -34,13 +34,15 @@
     "manual_worker_mode": "standing_explicit_owner_launch_one_invocation_at_a_time",
     "issue_queue": {
       "contract": "config/dossier_v3_issue_queue_contract.json",
-      "status": "implemented_inactive",
-      "activation_enabled": false,
+      "status": "authorized",
+      "activation_enabled": true,
       "purpose": "durable GitHub-owned write transport, no change to the canonical Dossier scope/queue or accepted cache",
       "mode_when_activated": "owner-authored issue -> independent GitHub Git commit per candidate -> same serialized GitHub Actions job invokes existing strict canonical intake and Deep work refresh",
       "worker_write_directly_to_main_when_activated": false,
       "original_create_only_main_route_retained_until_separate_activation": true,
-      "schedule_action": "none"
+      "schedule_action": "none",
+      "activation_authorization": "2026-12-02 explicit owner authorization; first actual manual invocation verifies live transport",
+      "live_verification": "pending_first_real_manual_invocation"
     }
   },
   "accepted": {

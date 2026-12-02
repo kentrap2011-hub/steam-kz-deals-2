@@ -46,8 +46,8 @@
       "workflow orchestration logic"
     ],
     "dossier_v3_issue_transport": {
-      "status": "implemented_inactive",
-      "authorization": "2026-12-01 owner explicit request to develop a durable nonblocking write stack",
+      "status": "authorized",
+      "authorization": "2026-12-02 owner explicitly authorizes activation now, with verification during first real manual invocation",
       "contract": "config/dossier_v3_issue_queue_contract.json",
       "owner": "github_control_plane",
       "writer": "one existing shared writer domain taste-steam-review-dossier-canonical-writer",
@@ -55,7 +55,7 @@
       "transport": "owner-authored immutable exact JSON issue tickets; GitHub-owned issue drainer alone commits candidates to main",
       "semantics": "not a second research queue or automatic Dossier worker",
       "failure_isolation": "one invalid, rejected, colliding or transport-failed issue must not block later valid issue tickets",
-      "activation": "inactive until independently reviewed real end-to-end trial and separate owner enable decision"
+      "activation": "active only in reviewed merged main; first real manual invocation is post-activation verification, live success not yet established"
     }
   },
   "scheduled_chatgpt_runtime_data_plane": {
