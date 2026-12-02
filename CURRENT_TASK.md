@@ -1,3 +1,8 @@
+## ЧАТ 4 — управление отложенными играми (2026-12-02)
+
+- Source PR [#691](https://github.com/kentrap2011-hub/steam-kz-deals-2/pull/691), branch `fix/site-deferred-feed-controls-20261202`; UI only, preserves local records and canonical ranking/history. Source report: `reviews/worker_reports/site-deferred-feed-controls-01.md`.
+- Status: source prepared; exact HEAD CI (including real mobile Chromium) and Director acceptance are tracked in PR. No self merge, production or schedule changes. Prior concurrent work below preserved.
+
 ## ЧАТ 4 — Site statistics / personalized ranking (2026-12-02)
 
 - **MERGED_LIVE_VERIFIED** — #627 merged; actual Pages readback 18:28:56 UTC confirms 100 cards, 66 exact accepted Lite with correct order, current status fresh_exact_live. Canonical visual commit `964e789b6b379fd08903562dc0e1af4d2d1cbd59`.

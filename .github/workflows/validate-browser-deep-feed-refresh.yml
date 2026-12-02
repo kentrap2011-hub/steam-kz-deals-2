@@ -3,7 +3,7 @@ name: Validate browser Deep feed refresh (PR only)
 on:
   # PR #606 recovery of missing pull_request delivery; identical read-only jobs.
   push:
-    branches: ['fix/site-deep-lite-statistics-20261202-chat4', 'fix/visual-status-persist-race-20261202-chat4']
+    branches: ['fix/site-deep-lite-statistics-20261202-chat4', 'fix/visual-status-persist-race-20261202-chat4', 'fix/site-deferred-feed-controls-20261202']
   pull_request:
     paths:
       - 'web/feed-bootstrap.js'
