@@ -111,6 +111,7 @@ permissions:
 # data/production/pre_ai/taste_steam_review_dossier_work.json and synchronize its worker projection.
 concurrency:
   group: taste-steam-review-dossier-canonical-writer
+  queue: max
   cancel-in-progress: false
 
 jobs:

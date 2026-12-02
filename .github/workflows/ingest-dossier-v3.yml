@@ -12,6 +12,7 @@ permissions:
 # Same canonical writer serialization as OLD/Lean and Deep work producer.
 concurrency:
   group: taste-steam-review-dossier-canonical-writer
+  queue: max
   cancel-in-progress: false
 
 jobs:

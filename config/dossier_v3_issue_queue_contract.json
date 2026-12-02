@@ -1,0 +1,87 @@
+{
+  "contract": "DOSSIER-V3-GITHUB-ISSUE-QUEUE-V1",
+  "version": 1,
+  "status": "implemented_inactive",
+  "activation_enabled": false,
+  "owner": "github_control_plane",
+  "purpose": "Durable GitHub-native issue-based V3 result transport. Not a new research queue, retry owner, semantic stage or scheduler.",
+  "authorization": "2026-12-01 owner request to develop a nonblocking, serialized stack of Dossier result writes",
+  "scope_owner": "current GitHub-issued data/production/pre_ai/taste_steam_review_dossier_work.json",
+  "issue_transport": {
+    "title_pattern": "[DOSSIER-V3] App_{appid}--{snapshot_id}",
+    "body": "exact existing 18-field JSON object, no envelope",
+    "actor_login": "kentrap2011-hub",
+    "visibility": "repository issue",
+    "discovery": "open issues, server-assigned issue-number order",
+    "editable_before_ingest": true,
+    "immutable_after_main_commit": false,
+    "manual_standing_authorization_required": true,
+    "immutability_note": "Issue body remains editable; GitHub one-add candidate commit bytes are immutable and strict canonical intake rejects edited candidate files"
+  },
+  "action": {
+    "workflow": ".github/workflows/ingest-dossier-v3-issue-queue.yml",
+    "candidate_destination": "data/ai_inbox/dossier_v3/App_{appid}--{snapshot_id}.json",
+    "branch": "main",
+    "git_push_actor": "GitHub Actions",
+    "serialization_group": "taste-steam-review-dossier-canonical-writer",
+    "replay": "on owner-authored issue open/reopen/edit or explicit workflow_dispatch only",
+    "scheduler_added": false,
+    "main_transport_commit": "one non-force Git ref update per independently submitted game, each with its own immutable candidate blob/tree/commit",
+    "writer_dispatch": "none; same serialized GitHub Actions job invokes existing scripts/dossier_v3_canonical.py ingest and scripts/build_progressive_pass2_work.py",
+    "workflow_owner": "GitHub Actions only; no ChatGPT runtime writer changes",
+    "issues_event_types": [
+      "opened",
+      "reopened",
+      "edited"
+    ],
+    "retry_policy": "bounded to three CAS attempts per candidate and three canonical push attempts; failure of candidate N does not block N+1",
+    "github_actions_pending_mode": "queue: max (up to 100 pending) in all canonical writer workflows sharing the same concurrency group"
+  },
+  "per_item_outcomes": [
+    "candidate_submitted",
+    "already_submitted",
+    "accepted_receipt_exists",
+    "rejected_validation",
+    "rejected_collision",
+    "transport_failed"
+  ],
+  "failure_model": {
+    "invalid_or_failed_ticket_does_not_block_siblings": true,
+    "no_overwrite": true,
+    "failed_ticket_keeps_original_issue_body": true,
+    "terminal_failure_comment_and_closed_issue": true,
+    "non_fast_forward_rechecks_current_manifest_and_identity": true,
+    "maximum_bounded_cas_attempts": 3,
+    "no_semantic_research_retry": true,
+    "no_automatic_reopening_or_research": true,
+    "duplicate_ticket_never_creates_second_candidate": true,
+    "individual_transport_failure_does_not_close_issue": true,
+    "canonical_failure_keeps_unreceipted_issues_open": true,
+    "terminal_invalid_issue_closed_with_reason": true,
+    "per_item_commit_isolation": true,
+    "same_job_canonical_writer": true,
+    "issue_event_coalescing": "shared canonical-writer workflows use GitHub Actions queue:max to preserve up to 100 pending runs sequentially; above 100 may cancel; open issues remain durable for explicit workflow_dispatch",
+    "global_ref_or_canonical_failure_preserves_issues_open": true
+  },
+  "state_distinction": {
+    "issue_open": "queued_for_transport_not_submitted",
+    "issue_closed_candidate_submitted": "deprecated: successful Git commit alone leaves issue open until canonical receipt",
+    "canonical_acceptance": "existing immutable data/control/dossier_v3/accepted receipt only",
+    "issue_closed_accepted": "only after canonical immutable accepted receipt checked on current main"
+  },
+  "activation_requires": [
+    "reviewed and merged source on main",
+    "passing independent failure-injection tests including per-item Git write failure",
+    "GitHub issue write permission, authenticated owner actor and workflow permissions verified",
+    "a real bounded owner-initiated test proving GitHub Issue -> one-add candidate commit -> existing canonical V3 acceptance receipt -> Deep queue refresh, with queue:max feature verified",
+    "separate owner decision to activate issue transport and update manual worker route; no external scheduled task"
+  ],
+  "retained": [
+    "V3 exact manifest/snapshot/AppID/title and 18 fields",
+    "GitHub canonical validation, receipts and Deep recomputation",
+    "owner-initiated manual invocation, max 40 new candidate issue submissions",
+    "no new scheduled ChatGPT task",
+    "no automatic semantic retries or changes to Dossier/Deep queue construction",
+    "current manual Dossier prompt continues direct create_file when new issue transport inactive; activated transport is strictly owner-issue-only"
+  ]
+}

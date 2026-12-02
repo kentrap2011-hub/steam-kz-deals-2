@@ -11,6 +11,14 @@ const appSource=fs.readFileSync(path.join(__dirname,'app.js'),'utf8');
 const DATA_ENDPOINT='https://example.test/steam-kz-deals-2/data/current.json';
 const STATUS_URL='https://example.test/steam-kz-deals-2/data/status.json';
 const ID='game:1574580';
+// The synthetic browser scenario is explicitly 2026-10-11. Pin its clock:
+// otherwise fixtures with sale_end_utc=2026-11-01 expire in real December
+// and queue/Deep-recovery assertions fail for the wrong reason.
+const FIXED_BROWSER_NOW=Date.parse('2026-10-11T12:10:00Z');
+class FixedBrowserDate extends Date {
+  constructor(...args){super(...(args.length?args:[FIXED_BROWSER_NOW]));}
+  static now(){return FIXED_BROWSER_NOW;}
+}
 const stamp=(minute)=>`2026-10-11T12:${String(minute).padStart(2,'0')}:00Z`;
 function clone(value){return JSON.parse(JSON.stringify(value))}
 function response(payload){
@@ -28,11 +36,11 @@ function payload(minute,lit=false){
     processing_status:{deep_completed_fit_count:lit?1:0},
     items:[
       {id:'game:other',title:'Other',analysis_state:'not_analyzed',ranking_stage:'not_analyzed',
-       ranking_stage_rank:4,priority_rank:2,sale_end_utc:'2027-11-01T12:00:00Z',screenshots:[]},
+       ranking_stage_rank:4,priority_rank:2,sale_end_utc:'2026-11-01T12:00:00Z',screenshots:[]},
       {id:ID,title:'Strange Horticulture',analysis_state:lit?'analyzed_fit':'not_analyzed',
        deep_stage_state:lit?'completed':'eligible_or_pending',deep_stage_outcome:lit?'fit':null,
        ranking_stage:lit?'deep_fit':'not_analyzed',ranking_stage_rank:lit?1:4,priority_rank:1,
-       total_score:lit?88:null,sale_end_utc:'2027-11-01T12:00:00Z',screenshots:[]},
+       total_score:lit?88:null,sale_end_utc:'2026-11-01T12:00:00Z',screenshots:[]},
     ],
   };
 }
@@ -116,7 +124,7 @@ function createBrowser(cachedPayload, network, saved){
   });
   controller.install();
   const context=vm.createContext({
-    window:win,document,console,Image:class{},Date,Intl,setTimeout,clearTimeout,
+    window:win,document,console,Image:class{},Date:FixedBrowserDate,Intl,setTimeout,clearTimeout,
     localStorage:{getItem:k=>stored.get(k)||null,setItem:(k,v)=>stored.set(k,v)},
     fetch:(...args)=>win.fetch(...args),
   });

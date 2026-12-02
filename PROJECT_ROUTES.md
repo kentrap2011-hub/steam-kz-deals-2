@@ -1,5 +1,19 @@
 # PROJECT_ROUTES
 
+## Статистика текущего сайта: Dossier V3 и полный Deep-охват (2026-12-01)
+
+**Проверено:** main@854341d594c0524766ae527fe1de6df6f429ab91, ветка `fix/site-statistics-v3-current-deep-scope-20261201`.
+
+- Legacy Dossier V2: `data/production/pre_ai/taste_steam_review_dossier_work.json` → `progressive_personalization._dossier_processing_metrics`. Он **не** содержит результаты Dossier V3; ноль V2 не значит ноль V3.
+- Канонические V3: `data/cache/dossier_v3/App_<appid>--<snapshot>.json` и `data/control/dossier_v3/accepted/` → `dossier_v3_canonical.inspect_accepted` (включая исходный Git manifest/candidate/receipt/store) → `scripts/site_v3_statistics.py`, считая текущий snapshot отдельно от подтверждённой истории.
+- Общие Deep/история: `data/production/pre_ai/progressive_pass2_work.json#scope` → `scripts/build_site_status.py` → `data/production/site/current_status.json`. Полный scope может быть 708, даже если витрина содержит 100 офферов и старый `visual.processing_status` был построен по меньшему набору.
+- Existing GitHub producer `.github/workflows/build-site-current-status.yml` реагирует на принятые V3 store/receipt, сохраняет статус; `.github/workflows/deploy-visual.yml` проверяет статус и публикует read-only `web/data/status.json`.
+- UI: `web/progressive-personalization-ui.js::selectStatisticsStatus` выбирает **один** согласованный источник текущих stage/history метрик, а `statisticsSections` отображает V3 как самостоятельную стадию без смешения V2/V3. `web/app.js::renderStatisticsView` не читает историю из старого visual, когда доступна проверенная текущая статистика. Fallback остаётся явно прошлым visual при отсутствии статуса.
+- Регрессии: `scripts/test_site_v3_statistics.py`, `web/progressive-personalization-ui.test.js`, `validate-site-publication-resilience.yml`; никакого нового semantic/worker/scheduler/queue нет.
+
+---
+
+
 Практическая карта маршрутов проекта. Это быстрый индекс уже исследованных участков, чтобы будущий чат не восстанавливал структуру проекта заново.
 
 ## Как вести карту
@@ -750,15 +764,22 @@ Currentness invariant after PPD-012:
 - **Downstream:** verify fresh full paid visual and site-status after Director-authorized merge and subsequent GitHub-owned cycle. Giveaway-only, skipped full-build and isolated Pages artifact incident are not paid-catalog evidence.
 - **Report:** `reviews/worker_reports/site-nov23-stale-preai-publication-repair-01.md`.
 
+## Dossier V3 durable issue transport (implementation INACTIVE, 2026-12-01)
+- Source base: main@854341d594c0524766ae527fe1de6df6f429ab91; review branch: feature/dossier-v3-durable-nonblocking-issue-queue-20261201. Checked on 2026-12-01.
+- Entry: config/dossier_v3_issue_queue_contract.json (disabled); config/dossier_v3_issue_queue_runbook.md.
+- Candidate intake: owner-authored issue title [DOSSIER-V3] App_<appid>--<snapshot>; body = exact 18-field JSON; no user-launched scheduler. GitHub Action .github/workflows/ingest-dossier-v3-issue-queue.yml drains ALL open exact issues under existing shared writer lock; scripts/dossier_v3_issue_queue.mjs parses, validates and independently classifies each.
+- GitHub writes each candidate as a SEPARATE nonforce main Git tree/ref CAS; a failed per-game slot stays an OPEN GitHub Issue while later candidates proceed. The same shared-writer GitHub Actions job directly invokes existing scripts/dossier_v3_canonical.py ingest and scripts/build_progressive_pass2_work.py (no second dispatch event). The original ingest-dossier-v3.yml and canonical validator/receipt semantics stay unchanged. Shared writer workflows now use GitHub Actions concurrency `queue: max` (up to 100 pending runs; overflow still possible). Unprocessed open issues remain durable for owner event or explicit workflow_dispatch until live liveness is proven.
+- Tests: scripts/test_dossier_v3_issue_queue.mjs, .github/workflows/validate-dossier-v3-issue-queue.yml. No live activation, semantic research or production verification from a draft PR.
+
 ---
 
 ## Deep Lite (2026-12-01; CHAT 3, source PR #552)
 
 - **Authority:** `main` task `WORKER_TASK_DEEP_LITE_ONE_PASS_PILOT_PERMANENT_ACTIVATION_01.md` and `config/deep_lite_contract.json`. Feature branch `implement/deep-lite-one-pass-20261201-chat3`; worker report `reviews/worker_reports/deep-lite-one-pass-pilot-permanent-activation-01.md`.
-- **Source → semantic:** `data/production/pre_ai/progressive_pass2_work.json` + exact accepted canonical V3 and pinned profile → `scripts/deep_lite.py::build_work` (new first, valid oldest prior Deep via accepted V3 backfill) → `data/production/pre_ai/deep_lite_work.json` → existing, separately controlled `Progressive Deep Worker` task reads `config/deep_lite_worker_prompt.md`, emits exactly one result per item under `data/ai_inbox/deep_lite/results/`.
+- **Source → semantic:** `data/production/pre_ai/progressive_pass2_work.json` + exact accepted canonical V3 and pinned profile → `scripts/deep_lite.py::build_work` (new first, valid oldest prior Deep via accepted V3 backfill) → `data/production/pre_ai/deep_lite_work.json` → explicit user-launched manual analyst reads `config/deep_lite_worker_prompt.md`, emits a single ordered batch under the prepared inbox path.
 - **Acceptance → site:** `.github/workflows/ingest-deep-lite.yml` → `scripts/ingest_deep_lite.py` (exact identity + V3 receipt, independent sibling quarantine) → `data/cache/deep_lite_state.json` → `progressive_personalization.build_state_index` → `priority_ranking` (Lite fit 0–56 + wishlist 0/4 + purchase 0–40) → `build-final-visual`/site.
 - **Validation:** `reviews/deep_lite_pilot/20261201/submissions/App_*.json` six real qualitative one-pass evaluations; `.github/workflows/validate-deep-lite.yml`, `scripts/test_deep_lite.py`, PR exact HEAD. Pilot sandbox cannot itself authorize a live claim.
-- **Cutover:** until approved PR merged to `main` and enabled Deep Worker + accepted live receipt/site readback, `main` remains legacy. Once active, old Fast/V1/V2 may remain in audit history but cannot serve current site ranking; manual Dossier V3 and its disabled scheduled task are untouched. Director merges source; worker does not self-merge.
+- **Cutover:** until approved PR merged to `main` and accepted manual live receipt/site readback, `main` remains legacy. Once active, old Fast/V1/V2 may remain in audit history but cannot serve current site ranking; manual Dossier V3 and its disabled scheduled task are untouched. Director merges source; worker does not self-merge.
 
 ## Deep Lite manual-only correction (2026-12-02)
 - Independent pilot: `config/deep_lite_pilot_prompt.md` + `reviews/deep_lite_pilot/20261202/input.json` (read-only, no previous judgments).

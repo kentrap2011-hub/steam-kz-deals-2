@@ -1,0 +1,108 @@
+name: Durable nonblocking Dossier V3 issue transport and canonical intake
+
+on:
+  issues:
+    types: [opened, reopened, edited]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+
+# One writer for GitHub-owned Dossier, Deep projections and these submissions.
+# Every run scans all still-open matching issues, not just its trigger.
+concurrency:
+  group: taste-steam-review-dossier-canonical-writer
+  queue: max
+  cancel-in-progress: false
+
+jobs:
+  drain-and-ingest:
+    if: github.repository == 'kentrap2011-hub/steam-kz-deals-2' && (github.event_name == 'workflow_dispatch' || (github.event.issue.user.login == 'kentrap2011-hub' && startsWith(github.event.issue.title, '[DOSSIER-V3]')))
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Gate contract and transport each file independently
+        id: drain
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const {pathToFileURL} = require('node:url');
+            const path = require('node:path');
+            const {drainQueue} = await import(pathToFileURL(
+              path.join(process.env.GITHUB_WORKSPACE, 'scripts', 'dossier_v3_issue_queue.mjs')).href);
+            const result = await drainQueue(github);
+            core.setOutput('active', result.status === 'inactive' ? 'false' : 'true');
+            core.setOutput('has_pending', result.queued > 0 ? 'true' : 'false');
+            core.info(JSON.stringify(result));
+
+      # Ingest directly inside this same serialized GitHub job.
+      # GitHub-token Git commits do not fire on:push; relying on a separate
+      # workflow_dispatch can lose wakeups when shared-concurrency runs coalesce.
+      # The existing strict Python validator/receipt/Deep projection is reused.
+      - name: Canonical GitHub V3 acceptance and Deep eligibility
+        if: steps.drain.outputs.active == 'true' && steps.drain.outputs.has_pending == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          test "$GITHUB_REPOSITORY" = "kentrap2011-hub/steam-kz-deals-2"
+          for attempt in 1 2 3; do
+            git fetch origin main
+            git checkout -B main origin/main
+            test -z "$(git status --porcelain --untracked-files=all)"
+            python scripts/dossier_v3_canonical.py ingest > "$RUNNER_TEMP/v3-issue-intake.json"
+            cat "$RUNNER_TEMP/v3-issue-intake.json"
+            accepted="$(python -c 'import json,os; print(len(json.load(open(os.path.join(os.environ["RUNNER_TEMP"],"v3-issue-intake.json")))["accepted"]))')"
+            if [ "$accepted" -eq 0 ]; then
+              echo "No new canonical acceptances; continue to per-issue finalization"
+              break
+            fi
+            git add -- data/cache/dossier_v3 data/control/dossier_v3/accepted
+            git diff --cached --quiet && { echo "::error::V3 accepted without staged canonical files"; exit 1; }
+            git commit -m "data(v3): accept exact committed one-table candidates"
+            python scripts/build_progressive_pass2_work.py
+            git add -- data/production/pre_ai/progressive_pass2_work.json
+            if ! git diff --cached --quiet; then
+              git commit -m "data(deep): refresh eligible work after V3 acceptance"
+            fi
+            test -z "$(git status --porcelain --untracked-files=all)"
+            if git push origin HEAD:refs/heads/main; then
+              echo "Committed immutable V3 receipts and Deep work"
+              break
+            fi
+            if [ "$attempt" -eq 3 ]; then
+              echo "::error::Canonical V3 main write failed after bounded retry"
+              exit 1
+            fi
+            echo "::warning::main moved during canonical writer; re-evaluating exact candidates"
+          done
+
+      - name: Independently finalize accepted/rejected issue outcomes
+        if: steps.drain.outputs.active == 'true' && steps.drain.outputs.has_pending == 'true'
+        id: finalize
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const {pathToFileURL} = require('node:url');
+            const path = require('node:path');
+            const fs = require('node:fs');
+            const {finalizeQueue} = await import(pathToFileURL(
+              path.join(process.env.GITHUB_WORKSPACE, 'scripts', 'dossier_v3_issue_queue.mjs')).href);
+            const writer = JSON.parse(fs.readFileSync(
+              path.join(process.env.RUNNER_TEMP, 'v3-issue-intake.json'), 'utf8'));
+            const outcomes = await finalizeQueue(github, writer);
+            core.info(JSON.stringify(outcomes));
+            if (outcomes.errors.length || outcomes.pending.length) {
+              core.setFailed('One or more durable tickets need a new owner event or explicit workflow_dispatch; accepted siblings were processed');
+            }

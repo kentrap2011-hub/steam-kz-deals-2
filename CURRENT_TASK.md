@@ -1,4 +1,20 @@
+## ЧАТ 2 — Correct Dossier V3 / Deep site statistics (2026-12-01)
+
+- Owner request: screenshot at 21:30 shows obsolete Dossier V2 0/685 and Deep 45/120 despite current source V3 accepted records and Deep scope 46/708.
+- Branch `fix/site-statistics-v3-current-deep-scope-20261201`; report `reviews/worker_reports/site-statistics-v3-deep-scope-fix-01.md`.
+- Bounded source correction: independent verified V3 snapshot/current/previous counts; current GitHub work Deep history; frontend coherent source selection; V3/status workflow trigger and PR-only regressions. No semantic producer/writer/queue/scheduler modifications.
+- Status: **implementation written, exact final PR HEAD CI and director acceptance pending**; no self merge or live claim.
+
 # CURRENT TASK
+
+## Dossier V3 durable nonblocking issue transport (2026-12-01)
+
+- Owner requested a GitHub-owned serialized transport queue where a failed candidate never blocks later independent candidates.
+- Implemented **inactive** on draft [PR #548](https://github.com/kentrap2011-hub/steam-kz-deals-2/pull/548), branch feature/dossier-v3-durable-nonblocking-issue-queue-20261201.
+- Exact issue-body 18-field JSON, ONE independent create-only Git commit per game, bounded nonforce CAS reread/retry and failure isolation without head-of-line blocking; canonical V3 acceptance/Deep run in the SAME shared-writer Actions job, no separate dispatch. Open unresolved issues remain durable. Shared canonical writer workflows now use GitHub Actions `queue: max` (up to 100 pending), avoiding default one-pending replacement. INACTIVE; real end-to-end liveness still unproven.
+- Status: **IMPLEMENTED_INACTIVE_AWAITING_REVIEWED_SOURCE_AND_LIVE_QA**. Do not activate, merge, or touch ChatGPT schedule before exact CI/permissions/live issue→receipt evidence and separate owner decision.
+- Report: reviews/worker_reports/dossier-v3-durable-nonblocking-issue-transport-20261201.md. All other tasks below unchanged.
+
 
 ## ЧАТ 2 — Pages artifact/visual recovery (2026-12-01)
 
@@ -1812,14 +1828,8 @@ Status: `independently_accepted_producer_only_ready_for_director_merge_review`.
 - Worker report: `reviews/worker_reports/dossier-v3-r06-production-activation-01.md`. Full real LIVE gate: PR accepted with mandatory current-head CI and actual scheduled producer → main create-only candidate → ingest Actions → durable accepted receipt/store → eligible refreshed Deep work.
 - No second independent QA, manual backlog run, sample-to-production copy or self-merge. Existing concurrent work sections above remain untouched.
 
-## ЧАТ 3 — Deep Lite (worker, PR #552; отдельная работа)
+## ЧАТ 3 — Deep Lite manual-only (PR #552; отдельная работа)
 
-- Источник: `WORKER_TASK_DEEP_LITE_ONE_PASS_PILOT_PERMANENT_ACTIVATION_01.md`, `main`.
-- Branch: `implement/deep-lite-one-pass-20261201-chat3`; source PR: [#552](https://github.com/kentrap2011-hub/steam-kz-deals-2/pull/552).
-- Сделано: отдельный контракт и одноэтапный оценщик, шесть исследованных и сохранённых JSON, exact-bound ingest, версия для прямого подключения к текущему рейтингу, GitHub Actions QA и writer.
-- Запреты: ручной Dossier V3 и его внешнее расписание не менялись; старый Deep V2/двухэтапный эксперимент не удаляется.
-- Статус: **SOURCE_READY_DIRECTOR_MERGE** — шесть реальных пилотных игр приняты в изолированном GitHub-тесте; программный HEAD `5b3e9e59529f59968f189bc1e5ed2aee9080bb56` прошёл 14/14 PR Actions, Deep Lite Scheduled Task включён с fail-closed проверкой main, Dossier V3 Scheduled Task по-прежнему выключен. ЧАТ 3 работу сдал; source PR #552 ожидает разрешённое директорское слияние, затем независимую проверку живой записи и сайта.
-- Worker-report: `reviews/worker_reports/deep-lite-one-pass-pilot-permanent-activation-01.md`.
-
-### CHAT 3 — Deep Lite correction after independent pilot (PR #552)
-Owner requests manual only; simplify analyst and preserve exact comparison order. Source changes in existing PR only. No merge or production writes. Next: independent analyst uses the ready read-only pilot prompt and input, returns only game ranking and four sections. Old pilot archive must never seed production.
+- Ветка `implement/deep-lite-one-pass-20261201-chat3`. Старые результаты разработчика остаются только архивными, не импортируются в production.
+- Пользователь требует исключительно ручной запуск. Независимый пилот ЧАТ 5: шесть игр за 1m16s, только рейтинг и содержательный разбор. Смысловой формат принят в worker-чате. Повторный разбор для разрешения конфликтов не требуется.
+- Объединены изменения актуального main и PR #552; статистика сайта и Dossier V3 из main сохранены. Не сливать PR без подтверждённых проверок exact HEAD и разрешённой директорской приёмки. Автоматический Deep Lite и Dossier V3 остаются отключёнными.
