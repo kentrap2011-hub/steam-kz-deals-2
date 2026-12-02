@@ -412,8 +412,8 @@ def build_state_index(context_rows=None, projection_doc=None, taste_entries=None
             if isinstance(pass1_entry, dict) else None
         )
         state['_deep_last_write_at_utc'] = (
-            _normalize_utc_timestamp(deep_entry.get('accepted_at_utc'))
-            if isinstance(deep_entry, dict) else None
+            _normalize_utc_timestamp((lite_entry if lite_active else deep_entry).get('accepted_at_utc'))
+            if isinstance(lite_entry if lite_active else deep_entry, dict) else None
         )
         if lite_active and not lite_complete:
             deep_stage = (
@@ -1013,10 +1013,14 @@ def build_processing_status(state_index, visible_items, business_excluded_family
                 current_profile_version_date = dated
             for profile_version in set(state.get('_deep_completed_profile_versions') or []):
                 per_profile_games[profile_version] = per_profile_games.get(profile_version, 0) + 1
-            if history_projection.get('last_completed_revision_id') is None:
-                never_completed += 1
-            elif not state.get('deep_authoritative_completed'):
-                historical_only += 1
+            # Current authority includes exact accepted Deep Lite, which need
+            # not have a historical V2 revision. Classify CURRENT first so the
+            # current / historical-only / never-completed partition is disjoint.
+            if not state.get('deep_authoritative_completed'):
+                if history_projection.get('last_completed_revision_id') is None:
+                    never_completed += 1
+                else:
+                    historical_only += 1
             deep_written = _normalize_utc_timestamp(state.get('_deep_last_write_at_utc'))
             if deep_written is not None:
                 deep_write_times.append(deep_written)
