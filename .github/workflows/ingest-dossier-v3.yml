@@ -43,6 +43,7 @@ jobs:
           PY
 
       - name: Ingest V3 candidates and recompute Deep without exposing partial commits
+        id: canonical_v3
         if: steps.gate.outputs.activated == 'true'
         run: |
           set -euo pipefail
@@ -89,3 +90,7 @@ jobs:
       - name: Refresh Deep Lite after canonical V3 publication
         if: steps.gate.outputs.activated == 'true'
         run: bash scripts/persist_deep_lite.sh
+
+      - name: Refresh current V3 manual work view
+        if: ${{ !cancelled() && steps.gate.outputs.activated == 'true' && steps.canonical_v3.outcome == 'success' }}
+        run: bash scripts/persist_dossier_v3_manual_work.sh
