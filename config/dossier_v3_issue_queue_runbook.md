@@ -1,4 +1,4 @@
-# Dossier V3 durable issue transport — inactive implementation / operator runbook
+# Dossier V3 durable issue transport — operator runbook
 
 ## Goal and boundaries
 
@@ -35,10 +35,10 @@ GitHub Actions `concurrency: queue: max` (available since May 2026) is configure
 
 Issues are publicly visible in this repository. An issue body can be edited; the original single-add candidate Git commit bytes are immutable and the canonical intake verifies their source provenance.
 
-## Activation gate
+## Activation and first live verification
 
-- Source: draft PR #548, `feature/dossier-v3-durable-nonblocking-issue-queue-20261201`; `config/dossier_v3_issue_queue_contract.json` remains `status=implemented_inactive`, `activation_enabled=false`.
-- PR CI and adversarial unit tests must pass on final HEAD. Check Issues enabled, actor authentication, permissions `contents:write`/`issues:write`, event trigger and shared-concurrency reconciliation.
-- Before any production switch, obtain separate owner approval for a bounded end-to-end live test: owner issue -> individual candidate Git commit -> strict V3 canonical store/receipt -> Deep eligible work. Confirm no lost sibling on one failed file.
-- Then separately authorize changing `status=authorized`, `activation_enabled=true` on merged `main` and switch manual worker's conditional Issues transport. Until then keep the original direct create-only manual Dossier route.
+- Source implementation PR #548 is merged; all 11 exact-HEAD source checks passed. On 2026-12-02 the owner explicitly authorized activation now and verification on the first real manual launch, rather than a separate pre-activation live trial.
+- Once the activation PR is merged, all three current-main contracts must agree: issue queue `status=authorized`, `activation_enabled=true`, canonical transport and GitHub ownership authorization. The existing conditional manual launcher uses one owner-authored issue per exact 18-field table; no direct candidate-file writes while active.
+- Issues are enabled and the connected owner identity is `kentrap2011-hub`. Actual end-to-end delivery and token execution remain unverified until the first real issue event produces the exact candidate commit, accepted receipt and Deep work refresh. Record those actual results, including any independently failed or pending tickets. Do not equate issue creation with acceptance.
+- Until a successful real invocation is observed, report live verification as pending; if a real failure occurs preserve existing tickets/candidates and use the canonical recovery route. No automatic re-research or switching back to direct writes without owner authorization.
 - External `Taste Steam Review Dossier` ChatGPT Scheduled Task remains disabled. No new schedule, semantic retry owner or automatic background Dossier launch.
