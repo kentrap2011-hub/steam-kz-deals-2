@@ -1,9 +1,8 @@
-## ЧАТ 2 — Correct Dossier V3 / Deep site statistics (2026-12-01)
+## ЧАТ 4 — Site statistics #549 takeover (2026-12-02)
 
-- Owner request: screenshot at 21:30 shows obsolete Dossier V2 0/685 and Deep 45/120 despite current source V3 accepted records and Deep scope 46/708.
-- Branch `fix/site-statistics-v3-current-deep-scope-20261201`; report `reviews/worker_reports/site-statistics-v3-deep-scope-fix-01.md`.
-- Bounded source correction: independent verified V3 snapshot/current/previous counts; current GitHub work Deep history; frontend coherent source selection; V3/status workflow trigger and PR-only regressions. No semantic producer/writer/queue/scheduler modifications.
-- Status: **implementation written, exact final PR HEAD CI and director acceptance pending**; no self merge or live claim.
+- PR #549 merged; exact HEAD workflows successful. Live HTTP/Pages readback unavailable (web inaccessible, direct DNS failed); initial merge deploy cancelled. No claim of live repair.
+- Deep Lite active; inspected visual had all 100 cards pending and purchase-only ordering. Current site statistics producer still reads legacy Deep/Fast; Lite state fetch 404, apparent ingest search commit direct fetch 422. Resolve canonical source discrepancy before implementing scoped Lite statistics, then verify actual Pages.
+- Status: **BLOCKED_WITH_EVIDENCE**. Details and exact source evidence: `reviews/worker_reports/site-statistics-v3-deep-scope-fix-01.md` (CHAT 4 extension). No semantic, ranking, workflow or production writes.
 
 # CURRENT TASK
 
