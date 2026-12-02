@@ -1,4 +1,5 @@
 import {test} from 'node:test';
+import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
 import {drainQueue, finalizeQueue, parseTicket, FIELD_NAMES} from './dossier_v3_issue_queue.mjs';
 
@@ -265,4 +266,32 @@ test('canonical incompatible result remains durable after snapshot race',async()
   const r=await finalizeQueue(h.github,{rejected:[{path:path('11'),reason:'V3 incompatible snapshot: game removed'}]});
   assert.deepEqual(r.deferred,[1]);
   assert.equal(h.issues[0].state,'open');
+});
+
+test('exact closed recovery grant reopens only unchanged owner ticket with stale outcome',async()=>{
+  const old='b'.repeat(64), created_at='2026-12-02T16:20:00Z';
+  const a=issue(592,'11','Game 11',{state:'closed',created_at,title:'[DOSSIER-V3] App_11--'+old});
+  const b=issue(593,'22','Game 22',{state:'closed',created_at,title:'[DOSSIER-V3] App_22--'+old});
+  const c=issue(594,'33','Game 33',{state:'closed',created_at,title:'[DOSSIER-V3] App_33--'+old});
+  const h=harness([a,b,c]);
+  const entries=[a,b,c].map(x=>({number:x.number,title:x.title,created_at,
+    body_sha256:createHash('sha256').update(x.body).digest('hex')}));
+  b.body=JSON.stringify({...JSON.parse(b.body),positives:'changed body'});
+  h.files.set('config/dossier_v3_snapshot_recovery_20261202.json',JSON.stringify({
+    contract:'DOSSIER-V3-EXACT-STALE-ISSUE-RECOVERY-V1',owner:'github_control_plane',
+    authorized:true,issues:entries
+  }));
+  const stale='Dossier V3 transport: rejected_validation. Stale issue snapshot\nThis is not canonical acceptance or a Deep verdict.';
+  const api=h.github.rest.issues;
+  api.get=async ({issue_number})=>({data:h.issues.find(x=>x.number===issue_number)});
+  api.listComments=()=>{};
+  h.github.paginate=async (fn,opts)=>fn===api.listComments?
+    [{user:{login:'github-actions[bot]'},body:opts.issue_number===594?'Dossier V3 transport: accepted_receipt_exists.':stale}]:
+    h.issues.filter(x=>x.state==='open');
+  const r=await drainQueue(h.github,{verifyRebind:()=>({compatible:true})});
+  assert.deepEqual(r.submitted.map(x=>x.appid),['11']);
+  assert.equal(a.state,'open');
+  assert.equal(b.state,'closed');
+  assert.equal(c.state,'closed');
+  assert.equal(r.failed.length,1);
 });
