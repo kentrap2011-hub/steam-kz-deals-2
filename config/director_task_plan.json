@@ -2,7 +2,7 @@
   "schema_version": 1,
   "contract": "DIRECTOR-FORWARD-TASK-REGISTRY-V1",
   "source_board": "DIRECTOR_TASK_BOARD.md",
-  "last_curated_on": "2026-12-01",
+  "last_curated_on": "2026-12-02",
   "maintenance": "Director and task tooling must update this canonical forward registry together with the Board's forward sections. Publication validates current Board forward references and the Deep dependency map; historical accepted sections are not current state. Every changed item must receive its actual updated_at_utc timestamp (ISO UTC).",
   "items": [
     {
@@ -4319,6 +4319,24 @@
       "blocker": "",
       "updated_on": "2026-12-01",
       "updated_at_utc": "2026-12-01T18:37:56Z",
+      "recent_completion": false
+    },
+    {
+      "id": "deep-lite-canonical-write-conflict-recovery-01",
+      "title": "Deep Lite: устранить конфликт записи очереди и результатов",
+      "goal": "Устранить доказанный non-fast-forward сбой GitHub-owned записи, согласовать общий FIFO writer, ограниченное безопасное повторение актуальной сборки и приемки. Сохранить уже восстановленную очередь и ручной одноэтапный анализ.",
+      "status": "active",
+      "effort": "средняя",
+      "effort_reason": "Точечная правка существующего workflow, регрессия конкурирующей записи и проверка непосредственно относящегося триггера.",
+      "urgency": "высокая",
+      "urgency_reason": "Первый реальный запуск Deep Lite остановлен отсутствием файла очереди после отказа Git push; разовый повтор успешен, причина сохраняется.",
+      "task_file": "WORKER_TASK_DEEP_LITE_CANONICAL_WRITE_CONFLICT_RECOVERY_01.md",
+      "worker_slot": "ЧАТ 6",
+      "order": null,
+      "depends_on": [],
+      "blocker": "",
+      "updated_on": "2026-12-02",
+      "updated_at_utc": "2026-12-02T14:52:03Z",
       "recent_completion": false
     }
   ]

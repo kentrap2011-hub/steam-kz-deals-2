@@ -5,6 +5,12 @@
 
 `DIRECTOR_HANDOFF_CURRENT.md` is the required compact entry point for the next Director chat. Do not reconstruct context by broadly scanning GitHub; read the handoff + current top Board state, then inspect only exact files needed for the user's current request.
 
+## НОВОЕ НАЗНАЧЕНИЕ — устойчивое сохранение очереди и результатов Deep Lite, 2026-12-02
+
+- **НОВЫЙ ЧАТ 6 — зарезервирован, ожидает запуска владельцем:** `deep-lite-canonical-write-conflict-recovery-01` → `WORKER_TASK_DEEP_LITE_CANONICAL_WRITE_CONFLICT_RECOVERY_01.md`. Явное поручение пользователя устранить сбой записи после активного PR #552.
+- Первый запуск [46904581745](https://github.com/kentrap2011-hub/steam-kz-deals-2/actions/runs/46904581745) сформировал 91 игру, 0 блокировок, но получил non-fast-forward при единственной попытке push. Повторный запуск, attempt 2, **SUCCESS 2026-12-02 14:52:03 UTC**; наличие очереди в main и 91 позиция подтверждены чтением `data/production/pre_ai/deep_lite_work.json`. Повторно запускать здоровую очередь не требуется.
+- Исправить GitHub-owned writer: общий `queue: max`, ограниченная повторная сборка/проверка от свежего main после конфликта записи, исключение потери корректных результатов/дублирования, адресно проверить существующие wakeup-триггеры при GitHub-token обновлениях Dossier. Один source PR, необходимые exact-HEAD тесты, без отдельной QA, без self-merge. Не усложнять ручного Deep Lite, не менять Dossier, смысловую оценку, расписания или параллельные задачи. Директор принимает готовый bounded PR по уже выданному разрешению.
+
 ## НОВОЕ НАЗНАЧЕНИЕ — отображение статистики сайта, передача PR #549 другому чату, 2026-12-01
 
 - **НОВЫЙ ЧАТ 4 — зарезервирован, ожидает запуска владельцем:** `site-statistics-pr549-takeover-finish-01` → `WORKER_TASK_SITE_STATISTICS_PR549_TAKEOVER_FINISH_01.md`. Пользователь сообщил, что прежний чат по статистике завис, и явно поручил передать задачу **другому** чату. Старый исполнитель (прошлый физический ЧАТ 2) более не является назначенным исполнителем этой части; его иные задачи не расширять.
