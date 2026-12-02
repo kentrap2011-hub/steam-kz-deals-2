@@ -1,6 +1,6 @@
 {
   "A Juggler's Tale": {
-    "rank": 34,
+    "rank": 40,
     "total_score": 60.9,
     "personal_score": 33.9,
     "purchase_score": 27.0,
@@ -153,7 +153,7 @@
     "sale_expiry_urgency": "later_or_unknown"
   },
   "American Arcadia": {
-    "rank": 19,
+    "rank": 20,
     "total_score": 64.9,
     "personal_score": 36.9,
     "purchase_score": 28.0,
@@ -204,7 +204,7 @@
     "sale_expiry_urgency": "later_or_unknown"
   },
   "Animal Shelter": {
-    "rank": 42,
+    "rank": 49,
     "total_score": 57.9,
     "personal_score": 31.9,
     "purchase_score": 26.0,
@@ -255,12 +255,12 @@
     "sale_expiry_urgency": "later_or_unknown"
   },
   "Arietta of Spirits": {
-    "rank": 23,
-    "total_score": 63.1,
-    "personal_score": 36.1,
+    "rank": 27,
+    "total_score": 63.2,
+    "personal_score": 36.2,
     "purchase_score": 27.0,
     "score_precision": "deep_lite_ordinal",
-    "taste_points": 36.1,
+    "taste_points": 36.2,
     "wishlist_points": 0.0,
     "achievement_points": null,
     "duration_points": null,
@@ -285,14 +285,14 @@
     ],
     "play_priority_context_source": "unresolved",
     "decision": "БРАТЬ СЕЙЧАС",
-    "risk_level": "low",
+    "risk_level": "high",
     "risk_status": {
-      "code": "no_confirmed_risk",
-      "label": "Подтверждённых персональных рисков не найдено",
+      "code": "serious_risk",
+      "label": "Серьёзный риск — влияет на рейтинг",
       "affects_early_priority": false,
-      "affects_score": false,
-      "serious_rank": 0,
-      "risk_level": "low",
+      "affects_score": true,
+      "serious_rank": 2,
+      "risk_level": "high",
       "has_described_risk": false,
       "grounded_taste_negative_witness": false,
       "score_penalty": 0
