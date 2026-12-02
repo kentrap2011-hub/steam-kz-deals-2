@@ -9,6 +9,8 @@ on:
       - "scripts/site_publication_resilience.py"
       - "scripts/isolate_site_publication_defects.py"
       - "scripts/build_site_status.py"
+      - "scripts/site_v3_statistics.py"
+      - "scripts/test_site_v3_statistics.py"
       - "scripts/test_site_publication_resilience.py"
       - "scripts/test_commercial_dossier_failure_isolation.py"
       - "scripts/progressive_visual_activation_routing.py"
@@ -56,6 +58,8 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - uses: actions/setup-python@v5
         with:
@@ -63,13 +67,14 @@ jobs:
 
       - name: Compile site publication runtime
         run: |
-          python -m py_compile             scripts/site_publication_resilience.py             scripts/isolate_site_publication_defects.py             scripts/build_site_status.py
+          python -m py_compile             scripts/site_publication_resilience.py             scripts/isolate_site_publication_defects.py             scripts/build_site_status.py             scripts/site_v3_statistics.py
 
       - name: Validate publication resilience
         run: |
           set -euo pipefail
           python scripts/validate_execution_ownership.py
           python scripts/test_site_publication_resilience.py
+          python scripts/test_site_v3_statistics.py
           python scripts/test_progressive_visual_activation_routing.py
           python scripts/test_commercial_refresh.py
           python scripts/test_commercial_dossier_failure_isolation.py

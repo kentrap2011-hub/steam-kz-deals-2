@@ -11,6 +11,12 @@ on:
       - "data/production/pre_ai/progressive_pass2_work.json"
       - "data/cache/progressive_pass2_state.json"
       - "data/production/pre_ai/taste_steam_review_dossier_work.json"
+      - "data/cache/dossier_v3/**"
+      - "data/control/dossier_v3/accepted/**"
+      - "config/dossier_v3_canonical_contract.json"
+      - "scripts/dossier_v3_canonical.py"
+      - "scripts/site_v3_statistics.py"
+      - "scripts/test_site_v3_statistics.py"
       - "data/production/pre_ai/chatgpt_ru_description_status.json"
       - "data/production/site/publication_quarantine.json"
       - "config/progressive_personalization_contract.json"
@@ -49,9 +55,10 @@ jobs:
       - name: Validate status and quarantine contracts
         run: |
           set -euo pipefail
-          python -m py_compile             scripts/site_publication_resilience.py             scripts/isolate_site_publication_defects.py             scripts/build_site_status.py
+          python -m py_compile             scripts/site_publication_resilience.py             scripts/isolate_site_publication_defects.py             scripts/build_site_status.py             scripts/site_v3_statistics.py
           python scripts/test_site_publication_resilience.py
           python scripts/test_progressive_personalization.py
+          python scripts/test_site_v3_statistics.py
 
       - name: Build and persist exact current status
         shell: bash
