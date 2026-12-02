@@ -271,7 +271,7 @@
         value:Number(value),
       }));
   }
-  function selectStatisticsStatus(visualStatus, siteDocument, visualContract){
+  function selectStatisticsStatus(visualStatus, siteDocument, visualContract, visualLiteActive=false){
     visualStatus=visualStatus||{};
     // Only the visual owns the two-stage cutover and its card projections.
     if(visualContract===TWO_STAGE_CONTRACT ||
@@ -279,6 +279,13 @@
       return visualStatus;
     }
     const current=(siteDocument&&siteDocument.processing_status)||null;
+    // Deep Lite supersedes the archived Fast/Deep counters. If the optional
+    // current status was omitted, never present old counters as Lite results.
+    if(current&&current.deep_lite_active===true)return current;
+    if(visualStatus.deep_lite_active===true||visualLiteActive){
+      if(visualStatus.deep_lite_active===true)return visualStatus;
+      return {...(current||visualStatus),deep_lite_active:true};
+    }
     // The independently validated current-status projection has the whole
     // GitHub-owned Deep work scope, unlike a historic top-100 visual payload.
     // Do not mix its stage counters with old visual history counters.
@@ -293,6 +300,35 @@
   }
   function statisticsSections(status){
     status=status||{};
+    if(status.deep_lite_active===true){
+      const sections=statisticsSections({...status,deep_lite_active:false,deep_two_stage_site_contract:null});
+      const available=Number.isInteger(status.deep_lite_total_current_scope);
+      const lite={
+        key:'deep_lite',
+        title:'Deep Lite — персональный разбор',
+        showLastWrite:available,
+        lastWriteAtUtc:status.deep_lite_last_write_at_utc??null,
+        scopeLabel:'Всего игр в текущей области разбора',
+        denominator:field(status,'deep_lite_total_current_scope'),
+        rows:[
+          ['Окончательно разобрано','deep_lite_completed_count'],
+          ['Подходит','deep_lite_fit_count'],
+          ['Не подходит','deep_lite_not_fit_count'],
+          ['Недостаточно данных','deep_lite_insufficient_count'],
+          ['Осталось до окончательного разбора','deep_lite_remaining_count'],
+          ['Готово к ручному разбору','deep_lite_ready_count'],
+          ['Отклонений в последнем приёме','deep_lite_last_intake_rejected_count'],
+        ].map(([label,key])=>({label,key,value:field(status,key)})),
+        note:!available?'Актуальная статистика Deep Lite ещё не опубликована; старые оценки не учитываются.'
+          :[
+            'Учитываются только принятые результаты, совместимые с текущими досье и профилем.',
+            status.deep_lite_queue_current===false?'Подготовленная очередь ещё не соответствует текущему снимку; её размер не подтверждён.':'',
+            status.deep_lite_last_intake_stale_batch===true?'Последний пакет отклонён как устаревший или некорректный. Его оценки не попали в ленту.':'',
+          ].filter(Boolean).join(' '),
+      };
+      return [sections.find(section=>section.key==='dossier'),lite,
+        ...sections.filter(section=>['translation','publication','offers'].includes(section.key))];
+    }
     if(status.deep_two_stage_site_contract===TWO_STAGE_CONTRACT){
       return twoStageStatisticsSections(status);
     }
