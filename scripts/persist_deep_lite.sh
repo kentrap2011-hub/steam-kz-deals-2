@@ -21,15 +21,16 @@ for attempt in 1 2 3; do
   (
     cd "$work"
     # Check activation on every new base, not on the original event SHA.
-    if ! python - <<'PY'
+    active="$(python - <<'PY'
 import json
 from pathlib import Path
 x = json.loads(Path("config/deep_lite_contract.json").read_text(encoding="utf-8"))
-raise SystemExit(0 if x.get("contract") == "DEEP-LITE-V1" and x.get("status") == "production_active" and x.get("active") is True else 1)
+if x.get("contract") != "DEEP-LITE-V1":
+    raise ValueError("unexpected Deep Lite contract")
+print("true" if x.get("status") == "production_active" and x.get("active") is True else "false")
 PY
-    then
-      # Malformed/missing contract must fail rather than appear inactive.
-      python -m json.tool config/deep_lite_contract.json >/dev/null
+)"
+    if [[ "$active" != true ]]; then
       echo "Deep Lite inactive"
       exit 0
     fi
