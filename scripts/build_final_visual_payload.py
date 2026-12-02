@@ -6,6 +6,8 @@ import apply_fixed_package_purchase_options as package_options
 import build_daily_visual_payload as base_builder
 import card_explanation_policy
 import duration_enrichment
+import deep_lite
+import visual_material_freshness_guard as material_guard
 import giveaway_visual_handoff
 import giveaway_analysis_reuse
 import play_priority_context
@@ -919,6 +921,7 @@ def main():
     ready['items'] = refined
     ready['item_count'] = len(refined)
     processing_status = progressive_personalization.stamp_processing_status(ready)
+    processing_status['deep_lite_active'] = deep_lite.contract()['active']
     cap_visible_paid_offers(ready, full_ranked_scope=True)
     refined = ready.get('items') or []
     with_screenshots = sum(bool(game.get('screenshots')) for game in refined)
@@ -935,6 +938,7 @@ def main():
     contract = ready.setdefault('production_contract', {})
     contract.clear()
     contract.update({
+        **material_guard.deep_lite_working_bindings(ROOT),
         'schema_version': 8,
         'mode': 'daily_precomputed_read_only_for_ui',
         'heavy_calculation_allowed_in_ui': False,
