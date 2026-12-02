@@ -35,6 +35,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+
+      - name: Install existing Lean schema validator for V3 priority view
+        run: python -m pip install "jsonschema>=4.21,<5"
       - name: Validate explicitly authorized owner and existing scheduled sender
         run: |
           python3 -m json.tool config/dossier_v3_canonical_contract.json >/dev/null

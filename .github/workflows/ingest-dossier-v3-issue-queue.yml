@@ -37,6 +37,9 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Install existing Lean schema validator for V3 priority view
+        run: python -m pip install "jsonschema>=4.21,<5"
+
       - name: Gate contract and transport each file independently
         id: drain
         if: github.event_name != 'push'
