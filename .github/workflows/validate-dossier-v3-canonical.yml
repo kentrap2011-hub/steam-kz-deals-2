@@ -2,7 +2,7 @@ name: Validate authorized Dossier V3 canonical intake and Deep adapter
 
 on:
   # Recovery of missing pull_request delivery for PR #596; same read-only jobs.
-  # This path also triggers the existing PASS 2 check on recovery commits.
+  # Shared exact-head recovery marker for PR #607: also triggers PASS 2, ownership and site checks.
   push:
     branches: ['fix/dossier-v3-current-priority-work-20261202', 'fix/deep-lite-inflight-manifest-drift-01']
   pull_request:
