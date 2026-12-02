@@ -371,3 +371,28 @@ test('manual R06 launcher requires both live slot guards and compact transport o
   assert.match(manualPrompt,/No nineteenth property/);
   assert.match(manualPrompt,/never retry an ambiguous create/i);
 });
+
+test('manual R06 compact census allows forty new unique submissions after duplicate-heavy prior tickets',async()=>{
+  // Synthetic transport-only fixture; no semantic research or live writes.
+  const old=Array.from({length:95},(_,i)=>censusRow(900-i,String(i%41+1)));
+  const pages=Array.from({length:Math.ceil(old.length/30)},(_,i)=>old.slice(i*30,i*30+30));
+  const initial=await manualDelta(censusFetcher(pages),SNAP,prepareDate);
+  const known=new Set(Object.keys(initial.matches));
+  assert.equal(known.size,41);
+  assert.equal(Object.values(initial.matches).flat().length,95);
+  const traversal=Array.from({length:100},(_,i)=>String(i+1));
+  const written=[];
+  for(const id of traversal){
+    if(known.has(id))continue;
+    // Publication guard discovers an additional prior ticket for item 42.
+    const delta=await manualDelta(censusFetcher([id==='42'?[censusRow(901,'42')]:[]]),SNAP,prepareDate,initial.cursor);
+    for(const seen of Object.keys(delta.matches))known.add(seen);
+    if(known.has(id))continue;
+    known.add(id);
+    written.push(id);
+    if(written.length===40)break;
+  }
+  assert.equal(written.length,40);
+  assert.equal(new Set(written).size,40);
+  assert.deepEqual(written,Array.from({length:40},(_,i)=>String(i+43)));
+});
