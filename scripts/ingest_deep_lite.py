@@ -10,6 +10,9 @@ import deep_lite
 ROOT = Path(__file__).resolve().parents[1]
 PILOT_DIR = ROOT / "reviews/deep_lite_pilot/20261201"
 PILOT_SUBMISSIONS = PILOT_DIR / "submissions"
+# Immutable GitHub-prepared work retaining the exact original six pilot bindings.
+# This is a read-only replay fixture, not current work or production authority.
+PILOT_WORK_REVISION = "64840255ca40960de7143543b703d9411ba69d26"
 
 
 def read_submissions(paths):
@@ -20,23 +23,53 @@ def read_submissions(paths):
             yield str(p), {"_transport_error": str(exc)}
 
 
-def pilot():
+def archived_pilot_work():
+    """Replay the real archived pilot against its immutable input and original receipts.
+
+    Never reinterpret archived evaluations using today's profile pin or Dossier.
+    The live producer and its exact-current checks are exercised separately.
+    """
     config = deep_lite.contract()
-    manifest = deep_lite.build_work(
-        current_state={
-            "contract": deep_lite.STATE_CONTRACT, "schema_version": 1,
-            "entries": {}, "order": [],
-        },
-    )
     selected = (config.get("pilot") or {}).get("appids") or []
-    if len(set(selected)) < 6:
+    if len(selected) != 6 or len(set(selected)) != 6:
         raise ValueError("pilot requires six distinct declared games")
-    current = {row["appid"]: row for row in manifest["items"]}
-    missing = [appid for appid in selected if appid not in current]
-    if missing:
-        raise ValueError("pilot has no valid current accepted Deep work: " + repr(missing))
-    pilot_work = dict(manifest)
-    pilot_work["items"] = [current[appid] for appid in selected]
+
+    def git(*args):
+        return subprocess.check_output(["git", "-C", str(ROOT), *args], text=True)
+
+    def committed(path):
+        return json.loads(git("show", PILOT_WORK_REVISION + ":" + str(path.relative_to(ROOT))))
+
+    manifest = committed(deep_lite.WORK)
+    source = committed(deep_lite.SOURCE_WORK)
+    material = {k: v for k, v in manifest.items()
+                if k not in ("manual_manifest_id", "manual_submission_path")}
+    if (manifest.get("contract") != deep_lite.WORK_CONTRACT
+            or deep_lite.sha256(material) != manifest.get("manual_manifest_id")
+            or manifest.get("profile_pin") != source.get("profile_pin")
+            or manifest.get("semantic_bindings") != source.get("semantic_bindings")
+            or manifest.get("source_work_sha256") != deep_lite.sha256(source)):
+        raise ValueError("archived pilot work provenance mismatch")
+    at = deep_lite.utc(git("show", "-s", "--format=%cI", PILOT_WORK_REVISION).strip())
+    by_appid = {item["appid"]: item for item in manifest["items"]}
+    upstream = {item["work_id"]: item for item in source["items"]
+                if item.get("work_mode") == "normal_first_pass"}
+    rows = []
+    for appid in selected:
+        item = by_appid[appid]
+        original = upstream[item["work_id"]]
+        if (item["item_id"] != deep_lite.item_id(original)
+                or any(item[k] != original[k] for k in deep_lite.IDENTITY_FIELDS if k != "item_id")
+                or item["semantic_input"] != original["semantic_input"]):
+            raise ValueError("archived pilot game binding mismatch: " + appid)
+        deep_lite.exact_dossier(original, at=at)
+        rows.append(item)
+    return {**manifest, "items": rows}
+
+
+def pilot():
+    pilot_work = archived_pilot_work()
+    selected = [item["appid"] for item in pilot_work["items"]]
     # Pilot input is recorded in feature branch, isolated from live queue and canonical state.
     deep_lite.dump(PILOT_DIR / "work.json", pilot_work)
     paths = [PILOT_SUBMISSIONS / ("App_" + a + ".json") for a in selected]
