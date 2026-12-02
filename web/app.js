@@ -1,7 +1,7 @@
 const DATA_URL='data/current.json';
 const STATUS_URL='data/status.json';
 const STORAGE_KEY='steam-deals-visual-state-v1';
-const QUEUE_VERSION=6;
+const QUEUE_VERSION=7;
 let data={items:[],source_mailing_updated_at_utc:null};
 let siteStatus=null;
 let items=[];
@@ -82,23 +82,9 @@ function buildQueue(nowMs=Date.now()){
   for(const id of activeIds) rec(id);
   const oldIds=state.queue?.ids||[];
   const oldCursor=Math.max(0,Math.min(Number(state.queue?.cursor)||0,Math.max(0,oldIds.length-1)));
-  const currentId=oldIds[oldCursor]||null;
-  if(state.queue?.source!==source||state.queue?.version!==QUEUE_VERSION||state.queue?.signature!==signature){
-    const ids=canonicalQueueIds();
-    const cursor=progressiveUi().cursorForVisibleIds(oldIds,oldCursor,ids);
-    state.queue={source,signature,ids,cursor,version:QUEUE_VERSION};
-    saveState();return;
-  }
-  let q=oldIds.filter(id=>activeIds.has(id));
-  const present=new Set(q);
-  const canonical=canonicalQueueIds();
-  const missingNormal=canonical.filter(id=>!present.has(id)&&!rec(id).manual_end_at);
-  const missingManual=canonical.filter(id=>!present.has(id)&&rec(id).manual_end_at);
-  const existingNormal=q.filter(id=>!rec(id).manual_end_at);
-  const existingManual=q.filter(id=>rec(id).manual_end_at);
-  q=[...existingNormal,...missingNormal,...existingManual,...missingManual];
-  const cursor=Math.max(0,Math.min(Number(state.queue.cursor)||0,Math.max(0,q.length-1)));
-  state.queue={source,signature,ids:q,cursor,version:QUEUE_VERSION};saveState();
+  const ids=canonicalQueueIds();
+  const cursor=progressiveUi().cursorForVisibleIds(oldIds,oldCursor,ids);
+  state.queue={source,signature,ids,cursor,version:QUEUE_VERSION};saveState();
 }
 function currentIndex(){return Math.max(0,Math.min(Number(state.queue.cursor)||0,Math.max(0,state.queue.ids.length-1)))}
 function currentGame(){return byId.get(state.queue.ids[currentIndex()])}
@@ -119,6 +105,19 @@ function renderTabs(){
   document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===currentTab));
   $('feedView').classList.toggle('hidden',currentTab!=='feed');$('wishlistView').classList.toggle('hidden',currentTab!=='wishlist');$('likedView').classList.toggle('hidden',currentTab!=='liked');$('finalView').classList.toggle('hidden',currentTab!=='final');$('statisticsView').classList.toggle('hidden',currentTab!=='statistics');
   $('statisticsBtn').classList.toggle('active',currentTab==='statistics');$('statisticsBtn').setAttribute('aria-pressed',String(currentTab==='statistics'));
+}
+function deferredCount(){return Object.values(state.games).filter(r=>r?.manual_end_at).length}
+function renderQueueControls(g,pos){
+  $('startBtn').classList.toggle('hidden',!g||pos===0);
+  $('lastBtn').classList.toggle('hidden',!g||pos===state.queue.ids.length-1);
+  const count=deferredCount();
+  $('resetDeferredBtn').classList.toggle('hidden',count===0);
+  $('resetDeferredBtn').textContent='Сбросить все отложенные игры'+(count?' ('+count+')':'');
+  const deferred=!!(g&&rec(g.id).manual_end_at);
+  $('endBtn').classList.toggle('hidden',deferred);
+  $('restoreDeferredBtn').classList.toggle('hidden',!deferred);
+  $('deferredInfo').classList.toggle('hidden',!deferred);
+  $('deferredControls').classList.toggle('hidden',!count&&!deferred);
 }
 function renderQueueMode(){
   const btn=$('urgencyBtn');if(!btn)return;
@@ -247,7 +246,7 @@ function renderPriority(g){
   const parts=[];
   if(localRank)parts.push(`Позиция в ленте: №${localRank}.`);
   if(rec(g.id).manual_end_at){
-    parts.push('Игра вручную отправлена в конец очереди.');
+    parts.push('Игра отложена и находится в конце ленты.');
   }else if(urgencyMode){
     parts.push('Режим: срочность учитывается только внутри текущего этапа разбора.');
     if(rank&&rank!==localRank)parts.push(`В обычной Deep-first ленте эта игра №${rank}.`);
@@ -279,7 +278,7 @@ function renderPriority(g){
 }
 function renderFeed(){
   const g=currentGame();const pos=currentIndex();
-  $('emptyFeed').classList.toggle('hidden',!!g);card.classList.toggle('hidden',!g);$('position').textContent=g?`Позиция в ленте: ${pos+1} из ${queueCount()}`:'';$('seenInfo').textContent=g?(rec(g.id).seen?`Показана раньше: ${rec(g.id).seen}×`:'Первый показ'):'';$('startBtn').classList.toggle('hidden',!g||pos===0);
+  $('emptyFeed').classList.toggle('hidden',!!g);card.classList.toggle('hidden',!g);$('position').textContent=g?`Позиция в ленте: ${pos+1} из ${queueCount()}`:'';$('seenInfo').textContent=g?(rec(g.id).seen?`Показана раньше: ${rec(g.id).seen}×`:'Первый показ'):'';renderQueueControls(g,pos);
   if(!g){$('prioritySection').classList.add('hidden');return}
   currentShot=0;setShot(g,0);preloadNearby();
   const r=rec(g.id);$('newBadge').classList.toggle('hidden',!isNew(g.id));$('repeatBadge').classList.toggle('hidden',!(r.seen>0));$('repeatBadge').textContent=r.seen?`🔁 Показ №${r.seen+1}`:'';
@@ -294,10 +293,6 @@ function renderFeed(){
   const gp=(g.gameplay_points||[]).filter(Boolean);$('gameplaySection').classList.toggle('hidden',!gp.length);$('gameplay').innerHTML=gp.map(x=>`<li>${escapeHtml(x)}</li>`).join('');
   $('deepTwoStageDetail').classList.toggle('hidden',!twoStage);
   $('deepTwoStageDetail').innerHTML=twoStage?window.DeepTwoStageUI.detailHtml(g):'';
-  // The accepted Deep archive remains visible alongside future two-stage detail; neither owns the other's score.
-  const historyHtml=window.DeepHistoryUI?window.DeepHistoryUI.detailHtml(g):'';
-  $('deepHistoryDetail').classList.toggle('hidden',!historyHtml);
-  $('deepHistoryDetail').innerHTML=historyHtml;
   $('personalizationSection').classList.toggle('hidden',!personalized);
   if(personalized){
     textList($('whyFit'),g.why_fit,'Персональная причина пока не подготовлена.');
@@ -356,7 +351,34 @@ function markCurrent(kind){
   saveState();render();
 }
 function sendCurrentToEnd(){
-  const g=currentGame();if(!g)return;const i=currentIndex();const r=rec(g.id);r.manual_end_at=Date.now();state.queue.ids.splice(i,1);state.queue.ids.push(g.id);state.queue.cursor=Math.min(i,state.queue.ids.length-1);markSeen(g);saveState();notify(`${g.title} → в конец очереди`);render();window.scrollTo({top:0,behavior:'smooth'});
+  buildQueue();
+  const g=currentGame();if(!g)return;const i=currentIndex();const r=rec(g.id);if(r.manual_end_at)return;
+  r.manual_end_at=Date.now();
+  // Ensure FIFO even when multiple actions have the same timestamp or clock moves backwards.
+  r.manual_end_at=Object.values(state.games).reduce((latest,x)=>x!==r&&x?.manual_end_at?Math.max(latest,(Number(x.manual_end_at)||0)+1):latest,r.manual_end_at);
+  state.queue.ids.splice(i,1);state.queue.ids.push(g.id);state.queue.cursor=Math.min(i,state.queue.ids.length-1);
+  markSeen(g);saveState();notify(`${g.title} → игра отложена`);render();window.scrollTo({top:0,behavior:'smooth'});
+}
+function restoreCurrentDeferred(){
+  buildQueue();
+  const g=currentGame();if(!g||!rec(g.id).manual_end_at)return;
+  delete rec(g.id).manual_end_at;
+  // Rebuild using latest published rank (or the explicitly selected urgency view).
+  // Keep the restored game open at its new position.
+  render();notify(`${g.title} → возвращена в обычную очередь`);
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+function resetAllDeferred(){
+  const count=deferredCount();if(!count)return;
+  if(!window.confirm('Вернуть все отложенные игры в обычную очередь? Вишлист, интересное, финал и история просмотров сохранятся.'))return;
+  for(const r of Object.values(state.games))if(r?.manual_end_at)delete r.manual_end_at;
+  render();notify('Все отложенные игры возвращены в обычную очередь');
+}
+function goToLast(){
+  buildQueue();
+  if(!state.queue.ids.length||currentIndex()===state.queue.ids.length-1)return;
+  state.queue.cursor=state.queue.ids.length-1;currentTab='feed';
+  saveState();render();window.scrollTo({top:0,behavior:'smooth'});
 }
 function toggleUrgencyFirst(){
   state.settings.urgency_first=!urgencyFirstEnabled();
@@ -411,7 +433,7 @@ async function init(){
 document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{currentTab=b.dataset.tab;render()}));
 $('statisticsBtn').addEventListener('click',()=>{currentTab='statistics';render();window.scrollTo({top:0,behavior:'smooth'})});
 $('statisticsBackBtn').addEventListener('click',()=>{currentTab='feed';render();window.scrollTo({top:0,behavior:'smooth'})});
-$('likeBtn').addEventListener('click',()=>markCurrent('liked'));$('finalBtn').addEventListener('click',()=>markCurrent('final'));$('endBtn').addEventListener('click',sendCurrentToEnd);$('startBtn').addEventListener('click',goToStart);$('urgencyBtn').addEventListener('click',toggleUrgencyFirst);
+$('likeBtn').addEventListener('click',()=>markCurrent('liked'));$('finalBtn').addEventListener('click',()=>markCurrent('final'));$('endBtn').addEventListener('click',sendCurrentToEnd);$('startBtn').addEventListener('click',goToStart);$('lastBtn').addEventListener('click',goToLast);$('restoreDeferredBtn').addEventListener('click',restoreCurrentDeferred);$('resetDeferredBtn').addEventListener('click',resetAllDeferred);$('urgencyBtn').addEventListener('click',toggleUrgencyFirst);
 $('steamBtn').addEventListener('click',()=>{const g=currentGame();if(g)openSteam(g.steam_url,g.web_url)});
 $('searchBtn').addEventListener('click',()=>{$('searchDialog').showModal();$('searchInput').value='';searchRender();setTimeout(()=>$('searchInput').focus(),50)});$('searchInput').addEventListener('input',searchRender);
 
