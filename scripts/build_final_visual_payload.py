@@ -104,6 +104,8 @@ SEMANTIC_PRESERVED_FIELDS = (
     'deep_stage_outcome',
     'deep_recovery_state',
     'effective_analysis_source',
+    'deep_lite',
+    'deep_lite_fit_points',
 )
 
 
@@ -334,7 +336,15 @@ def apply_card_explanation_policy(game, taste_entry, projection, update_scoring=
     changed = False
 
     is_deep = taste_entry.get('semantic_source') == 'progressive_pass2'
-    if is_deep:
+    is_lite = taste_entry.get('semantic_source') == 'deep_lite'
+    if is_lite:
+        reasons = list(taste_entry.get('deep_lite_positives') or [])[:2]
+        why_fit_provenance = [{
+            'source': 'deep_lite_exact_accepted_one_pass',
+            'item_id': taste_entry.get('deep_lite_item_id'),
+            'dossier_content_sha256': taste_entry.get('dossier_content_sha256'),
+        } for _ in reasons]
+    elif is_deep:
         reasons, why_fit_provenance = card_explanation_policy.deep_score_reasons(taste_entry)
     else:
         reasons, why_fit_provenance = card_explanation_policy.positive_reasons(
@@ -366,6 +376,13 @@ def apply_card_explanation_policy(game, taste_entry, projection, update_scoring=
     risks = explanation_risk_candidates(taste_entry, projection, game.get('practical') or {})
     visible = card_explanation_policy.visible_risk_payload(risks)
     cautions, caution_provenance = card_explanation_policy.deep_cautions(taste_entry)
+    if is_lite:
+        cautions = list(taste_entry.get('deep_lite_negatives') or [])[:2]
+        caution_provenance = [{
+            'source': 'deep_lite_exact_accepted_one_pass',
+            'item_id': taste_entry.get('deep_lite_item_id'),
+            'dossier_content_sha256': taste_entry.get('dossier_content_sha256'),
+        } for _ in cautions]
     factor_cautions, factor_caution_provenance = card_explanation_policy.deep_score_qualifiers(taste_entry)
     for text, provenance in zip(factor_cautions, factor_caution_provenance):
         if text not in cautions and len(cautions) < 2:

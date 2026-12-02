@@ -1,0 +1,598 @@
+"""GitHub-owned Deep Lite queue, exact-bound one-pass ingest and ordinal fit.
+
+This module is inert until config/deep_lite_contract.json is activated.
+No model/API call, Steam lookup, taste approximation or autonomous scheduling occurs here.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+from datetime import datetime, timezone
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+CONFIG = ROOT / "config/deep_lite_contract.json"
+SOURCE_WORK = ROOT / "data/production/pre_ai/progressive_pass2_work.json"
+WORK = ROOT / "data/production/pre_ai/deep_lite_work.json"
+STATE = ROOT / "data/cache/deep_lite_state.json"
+INBOX = ROOT / "data/ai_inbox/deep_lite/results"
+
+CONTRACT = "DEEP-LITE-RESULT-V1"
+STATE_CONTRACT = "DEEP-LITE-STATE-V1"
+WORK_CONTRACT = "DEEP-LITE-WORK-V1"
+# Source and V3 receipts are immutable within one GitHub checkout invocation;
+# avoid repeating dozens of Git provenance checks for the same site refresh.
+_BACKFILL_CACHE = {}
+_PROFILE_ANCHOR_CACHE = {}
+IDENTITY_FIELDS = (
+    "item_id", "appid", "work_id", "profile_pin_sha256",
+    "profile_semantic_sha256", "dossier_path", "dossier_content_sha256",
+    "authorization_id",
+)
+SECTIONS = ("positives", "negatives", "nuances")
+
+
+def load(path):
+    path = Path(path)
+    if not path.is_file():
+        return {}
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def dump(path, value):
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(value, ensure_ascii=False, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+
+
+def sha256(value):
+    return hashlib.sha256(
+        json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    ).hexdigest()
+
+
+def contract():
+    value = load(CONFIG)
+    if value.get("contract") != "DEEP-LITE-V1" or value.get("schema_version") != 1:
+        raise ValueError("Deep Lite canonical contract missing or malformed")
+    if value.get("status") not in ("pilot_only", "production_active"):
+        raise ValueError("Deep Lite status not authorized")
+    if bool(value.get("active")) != (value["status"] == "production_active"):
+        raise ValueError("Deep Lite status/active contradiction")
+    return value
+
+
+def state():
+    value = load(STATE)
+    if not value:
+        return {"contract": STATE_CONTRACT, "schema_version": 1, "entries": {}, "order": []}
+    if value.get("contract") != STATE_CONTRACT or not isinstance(value.get("entries"), dict):
+        raise ValueError("Deep Lite state corrupt")
+    return value
+
+
+def utc(value):
+    parsed = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+    if parsed.tzinfo is None:
+        raise ValueError("UTC timestamp must include timezone")
+    return parsed.astimezone(timezone.utc)
+
+
+def exact_dossier(item, at=None):
+    """Use the accepted version in exact GitHub work, never a raw inbox candidate."""
+    at = at or datetime.now(timezone.utc)
+    path = ROOT / item.get("dossier_path", "")
+    if not path.is_file() or ROOT not in path.resolve().parents:
+        raise ValueError("bound Dossier path absent or outside repository")
+    doc = load(path)
+    if not isinstance(doc, dict) or str(doc.get("appid")) != str(item.get("appid")):
+        raise ValueError("Dossier appid mismatch")
+    if doc.get("title") != (item.get("semantic_input") or {}).get("title"):
+        raise ValueError("Dossier work-title/edition mismatch")
+    if hashlib.sha256(path.read_bytes()).hexdigest() != item.get("dossier_content_sha256"):
+        raise ValueError("Dossier exact content mismatch")
+    if utc(doc.get("expires_at_utc")) <= at:
+        raise ValueError("Dossier expired at acceptance boundary")
+    if doc.get("schema") == "DOSSIER-V3-CANONICAL-V1":
+        from dossier_v3_canonical import inspect_accepted
+        rec = {"path": item["dossier_path"], "content_sha256": item["dossier_content_sha256"], "doc": doc}
+        accepted = inspect_accepted(
+            rec, repo_root=ROOT, now=at, expected_appid=item["appid"],
+            expected_title=(item.get("semantic_input") or {}).get("title"), stage="deep"
+        )
+        if accepted["binding"] != item.get("dossier_compatibility_binding"):
+            raise ValueError("V3 receipt/Deep compatibility binding mismatch")
+    else:
+        raise ValueError("Deep Lite requires accepted V3 for first cutover; no raw or legacy preview")
+    return doc
+
+
+def item_id(source):
+    return sha256({
+        "contract": CONTRACT, "work_id": source["work_id"],
+        "appid": source["appid"],
+        "profile_semantic_sha256": source["profile_semantic_sha256"],
+        "dossier_content_sha256": source["dossier_content_sha256"],
+        "authorization_id": source["authorization_id"],
+    })
+
+
+def _read_pinned_profile(profile):
+    from urllib.request import urlopen
+    from progressive_pass1 import profile_pin_from_projection, verify_profile_content
+    pin = profile_pin_from_projection({"current_profile": profile["profile_identity"]})
+    if any(profile.get(key) != value for key, value in pin.items()):
+        raise ValueError("Deep Lite profile pin mismatch")
+    with urlopen(pin["immutable_raw_url"], timeout=25) as response:
+        raw = response.read(pin["profile_identity"]["bytes"] + 1)
+    return verify_profile_content(pin, raw)
+
+
+def _baseline_anchors(cfg, profile):
+    content_sha = (profile.get("profile_identity") or {}).get("content_sha256")
+    if content_sha == cfg.get("initial_anchor_profile_content_sha256"):
+        selected = cfg.get("initial_owner_ratings") or []
+    else:
+        # Only the system refreshes ratings from the new exact verified profile.
+        # Keep a compact representative per rating level; never block merely
+        # because the profile content SHA changed.
+        if content_sha not in _PROFILE_ANCHOR_CACHE:
+            doc = _read_pinned_profile(profile)
+            cards = doc.get("stopgame_cards") or []
+            preferred = {a["title"].casefold(): a["anchor_id"] for a in cfg.get("initial_owner_ratings") or []}
+            levels = {}
+            for card in cards:
+                title, rating = card.get("title"), card.get("rating")
+                if not isinstance(title, str) or type(rating) not in (int, float) or not 1 <= rating <= 5:
+                    continue
+                key = title.casefold()
+                row = {"anchor_id": preferred.get(key, "rating:" + sha256(key)[:20]),
+                       "title": title, "rating": rating}
+                previous = levels.get(rating)
+                if previous is None or (key not in preferred, key) < (
+                    previous["title"].casefold() not in preferred, previous["title"].casefold()
+                ):
+                    levels[rating] = row
+            _PROFILE_ANCHOR_CACHE[content_sha] = list(levels.values())
+        selected = _PROFILE_ANCHOR_CACHE[content_sha]
+    rows = []
+    for anchor in selected:
+        rating = anchor["rating"]
+        if type(rating) not in (int, float) or not 1 <= rating <= 5:
+            raise ValueError("baseline user rating invalid")
+        rows.append({
+            "anchor_id": anchor["anchor_id"], "title": anchor["title"],
+            "source": "historical_owner_rating", "fit_points": round(56 * rating / 5, 1),
+        })
+    return rows
+
+
+def anchors(cfg, profile, current_state):
+    out = _baseline_anchors(cfg, profile)
+    for entry in current_state.get("entries", {}).values():
+        if entry.get("fit_status") == "fit" and entry.get("profile_semantic_sha256") == (
+            (profile.get("semantic_bindings") or {}).get("profile_semantic_sha256")
+        ):
+            out.append({
+                "anchor_id": "lite:" + entry["item_id"], "title": entry["title"],
+                "source": "accepted_lite", "fit_points": entry["fit_points"],
+            })
+    out.sort(key=lambda x: (-x["fit_points"], x["anchor_id"]))
+    ids = [row["anchor_id"] for row in out]
+    if len(set(ids)) != len(ids):
+        raise ValueError("duplicate comparison anchors")
+    return out
+
+
+def _current_v3_backfill(source, known_work_ids, at):
+    """Eligible V3 games omitted by the old V2 completion/migration source.
+
+    Never mutate the archived V2 state. Newly unanalyzed games precede historical
+    completed games; the latter are considered oldest-first for Lite refresh.
+    Accepted V3 receipts are still required before any extra item becomes runnable.
+    """
+    import progressive_pass1
+    import progressive_pass2
+    from dossier_v3_canonical import inspect_accepted
+
+    cache_key = (sha256(source), tuple(sorted(known_work_ids)), str(at or "current"))
+    if cache_key in _BACKFILL_CACHE:
+        return list(_BACKFILL_CACHE[cache_key])
+
+    v3_store = ROOT / "data/cache/dossier_v3"
+    if not v3_store.is_dir():
+        return []
+    accepted_appids = {
+        path.name.split("--", 1)[0].removeprefix("App_")
+        for path in v3_store.glob("App_*--*.json")
+    }
+    context = progressive_pass1.load_jsonl(progressive_pass1.PROGRESSIVE_CONTEXT)
+    projection = progressive_pass2.load_json(progressive_pass1.TASTE_PROJECTION)
+    queue = progressive_pass1.load_jsonl(progressive_pass1.TASTE_QUEUE)
+    generation, bindings, queue_by_family = progressive_pass1.current_bindings(
+        context, projection, queue
+    )
+    if generation.get("semantic_generation_id") != source.get("semantic_generation_id"):
+        raise ValueError("Deep Lite current-generation backfill differs from canonical work")
+    last_deep = progressive_pass2.load_state().get("entries") or {}
+    extra = []
+    for family_id, binding in bindings.items():
+        appid = str(binding.get("appid") or "")
+        if appid not in accepted_appids or binding.get("work_id") in known_work_ids:
+            continue
+        queue_row = queue_by_family.get(family_id)
+        if not isinstance(queue_row, dict):
+            continue
+        dossier_record = progressive_pass2.canonical_dossier_loader(appid)
+        if not isinstance(dossier_record, dict) or (dossier_record.get("doc") or {}).get("schema") != "DOSSIER-V3-CANONICAL-V1":
+            continue
+        title = progressive_pass2._semantic_input(queue_row).get("title")
+        try:
+            accepted = inspect_accepted(
+                dossier_record, repo_root=ROOT, now=at,
+                expected_appid=appid, expected_title=title, stage="deep"
+            )
+            eligible, _ = progressive_pass2.dossier_is_eligible(
+                binding=binding,
+                semantic_input=progressive_pass2._semantic_input(queue_row),
+                dossier_record=dossier_record,
+                current_binding=accepted["binding"],
+                now=at,
+            )
+            if not eligible:
+                continue
+            item = progressive_pass2.make_work_item(
+                binding, queue_row, dossier_record, accepted["binding"],
+                work_mode="normal_first_pass"
+            )
+        except (ValueError, KeyError, TypeError, OSError):
+            continue
+        prior = last_deep.get(family_id) or {}
+        attempted = bool(prior.get("normal_first_pass_attempted"))
+        accepted_at = str(prior.get("accepted_at_utc") or "")
+        extra.append((1 if attempted else 0, accepted_at, appid, item))
+    extra.sort(key=lambda t: (t[0], t[1], t[2]))
+    result = [row[3] for row in extra]
+    _BACKFILL_CACHE[cache_key] = tuple(result)
+    return list(result)
+
+
+def build_work(source=None, current_state=None, at=None):
+    cfg = contract()
+    source = source if source is not None else load(SOURCE_WORK)
+    current_state = current_state if current_state is not None else state()
+    if source.get("contract") != "PROGRESSIVE-PASS2-WORK-V1":
+        raise ValueError("Deep Lite requires canonical GitHub-owned Deep work")
+    profile = source.get("profile_pin") or {}
+    identity = profile.get("profile_identity") or {}
+    if (
+        profile.get("contract") != "PROGRESSIVE-PROFILE-PIN-V1"
+        or not identity.get("blob_sha") or not identity.get("content_sha256")
+    ):
+        raise ValueError("Exact pinned profile missing")
+    if not (source.get("pass2_active") and source.get("implemented")):
+        raise ValueError("Upstream Deep scope inactive")
+    out = []
+    blocked = []
+    baseline = anchors(cfg, {**profile, "semantic_bindings": source.get("semantic_bindings")}, current_state)
+    if not baseline:
+        raise ValueError("current profile version has no verified comparison anchors")
+    primary = [src for src in source.get("items") or [] if src.get("work_mode") == "normal_first_pass"]
+    known_work_ids = {row["work_id"] for row in primary}
+    # During active cutover the old V2 authoritative completions may no longer
+    # occur in its own queue. Give them new Lite work from exact accepted V3.
+    backfill = (
+        _current_v3_backfill(source, known_work_ids, at)
+        if cfg["active"] else []
+    )
+    for src in primary + backfill:
+        if src.get("work_mode") != "normal_first_pass":
+            continue
+        if (
+            src.get("profile_pin_sha256") != profile.get("pin_sha256")
+            or src.get("profile_semantic_sha256") != (
+                (source.get("semantic_bindings") or {}).get("profile_semantic_sha256")
+            )
+        ):
+            blocked.append({"appid": src.get("appid"), "reason": "profile_pin_mismatch"})
+            continue
+        id_ = item_id(src)
+        if id_ in (current_state.get("entries") or {}):
+            continue
+        try:
+            exact_dossier(src, at=at)
+        except (ValueError, KeyError, TypeError, OSError) as exc:
+            blocked.append({"appid": src.get("appid"), "reason": str(exc)})
+            continue
+        out.append({
+            **{name: src[name] for name in (
+                "appid", "work_id", "profile_pin_sha256", "profile_semantic_sha256",
+                "dossier_path", "dossier_content_sha256", "authorization_id"
+            )},
+            "item_id": id_, "title": src["semantic_input"]["title"],
+            "semantic_input": src["semantic_input"],
+            "family_id": src["family_id"],
+            "taste_subject_key": src["taste_subject_key"],
+            "taste_fingerprint": src["taste_fingerprint"],
+            "candidate_context_sha256": src["candidate_context_sha256"],
+            "semantic_generation_id": src["semantic_generation_id"],
+            "reference_anchors": baseline,
+            "submission_path": f"data/ai_inbox/deep_lite/results/{id_}.json",
+        })
+    manifest = {
+        "contract": WORK_CONTRACT, "schema_version": 1,
+        "mode": cfg["status"], "active": cfg["active"],
+        "source_work_sha256": sha256(source),
+        "eligible_backfill_sha256": sha256([
+            {"work_id": row["work_id"], "dossier_sha": row["dossier_content_sha256"]}
+            for row in backfill
+        ]),
+        "profile_pin": profile, "semantic_bindings": source.get("semantic_bindings"),
+        "items": out, "blocked": blocked,
+    }
+    manifest_id = sha256(manifest)
+    manifest["manual_manifest_id"] = manifest_id
+    manifest["manual_submission_path"] = f"data/ai_inbox/deep_lite/results/batch_{manifest_id}.json"
+    return manifest
+
+
+def validate_result(result, item):
+    if not isinstance(result, dict) or result.get("contract") != CONTRACT or result.get("schema_version") != 1:
+        raise ValueError("wrong Deep Lite result contract")
+    for name in IDENTITY_FIELDS:
+        if result.get(name) != item.get(name):
+            raise ValueError("Deep Lite result identity mismatch: " + name)
+    allowed = {"schema_version", "contract", *IDENTITY_FIELDS, *SECTIONS,
+               "placement_reason", "fit_status", "relative_placement"}
+    if set(result) != allowed:
+        raise ValueError("Deep Lite requires only four semantic sections + minimal identity/placement")
+    for name in SECTIONS:
+        values = result[name]
+        if (
+            not isinstance(values, list) or len(values) > 8
+            or any(not isinstance(s, str) or not s.strip() or len(s) > 600 for s in values)
+        ):
+            raise ValueError("invalid qualitative section: " + name)
+    reason = result.get("placement_reason")
+    if not isinstance(reason, str) or not reason.strip() or len(reason) > 1200:
+        raise ValueError("missing specific placement reason")
+    status = result.get("fit_status")
+    if status not in {"fit", "not_fit", "insufficient"}:
+        raise ValueError("unsupported fit status")
+    placement = result.get("relative_placement")
+    if not isinstance(placement, dict) or set(placement) != {"higher_anchor_id", "lower_anchor_id"}:
+        raise ValueError("relative placement missing")
+    high = placement["higher_anchor_id"]
+    low = placement["lower_anchor_id"]
+    if status != "fit":
+        if high is not None or low is not None:
+            raise ValueError("not-fit/insufficient must not fabricate a fit score")
+        return {"fit_points": None, "anchor_span": None}
+    if not result.get("positives"):
+        raise ValueError("fit requires at least one concrete positive")
+    ranking = {a["anchor_id"]: (i, a["fit_points"]) for i, a in enumerate(item["reference_anchors"])}
+    if not ranking:
+        raise ValueError("fit comparison requires GitHub-selected references")
+    if high is None and low is None:
+        raise ValueError("fit requires a relative comparison")
+    if high is not None and high not in ranking or low is not None and low not in ranking:
+        raise ValueError("unknown GitHub-selected anchor")
+    if high is not None and low is not None and ranking[high][0] >= ranking[low][0]:
+        raise ValueError("reversed/crossed anchor bounds")
+    upper = 56.0 if high is None else ranking[high][1]
+    lower = 0.0 if low is None else ranking[low][1]
+    if not 0 <= lower <= upper <= 56:
+        raise ValueError("anchor score interval invalid")
+    return {"fit_points": round((upper + lower) / 2, 1), "anchor_span": [high, low]}
+
+
+def ingest_results(work, results, starting_state=None, accepted_at=None, ranked_scores=None):
+    """Each result is isolated; one rejection cannot roll back later accepted siblings."""
+    if work.get("contract") != WORK_CONTRACT:
+        raise ValueError("unrecognized Deep Lite work")
+    current = starting_state if starting_state is not None else state()
+    accepted_at = accepted_at or datetime.now(timezone.utc).isoformat()
+    eligible = {x["item_id"]: x for x in work.get("items") or []}
+    output = {"accepted": [], "rejected": [], "duplicate": []}
+    for path, result in results:
+        try:
+            item = eligible.get(result.get("item_id")) if isinstance(result, dict) else None
+            if not item:
+                raise ValueError("not in exact current GitHub work")
+            verdict = validate_result(result, item)
+            id_ = item["item_id"]
+            if ranked_scores is not None and result["fit_status"] == "fit":
+                points = ranked_scores[id_]
+                if not 0 <= points <= 56:
+                    raise ValueError("manual comparative placement out of range")
+                verdict["fit_points"] = points
+            if id_ in current["entries"]:
+                if current["entries"][id_].get("result_sha256") == sha256(result):
+                    output["duplicate"].append(id_)
+                    continue
+                raise ValueError("immutable result collision")
+            entry = {
+                **{name: item[name] for name in IDENTITY_FIELDS},
+                "title": item["title"], "fit_status": result["fit_status"],
+                "fit_points": verdict["fit_points"], "anchor_span": verdict["anchor_span"],
+                **{k: result[k] for k in (*SECTIONS, "placement_reason")},
+                "accepted_at_utc": accepted_at, "result_sha256": sha256(result),
+                "source_path": str(path),
+            }
+            current["entries"][id_] = entry
+            output["accepted"].append({"appid": item["appid"], "item_id": id_, "fit_points": entry["fit_points"]})
+        except (ValueError, KeyError, TypeError) as exc:
+            output["rejected"].append({"file": str(path), "reason": str(exc)})
+    current["order"] = [
+        k for k, v in sorted(
+            current["entries"].items(),
+            key=lambda row: (
+                row[1].get("fit_points") is None,
+                -(row[1].get("fit_points") if row[1].get("fit_points") is not None else -1),
+                row[1].get("accepted_at_utc") or "", row[0],
+            ),
+        )
+    ]
+    return current, output
+
+
+def ingest_manual_batch(work, path, batch, starting_state=None, accepted_at=None):
+    """One ordered semantic batch. Bind identity and place scores in GitHub, not in the model."""
+    current = starting_state if starting_state is not None else state()
+    empty_report = {"accepted": [], "rejected": [], "duplicate": []}
+    expected = work.get("manual_manifest_id")
+    if (
+        not isinstance(batch, dict) or set(batch) != {"contract", "manifest_id", "ranked_games"}
+        or batch.get("contract") != "DEEP-LITE-MANUAL-BATCH-V1"
+        or not expected or batch.get("manifest_id") != expected
+        or Path(path).name != f"batch_{expected}.json"
+        or not isinstance(batch.get("ranked_games"), list)
+    ):
+        empty_report["rejected"].append({"file": str(path), "reason": "invalid or stale manual batch"})
+        return current, empty_report
+    rows = batch["ranked_games"]
+    by_appid = {item["appid"]: item for item in work.get("items") or []}
+    from collections import Counter
+    counts = Counter(str(row.get("appid")) for row in rows if isinstance(row, dict))
+    valid, groups, rejected = [], {}, []
+    previous_interval = None
+    required = {"appid", *SECTIONS, "placement_reason", "fit_status", "higher_anchor_id", "lower_anchor_id"}
+    for index, row in enumerate(rows):
+        try:
+            if not isinstance(row, dict) or set(row) != required:
+                raise ValueError("wrong manual game fields")
+            appid = str(row["appid"])
+            if counts[appid] != 1 or appid not in by_appid:
+                raise ValueError("duplicate or unassigned game")
+            item = by_appid[appid]
+            result = {
+                "contract": CONTRACT, "schema_version": 1,
+                **{key: item[key] for key in IDENTITY_FIELDS},
+                **{key: row[key] for key in (*SECTIONS, "placement_reason", "fit_status")},
+                "relative_placement": {
+                    "higher_anchor_id": row["higher_anchor_id"],
+                    "lower_anchor_id": row["lower_anchor_id"],
+                },
+            }
+            validate_result(result, item)
+            if row["fit_status"] == "fit":
+                ratings = {a["anchor_id"]: a["fit_points"] for a in item["reference_anchors"]}
+                hi = 56.0 if row["higher_anchor_id"] is None else ratings[row["higher_anchor_id"]]
+                lo = 0.0 if row["lower_anchor_id"] is None else ratings[row["lower_anchor_id"]]
+                if not hi > lo or any(lo < score < hi for score in ratings.values()):
+                    raise ValueError("choose adjacent distinct anchor levels")
+                interval = (hi, lo)
+                if previous_interval is not None and interval != previous_interval and hi > previous_interval[1]:
+                    raise ValueError("placement contradicts descending batch order")
+                previous_interval = interval
+                groups.setdefault(interval, []).append(item["item_id"])
+            valid.append((str(path), result))
+        except (ValueError, KeyError, TypeError) as exc:
+            rejected.append({"file": str(path), "row": index + 1, "reason": str(exc)})
+    scores = {}
+    for (hi, lo), ids in groups.items():
+        # Distinct internal ordinal points; presentation may round, ordering must not.
+        for i, id_ in enumerate(ids, 1):
+            scores[id_] = hi - (hi - lo) * i / (len(ids) + 1)
+        if not (hi > scores[ids[0]] and scores[ids[-1]] > lo and
+                all(scores[a] > scores[b] for a, b in zip(ids, ids[1:]))):
+            # Reject only the exhausted interval rather than silently tie-break by time.
+            rejected.extend({"file": str(path), "item_id": id_, "reason": "comparison interval exhausted"} for id_ in ids)
+            for id_ in ids:
+                scores.pop(id_, None)
+    valid = [(p, d) for p, d in valid if d["fit_status"] != "fit" or d["item_id"] in scores]
+    current, report = ingest_results(work, valid, starting_state=current, accepted_at=accepted_at, ranked_scores=scores)
+    report["rejected"] = rejected + report["rejected"]
+    return current, report
+
+
+def accepted_current_index(source_work=None, current_state=None, at=None):
+    """Only exactly current, receipt-accepted Lite results may override Fast/legacy Deep.
+
+    The legacy source manifest still owns every eligible semantic identity. A Lite
+    result cannot manufacture a new work identity or survive changed Dossier bytes.
+    """
+    if not contract()["active"]:
+        return {}
+    source_work = source_work if source_work is not None else load(SOURCE_WORK)
+    current_state = current_state if current_state is not None else state()
+    items = list(source_work.get("items") or [])
+    if source_work.get("contract") != "PROGRESSIVE-PASS2-WORK-V1":
+        return {}
+    known_ids = {row["work_id"] for row in items if row.get("work_mode") == "normal_first_pass"}
+    items.extend(_current_v3_backfill(source_work, known_ids, at))
+    out = {}
+    for item in items:
+        if item.get("work_mode") != "normal_first_pass":
+            continue
+        entry = (current_state.get("entries") or {}).get(item_id(item))
+        if not isinstance(entry, dict):
+            continue
+        if entry.get("fit_status") not in {"fit", "not_fit", "insufficient"}:
+            continue
+        if any(entry.get(k) != item.get(k) for k in (
+            "appid", "work_id", "profile_pin_sha256", "profile_semantic_sha256",
+            "dossier_path", "dossier_content_sha256", "authorization_id",
+        )):
+            continue
+        try:
+            exact_dossier(item, at=at)
+        except (ValueError, KeyError, TypeError, OSError):
+            continue
+        out[item["work_id"]] = (entry, item)
+    return out
+
+
+def semantic_taste_entry(entry, item):
+    """Existing visual producer consumes accepted, not guessed, four-section semantics."""
+    if entry.get("fit_status") != "fit":
+        return {}
+    points = entry.get("fit_points")
+    if type(points) not in {int, float} or not 0 <= points <= 56:
+        raise ValueError("Deep Lite fit cannot project an unaccepted comparison score")
+    return {
+        "key": item["taste_subject_key"],
+        "appid": item["appid"],
+        "verdict": "INCLUDE",
+        "fit_level": "strong" if points >= 42 else "moderate",
+        "reason_code": "deep_lite_exact_comparative_fit",
+        "taste_fingerprint": item["taste_fingerprint"],
+        "candidate_context_sha256": item["candidate_context_sha256"],
+        "positive_evidence": list(entry["positives"]),
+        "negative_evidence": list(entry["negatives"]),
+        "deep_lite_fit_points": points,
+        "deep_lite_positives": list(entry["positives"]),
+        "deep_lite_negatives": list(entry["negatives"]),
+        "deep_lite_nuances": list(entry["nuances"]),
+        "deep_lite_placement_reason": entry["placement_reason"],
+        "deep_lite_item_id": entry["item_id"],
+        "fit_evidence_state": "sufficient",
+        "fit_evidence_confidence": "medium",
+        "evaluated_at_utc": entry["accepted_at_utc"],
+        "semantic_source": "deep_lite",
+        "semantic_generation_id": item["semantic_generation_id"],
+        "dossier_content_sha256": item["dossier_content_sha256"],
+    }
+
+
+def current_fit_semantic_entries(source_work=None, current_state=None):
+    return {
+        item["taste_subject_key"]: semantic_taste_entry(entry, item)
+        for entry, item in accepted_current_index(source_work, current_state).values()
+        if entry["fit_status"] == "fit"
+    }
+
+
+def current_entry(binding, current_state=None):
+    """Current authority requires meaningful Deep/profile/Dossier identity, not a daily hash."""
+    s = current_state if current_state is not None else state()
+    for entry in (s.get("entries") or {}).values():
+        if (
+            entry.get("work_id") == binding.get("work_id")
+            and entry.get("appid") == binding.get("appid")
+            and entry.get("profile_semantic_sha256") == binding.get("profile_semantic_sha256")
+            and entry.get("dossier_content_sha256") == binding.get("dossier_content_sha256")
+            and entry.get("authorization_id") == binding.get("authorization_id")
+        ):
+            return entry
+    return None

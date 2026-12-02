@@ -298,7 +298,22 @@ function renderFeed(){
   $('deepHistoryDetail').classList.toggle('hidden',!historyHtml);
   $('deepHistoryDetail').innerHTML=historyHtml;
   $('personalizationSection').classList.toggle('hidden',!personalized);
-  if(personalized){textList($('whyFit'),g.why_fit,'Персональная причина пока не подготовлена.');renderRisk(g);renderPriority(g)}
+  if(personalized){
+    textList($('whyFit'),g.why_fit,'Персональная причина пока не подготовлена.');
+    renderRisk(g);
+    if(g.analysis_semantic_source==='deep_lite'&&g.deep_lite&&g.deep_lite.fit_status==='fit'){
+      // Exact accepted one-pass analysis: four qualitative blocks only,
+      // fully escaped by textList; no source ledger or factor-grid display.
+      const lite=g.deep_lite;
+      textList($('whyFit'),(lite.positives||[]).map(x=>'Плюс: '+x),'');
+      textList($('risks'),(lite.negatives||[]).map(x=>'Минус: '+x),'');
+      textList($('cautions'),[
+        ...(lite.nuances||[]).map(x=>'Особенность: '+x),
+        'Почему на этом месте: '+String(lite.placement_reason||''),
+      ],'');
+    }
+    renderPriority(g);
+  }
   else if(twoStage){renderPriority(g);$('riskStatus').classList.add('hidden');$('whyFit').textContent='';$('risks').textContent='';$('cautions').textContent=''}
   else{$('prioritySection').classList.add('hidden');$('riskStatus').classList.add('hidden');$('whyFit').textContent='';$('risks').textContent='';$('cautions').textContent=''}
   $('fit').classList.toggle('hidden',!personalized);

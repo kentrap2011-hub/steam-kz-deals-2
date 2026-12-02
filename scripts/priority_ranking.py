@@ -359,6 +359,24 @@ def _taste_component(game, policy):
             'factor_breakdown': [],
         }
 
+    # Deep Lite is already placed in the owner's comparison scale in ONE
+    # semantic pass. No invented factor grid or separate achievement/duration/risk
+    # model is added on top of its personal fit.
+    lite_points = game.get('deep_lite_fit_points')
+    if game.get('analysis_semantic_source') == 'deep_lite' and lite_points is not None:
+        if type(lite_points) not in {int, float} or not 0 <= lite_points <= 56:
+            raise ValueError('Deep Lite comparative score outside accepted 0–56 interval')
+        return {
+            'id': 'taste',
+            'label': 'Соответствие игровому вкусу · Deep Lite',
+            'points': _round(lite_points, digits),
+            'max_points': 56.0,
+            'source': 'deep_lite_ordinal',
+            'source_label': 'Прямое сравнение с оценёнными играми',
+            'value': 'одноэтапное персональное сравнение',
+            'factor_breakdown': [],
+        }
+
     factor_defs = cfg.get('normalized_factor_weights') or {}
     factors = game.get('taste_factors')
     if isinstance(factors, dict) and set(factor_defs).issubset(factors):
@@ -728,13 +746,19 @@ def build_score_breakdown(game, policy):
     personal_cfg = model['personal']
 
     taste = _taste_component(game, policy)
-    personal_components = [
-        taste,
-        _wishlist_component(game, policy),
-        _achievement_component(game, policy),
-        _duration_component(game, policy),
-        _risk_component(game, policy),
-    ]
+    # Lite: personal points = 0–56 comparative fit + 0/4 Steam wishlist.
+    # No hidden quality factor, penalty or second semantic pass.
+    personal_components = (
+        [taste, _wishlist_component(game, policy)]
+        if taste.get('source') == 'deep_lite_ordinal'
+        else [
+            taste,
+            _wishlist_component(game, policy),
+            _achievement_component(game, policy),
+            _duration_component(game, policy),
+            _risk_component(game, policy),
+        ]
+    )
     personal_raw = sum(_as_number(row.get('points')) for row in personal_components)
     personal_score = _round(_clamp(personal_raw, 0, _as_number(personal_cfg.get('max'))), digits)
 
@@ -867,9 +891,12 @@ def apply_final_priority_order(items, now=None, policy_path=POLICY):
         )
         game['savings_rub'] = breakdown.get('standalone_savings_rub')
         risk_component = next(
-            row for row in breakdown['personal_components'] if row['id'] == 'risk'
+            (row for row in breakdown['personal_components'] if row['id'] == 'risk'),
+            None,
         )
-        game['risk_status']['score_penalty'] = -_as_number(risk_component.get('points'))
+        game['risk_status']['score_penalty'] = (
+            -_as_number(risk_component.get('points')) if risk_component else 0
+        )
 
     items.sort(key=lambda game: sort_key(game, order, now, policy))
     for index, game in enumerate(items, 1):

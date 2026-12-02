@@ -1827,3 +1827,9 @@ Status: `independently_accepted_producer_only_ready_for_director_merge_review`.
 - Proposed owner-authorized canonical V3 contract/Deep flags and 18-field one-table create-only research producer are confined to source PR; all original OLD/Lean data and other scheduled tasks left unchanged.
 - Worker report: `reviews/worker_reports/dossier-v3-r06-production-activation-01.md`. Full real LIVE gate: PR accepted with mandatory current-head CI and actual scheduled producer → main create-only candidate → ingest Actions → durable accepted receipt/store → eligible refreshed Deep work.
 - No second independent QA, manual backlog run, sample-to-production copy or self-merge. Existing concurrent work sections above remain untouched.
+
+## ЧАТ 3 — Deep Lite manual-only (PR #552; отдельная работа)
+
+- Ветка `implement/deep-lite-one-pass-20261201-chat3`. Старые результаты разработчика остаются только архивными, не импортируются в production.
+- Пользователь требует исключительно ручной запуск. Независимый пилот ЧАТ 5: шесть игр за 1m16s, только рейтинг и содержательный разбор. Смысловой формат принят в worker-чате. Повторный разбор для разрешения конфликтов не требуется.
+- Объединены изменения актуального main и PR #552; статистика сайта и Dossier V3 из main сохранены. Не сливать PR без подтверждённых проверок exact HEAD и разрешённой директорской приёмки. Автоматический Deep Lite и Dossier V3 остаются отключёнными.

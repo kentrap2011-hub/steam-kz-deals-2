@@ -409,4 +409,11 @@ def main():
 
 
 if __name__ == '__main__':
-    main()
+    # Frozen V2 profile/Deep provenance regression remains scoped to the
+    # historical inactive-Lite mode. Production cutover itself is validated
+    # against six exact accepted Lite results in scripts/test_deep_lite.py.
+    from unittest.mock import patch
+    import deep_lite
+    prior = dict(deep_lite.contract(), active=False, status='pilot_only')
+    with patch.object(deep_lite, 'contract', return_value=prior):
+        main()

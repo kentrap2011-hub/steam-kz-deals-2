@@ -160,5 +160,12 @@
     "scheduler_timezone": "Europe/Samara",
     "scheduler_schedule": "RRULE:FREQ=HOURLY;BYMINUTE=30;BYSECOND=0",
     "rule": "Deep is an independently recurring bounded semantic data-plane stage. GitHub owns scope, order, normal-first-pass accounting, recovery authorization, persistence, recomputation and completeness; exactly one matching Deep/PASS2 Scheduled Task may execute only GitHub-prepared current work."
+  },
+  "deep_lite_manual_override": {
+    "applies_when": "config/deep_lite_contract.json#active == true",
+    "semantic_execution": "explicit user launched manual only",
+    "recurring_deep_semantic_schedule_allowed": false,
+    "github_deterministic_preparation_ingest_publication_unchanged": true,
+    "overrides_legacy_deep_scheduled_worker_requirement": true
   }
 }

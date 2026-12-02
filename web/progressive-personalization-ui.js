@@ -146,6 +146,9 @@
            calibrated:'готово',diagnostic_incomplete:'требуется диагностика'}),
       ];
     }
+    if(game&&['deep_lite','deep_lite_pending'].includes(game.analysis_semantic_source)){
+      return [dossierIndicator(game),deepIndicator(game)];
+    }
     return [fastIndicator(game),dossierIndicator(game),deepIndicator(game)];
   }
   function twoStageStatisticsSections(status){
