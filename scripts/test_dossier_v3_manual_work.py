@@ -1,0 +1,144 @@
+#!/usr/bin/env python3
+"""Offline tests of the manual priority view; no production writes."""
+from datetime import datetime, timezone
+import json
+from pathlib import Path
+import tempfile
+import unittest
+from unittest.mock import patch
+
+from build_dossier_v3_manual_work import (
+    ROOT, MANIFEST, STORE, RECEIPTS, INBOX, LEGACY, DOC_SCHEMA,
+    RECEIPT_SCHEMA, blob_sha, build_projection, table_sha256,
+)
+
+NOW = datetime(2026, 12, 2, tzinfo=timezone.utc)
+CURRENT = "a" * 64
+OLD = "b" * 64
+OLDER = "c" * 64
+
+
+class PriorityProjectionTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name)
+        contract = "config/taste_steam_review_dossier_contract.json"
+        self.write(Path(contract), json.loads((ROOT / contract).read_text()))
+        self.rows = []
+
+    def write(self, relative, doc):
+        p = self.root / relative
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(json.dumps(doc), encoding="utf-8")
+
+    def add(self, appid, previous=False):
+        self.rows.append({"appid": str(appid), "title": f"Game {appid}",
+                          "reason": "refresh_required" if previous else "missing_dossier",
+                          "state": "invalid" if previous else "missing"})
+
+    def manifest(self):
+        self.write(MANIFEST, {"schema": "TASTE-STEAM-REVIEW-DOSSIER-WORK-V2",
+                              "schema_version": 2, "status": "work_required",
+                              "ttl_days": 20, "snapshot_id": CURRENT,
+                              "items": self.rows, "prepared_required_items": self.rows})
+
+    def accept(self, appid, snapshot, day, expires, *, title=None):
+        appid = str(appid)
+        title = title or f"Game {appid}"
+        name = f"App_{appid}--{snapshot}.json"
+        doc = {"schema": DOC_SCHEMA, "appid": appid, "title": title,
+               "generated_at_utc": day, "expires_at_utc": expires}
+        self.write(STORE / name, doc)
+        self.write(RECEIPTS / name, {
+            "schema": RECEIPT_SCHEMA, "status": "github_canonical_writer_published",
+            "appid": appid, "title": title, "snapshot_id": snapshot,
+            "generated_at_utc": day, "expires_at_utc": expires,
+            "canonical_sha256": table_sha256(doc),
+        })
+
+    def old(self, appid, day, expires="2026-10-25T00:00:00+00:00"):
+        self.write(LEGACY / f"App_{appid}.json", {"generated_at_utc": day,
+                                                "expires_at_utc": expires})
+
+    def project(self):
+        return build_projection(self.root, now=NOW)
+
+    def test_priority_excludes_current_acceptance_and_fresh_previous_snapshot(self):
+        for appid, previous in [(1, True), (2, False), (3, True), (4, False),
+                                (5, False), (6, False), (7, False), (8, True),
+                                (9, False), (10, False), (11, False)]:
+            self.add(appid, previous)
+        self.manifest()
+        raw = (self.root / MANIFEST).read_bytes()
+        self.old(1, "2026-10-01T00:00:00+00:00")
+        self.old(3, "2026-09-01T00:00:00+00:00")
+        self.accept(4, CURRENT, "2026-12-01T00:00:00+00:00", "2026-12-21T00:00:00+00:00")
+        self.accept(5, OLD, "2026-11-25T00:00:00+00:00", "2026-12-15T00:00:00+00:00")
+        self.accept(6, OLD, "2026-08-01T00:00:00+00:00", "2026-08-21T00:00:00+00:00")
+        self.write(INBOX / f"App_7--{CURRENT}.json", {})
+        self.write(RECEIPTS / f"App_10--{CURRENT}.json", {})
+        self.accept(11, OLD, "2026-11-25T00:00:00+00:00", "2026-12-15T00:00:00+00:00",
+                    title="Different edition")
+        p = self.project()
+        self.assertEqual([x["appid"] for x in p["ordered_items"]],
+                         ["2", "9", "6", "3", "1", "11", "8"])
+        self.assertEqual(p["counts"], {"accepted_current_snapshot": 1,
+                         "fresh_v3": 1, "already_submitted": 1, "blocked_receipt": 1,
+                         "missing_dossier": 2, "refresh_required": 5})
+        self.assertEqual(p["work_count"], 7)
+        self.assertEqual(sum(p["counts"].values()), p["source_required_count"])
+        self.assertEqual(p["source_manifest_blob_sha"], blob_sha(raw))
+        self.assertEqual((self.root / MANIFEST).read_bytes(), raw)
+
+    def test_latest_date_not_first_research_controls_refresh_order(self):
+        self.add(1)
+        self.add(2)
+        self.manifest()
+        self.accept(1, OLD, "2026-07-01T00:00:00+00:00", "2026-07-21T00:00:00+00:00")
+        self.accept(1, OLDER, "2026-10-01T00:00:00+00:00", "2026-10-21T00:00:00+00:00")
+        self.old(2, "2026-09-01T00:00:00+00:00")
+        self.assertEqual([x["appid"] for x in self.project()["ordered_items"]], ["2", "1"])
+
+    def test_current_acceptance_removes_item_without_rewriting_snapshot(self):
+        self.add(1)
+        self.add(2)
+        self.manifest()
+        before = self.project()
+        self.accept(1, CURRENT, "2026-12-01T00:00:00+00:00", "2026-12-21T00:00:00+00:00")
+        after = self.project()
+        self.assertEqual(before["snapshot_id"], after["snapshot_id"])
+        self.assertEqual(before["source_manifest_blob_sha"], after["source_manifest_blob_sha"])
+        self.assertEqual([r["appid"] for r in after["ordered_items"]], ["2"])
+        self.accept(2, CURRENT, "2026-12-01T00:00:00+00:00", "2026-12-21T00:00:00+00:00")
+        self.assertEqual(self.project()["status"], "scope_exhausted")
+
+    def test_validated_fresh_legacy_is_not_researched(self):
+        self.add(1, True)
+        self.add(2, True)
+        self.manifest()
+        for appid in (1, 2):
+            self.old(appid, "2026-11-25T00:00:00+00:00", "2026-12-15T00:00:00+00:00")
+        with patch("build_dossier_v3_manual_work.dossier_state_strict",
+                   side_effect=["fresh", ValueError("invalid legacy")]):
+            p = self.project()
+        self.assertEqual(p["counts"]["fresh_legacy"], 1)
+        self.assertEqual([x["appid"] for x in p["ordered_items"]], ["2"])
+
+    def test_corrupt_other_snapshot_does_not_hide_work_as_fresh(self):
+        self.add(1)
+        self.manifest()
+        self.accept(1, OLD, "2026-11-25T00:00:00+00:00", "2026-12-15T00:00:00+00:00")
+        self.write(RECEIPTS / f"App_1--{OLDER}.json", {})
+        self.assertEqual(self.project()["ordered_items"][0]["reason"], "refresh_required")
+
+    def test_duplicate_source_assignment_rejected(self):
+        self.add(1)
+        self.add(1)
+        self.manifest()
+        with self.assertRaises(ValueError):
+            self.project()
+
+
+if __name__ == "__main__":
+    unittest.main()
