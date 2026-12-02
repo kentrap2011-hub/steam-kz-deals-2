@@ -167,5 +167,53 @@ class SitePublicationResilienceTests(unittest.TestCase):
                 )
 
 
+class DeepLiteSiteStatsTests(unittest.TestCase):
+    def test_exact_current_lite_counts_and_stale_queue(self):
+        from unittest.mock import patch
+        import build_site_status as status
+        source = {'contract': 'PROGRESSIVE-PASS2-WORK-V1',
+                  'scope': {'deep_total_current_coverage_target': 5}}
+        entries = {
+            'a': {'fit_status': 'fit', 'accepted_at_utc': '2026-12-02T10:00:00Z'},
+            'b': {'fit_status': 'not_fit', 'accepted_at_utc': '2026-12-02T10:01:00Z'},
+            'c': {'fit_status': 'insufficient', 'accepted_at_utc': '2026-12-02T10:02:00Z'},
+            'old': {'fit_status': 'fit'},
+        }
+        accepted = {k: (entries[k], {'family_id': k}) for k in ('a', 'b', 'c')}
+        with patch.object(status.deep_lite, 'contract', return_value={'active': True}), \
+             patch.object(status.deep_lite, 'state', return_value={'entries': entries}), \
+             patch.object(status.deep_lite, 'accepted_current_index', return_value=accepted), \
+             patch.object(status.deep_lite, 'load', side_effect=[
+                 {'contract': status.deep_lite.WORK_CONTRACT, 'active': True,
+                  'source_work_sha256': 'obsolete', 'items': [{'family_id': 'old'}]},
+                 {'rejected': [{'reason': 'invalid or stale manual batch'}]}]):
+            result = status.build_deep_lite_metrics(source)
+        self.assertEqual(result['deep_lite_completed_count'], 2)
+        self.assertEqual(result['deep_lite_accepted_count'], 3)
+        self.assertEqual(result['deep_lite_remaining_count'], 3)
+        self.assertIsNone(result['deep_lite_ready_count'])
+        self.assertTrue(result['deep_lite_last_intake_stale_batch'])
+
+    def test_empty_state_current_queue_is_not_legacy_completion(self):
+        from unittest.mock import patch
+        import build_site_status as status
+        source = {'contract': 'PROGRESSIVE-PASS2-WORK-V1',
+                  'scope': {'deep_total_current_coverage_target': 4,
+                            'deep_authoritative_completed_count': 3}}
+        work = {'contract': status.deep_lite.WORK_CONTRACT, 'active': True,
+                'source_work_sha256': status.deep_lite.sha256(source),
+                'eligible_backfill_sha256': status.deep_lite.sha256([]),
+                'items': [{'family_id': 'a'}]}
+        with patch.object(status.deep_lite, 'contract', return_value={'active': True}), \
+             patch.object(status.deep_lite, 'state', return_value={'entries': {}}), \
+             patch.object(status.deep_lite, '_current_v3_backfill', return_value=[]), \
+             patch.object(status.deep_lite, 'load', side_effect=[work, {}]):
+            result = status.build_deep_lite_metrics(source)
+        self.assertEqual(result['deep_lite_completed_count'], 0)
+        self.assertEqual(result['deep_lite_ready_count'], 1)
+        self.assertTrue(result['deep_lite_queue_current'])
+        self.assertIsNone(result['deep_lite_last_write_at_utc'])
+
+
 if __name__ == '__main__':
     unittest.main()
