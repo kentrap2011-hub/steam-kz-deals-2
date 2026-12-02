@@ -8,6 +8,13 @@ on:
       - "scripts/deep_lite.py"
       - "scripts/ingest_deep_lite.py"
       - "scripts/test_deep_lite.py"
+      - "scripts/persist_deep_lite.sh"
+      - "scripts/test_deep_lite_persistence.py"
+      - ".github/workflows/build-pre-ai-store-snapshot.yml"
+      - ".github/workflows/ingest-dossier-v3.yml"
+      - ".github/workflows/ingest-dossier-v3-issue-queue.yml"
+      - ".github/workflows/ingest-progressive-pass1.yml"
+      - ".github/workflows/ingest-taste-steam-review-dossier-checkpoint.yml"
       - "scripts/progressive_personalization.py"
       - "scripts/priority_ranking.py"
       - "scripts/build_final_visual_payload.py"
@@ -37,6 +44,10 @@ jobs:
           python-version: "3.12"
       - name: Compile GitHub-owned Deep Lite producer and site integrations
         run: python -m py_compile scripts/deep_lite.py scripts/ingest_deep_lite.py scripts/progressive_personalization.py scripts/priority_ranking.py scripts/build_final_visual_payload.py
+      - name: Exercise canonical persistence against concurrent Git main updates
+        run: |
+          bash -n scripts/persist_deep_lite.sh
+          python scripts/test_deep_lite_persistence.py
       - name: Run source, active-mode projection and real six-game semantic regressions
         run: python scripts/test_deep_lite.py
       - name: Compile real site UI and check historic badge compatibility
