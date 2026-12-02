@@ -4,6 +4,12 @@ on:
   issues:
     types: [opened, reopened, edited]
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/build_dossier_v3_manual_work.py'
+      - 'scripts/persist_dossier_v3_manual_work.sh'
+      - 'config/dossier_v3_manual_40_trial_prompt.md'
 
 permissions:
   contents: write
@@ -18,7 +24,7 @@ concurrency:
 
 jobs:
   drain-and-ingest:
-    if: github.repository == 'kentrap2011-hub/steam-kz-deals-2' && (github.event_name == 'workflow_dispatch' || (github.event.issue.user.login == 'kentrap2011-hub' && startsWith(github.event.issue.title, '[DOSSIER-V3]')))
+    if: github.repository == 'kentrap2011-hub/steam-kz-deals-2' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch' || (github.event.issue.user.login == 'kentrap2011-hub' && startsWith(github.event.issue.title, '[DOSSIER-V3]')))
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -33,6 +39,7 @@ jobs:
 
       - name: Gate contract and transport each file independently
         id: drain
+        if: github.event_name != 'push'
         uses: actions/github-script@v7
         with:
           script: |
@@ -112,3 +119,9 @@ jobs:
       - name: Refresh Deep Lite after canonical V3 issue publication
         if: ${{ !cancelled() && steps.canonical_v3.outcome == 'success' }}
         run: bash scripts/persist_deep_lite.sh
+
+      # The view is derived from committed canonical state, independently of intake.
+      # Source merge bootstraps the view without draining/reopening any issues.
+      - name: Refresh current V3 manual work view
+        if: ${{ !cancelled() && (github.event_name == 'push' || (steps.drain.outputs.active == 'true' && steps.canonical_v3.outcome != 'failure')) }}
+        run: bash scripts/persist_dossier_v3_manual_work.sh
