@@ -1,6 +1,9 @@
 name: Validate old six Dossier strict sandbox control
 
 on:
+  # Recovery of missing pull_request delivery for PR #596; same read-only jobs.
+  push:
+    branches: ['fix/dossier-v3-current-priority-work-20261202']
   pull_request:
     paths:
       - "config/dossier_old6_fresh_strict_control_v1.json"
@@ -22,7 +25,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.pull_request.head.sha }}
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           fetch-depth: 0
       - uses: actions/setup-python@v5
         with:
