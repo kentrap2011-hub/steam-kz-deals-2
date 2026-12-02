@@ -471,6 +471,7 @@ def build_state_index(context_rows=None, projection_doc=None, taste_entries=None
                 'fit_status': lite_entry['fit_status'],
                 'fit_points': lite_entry['fit_points'],
                 'item_id': lite_entry['item_id'],
+                'dossier_content_sha256': lite_entry['dossier_content_sha256'],
             } if lite_complete else None
         )
         state['deep_lite_fit_points'] = (

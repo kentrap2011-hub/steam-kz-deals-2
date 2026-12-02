@@ -33,7 +33,7 @@ on:
       - ".github/workflows/build-daily-visual-payload.yml"
       - ".github/workflows/deploy-visual.yml"
       - ".github/workflows/validate-site-publication-resilience.yml"
-  # PR #606 recovery: exact HEAD CI also reruns after archived-pilot/audit repairs.
+  # Exact HEAD validation includes actual accepted-Lite cards after the binding gate.
   push:
     branches: [main, 'fix/dossier-v3-current-priority-work-20261202', 'fix/site-deep-lite-statistics-20261202-chat4', 'fix/site-lite-live-publication-20261202-chat4']
     paths:
@@ -117,6 +117,7 @@ jobs:
               assert isinstance(row['total_score'], (float,int))
           assert [row['priority_rank'] for row in visual['items']]==list(range(1,len(visual['items'])+1))
           assert status['deep_lite_fit_count']==len(ids)
+          assert not (status.get('site_quarantine_category_counts') or {}).get('card_binding'), 'current Lite binding quarantined'
           print('CURRENT_ACCEPTED_LITE_VISUAL_OK', len(rows), 'visible of', len(ids), 'accepted fit')
           PY
 

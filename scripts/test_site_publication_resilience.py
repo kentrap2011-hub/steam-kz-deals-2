@@ -215,5 +215,43 @@ class DeepLiteSiteStatsTests(unittest.TestCase):
         self.assertIsNone(result['deep_lite_last_write_at_utc'])
 
 
+class DeepLiteCardPublicationTests(unittest.TestCase):
+    def test_exact_lite_binding_and_explanation_are_not_v2(self):
+        import grounded_negative_visual as negative
+        from validate_card_explanations import validate_item
+        item_id, dossier = 'a' * 64, 'b' * 64
+        entry = {'semantic_source': 'deep_lite', 'verdict': 'INCLUDE',
+                 'deep_lite_item_id': item_id, 'dossier_content_sha256': dossier,
+                 'semantic_generation_id': 'current', 'deep_lite_fit_points': 45.0,
+                 'deep_lite_positives': ['Динамичная смена задач.'],
+                 'deep_lite_negatives': ['Однообразие отдельных эпизодов.'],
+                 'deep_lite_nuances': [], 'deep_lite_placement_reason': 'Сопоставление.'}
+        provenance = {'source': 'deep_lite_exact_accepted_one_pass',
+                      'item_id': item_id, 'dossier_content_sha256': dossier}
+        game = {'id': 'game:1', 'title': 'fixture',
+                'analysis_semantic_source': 'deep_lite', 'analysis_semantic_generation_id': 'current',
+                'analysis_state': 'analyzed_fit', 'analysis_resolution_pass': 'pass2',
+                'pass2_attempted': True, 'deep_stage_state': 'completed', 'deep_stage_outcome': 'fit',
+                'effective_analysis_source': 'deep', 'deep_lite_fit_points': 45.0,
+                'deep_lite': {'item_id': item_id, 'dossier_content_sha256': dossier, 'fit_status': 'fit',
+                              'fit_points': 45.0, 'positives': entry['deep_lite_positives'],
+                              'negatives': entry['deep_lite_negatives'], 'nuances': [],
+                              'placement_reason': 'Сопоставление.'},
+                'why_fit': entry['deep_lite_positives'],
+                'why_fit_status': {'has_described_fit': True, 'grounding': 'grounded'},
+                'why_fit_provenance': [provenance],
+                'cautions': entry['deep_lite_negatives'], 'caution_provenance': [provenance]}
+        self.assertTrue(negative.has_current_personalized_binding(game, {}, entry))
+        self.assertEqual(validate_item(game), [])
+        self.assertFalse(negative.has_current_personalized_binding(game, {'status': 'cache_hit'}, {}))
+        tampered = copy.deepcopy(game)
+        tampered['deep_lite']['dossier_content_sha256'] = 'c' * 64
+        self.assertFalse(negative.has_current_personalized_binding(tampered, {}, entry))
+        self.assertTrue(validate_item(tampered))
+        tampered = copy.deepcopy(game)
+        tampered['why_fit'] = ['Другой текст.']
+        self.assertTrue(validate_item(tampered))
+
+
 if __name__ == '__main__':
     unittest.main()

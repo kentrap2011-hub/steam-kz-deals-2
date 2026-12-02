@@ -45,8 +45,39 @@ def validate_item(game):
     fit_status = game.get('why_fit_status') or {}
     fit_provenance = game.get('why_fit_provenance') or []
 
-    is_deep = game.get('effective_analysis_source') == 'deep'
+    is_lite = game.get('analysis_semantic_source') == 'deep_lite'
+    is_deep = game.get('effective_analysis_source') == 'deep' and not is_lite
     linked_deep_positive = is_deep and game.get('score_explainability_status') == 'linked_v1'
+    lite = game.get('deep_lite') or {}
+
+    def exact_lite_text(texts, provenance, source_key):
+        expected = lite.get(source_key)
+        return (
+            isinstance(expected, list)
+            and texts == expected[:len(texts)]
+            and len(provenance) == len(texts)
+            and all(isinstance(row, dict)
+                    and row.get('source') == 'deep_lite_exact_accepted_one_pass'
+                    and row.get('item_id') == lite.get('item_id')
+                    and row.get('dossier_content_sha256') == lite.get('dossier_content_sha256')
+                    for row in provenance)
+        )
+
+    if is_lite:
+        import re
+        if not (
+            all(isinstance(lite.get(key), str) and re.fullmatch(r'[0-9a-f]{64}', lite[key])
+                for key in ('item_id', 'dossier_content_sha256'))
+            and lite.get('fit_status') == 'fit'
+            and type(lite.get('fit_points')) in {int, float}
+            and 0 <= lite['fit_points'] <= 56
+            and lite['fit_points'] == game.get('deep_lite_fit_points')
+            and game.get('effective_analysis_source') == 'deep'
+            and game.get('analysis_state') == 'analyzed_fit'
+        ):
+            errors.append(f'{title}: Lite accepted result presentation binding invalid')
+        if not exact_lite_text(reasons, fit_provenance, 'positives'):
+            errors.append(f'{title}: Lite positive text/provenance differs from accepted result')
 
     for reason in reasons:
         if reason.startswith(GENERIC_POSITIVE_PREFIX):
@@ -54,7 +85,7 @@ def validate_item(game):
         # Authoritative linked Deep reasons prove personalization through the
         # accepted DEEP-SCORE-EVIDENCE-V1 provenance below. Legacy/non-Deep
         # reasons keep the older explicit-text compatibility guard.
-        if not linked_deep_positive and 'теб' not in reason.casefold():
+        if not (linked_deep_positive or is_lite) and 'теб' not in reason.casefold():
             errors.append(f'{title}: positive lacks explicit personal-taste link')
         lowered = reason.casefold()
         if any(term in lowered for term in COMMERCIAL_ONLY_TERMS):
@@ -97,7 +128,7 @@ def validate_item(game):
                     game.get('analysis_semantic_generation_id') or ''
                 ):
                     errors.append(f'{title}: Deep positive provenance generation binding mismatch')
-            elif row.get('source') != 'taste_positive_evidence' or not str(row.get('evidence') or '').strip():
+            elif not is_lite and (row.get('source') != 'taste_positive_evidence' or not str(row.get('evidence') or '').strip()):
                 errors.append(f'{title}: positive provenance is not grounded Taste evidence')
     elif fit_status.get('has_described_fit') is True:
         errors.append(f'{title}: why_fit_status describes a positive but why_fit is empty')
@@ -116,7 +147,12 @@ def validate_item(game):
     caution_provenance = game.get('caution_provenance') or []
     negative_status = game.get('negative_assessment_status')
 
-    if cautions:
+    if is_lite:
+        if not exact_lite_text(cautions, caution_provenance, 'negatives'):
+            errors.append(f'{title}: Lite caution text/provenance differs from accepted result')
+        if risks or risk_codes or risk_provenance or risk_status.get('has_described_risk'):
+            errors.append(f'{title}: Lite card exposes unsupported legacy risk presentation')
+    elif cautions:
         if len(caution_provenance) != len(cautions):
             errors.append(f'{title}: visible caution count and provenance count differ')
         has_dossier_caution = False
@@ -167,7 +203,7 @@ def validate_item(game):
     elif caution_provenance:
         errors.append(f'{title}: caution provenance exists without visible caution')
 
-    if game.get('effective_analysis_source') == 'deep':
+    if is_deep:
         allowed_negative = {
             'completed_with_confirmed_risk',
             'completed_with_caution',
