@@ -3,6 +3,7 @@
 import hashlib
 import json
 import re
+import subprocess
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from urllib.parse import parse_qsl, urlencode, urlparse, urlunparse
@@ -927,6 +928,7 @@ def validate_dossier_strict(
     schema_doc=None,
     evidence_contract=None,
     require_fresh_at_acceptance=True,
+    worker_prompt_text=None,
 ):
     """Validate the active V2 web-evidence dossier and all prior hardening invariants."""
     schema_doc = schema_doc or load_worker_schema()
@@ -940,7 +942,9 @@ def validate_dossier_strict(
         raise ValueError("unsupported web evidence dossier schema")
     if not _json_int(dossier.get("schema_version")) or dossier["schema_version"] != schema_doc["dossier_schema_version"]:
         raise ValueError("dossier schema_version must be canonical JSON integer 2")
-    expected_binding = current_worker_contract_binding(schema_doc, evidence_contract)
+    expected_binding = current_worker_contract_binding(
+        schema_doc, evidence_contract, worker_prompt_text=worker_prompt_text
+    )
     if dossier.get("web_evidence_contract_binding") != expected_binding:
         raise ValueError("dossier web-evidence compatibility binding is missing or stale")
     appid = dossier.get("appid")
@@ -1122,6 +1126,85 @@ def validate_dossier_strict(
     _validate_no_author_identity_payload(dossier, evidence_contract)
     _validate_no_raw_or_personal_payload(dossier)
     return dossier
+
+
+def inspect_accepted_legacy(record, *, repo_root=ROOT, now=None,
+                            expected_appid, expected_title, expected_ttl_days=None,
+                            contract=None):
+    """Exact committed old canonical evidence, under today's quality and TTL rules.
+
+    OLD has a canonical store, not a V3 receipt. Lean still requires its own
+    live owner gate and exact receipt; a sandbox result is never canonical.
+    A known prompt-only clarification may not invalidate otherwise identical
+    evidence. Keep the original binding and verify every current quality rule.
+    """
+    root = Path(repo_root).resolve()
+    now = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
+    if not isinstance(record, dict):
+        raise ValueError("legacy canonical record missing")
+    appid = str(expected_appid)
+    if not appid.isdigit():
+        raise ValueError("legacy AppID invalid")
+    path = Path("data/cache/taste_steam_review_dossiers") / f"App_{appid}.json"
+    doc = record.get("doc")
+    if (record.get("path") != path.as_posix() or not isinstance(doc, dict)
+            or doc.get("appid") != appid or doc.get("title") != expected_title):
+        raise ValueError("legacy canonical path/AppID/edition mismatch")
+    disk = root / path
+    if disk.is_symlink() or not disk.is_file() or disk.resolve() != disk:
+        raise ValueError("legacy canonical file missing/unsafe")
+    raw = disk.read_bytes()
+    if (hashlib.sha256(raw).hexdigest() != record.get("content_sha256")
+            or json.loads(raw.decode("utf-8")) != doc):
+        raise ValueError("legacy exact content mismatch")
+    generated = parse_utc(doc.get("generated_at_utc"))
+    expires = parse_utc(doc.get("expires_at_utc"))
+    if generated > now or expires <= now:
+        raise ValueError("legacy Dossier future or expired")
+    from taste_steam_review_dossier_daily import load_contract
+    contract = contract if contract is not None else load_contract(
+        root / "config/taste_steam_review_dossier_contract.json")
+    ttl = expected_ttl_days if expected_ttl_days is not None else contract["freshness"]["default_ttl_days"]
+    if doc.get("schema") == "DOSSIER-NOTES-V2-LEAN-FINAL-V1":
+        from dossier_lean_canonical_dual import inspect_accepted_lean
+        return inspect_accepted_lean(
+            record, repo_root=root, now=now, expected_appid=appid,
+            expected_title=expected_title, expected_ttl_days=ttl, stage="deep"
+        )["binding"]
+    if doc.get("schema") != "TASTE-STEAM-REVIEW-DOSSIER-V2":
+        raise ValueError("unsupported legacy canonical Dossier schema")
+    committed = subprocess.run(
+        ["git", "-C", str(root), "show", "HEAD:" + path.as_posix()],
+        capture_output=True, check=False,
+    )
+    if committed.returncode or committed.stdout != raw:
+        raise ValueError("legacy Dossier is not exact committed canonical evidence")
+    current = current_worker_contract_binding()
+    observed = doc.get("web_evidence_contract_binding")
+    prompt = None
+    if observed != current:
+        # #371 changed the prompt's basis-specific null-mask explanation only.
+        # This is an exact, bounded compatibility pair, not a general exemption
+        # for changed source/schema/quality requirements. Current validation
+        # below still enforces the null masks and every other content rule.
+        prior_sha = "719722e85584c32bf10f877cdd19465dfc74a40a0a0992fe1f5e02ae828ff18d"
+        current_sha = "b30aed8bd8768c9f9b074a655f1f15e82023363803bca5a4372aa662ef8285fb"
+        if (current.get("worker_prompt_sha256") != current_sha
+                or observed != {**current, "worker_prompt_sha256": prior_sha}):
+            raise ValueError("legacy evidence/schema/prompt binding incompatible")
+        pinned = subprocess.run(
+            ["git", "-C", str(root), "show",
+             "5a296a98b256ea32ea1e0eb6e7d05b64ebefffc3:config/taste_steam_review_dossier_worker_prompt.md"],
+            capture_output=True, check=False,
+        )
+        if pinned.returncode or hashlib.sha256(pinned.stdout).hexdigest() != prior_sha:
+            raise ValueError("legacy compatible prompt provenance unavailable")
+        prompt = pinned.stdout.decode("utf-8")
+    validate_dossier_strict(
+        doc, contract, expected_appid=appid, expected_title=expected_title,
+        expected_ttl_days=ttl, now=now, worker_prompt_text=prompt,
+    )
+    return observed
 
 
 def dossier_state_strict(dossier, contract, *, now=None, expected_appid=None, expected_title=None, expected_ttl_days=None):

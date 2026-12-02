@@ -119,8 +119,8 @@ class PriorityProjectionTests(unittest.TestCase):
         self.manifest()
         for appid in (1, 2):
             self.old(appid, "2026-11-25T00:00:00+00:00", "2026-12-15T00:00:00+00:00")
-        with patch("build_dossier_v3_manual_work.dossier_state_strict",
-                   side_effect=["fresh", ValueError("invalid legacy")]):
+        with patch("build_dossier_v3_manual_work.inspect_accepted_legacy",
+                   side_effect=[{"verified": True}, ValueError("invalid legacy")]):
             p = self.project()
         self.assertEqual(p["counts"]["fresh_legacy"], 1)
         self.assertEqual([x["appid"] for x in p["ordered_items"]], ["2"])

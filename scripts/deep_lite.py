@@ -103,7 +103,14 @@ def exact_dossier(item, at=None):
         if accepted["binding"] != item.get("dossier_compatibility_binding"):
             raise ValueError("V3 receipt/Deep compatibility binding mismatch")
     else:
-        raise ValueError("Deep Lite requires accepted V3 for first cutover; no raw or legacy preview")
+        from taste_steam_review_dossier_strict import inspect_accepted_legacy
+        accepted_binding = inspect_accepted_legacy(
+            {"path": item["dossier_path"], "content_sha256": item["dossier_content_sha256"], "doc": doc},
+            repo_root=ROOT, now=at, expected_appid=item["appid"],
+            expected_title=(item.get("semantic_input") or {}).get("title"),
+        )
+        if accepted_binding != item.get("dossier_compatibility_binding"):
+            raise ValueError("legacy/Deep compatibility binding mismatch")
     return doc
 
 
@@ -185,27 +192,29 @@ def anchors(cfg, profile, current_state):
 
 
 def _current_v3_backfill(source, known_work_ids, at):
-    """Eligible V3 games omitted by the old V2 completion/migration source.
+    """Eligible accepted Dossiers omitted by the old V2 completion/migration source.
 
-    Never mutate the archived V2 state. Newly unanalyzed games precede historical
-    completed games; the latter are considered oldest-first for Lite refresh.
-    Accepted V3 receipts are still required before any extra item becomes runnable.
+    Prefer the existing current V3 selection; independently accepted, current
+    OLD/Lean is also usable. Never promote a rejected V3 or a Lean preview.
+    Never mutate archived V2 state; preserve its existing priority ordering.
     """
     import progressive_pass1
     import progressive_pass2
     from dossier_v3_canonical import inspect_accepted
+    from taste_steam_review_dossier_strict import inspect_accepted_legacy
 
     cache_key = (sha256(source), tuple(sorted(known_work_ids)), str(at or "current"))
     if cache_key in _BACKFILL_CACHE:
         return list(_BACKFILL_CACHE[cache_key])
 
     v3_store = ROOT / "data/cache/dossier_v3"
-    if not v3_store.is_dir():
-        return []
+    legacy_store = ROOT / "data/cache/taste_steam_review_dossiers"
     accepted_appids = {
         path.name.split("--", 1)[0].removeprefix("App_")
         for path in v3_store.glob("App_*--*.json")
-    }
+    } | {path.stem.removeprefix("App_") for path in legacy_store.glob("App_*.json")}
+    if not accepted_appids:
+        return []
     context = progressive_pass1.load_jsonl(progressive_pass1.PROGRESSIVE_CONTEXT)
     projection = progressive_pass2.load_json(progressive_pass1.TASTE_PROJECTION)
     queue = progressive_pass1.load_jsonl(progressive_pass1.TASTE_QUEUE)
@@ -224,28 +233,50 @@ def _current_v3_backfill(source, known_work_ids, at):
         if not isinstance(queue_row, dict):
             continue
         dossier_record = progressive_pass2.canonical_dossier_loader(appid)
-        if not isinstance(dossier_record, dict) or (dossier_record.get("doc") or {}).get("schema") != "DOSSIER-V3-CANONICAL-V1":
-            continue
-        title = progressive_pass2._semantic_input(queue_row).get("title")
+        semantic_input = progressive_pass2._semantic_input(queue_row)
+        title = semantic_input.get("title")
+        item = None
+        candidates = [dossier_record]
+        # An independently accepted old format is not a fallback to an older
+        # V3 snapshot: the existing latest-V3 fail-closed rule remains intact.
+        legacy_path = legacy_store / f"App_{appid}.json"
         try:
-            accepted = inspect_accepted(
-                dossier_record, repo_root=ROOT, now=at,
-                expected_appid=appid, expected_title=title, stage="deep"
-            )
-            eligible, _ = progressive_pass2.dossier_is_eligible(
-                binding=binding,
-                semantic_input=progressive_pass2._semantic_input(queue_row),
-                dossier_record=dossier_record,
-                current_binding=accepted["binding"],
-                now=at,
-            )
-            if not eligible:
+            if legacy_path.is_file() and not legacy_path.is_symlink():
+                raw = legacy_path.read_bytes()
+                legacy_record = {"path": legacy_path.relative_to(ROOT).as_posix(),
+                                 "content_sha256": hashlib.sha256(raw).hexdigest(),
+                                 "doc": json.loads(raw.decode("utf-8"))}
+                if legacy_record != dossier_record:
+                    candidates.append(legacy_record)
+        except (ValueError, TypeError, OSError):
+            pass
+        for record in candidates:
+            if not isinstance(record, dict) or not isinstance(record.get("doc"), dict):
                 continue
-            item = progressive_pass2.make_work_item(
-                binding, queue_row, dossier_record, accepted["binding"],
-                work_mode="normal_first_pass"
-            )
-        except (ValueError, KeyError, TypeError, OSError):
+            try:
+                if record["doc"].get("schema") == "DOSSIER-V3-CANONICAL-V1":
+                    compatible = inspect_accepted(
+                        record, repo_root=ROOT, now=at, expected_appid=appid,
+                        expected_title=title, stage="deep"
+                    )["binding"]
+                else:
+                    compatible = inspect_accepted_legacy(
+                        record, repo_root=ROOT, now=at, expected_appid=appid,
+                        expected_title=title,
+                    )
+                eligible, _ = progressive_pass2.dossier_is_eligible(
+                    binding=binding, semantic_input=semantic_input,
+                    dossier_record=record, current_binding=compatible, now=at,
+                )
+                if eligible:
+                    item = progressive_pass2.make_work_item(
+                        binding, queue_row, record, compatible,
+                        work_mode="normal_first_pass"
+                    )
+                    break
+            except (ValueError, KeyError, TypeError, OSError):
+                continue
+        if item is None:
             continue
         prior = last_deep.get(family_id) or {}
         attempted = bool(prior.get("normal_first_pass_attempted"))
@@ -280,7 +311,7 @@ def build_work(source=None, current_state=None, at=None):
     primary = [src for src in source.get("items") or [] if src.get("work_mode") == "normal_first_pass"]
     known_work_ids = {row["work_id"] for row in primary}
     # During active cutover the old V2 authoritative completions may no longer
-    # occur in its own queue. Give them new Lite work from exact accepted V3.
+    # occur in its own queue. Give them new Lite work from exact accepted Dossiers.
     backfill = (
         _current_v3_backfill(source, known_work_ids, at)
         if cfg["active"] else []
