@@ -369,3 +369,22 @@ assert(css.includes('.statistics-last-write{'));
 assert(css.includes('.list-card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;min-width:0}'));
 
 console.log('progressive personalization stage/statistics UI regression: ok');
+
+
+// Active Lite never borrows the archived 46/708 V2 or Fast counters.
+const liteStats={deep_lite_active:true,deep_lite_total_current_scope:679,
+  deep_lite_completed_count:2,deep_lite_fit_count:1,deep_lite_not_fit_count:1,
+  deep_lite_insufficient_count:1,deep_lite_remaining_count:677,deep_lite_ready_count:null,
+  deep_lite_queue_current:false,deep_lite_last_intake_stale_batch:true,
+  dossier_v3_observability:'available',dossier_v3_current_total:656,
+  deep_authoritative_completed_count:47,fast_total_current_scope:679};
+const liteSections=ui.statisticsSections(ui.selectStatisticsStatus({}, {processing_status:liteStats},null));
+assert.deepStrictEqual(liteSections.map(s=>s.key),['dossier','deep_lite','translation','publication']);
+assert.strictEqual(liteSections[1].denominator,679);
+assert.strictEqual(liteSections[1].rows.find(r=>r.key==='deep_lite_completed_count').value,2);
+assert.strictEqual(liteSections[1].rows.find(r=>r.key==='deep_lite_ready_count').value,null);
+assert(liteSections[1].note.includes('отклонён'));
+const liteFallback=ui.statisticsSections(ui.selectStatisticsStatus({deep_authoritative_completed_count:47},null,null,true));
+assert.strictEqual(liteFallback[1].denominator,null);
+assert.strictEqual(liteFallback[1].rows.find(r=>r.key==='deep_lite_completed_count').value,null);
+assert(!liteFallback.some(s=>s.key==='fast'||s.key==='deep'));

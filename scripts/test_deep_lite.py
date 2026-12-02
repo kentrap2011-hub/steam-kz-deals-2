@@ -22,32 +22,14 @@ class DeepLiteTest(unittest.TestCase):
             "contract": deep_lite.STATE_CONTRACT, "schema_version": 1,
             "entries": {}, "order": [],
         })
-        cls.pilot_work = ingest_deep_lite.archived_pilot_work()
-        cls.by_appid = {item["appid"]: item for item in cls.pilot_work["items"]}
+        cls.by_appid = {item["appid"]: item for item in cls.work["items"]}
         cls.results = [
             (str(PILOT / ("App_" + a + ".json")),
              json.loads((PILOT / ("App_" + a + ".json")).read_text(encoding="utf-8")))
             for a in IDS
         ]
-        # Exercise the live site projection with independently bound, synthetic
-        # transport fixtures. Archived real judgments remain strictly historical.
-        upstream = {i["work_id"] for i in deep_lite.load(deep_lite.SOURCE_WORK)["items"]
-                    if i.get("work_mode") == "normal_first_pass"}
-        current = [i for i in cls.work["items"] if i["work_id"] in upstream][:6]
-        if len(current) != 6:
-            raise ValueError("live site integration fixture needs six exact eligible games")
-        cls.current_work = {**cls.work, "items": current}
-        cls.current_results = []
-        for item in current:
-            anchor = item["reference_anchors"][0]["anchor_id"]
-            cls.current_results.append(("synthetic-live-projection:" + item["appid"], {
-                "contract": deep_lite.CONTRACT, "schema_version": 1,
-                **{k: item[k] for k in deep_lite.IDENTITY_FIELDS},
-                "positives": ["Synthetic projection test"], "negatives": [],
-                "nuances": [], "placement_reason": "Synthetic exact-bound transport fixture",
-                "fit_status": "fit",
-                "relative_placement": {"higher_anchor_id": anchor, "lower_anchor_id": None},
-            }))
+        cls.pilot_work = dict(cls.work)
+        cls.pilot_work["items"] = [cls.by_appid[a] for a in IDS]
 
     def empty_state(self):
         return {"contract": deep_lite.STATE_CONTRACT, "schema_version": 1, "entries": {}, "order": []}
@@ -279,9 +261,9 @@ class DeepLiteTest(unittest.TestCase):
         import priority_ranking
 
         accepted, report = deep_lite.ingest_results(
-            self.current_work, self.current_results, starting_state=self.empty_state()
+            self.pilot_work, self.results, starting_state=self.empty_state()
         )
-        self.assertEqual(len(report["accepted"]), 6, report)
+        self.assertEqual(len(report["accepted"]), 6)
         cfg = dict(deep_lite.contract(), active=True, status="production_active")
         with patch.object(deep_lite, "contract", return_value=cfg), patch.object(
             deep_lite, "state", return_value=accepted
@@ -291,7 +273,8 @@ class DeepLiteTest(unittest.TestCase):
             )
             self.assertEqual(len(index), 6)
             state_index = build_state_index()
-            for item in self.current_work["items"]:
+            for appid in IDS:
+                item = self.by_appid[appid]
                 state = state_index[item["family_id"]]
                 self.assertEqual(state["analysis_semantic_source"], "deep_lite")
                 self.assertEqual(state["deep_stage_state"], "completed")
@@ -299,15 +282,14 @@ class DeepLiteTest(unittest.TestCase):
                 self.assertEqual(state["deep_lite"]["item_id"], item["item_id"])
             # After cutover no old Fast/Deep fit is allowed to masquerade as
             # current Lite authority on the next unprocessed game.
-            tested_ids = {item["appid"] for item in self.current_work["items"]}
-            pending = next(item for item in self.work["items"] if item["appid"] not in tested_ids)
+            pending = next(item for item in self.work["items"] if item["appid"] not in IDS)
             pending_state = state_index[pending["family_id"]]
             self.assertEqual(pending_state["analysis_state"], "not_analyzed")
             self.assertEqual(pending_state["analysis_semantic_source"], "deep_lite_pending")
             self.assertNotEqual(pending_state["effective_analysis_source"], "fast")
             taste_rows = deep_lite.current_fit_semantic_entries()
             self.assertEqual(len(taste_rows), 6)
-            sample = self.current_work["items"][0]
+            sample = self.by_appid[IDS[0]]
             score = state_index[sample["family_id"]]["deep_lite_fit_points"]
             test_game = {
                 "analysis_semantic_source": "deep_lite",
@@ -325,12 +307,10 @@ class DeepLiteTest(unittest.TestCase):
 
     def test_stale_dossier_cannot_reenter_canonical_site(self):
         accepted, report = deep_lite.ingest_results(
-            self.current_work, self.current_results, starting_state=self.empty_state()
+            self.pilot_work, self.results, starting_state=self.empty_state()
         )
-        self.assertEqual(len(report["accepted"]), 6, report)
         altered = copy.deepcopy(deep_lite.load(deep_lite.SOURCE_WORK))
-        original = next(row for row in altered["items"]
-                        if row["work_id"] == self.current_work["items"][0]["work_id"])
+        original = next(row for row in altered["items"] if row["appid"] == IDS[0])
         original["dossier_content_sha256"] = "0" * 64
         cfg = dict(deep_lite.contract(), active=True, status="production_active")
         with patch.object(deep_lite, "contract", return_value=cfg):

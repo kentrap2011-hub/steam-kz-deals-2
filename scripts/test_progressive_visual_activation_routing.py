@@ -228,6 +228,14 @@ def main():
     assert compatible is False
     assert reason == 'source_integrity_invalid'
 
+    # Lite's first accepted state must invalidate a purchase-only visual.
+    v = compatible_visual()
+    expected = {'deep_lite_state_blob_sha': 'accepted'}
+    assert not routing.lite_visual_bindings_match(v, expected)
+    v['production_contract']['deep_lite_state_blob_sha'] = 'absent'
+    assert not routing.lite_visual_bindings_match(v, expected)
+    v['production_contract']['deep_lite_state_blob_sha'] = 'accepted'
+    assert routing.lite_visual_bindings_match(v, expected)
     print('progressive visual activation routing regression: ok')
 
 

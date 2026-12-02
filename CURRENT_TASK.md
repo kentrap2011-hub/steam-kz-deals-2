@@ -1,8 +1,8 @@
-## ЧАТ 4 — Site statistics #549 takeover (2026-12-02)
+## ЧАТ 4 — Site statistics / Deep Lite #606 (2026-12-02)
 
-- PR #549 merged; exact HEAD workflows successful. Live HTTP/Pages readback unavailable (web inaccessible, direct DNS failed); initial merge deploy cancelled. No claim of live repair.
-- Deep Lite active; inspected visual had all 100 cards pending and purchase-only ordering. Current site statistics producer still reads legacy Deep/Fast; Lite state fetch 404, apparent ingest search commit direct fetch 422. Resolve canonical source discrepancy before implementing scoped Lite statistics, then verify actual Pages.
-- Status: **BLOCKED_WITH_EVIDENCE**. Details and exact source evidence: `reviews/worker_reports/site-statistics-v3-deep-scope-fix-01.md` (CHAT 4 extension). No semantic, ranking, workflow or production writes.
+- **READY_DIRECTOR_MERGE** — PR #606, exact HEAD `7a1f62cefa6a04aa89f6349e78141c7d6f4689da`, 13 CI success, zero failures/pending, production collect skipped by branch guard, mergeable clean at verification. #596 synchronization preserved.
+- Director merge only; then verify actual published status and ranking against current accepted Lite state, not archival pilot. No live repair claim until readback.
+- Evidence: `reviews/worker_reports/site-statistics-v3-deep-scope-fix-01.md`, exact-head CI recovery section. Normal main collector trigger may run because steam-test.yml is changed; no manual production dispatch.
 
 # CURRENT TASK
 

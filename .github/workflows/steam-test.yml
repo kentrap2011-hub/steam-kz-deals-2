@@ -1,6 +1,7 @@
 name: Steam KZ production shortlist
 
 on:
+  # Synchronization with main: rerun exact-head validation after PR #596 merge.
   workflow_dispatch:
 
   # Lightweight deterministic validation only. The production collector job is
@@ -47,6 +48,8 @@ on:
   push:
     branches:
       - main
+      # PR #606 exact HEAD regression-only recovery; the collector remains excluded on this branch.
+      - fix/site-deep-lite-statistics-20261202-chat4
     paths:
       - "scripts/steam_production.py"
       - "scripts/steam_production_cached.py"
@@ -85,12 +88,14 @@ permissions:
   actions: write
 
 concurrency:
-  group: steam-kz-production
+  group: steam-kz-production${{ github.ref == 'refs/heads/fix/site-deep-lite-statistics-20261202-chat4' && '-pr606' || '' }}
   cancel-in-progress: false
 
 jobs:
   regression:
-    if: ${{ github.event_name == 'pull_request' }}
+    if: ${{ github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/fix/site-deep-lite-statistics-20261202-chat4') }}
+    permissions:
+      contents: read
     runs-on: ubuntu-latest
     timeout-minutes: 10
 
@@ -153,15 +158,18 @@ jobs:
           python scripts/test_visual_freshness_receipt.py
           python scripts/test_visual_material_freshness_guard.py
           python scripts/test_backlog_disposition_validator.py
-          python scripts/validate_backlog_dispositions.py \
-            --base "${{ github.event.pull_request.base.sha }}" \
-            --head "${{ github.event.pull_request.head.sha }}"
+          BASE_SHA="${{ github.event.pull_request.base.sha }}"
+          HEAD_SHA="${{ github.event.pull_request.head.sha || github.sha }}"
+          if [ -z "$BASE_SHA" ]; then
+            BASE_SHA="$(git merge-base origin/main "$HEAD_SHA")"
+          fi
+          python scripts/validate_backlog_dispositions.py --base "$BASE_SHA" --head "$HEAD_SHA"
           python scripts/validate_execution_ownership.py
           python scripts/test_progressive_personalization.py
           python scripts/test_progressive_pass1.py
 
   collect:
-    if: ${{ github.event_name != 'pull_request' }}
+    if: ${{ github.event_name != 'pull_request' && github.ref != 'refs/heads/fix/site-deep-lite-statistics-20261202-chat4' }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
 

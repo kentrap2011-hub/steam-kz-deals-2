@@ -161,7 +161,8 @@ function renderStatisticsView(){
   // statistics. Never mix old top-100 visual history with full-scope counts.
   const visualStatus=data.processing_status||{};
   const status=progressiveUi().selectStatisticsStatus(
-    visualStatus,siteStatus,data.deep_two_stage_site_contract
+    visualStatus,siteStatus,data.deep_two_stage_site_contract,
+    (data.items||[]).some(game=>['deep_lite','deep_lite_pending'].includes(game.analysis_semantic_source))
   );
   const sections=progressiveUi().statisticsSections(status);
   root.innerHTML=sections.map(section=>`<section class="statistics-stage statistics-stage-${escapeHtml(section.key)}"><div class="statistics-stage-head"><h3>${escapeHtml(section.title)}</h3><div class="statistics-scope"><span>${escapeHtml(section.scopeLabel)}</span><b>${escapeHtml(statisticsValue(section.denominator))}</b></div></div>${section.showLastWrite===false?'':`<div class="statistics-last-write">Последняя запись: <b>${escapeHtml(progressiveUi().formatLastWriteAt(section.lastWriteAtUtc))}</b></div>`}<div class="statistics-metrics">${section.rows.map(row=>`<div class="statistics-metric" data-stat-field="${escapeHtml(row.key)}"><span>${escapeHtml(row.label)}</span><b>${escapeHtml(statisticsValue(row.value))}</b></div>`).join('')}</div>${section.lastSuccessAtUtc===undefined?'':`<div class="statistics-last-write">Последний успешный результат: <b>${escapeHtml(progressiveUi().formatLastWriteAt(section.lastSuccessAtUtc))}</b></div>`}${section.note?`<p class="statistics-note">${escapeHtml(section.note)}</p>`:''}</section>`).join('');
@@ -400,6 +401,8 @@ async function init(){
     render();
   }
   catch{
+    siteStatus=await statusPromise;
+    renderStatisticsView();
     if(window.GiveawayUI)window.GiveawayUI.render(null,$('giveawayBlock'));
     $('emptyFeed').classList.remove('hidden');$('emptyFeed').textContent='Не удалось загрузить текущий список игр.';$('gameCard').classList.add('hidden');
   }
