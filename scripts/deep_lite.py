@@ -436,7 +436,28 @@ def ingest_results(work, results, starting_state=None, accepted_at=None, ranked_
     return current, output
 
 
-def ingest_manual_batch(work, path, batch, starting_state=None, accepted_at=None):
+def _same_manual_input(original, current, old_work, current_work):
+    """Only queue/anchor drift and a byte-identical profile repin are harmless."""
+    if old_work.get("semantic_bindings") != current_work.get("semantic_bindings"):
+        return False
+    old_pin, new_pin = old_work.get("profile_pin") or {}, current_work.get("profile_pin") or {}
+    for item, pin in ((original, old_pin), (current, new_pin)):
+        if not pin.get("pin_sha256") or item.get("profile_pin_sha256") != pin["pin_sha256"]:
+            return False
+    def profile_bytes(pin):
+        ident = pin.get("profile_identity") or {}
+        keys = ("repository", "path", "blob_sha", "content_sha256", "bytes")
+        if not all(ident.get(k) for k in keys):
+            return None
+        return tuple(ident[k] for k in keys)
+    if not profile_bytes(old_pin) or profile_bytes(old_pin) != profile_bytes(new_pin):
+        return False
+    ignored = {"reference_anchors", "profile_pin_sha256"}
+    return ({k: v for k, v in original.items() if k not in ignored}
+            == {k: v for k, v in current.items() if k not in ignored})
+
+
+def ingest_manual_batch(work, path, batch, starting_state=None, accepted_at=None, current_work=None):
     """One ordered semantic batch. Bind identity and place scores in GitHub, not in the model."""
     current = starting_state if starting_state is not None else state()
     empty_report = {"accepted": [], "rejected": [], "duplicate": []}
@@ -455,6 +476,8 @@ def ingest_manual_batch(work, path, batch, starting_state=None, accepted_at=None
     from collections import Counter
     counts = Counter(str(row.get("appid")) for row in rows if isinstance(row, dict))
     valid, groups, rejected = [], {}, []
+    current_by_id = {i["item_id"]: i for i in (current_work or {}).get("items", [])}
+    rebound_items = {}
     previous_interval = None
     required = {"appid", *SECTIONS, "placement_reason", "fit_status", "higher_anchor_id", "lower_anchor_id"}
     for index, row in enumerate(rows):
@@ -501,7 +524,29 @@ def ingest_manual_batch(work, path, batch, starting_state=None, accepted_at=None
             for id_ in ids:
                 scores.pop(id_, None)
     valid = [(p, d) for p, d in valid if d["fit_status"] != "fit" or d["item_id"] in scores]
+    # Score the original, complete comparative order before removing stale rows.
+    # New queue items cannot silently change the original reference intervals.
+    if current_work is not None:
+        selected = []
+        for p, result in valid:
+            id_ = result["item_id"]
+            original = by_appid[result["appid"]]
+            fresh = current_by_id.get(id_)
+            if not fresh or not _same_manual_input(original, fresh, work, current_work):
+                rejected.append({"file": p, "item_id": id_, "reason": "manual game no longer has identical current inputs"})
+                continue
+            # The original anchors are the actual semantic comparison evidence;
+            # current exact item identity/receipt and identical profile bytes were proved above.
+            rebound_items[id_] = {**fresh, "reference_anchors": original["reference_anchors"]}
+            selected.append((p, {**result, "profile_pin_sha256": fresh["profile_pin_sha256"]}))
+        valid = selected
+        work = {**current_work, "items": list(rebound_items.values())}
     current, report = ingest_results(work, valid, starting_state=current, accepted_at=accepted_at, ranked_scores=scores)
+    if current_work is not None:
+        for accepted in report["accepted"]:
+            entry = current["entries"][accepted["item_id"]]
+            entry["source_manifest_id"] = expected
+            entry["source_profile_pin_sha256"] = by_appid[accepted["appid"]]["profile_pin_sha256"]
     report["rejected"] = rejected + report["rejected"]
     return current, report
 
