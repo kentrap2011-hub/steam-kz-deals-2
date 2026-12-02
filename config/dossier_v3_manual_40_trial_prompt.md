@@ -30,6 +30,52 @@ The manual projection excludes persisted files, not necessarily every still-open
 - Before each new research and before publication, refresh from the previous successful census's newest server `created_at` minus one second, never move the cursor backwards or past an observed server timestamp, and scan through a short page. `since` filters by server `updated_at`, so later edits/closures also appear. Do not advance the cursor until all pages succeeded; retain the union of observed exact identities, including own confirmed issues. If no newer creation is observed, keep the same cursor. This overlapping server-time cursor avoids repeatedly transferring the full issue history and does not rely on the client clock or search-index freshness. Do not output raw lists: output only updated cursor, matching AppIDs/issue numbers, and success/error. Use the actual REST listing via connected `fetch`, not a guessed response. If the connector cannot complete it, STOP with the observed error (bounded read retry below).
 - A known exact matching owner issue is sufficient to skip the slot without further file reads. If none exists, preserve the two exact candidate/receipt checks; when checking them, parallelize independent reads inside one invocation and emit only `absent`/`present`/`error` with identity/status (validate legitimate receipts). A positive issue match at either guard always prevents creating another ticket. If no match exists, proceed only after all other gates pass. A same-second concurrent create can still race the final read: GitHub's immutable candidate/receipt writer remains the authoritative deduplication boundary; never retry an ambiguous create. No new lock, queue, scheduler or issue write is introduced by this census.
 
+For a deterministic compact census, use the following read-only routine in Code Mode (the caller supplies the actual connected fetch, with the existing bounded transient READ retry; emit only its returned object, and union its matches with previously observed exact tickets). It is exercised by the existing issue-transport CI fixtures. No production code is executed by this routine.
+
+```js
+// BEGIN R06_LIVE_TICKET_DELTA
+async function readLiveTicketDelta(fetch, snapshot, preparedDate, previousCursor = null) {
+  const day = Date.parse(preparedDate + "T00:00:00Z");
+  if (!/^[0-9a-f]{64}$/.test(snapshot) || !/^\d{4}-\d{2}-\d{2}$/.test(preparedDate) ||
+      !Number.isFinite(day) || new Date(day).toISOString().slice(0, 10) !== preparedDate)
+    throw Error("Invalid manifest snapshot/date for issue census");
+  const lower = day - 86400000;
+  const since = previousCursor === null ? lower : Date.parse(previousCursor);
+  if (!Number.isFinite(since) || since < lower) throw Error("Invalid ticket census cursor");
+  let newest = since + 1000;
+  const matches = {}, pages = new Set();
+  for (let page = 1; ; page++) {
+    const url = "https://api.github.com/repos/kentrap2011-hub/steam-kz-deals-2/issues" +
+      "?state=all&sort=created&direction=desc&per_page=30&page=" + page +
+      "&since=" + encodeURIComponent(new Date(since).toISOString());
+    const response = await fetch({url});
+    if (typeof response?.result?.content !== "string") throw Error("Issue census unavailable: " + JSON.stringify(response?.error ?? response).slice(0, 500));
+    const rows = JSON.parse(response.result.content);
+    if (!Array.isArray(rows) || rows.length > 30) throw Error("Invalid issue listing shape");
+    const pageKey = rows.map(x => x.number).join(",");
+    if (pages.has(pageKey)) throw Error("Issue census pagination repeated a page");
+    pages.add(pageKey);
+    for (const row of rows) {
+      const t = Date.parse(row.created_at);
+      if (!Number.isSafeInteger(row.number) || row.number < 1 || !Number.isFinite(t) ||
+          typeof row.title !== "string" || typeof row.user?.login !== "string")
+        throw Error("Incomplete issue listing metadata");
+      newest = Math.max(newest, t);
+      if (row.pull_request || row.user.login !== "kentrap2011-hub") continue;
+      const m = /^\[DOSSIER-V3\] App_([1-9][0-9]*)--([0-9a-f]{64})$/.exec(row.title);
+      if (!m || m[2] !== snapshot) continue;
+      const ids = matches[m[1]] ??= [];
+      if (!ids.includes(row.number)) ids.push(row.number);
+    }
+    if (rows.length < 30) break;
+  }
+  return {cursor: new Date(Math.max(since, newest - 1000)).toISOString(), matches};
+}
+// END R06_LIVE_TICKET_DELTA
+```
+
+Use the cursor and compact matches only after the routine finishes successfully. If pagination must be split across tool invocations due to a real connector/tool limit, retain page number and compact partial matches, and advance the cursor only after the final short page. Never convert a partially read census into absence.
+
 ### Freshness guard (before research and before publication)
 Use connected GitHub fetch at https://api.github.com/repos/kentrap2011-hub/steam-kz-deals-2/contents/data/production/pre_ai?ref=main . Parse the listing inside Code Mode, require exactly one file entry for data/production/pre_ai/taste_steam_review_dossier_work.json with valid 40-hex SHA, and return only that SHA (or exact failure), not the listing. Do not fetch a full manifest on an unchanged SHA. If equal to the last validated blob SHA, proceed. If different or metadata cannot establish identity, fetch the full fresh manifest once inside Code Mode and validate schema/status, identical snapshot and complete ordered AppID/title tuples with unique matching identities against the retained baseline; return only the validation result, new SHA and mismatch if any. Do not re-read the projection or earlier research on a successful unchanged-identity fallback. If changed, STOP; otherwise update retained SHA. Never substitute branch HEAD or snapshot alone. If a candidate appears concurrently before direct creation, STOP. GitHub independently rejects duplicate slots.
 For transient GitHub READ failures only, retry the same read up to three additional times, respecting rate-limit instructions. If still unavailable, STOP with actual error and attempts. No write retries, semantic retries, retries for permission errors, or re-research of existing slots.
