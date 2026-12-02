@@ -185,6 +185,99 @@ def test_first_lite_acceptance_is_material():
         assert any(row["path"] == path for row in guard.compare_parent(state, repo, "HEAD"))
 
 
+def test_concurrent_status_only_rebase_preserves_visual_and_recomputes_projection():
+    with tempfile.TemporaryDirectory() as td:
+        repo = make_repo(Path(td))
+        status_path = repo / guard.STATUS_PATH
+        visual_path = repo / guard.VISUAL_PATH
+        write(status_path, '{"status":"base"}\n')
+        write(visual_path, '{"items":[]}\n')
+        # A minimal status producer/validator in the disposable Git repository.
+        # Real status arithmetic and current binding validation are independently
+        # exercised by the existing site publication resilience suite.
+        write(repo / "scripts/build_site_status.py", """import json, sys
+from pathlib import Path
+p = Path('data/production/site/current_status.json')
+visual = json.loads(Path('data/production/visual/current.json').read_text())
+expected = {'status': 'regenerated', 'items': visual['items']}
+if '--validate-current' in sys.argv:
+    assert json.loads(p.read_text()) == expected
+else:
+    p.write_text(json.dumps(expected) + '\\n')
+""")
+        commit_all(repo, "seed independent derived status")
+        git(repo, "checkout", "-q", "-b", "visual")
+        state = guard.capture_state(repo)
+        visual = visual_for_state(state)
+        visual["items"] = [{"id": "lite", "priority_rank": 1, "total_score": 80}]
+        write(visual_path, json.dumps(visual) + "\n")
+        write(status_path, '{"status":"visual producer"}\n')
+        commit_all(repo, "validated visual")
+        git(repo, "checkout", "-q", "main")
+        write(status_path, '{"status":"independent producer"}\n')
+        parent = commit_all(repo, "concurrent status")
+        git(repo, "checkout", "-q", "visual")
+        assert subprocess.run(["git", "rebase", "main"], cwd=repo).returncode != 0
+        assert guard.compare_parent(state, repo, "main") == []
+        guard.recover_status_only_rebase(state, repo, "main")
+        assert git(repo, "rev-parse", "HEAD^") == parent
+        assert json.loads(visual_path.read_text()) == visual
+        assert json.loads(status_path.read_text()) == {"status": "regenerated", "items": visual["items"]}
+        assert not git(repo, "status", "--porcelain")
+
+
+def test_status_rebase_does_not_recover_changed_lite_state():
+    with tempfile.TemporaryDirectory() as td:
+        repo = make_repo(Path(td))
+        status_path = repo / guard.STATUS_PATH
+        write(status_path, "base\n")
+        commit_all(repo, "seed status")
+        git(repo, "checkout", "-q", "-b", "visual")
+        state = guard.capture_state(repo)
+        write(status_path, "visual\n")
+        commit_all(repo, "visual")
+        git(repo, "checkout", "-q", "main")
+        write(status_path, "concurrent status\n")
+        write(repo / "data/cache/deep_lite_state.json", '{"entries":{"new":{}}}\n')
+        commit_all(repo, "concurrent new Lite acceptance")
+        git(repo, "checkout", "-q", "visual")
+        assert subprocess.run(["git", "rebase", "main"], cwd=repo).returncode != 0
+        assert git(repo, "diff", "--name-only", "--diff-filter=U") == guard.STATUS_PATH
+        try:
+            guard.recover_status_only_rebase(state, repo, "main")
+        except guard.MaterialDrift as exc:
+            assert "material inputs changed" in str(exc)
+        else:
+            raise AssertionError("new accepted Lite state must require a fresh rebuild")
+        git(repo, "rebase", "--abort")
+
+
+def test_status_rebase_does_not_resolve_unrelated_conflict():
+    with tempfile.TemporaryDirectory() as td:
+        repo = make_repo(Path(td))
+        status_path = repo / guard.STATUS_PATH
+        write(status_path, "base\n")
+        commit_all(repo, "seed status")
+        git(repo, "checkout", "-q", "-b", "visual")
+        state = guard.capture_state(repo)
+        write(status_path, "visual\n")
+        write(repo / "unrelated.txt", "visual\n")
+        commit_all(repo, "visual")
+        git(repo, "checkout", "-q", "main")
+        write(status_path, "status producer\n")
+        write(repo / "unrelated.txt", "different\n")
+        commit_all(repo, "concurrent unrelated conflict")
+        git(repo, "checkout", "-q", "visual")
+        assert subprocess.run(["git", "rebase", "main"], cwd=repo).returncode != 0
+        try:
+            guard.recover_status_only_rebase(state, repo, "main")
+        except guard.MaterialDrift as exc:
+            assert "not an isolated site status conflict" in str(exc)
+        else:
+            raise AssertionError("unrelated conflict must fail closed")
+        git(repo, "rebase", "--abort")
+
+
 def test_workflow_has_guarded_rebuild_path(repo_root: Path) -> None:
     workflow = (repo_root / ".github/workflows/build-daily-visual-payload.yml").read_text(encoding="utf-8")
     required = (
@@ -193,6 +286,7 @@ def test_workflow_has_guarded_rebuild_path(repo_root: Path) -> None:
         "visual_material_freshness_guard.py compare-parent",
         "MATERIAL_DRIFT_REBUILD=true",
         "material_source_drift_after_rebuild",
+        "recover-status-rebase",
         "python scripts/build_ranking_review.py",
     )
     for token in required:
@@ -208,6 +302,9 @@ def main() -> None:
     test_rebuild_state_then_second_material_drift_fails_closed()
     test_visual_binding_uses_exact_build_bytes()
     test_first_lite_acceptance_is_material()
+    test_concurrent_status_only_rebase_preserves_visual_and_recomputes_projection()
+    test_status_rebase_does_not_resolve_unrelated_conflict()
+    test_status_rebase_does_not_recover_changed_lite_state()
     test_workflow_has_guarded_rebuild_path(repo_root)
     print("VISUAL_MATERIAL_FRESHNESS_GUARD_TESTS=PASS")
 

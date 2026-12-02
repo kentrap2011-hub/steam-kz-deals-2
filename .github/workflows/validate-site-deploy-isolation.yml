@@ -3,7 +3,7 @@ name: Validate site deploy isolation (PR only)
 on:
   # PR #606 recovery of missing pull_request delivery; identical read-only jobs.
   push:
-    branches: ['fix/site-deep-lite-statistics-20261202-chat4', 'fix/site-lite-live-publication-20261202-chat4']
+    branches: ['fix/site-deep-lite-statistics-20261202-chat4', 'fix/site-lite-live-publication-20261202-chat4', 'fix/visual-status-persist-race-20261202-chat4']
   pull_request:
     paths:
       - '.github/workflows/deploy-visual.yml'
