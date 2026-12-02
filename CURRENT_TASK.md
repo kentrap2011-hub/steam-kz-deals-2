@@ -7,6 +7,15 @@
 
 # CURRENT TASK
 
+## Dossier V3 durable nonblocking issue transport (2026-12-01)
+
+- Owner requested a GitHub-owned serialized transport queue where a failed candidate never blocks later independent candidates.
+- Implemented **inactive** on draft [PR #548](https://github.com/kentrap2011-hub/steam-kz-deals-2/pull/548), branch feature/dossier-v3-durable-nonblocking-issue-queue-20261201.
+- Exact issue-body 18-field JSON, ONE independent create-only Git commit per game, bounded nonforce CAS reread/retry and failure isolation without head-of-line blocking; canonical V3 acceptance/Deep run in the SAME shared-writer Actions job, no separate dispatch. Open unresolved issues remain durable. Shared canonical writer workflows now use GitHub Actions `queue: max` (up to 100 pending), avoiding default one-pending replacement. INACTIVE; real end-to-end liveness still unproven.
+- Status: **IMPLEMENTED_INACTIVE_AWAITING_REVIEWED_SOURCE_AND_LIVE_QA**. Do not activate, merge, or touch ChatGPT schedule before exact CI/permissions/live issue→receipt evidence and separate owner decision.
+- Report: reviews/worker_reports/dossier-v3-durable-nonblocking-issue-transport-20261201.md. All other tasks below unchanged.
+
+
 ## ЧАТ 2 — Pages artifact/visual recovery (2026-12-01)
 
 - Scoped task: `WORKER_TASK_PAGES_ARTIFACT_AND_DEGRADED_VISUAL_RECOVERY_01.md`; branch `fix/pages-artifact-attempt-visibility-20261201`; worker report `reviews/worker_reports/pages-artifact-and-degraded-visual-recovery-01.md`.

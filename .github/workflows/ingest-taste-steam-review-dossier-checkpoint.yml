@@ -46,6 +46,7 @@ permissions:
 # and synchronize its compact worker projection. Recovery is inside the same writer boundary.
 concurrency:
   group: taste-steam-review-dossier-canonical-writer
+  queue: max
   cancel-in-progress: false
 
 jobs:

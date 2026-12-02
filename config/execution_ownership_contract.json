@@ -44,7 +44,19 @@
       "completeness criteria",
       "canonical cache merge logic",
       "workflow orchestration logic"
-    ]
+    ],
+    "dossier_v3_issue_transport": {
+      "status": "implemented_inactive",
+      "authorization": "2026-12-01 owner explicit request to develop a durable nonblocking write stack",
+      "contract": "config/dossier_v3_issue_queue_contract.json",
+      "owner": "github_control_plane",
+      "writer": "one existing shared writer domain taste-steam-review-dossier-canonical-writer",
+      "assignment_owner": "unchanged GitHub-issued Dossier manifest",
+      "transport": "owner-authored immutable exact JSON issue tickets; GitHub-owned issue drainer alone commits candidates to main",
+      "semantics": "not a second research queue or automatic Dossier worker",
+      "failure_isolation": "one invalid, rejected, colliding or transport-failed issue must not block later valid issue tickets",
+      "activation": "inactive until independently reviewed real end-to-end trial and separate owner enable decision"
+    }
   },
   "scheduled_chatgpt_runtime_data_plane": {
     "owner": "scheduled ChatGPT production task",
@@ -302,7 +314,8 @@
         "perform neutral fresh external research for next GitHub-selected not-yet-accepted required item",
         "publish one complete 18-field JSON candidate create-only at exact canonical path on main",
         "continue sequentially within this explicitly owner-started invocation until at most forty NEW successful submissions or observed stop condition",
-        "report number actually submitted and precise failure/exhaustion reason"
+        "report number actually submitted and precise failure/exhaustion reason",
+        "when activated by separate owner decision, submit completed exact 18-field table via owner-authored GitHub issue; continue in GitHub-issued order without bypassing a previously researched pending ticket"
       ],
       "forbidden": [
         "self-select new game identifiers, change GitHub scope/order, skip an unaccepted preexisting candidate or retry it",
@@ -310,14 +323,32 @@
         "claim GitHub canonical acceptance from create_file success",
         "read or reuse older Dossier, quality audit or prior chat game conclusions as research evidence",
         "write canonical cache/receipts, Deep, source/workflow/queue/contract or schedule",
-        "create new recurring producer, quota, secondary queue, retry loop or backlog manager",
+        "create second semantic scope/queue, recurring producer, quota or independent retry/backlog manager; owner-authorized GitHub-only issue transport is a distinct, gated write-buffer exception",
         "continue after the 40th successful NEW candidate submission",
         "self-start a second invocation, automatically continue after stopping, or treat a previous chat/one-time trial as authorization without the current merged standing contract and a fresh explicit owner launch"
       ],
       "authorization_mode": "standing_owner_initiated_manual_only",
       "standing_authorization": true,
       "authorization_effective_only_from_reviewed_merged_main": true,
-      "no_repeated_one_time_grant_or_director_registration_required": true
+      "no_repeated_one_time_grant_or_director_registration_required": true,
+      "issue_queue_when_activated": {
+        "conditional_on": "config/dossier_v3_issue_queue_contract.json status=authorized AND activation_enabled=true in merged main",
+        "issue_title": "[DOSSIER-V3] App_{appid}--{snapshot_id}",
+        "issue_body": "exact 18-column JSON, no envelope, authored from fresh GitHub manifest",
+        "submission_counting": "up to 40 new owner-authored issues created successfully in each explicitly launched manual invocation; not canonical acceptance",
+        "GitHub_worker_owns": "serial per-ticket candidate creation in main, validation/receipt, Deep and recovery",
+        "no_change_to_schedule": true
+      },
+      "conditional_issue_transport": {
+        "contract": "config/dossier_v3_issue_queue_contract.json",
+        "manual_rules": "config/dossier_v3_manual_issue_transport.md",
+        "activation_gate": "only when issue queue status=authorized and activation_enabled=true in reviewed merged main",
+        "publication_mode_when_active": "create one owner-authored GitHub Issue carrying exact 18-field JSON per new game; never direct create_file main",
+        "submitted_status_when_active": "queued_for_transport, not candidate_submitted or canonical accepted",
+        "limit_when_active": "maximum 40 successful NEW owner-authored issue submissions per separately owner-launched manual invocation",
+        "existing_candidate_or_issue": "skip accepted receipts, never overwrite candidates or duplicate a preexisting exact identity ticket; use GitHub-owned order",
+        "worker_may_not": "publish canonical receipt, change Deep, run/enable external schedule, create GitHub control-plane rules, retry or re-research queued result"
+      }
     },
     "russian_description_one_shot": {
       "allowed": true,

@@ -1,0 +1,228 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {drainQueue, finalizeQueue, parseTicket, FIELD_NAMES} from './dossier_v3_issue_queue.mjs';
+
+const SNAP='a'.repeat(64), SH0='1'.repeat(40), SH1='2'.repeat(40);
+const INBOX='data/ai_inbox/dossier_v3/';
+const RECEIPT='data/control/dossier_v3/accepted/';
+function table(appid,title) {
+  const t={};for(const k of FIELD_NAMES)t[k]='content for '+k;
+  return {...t,title,steam_appid:appid,original_work_year:2020,target_edition_year:2020};
+}
+function issue(number,appid,title,other={}) {
+  return {number,state:'open',title:'[DOSSIER-V3] App_'+appid+'--'+SNAP,
+    body:JSON.stringify(table(appid,title)),user:{login:'kentrap2011-hub'},...other};
+}
+function manifest() {
+  const items=Array.from({length:40},(_,index)=>({appid:String(index+1),title:'Game '+(index+1)}));
+  return {schema:'TASTE-STEAM-REVIEW-DOSSIER-WORK-V2',schema_version:2,
+    snapshot_id:SNAP,items,prepared_required_items:items};
+}
+function filename(appid){return 'App_'+appid+'--'+SNAP+'.json';}
+function path(appid){return INBOX+filename(appid);}
+function receipt(appid){return RECEIPT+filename(appid);}
+function harness(issues,{failBlobFor=[],failWriteFor=[],raceOnce=false,
+  successThenTimeoutFor=[],failComments=false}={}) {
+  const files=new Map([
+    ['config/dossier_v3_issue_queue_contract.json',JSON.stringify({
+      contract:'DOSSIER-V3-GITHUB-ISSUE-QUEUE-V1',owner:'github_control_plane',
+      status:'authorized',activation_enabled:true})],
+    ['data/production/pre_ai/taste_steam_review_dossier_work.json',JSON.stringify(manifest())]
+  ]);
+  let main=SH0,counter=0;const blobs=new Map(),trees=new Map(),commits=new Map(),events=[];
+  const failTimes=new Map(),successTimes=new Map();
+  const sha=()=>String(++counter).padStart(40,'0');
+  const octets=()=>{};
+  const github={
+    paginate:async fn=>issues.filter(x=>x.state==='open'),
+    rest:{
+      repos:{getContent:async ({path})=>{
+        if(!files.has(path))throw Object.assign(Error('Not found'),{status:404});
+        return {data:{type:'file',encoding:'base64',
+          content:Buffer.from(files.get(path),'utf8').toString('base64')}};
+      }},
+      issues:{
+        listForRepo:()=>{},
+        createComment:async ({issue_number,body})=>{
+          if(failComments)throw Error('comments temporarily unavailable');
+          events.push({op:'comment',issue_number,body});
+        },
+        update:async ({issue_number,state})=>{
+          const x=issues.find(x=>x.number===issue_number);
+          x.state=state;events.push({op:'close',issue_number});
+        }
+      },
+      git:{
+        getRef:async ()=>({data:{object:{sha:main}}}),
+        getCommit:async ()=>({data:{tree:{sha:'4'.repeat(40)}}}),
+        createBlob:async ({content})=>{
+          const appid=JSON.parse(content).steam_appid;
+          if(failBlobFor.includes(appid))throw Error('injected blob failure for '+appid);
+          const id=sha();blobs.set(id,content);return {data:{sha:id}};
+        },
+        createTree:async ({tree})=>{
+          const id=sha();trees.set(id,tree);return {data:{sha:id}};
+        },
+        createCommit:async ({parents,tree})=>{
+          const id=sha();commits.set(id,{parents,tree});return {data:{sha:id}};
+        },
+        updateRef:async ({sha:id})=>{
+          const commit=commits.get(id);
+          const rows=trees.get(commit.tree);
+          const appid=rows[0].path.match(/App_(\d+)--/)[1];
+          if(raceOnce){raceOnce=false;main=SH1;throw Object.assign(
+            Error('non-fast-forward'),{status:422});}
+          if(failWriteFor.includes(appid)) {
+            failTimes.set(appid,(failTimes.get(appid)||0)+1);
+            throw Error('injected main update failure for '+appid);
+          }
+          for(const row of rows)files.set(row.path,blobs.get(row.sha));
+          main=id;
+          if(successThenTimeoutFor.includes(appid) && !successTimes.has(appid)) {
+            successTimes.set(appid,1);throw Error('ambiguous timeout after branch moved');
+          }
+          events.push({op:'commit',appid,sha:id});
+          return {data:{}};
+        }
+      }
+    }
+  };
+  return {issues,github,files,events,failTimes};
+}
+
+test('18 field identity gate before transport',()=>{
+  assert.equal(parseTicket(issue(1,'11','Game 11'),manifest()).appid,'11');
+  assert.throws(()=>parseTicket(issue(1,'11','Other'),manifest()),/Title and AppID/);
+  assert.throws(()=>parseTicket(issue(1,'11','Game 11',{body:'{}'}),manifest()),/18 fields/);
+  assert.throws(()=>parseTicket(issue(1,'11','Game 11',{user:{login:'other'}}),manifest()),/Unauthorized/);
+});
+test('bad first ticket does not stop following independent Git commit',async()=>{
+  const h=harness([issue(1,'11','Bad'),issue(2,'22','Game 22')]);
+  const r=await drainQueue(h.github);
+  assert.deepEqual(r.submitted.map(x=>x.appid),['22']);
+  assert.equal(r.rejected.length,1);
+  assert.equal(h.files.has(path('11')),false);
+  assert.equal(h.files.has(path('22')),true);
+  assert.equal(h.issues[0].state,'closed');
+  assert.equal(h.issues[1].state,'open');
+});
+test('one Git blob failure leaves its issue open and later succeeds',async()=>{
+  const h=harness([issue(1,'11','Game 11'),issue(2,'22','Game 22')],
+    {failBlobFor:['11']});
+  const r=await drainQueue(h.github);
+  assert.equal(r.failed.length,1);
+  assert.deepEqual(r.submitted.map(x=>x.appid),['22']);
+  assert.equal(h.files.has(path('11')),false);
+  assert.equal(h.files.has(path('22')),true);
+  assert.equal(h.issues[0].state,'open');
+});
+test('one permanent main write failure does not block later file',async()=>{
+  const h=harness([issue(1,'11','Game 11'),issue(2,'22','Game 22')],
+    {failWriteFor:['11']});
+  const r=await drainQueue(h.github);
+  assert.equal(r.failed.length,1);
+  assert.deepEqual(r.submitted.map(x=>x.appid),['22']);
+  assert.equal(h.failTimes.get('11'),3);
+  assert.equal(h.issues[0].state,'open');
+  assert.equal(h.files.has(path('11')),false);
+});
+test('simultaneous main move causes safe retry against current branch',async()=>{
+  const h=harness([issue(1,'11','Game 11')],{raceOnce:true});
+  const r=await drainQueue(h.github);
+  assert.deepEqual(r.submitted.map(x=>x.appid),['11']);
+  assert.equal(h.files.has(path('11')),true);
+});
+test('ambiguous success is reconciled without a duplicate commit',async()=>{
+  const h=harness([issue(1,'11','Game 11')],
+    {successThenTimeoutFor:['11']});
+  const r=await drainQueue(h.github);
+  assert.deepEqual(r.existing.map(x=>x.appid),['11']);
+  assert.equal(r.submitted.length,0);
+  assert.equal(h.files.has(path('11')),true);
+});
+test('global Git failure retains all issue payloads, no false ack',async()=>{
+  const h=harness([issue(1,'11','Game 11'),issue(2,'22','Game 22')],
+    {failWriteFor:['11','22']});
+  const r=await drainQueue(h.github);
+  assert.equal(r.failed.length,2);
+  assert.equal(r.submitted.length,0);
+  assert.equal(h.issues.every(x=>x.state==='open'),true);
+});
+test('candidate collision cannot overwrite; next game still saves',async()=>{
+  const h=harness([issue(1,'11','Game 11'),issue(2,'22','Game 22')]);
+  h.files.set(path('11'),JSON.stringify({...table('11','Game 11'),negatives:'original bytes'}));
+  const r=await drainQueue(h.github);
+  assert.equal(r.rejected.length,1);
+  assert.deepEqual(r.submitted.map(x=>x.appid),['22']);
+  assert.match(h.files.get(path('11')),/original bytes/);
+  assert.equal(h.issues[0].state,'closed');
+});
+test('duplicate path closes only duplicate; other games proceed',async()=>{
+  const h=harness([issue(1,'11','Game 11'),issue(2,'11','Game 11'),
+    issue(3,'33','Game 33')]);
+  const r=await drainQueue(h.github);
+  assert.deepEqual(r.submitted.map(x=>x.appid),['11','33']);
+  assert.equal(r.rejected.length,1);
+  assert.equal(h.issues[1].state,'closed');
+});
+test('canonical acceptance finalizer closes only receipt-confirmed issues',async()=>{
+  const h=harness([issue(1,'11','Game 11'),issue(2,'22','Game 22')]);
+  await drainQueue(h.github);
+  h.files.set(receipt('11'),JSON.stringify({
+    status:'github_canonical_writer_published',appid:'11',snapshot_id:SNAP
+  }));
+  const r=await finalizeQueue(h.github,{rejected:[]});
+  assert.deepEqual(r.accepted,[1]);
+  assert.deepEqual(r.pending,[2]);
+  assert.equal(h.issues[0].state,'closed');
+  assert.equal(h.issues[1].state,'open');
+});
+test('canonical rejects one item, accepted sibling still closes',async()=>{
+  const h=harness([issue(1,'11','Game 11'),issue(2,'22','Game 22')]);
+  await drainQueue(h.github);
+  h.files.set(receipt('22'),JSON.stringify({
+    status:'github_canonical_writer_published',appid:'22',snapshot_id:SNAP
+  }));
+  const r=await finalizeQueue(h.github,{
+    rejected:[{path:path('11'),reason:'invalid canonical table'}]
+  });
+  assert.equal(r.rejected.length,1);
+  assert.deepEqual(r.accepted,[2]);
+  assert.equal(h.issues.every(x=>x.state==='closed'),true);
+});
+test('failed comment cannot block other tickets or lose committed candidate',async()=>{
+  const h=harness([issue(1,'11','Bad'),issue(2,'22','Game 22')],
+    {failComments:true});
+  const r=await drainQueue(h.github);
+  assert.equal(r.errors.length,1);
+  assert.deepEqual(r.submitted.map(x=>x.appid),['22']);
+  assert.equal(h.issues[0].state,'open');
+});
+test('inactive system never reads queue or creates commits',async()=>{
+  const h=harness([issue(1,'11','Game 11')]);
+  h.files.set('config/dossier_v3_issue_queue_contract.json',JSON.stringify({
+    contract:'DOSSIER-V3-GITHUB-ISSUE-QUEUE-V1',
+    owner:'github_control_plane',status:'implemented_inactive',activation_enabled:false}));
+  const r=await drainQueue(h.github);
+  assert.equal(r.status,'inactive');
+  assert.equal(h.events.length,0);
+  assert.equal(h.files.has(path('11')),false);
+});
+
+test('forty queued games: three independent failures never block remaining 37',async()=>{
+  const issues=Array.from({length:40},(_,index)=>{
+    const appid=String(index+1);
+    return issue(index+1,appid,'Game '+appid);
+  });
+  const h=harness(issues,{failWriteFor:['1','20','39']});
+  const result=await drainQueue(h.github);
+  assert.equal(result.failed.length,3);
+  assert.equal(result.submitted.length,37);
+  assert.equal(h.events.filter(x=>x.op==='commit').length,37);
+  assert.deepEqual(result.submitted.map(x=>Number(x.appid)),
+    Array.from({length:40},(_,index)=>index+1).filter(x=>![1,20,39].includes(x)));
+  assert.equal(h.issues.filter(x=>x.state==='open').length,40);
+  assert.equal(h.files.has(path('1')),false);
+  assert.equal(h.files.has(path('2')),true);
+  assert.equal(h.files.has(path('40')),true);
+});

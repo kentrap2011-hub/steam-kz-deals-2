@@ -1,0 +1,38 @@
+name: Validate inactive Dossier V3 issue transport
+
+on:
+  pull_request:
+    paths:
+      - 'scripts/dossier_v3_issue_queue.mjs'
+      - 'scripts/test_dossier_v3_issue_queue.mjs'
+      - 'scripts/test_dossier_v3_issue_queue_contract.py'
+      - '.github/workflows/ingest-progressive-pass1.yml'
+      - '.github/workflows/ingest-progressive-pass2.yml'
+      - '.github/workflows/ingest-taste-steam-review-dossier-checkpoint.yml'
+      - '.github/workflows/authorize-progressive-pass2-recovery.yml'
+      - '.github/workflows/build-pre-ai-store-snapshot.yml'
+      - '.github/workflows/dossier-lean-writer-auto-ready.yml'
+      - '.github/workflows/ingest-dossier-v3.yml'
+      - 'config/dossier_v3_issue_queue_contract.json'
+      - 'config/dossier_v3_manual_40_trial_prompt.md'
+      - 'config/dossier_v3_manual_issue_transport.md'
+      - 'config/execution_ownership_contract.json'
+      - '.github/workflows/ingest-dossier-v3-issue-queue.yml'
+      - '.github/workflows/validate-dossier-v3-issue-queue.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  isolated-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check scripts/dossier_v3_issue_queue.mjs
+      - run: node --test scripts/test_dossier_v3_issue_queue.mjs
+      - run: python3 -m unittest scripts.test_dossier_v3_issue_queue_contract

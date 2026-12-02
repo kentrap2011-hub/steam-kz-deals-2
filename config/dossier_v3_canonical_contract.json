@@ -31,7 +31,17 @@
     "scheduled_worker_mode": "existing_scheduled_dossier_worker_not_new_scheduler",
     "research_mode": "r06_one_stage_fresh_external_research_single_exact_18_field_table",
     "manual_worker_prompt": "config/dossier_v3_manual_40_trial_prompt.md",
-    "manual_worker_mode": "standing_explicit_owner_launch_one_invocation_at_a_time"
+    "manual_worker_mode": "standing_explicit_owner_launch_one_invocation_at_a_time",
+    "issue_queue": {
+      "contract": "config/dossier_v3_issue_queue_contract.json",
+      "status": "implemented_inactive",
+      "activation_enabled": false,
+      "purpose": "durable GitHub-owned write transport, no change to the canonical Dossier scope/queue or accepted cache",
+      "mode_when_activated": "owner-authored issue -> independent GitHub Git commit per candidate -> same serialized GitHub Actions job invokes existing strict canonical intake and Deep work refresh",
+      "worker_write_directly_to_main_when_activated": false,
+      "original_create_only_main_route_retained_until_separate_activation": true,
+      "schedule_action": "none"
+    }
   },
   "accepted": {
     "store": "data/cache/dossier_v3",
@@ -61,7 +71,10 @@
     "run_on_submission_push": true,
     "shared_writer_concurrency": "taste-steam-review-dossier-canonical-writer",
     "condition": "all three flags true AND exact main-branch owner-authorized input",
-    "test_workflow": ".github/workflows/validate-dossier-v3-canonical.yml"
+    "test_workflow": ".github/workflows/validate-dossier-v3-canonical.yml",
+    "issue_queue_path": ".github/workflows/ingest-dossier-v3-issue-queue.yml",
+    "issue_queue_existing_v3_intake_dispatch": false,
+    "issue_queue_same_job_canonical_intake": true
   },
   "activation": {
     "production_enabled": true,
