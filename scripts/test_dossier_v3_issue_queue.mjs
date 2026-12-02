@@ -1,4 +1,5 @@
 import {test} from 'node:test';
+import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
 import {drainQueue, finalizeQueue, parseTicket, FIELD_NAMES} from './dossier_v3_issue_queue.mjs';
@@ -294,4 +295,104 @@ test('exact closed recovery grant reopens only unchanged owner ticket with stale
   assert.equal(b.state,'closed');
   assert.equal(c.state,'closed');
   assert.equal(r.failed.length,1);
+});
+
+
+// Exercise the exact Code Mode read-only routine in the canonical manual prompt.
+const manualPrompt=readFileSync(new URL('../config/dossier_v3_manual_40_trial_prompt.md',import.meta.url),'utf8');
+const manualDeltaSource=manualPrompt.split('// BEGIN R06_LIVE_TICKET_DELTA\n')[1]?.split('// END R06_LIVE_TICKET_DELTA')[0];
+const manualDelta=Function(manualDeltaSource+'\nreturn readLiveTicketDelta;')();
+const prepareDate='2026-12-02';
+const serverTime='2026-12-02T18:00:00Z';
+function censusRow(n,id,overrides={}) {
+  return {...issue(n,id,'Game '+id),created_at:serverTime,updated_at:serverTime,...overrides};
+}
+function censusFetcher(pages, seen=[]) {
+  return async ({url})=>{
+    const u=new URL(url);
+    assert.equal(u.pathname,'/repos/kentrap2011-hub/steam-kz-deals-2/issues');
+    assert.equal(u.searchParams.get('state'),'all');
+    assert.equal(u.searchParams.get('sort'),'created');
+    assert.equal(u.searchParams.get('direction'),'desc');
+    assert.equal(u.searchParams.get('per_page'),'30');
+    seen.push(u.searchParams.get('since'));
+    const p=Number(u.searchParams.get('page'))-1;
+    if(p>=pages.length) throw Error('unexpected extra page');
+    if(pages[p] instanceof Error) throw pages[p];
+    return {result:{content:JSON.stringify(pages[p])}};
+  };
+}
+test('manual R06 live census reads all pages and treats closed/pending/rejected duplicates as exact submitted slots',async()=>{
+  const unrelated=Array.from({length:26},(_,i)=>censusRow(300-i,'99',{title:'unrelated issue'}));
+  const seen=[];
+  const rawBody='large raw Dossier that must never appear in the model-facing result';
+  const page1=[censusRow(310,'7',{state:'closed',body:rawBody}),
+    censusRow(309,'7',{state:'open',body:rawBody}),
+    censusRow(308,'8',{title:'[DOSSIER-V3] App_8--'+'b'.repeat(64)}),
+    censusRow(307,'9',{user:{login:'other'}}),...unrelated];
+  const page2=[censusRow(200,'10',{state:'closed'}),censusRow(199,'11',{pull_request:{url:'x'}})];
+  const result=await manualDelta(censusFetcher([page1,page2],seen),SNAP,prepareDate);
+  assert.deepEqual(result.matches,{'7':[310,309],'10':[200]});
+  assert.equal(result.cursor,'2026-12-02T17:59:59.000Z');
+  assert.deepEqual(seen,['2026-12-01T00:00:00.000Z','2026-12-01T00:00:00.000Z']);
+  assert.ok(!JSON.stringify(result).includes(rawBody));
+  // Frozen traversal still supplies order; a positive ticket match is a skip, not a counted write.
+  assert.deepEqual(['7','8','9','10','11'].filter(id=>!result.matches[id]),['8','9','11']);
+});
+test('manual R06 cursor overlaps server second and refresh sees tickets submitted while research ran',async()=>{
+  const first=await manualDelta(censusFetcher([[censusRow(101,'1')]]),SNAP,prepareDate);
+  const seen=[];
+  const next=await manualDelta(censusFetcher([[censusRow(102,'2'),censusRow(101,'1')]],seen),SNAP,prepareDate,first.cursor);
+  assert.equal(seen[0],first.cursor);
+  assert.deepEqual(next.matches,{'1':[101],'2':[102]});
+  assert.equal(next.cursor,first.cursor);
+  // If the current game's ticket appeared before publication, it must be skipped.
+  assert.ok(next.matches['2'].length>0);
+  const empty=await manualDelta(censusFetcher([[]]),SNAP,prepareDate,next.cursor);
+  assert.equal(empty.cursor,next.cursor);
+  assert.deepEqual(empty.matches,{});
+});
+test('manual R06 census fails closed on incomplete pagination, malformed payload or invalid binding',async()=>{
+  const full=Array.from({length:30},(_,i)=>censusRow(500-i,String(i+1)));
+  await assert.rejects(manualDelta(censusFetcher([full,new Error('RemoteProtocolError')]),SNAP,prepareDate),/RemoteProtocolError/);
+  await assert.rejects(manualDelta(censusFetcher([full,full]),SNAP,prepareDate),/repeated a page/);
+  await assert.rejects(manualDelta(async()=>({result:{content:'{}'}}),SNAP,prepareDate),/listing shape/);
+  await assert.rejects(manualDelta(censusFetcher([[{number:42}]]),SNAP,prepareDate),/metadata/);
+  await assert.rejects(manualDelta(censusFetcher([[]]),SNAP,'2026-02-31'),/snapshot\/date/);
+  await assert.rejects(manualDelta(censusFetcher([[]]),SNAP,prepareDate,'2026-11-30T00:00:00Z'),/cursor/);
+});
+test('manual R06 launcher requires both live slot guards and compact transport output, without changing research schema',()=>{
+  assert.match(manualPrompt,/Apply the live slot guard below before research/);
+  assert.match(manualPrompt,/repeat the live slot guard immediately before creation/);
+  assert.match(manualPrompt,/multiple matches are not a reason to stop the whole run/);
+  assert.match(manualPrompt,/Do not emit whole tool objects/);
+  assert.match(manualPrompt,/Do not fetch a full manifest on an unchanged SHA/);
+  assert.match(manualPrompt,/fresh external research/);
+  assert.match(manualPrompt,/No nineteenth property/);
+  assert.match(manualPrompt,/never retry an ambiguous create/i);
+});
+
+test('manual R06 compact census allows forty new unique submissions after duplicate-heavy prior tickets',async()=>{
+  // Synthetic transport-only fixture; no semantic research or live writes.
+  const old=Array.from({length:95},(_,i)=>censusRow(900-i,String(i%41+1)));
+  const pages=Array.from({length:Math.ceil(old.length/30)},(_,i)=>old.slice(i*30,i*30+30));
+  const initial=await manualDelta(censusFetcher(pages),SNAP,prepareDate);
+  const known=new Set(Object.keys(initial.matches));
+  assert.equal(known.size,41);
+  assert.equal(Object.values(initial.matches).flat().length,95);
+  const traversal=Array.from({length:100},(_,i)=>String(i+1));
+  const written=[];
+  for(const id of traversal){
+    if(known.has(id))continue;
+    // Publication guard discovers an additional prior ticket for item 42.
+    const delta=await manualDelta(censusFetcher([id==='42'?[censusRow(901,'42')]:[]]),SNAP,prepareDate,initial.cursor);
+    for(const seen of Object.keys(delta.matches))known.add(seen);
+    if(known.has(id))continue;
+    known.add(id);
+    written.push(id);
+    if(written.length===40)break;
+  }
+  assert.equal(written.length,40);
+  assert.equal(new Set(written).size,40);
+  assert.deepEqual(written,Array.from({length:40},(_,i)=>String(i+43)));
 });
