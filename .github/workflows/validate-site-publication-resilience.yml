@@ -35,7 +35,7 @@ on:
       - ".github/workflows/validate-site-publication-resilience.yml"
   # PR #606 recovery: exact HEAD CI also reruns after archived-pilot/audit repairs.
   push:
-    branches: [main, 'fix/site-deep-lite-statistics-20261202-chat4']
+    branches: [main, 'fix/dossier-v3-current-priority-work-20261202', 'fix/site-deep-lite-statistics-20261202-chat4']
     paths:
       - "config/site_publication_resilience_contract.json"
       - "scripts/site_publication_resilience.py"

@@ -40,7 +40,7 @@ on:
       - ".github/workflows/validate-execution-ownership.yml"
   # PR #606 recovery: audit the successful-main-only status producer edge.
   push:
-    branches: [main, 'fix/site-deep-lite-statistics-20261202-chat4']
+    branches: [main, 'fix/dossier-v3-current-priority-work-20261202', 'fix/site-deep-lite-statistics-20261202-chat4']
     paths:
       - "config/taste_steam_review_dossier_manual_one_shot_prompt.md"
       - "scripts/test_taste_dossier_manual_one_shot_authorization.py"
@@ -83,7 +83,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: validate-execution-ownership${{ github.ref == 'refs/heads/fix/site-deep-lite-statistics-20261202-chat4' && '-pr606' || '' }}
+  group: validate-execution-ownership${{ github.ref == 'refs/heads/fix/dossier-v3-current-priority-work-20261202' && '-pr596' || github.ref == 'refs/heads/fix/site-deep-lite-statistics-20261202-chat4' && '-pr606' || '' }}
   cancel-in-progress: true
 
 jobs:

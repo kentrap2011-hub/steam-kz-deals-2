@@ -1,6 +1,7 @@
 name: Validate backlog dispositions
 
 on:
+  # Synchronization with main: rerun exact-head validation after PR #596 merge.
   pull_request:
     paths:
       - "BACKLOG.md"

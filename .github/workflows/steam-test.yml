@@ -1,6 +1,7 @@
 name: Steam KZ production shortlist
 
 on:
+  # Synchronization with main: rerun exact-head validation after PR #596 merge.
   workflow_dispatch:
 
   # Lightweight deterministic validation only. The production collector job is
