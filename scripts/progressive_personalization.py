@@ -597,6 +597,12 @@ def apply_state_fields(game, state):
 def _ranking_stage_score(game):
     stage = game.get('ranking_stage')
     if stage in {'deep_fit', 'fast_fit'}:
+        if stage == 'deep_fit' and game.get('analysis_semantic_source') == 'deep_lite' and game.get('deep_lite_fit_points') is not None:
+            # Use underlying ordinal fit for ordering; displayed totals stay at
+            # one decimal. Purchase and wishlist contributions remain unchanged.
+            components = (game.get('score_breakdown') or {}).get('personal_components') or []
+            wishlist = next((float(c.get('points') or 0) for c in components if c.get('id') == 'wishlist'), 0.0)
+            return float(game['deep_lite_fit_points']) + wishlist + float(game.get('purchase_score') or 0)
         return float(game.get('total_score') or 0)
     return float(game.get('deterministic_purchase_score') or 0)
 

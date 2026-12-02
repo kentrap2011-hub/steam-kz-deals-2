@@ -95,6 +95,63 @@ class DeepLiteTest(unittest.TestCase):
         self.assertGreater(scores["1222700"], scores["1328670"])  # coop breadth above RPG burden
         self.assertTrue(all(0 <= score <= 56 for score in scores.values()))
 
+    def manual_fixture(self):
+        work = copy.deepcopy(self.pilot_work)
+        work["manual_manifest_id"] = "example"
+        anchors = [
+            {"anchor_id": "high", "fit_points": 45.0},
+            {"anchor_id": "low", "fit_points": 35.0},
+            {"anchor_id": "bottom", "fit_points": 20.0},
+        ]
+        rows = []
+        # Synthetic semantic text only; test order deliberately differs from AppID order.
+        for item in work["items"]:
+            item["reference_anchors"] = anchors
+            rows.append({"appid": item["appid"], "positives": ["positive"],
+                         "negatives": [], "nuances": [], "placement_reason": "comparison",
+                         "fit_status": "fit", "higher_anchor_id": "high", "lower_anchor_id": "low"})
+        return work, {"contract": "DEEP-LITE-MANUAL-BATCH-V1", "manifest_id": "example",
+                      "ranked_games": rows}
+
+    def test_manual_rank_preserves_all_same_interval_positions(self):
+        work, batch = self.manual_fixture()
+        state, report = deep_lite.ingest_manual_batch(
+            work, "batch_example.json", batch, starting_state=self.empty_state()
+        )
+        self.assertEqual(len(report["accepted"]), 6)
+        self.assertFalse(report["rejected"])
+        self.assertEqual([state["entries"][k]["appid"] for k in state["order"]],
+                         [r["appid"] for r in batch["ranked_games"]])
+        points = [state["entries"][k]["fit_points"] for k in state["order"]]
+        self.assertTrue(all(a > b for a, b in zip(points, points[1:])))
+
+    def test_manual_invalid_sibling_and_stale_manifest(self):
+        work, batch = self.manual_fixture()
+        batch["ranked_games"][1]["lower_anchor_id"] = "bottom"
+        state, report = deep_lite.ingest_manual_batch(
+            work, "batch_example.json", batch, starting_state=self.empty_state()
+        )
+        self.assertEqual(len(report["accepted"]), 5)
+        self.assertEqual(len(report["rejected"]), 1)
+        expected = [r["appid"] for i, r in enumerate(batch["ranked_games"]) if i != 1]
+        self.assertEqual([state["entries"][k]["appid"] for k in state["order"]], expected)
+        batch["manifest_id"] = "stale"
+        state, report = deep_lite.ingest_manual_batch(
+            work, "batch_example.json", batch, starting_state=self.empty_state()
+        )
+        self.assertFalse(state["entries"])
+        self.assertTrue(report["rejected"])
+
+    def test_profile_refresh_uses_current_ratings(self):
+        profile = {"profile_identity": {"content_sha256": "new-version-test"}}
+        with patch.object(deep_lite, "_read_pinned_profile", return_value={"stopgame_cards": [
+            {"title": "Prototype", "rating": 4.5},
+            {"title": "New rated game", "rating": 3},
+        ]}):
+            anchors = deep_lite._baseline_anchors(deep_lite.contract(), profile)
+        self.assertEqual({a["title"]: a["fit_points"] for a in anchors},
+                         {"Prototype": 50.4, "New rated game": 33.6})
+
     def test_live_flags_and_legacy_untouched(self):
         cfg = deep_lite.contract()
         self.assertEqual(cfg["active"], cfg["status"] == "production_active")

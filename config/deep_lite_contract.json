@@ -5,7 +5,7 @@
   "active": true,
   "authorization": "WORKER_TASK_DEEP_LITE_ONE_PASS_PILOT_PERMANENT_ACTIVATION_01.md",
   "control_plane": "github",
-  "external_worker": "one_pass_semantic_only",
+  "external_worker": "explicit_user_launched_manual_only",
   "mode": "standalone_cutover_gated",
   "invariants": {
     "one_semantic_assessment_per_game": true,
@@ -24,7 +24,9 @@
     "profile_and_dossier_content_changes_invalidate_result": true,
     "score": "deep_fit_0_to_56_plus_wishlist_0_or_4_plus_purchase_0_to_40",
     "no_fake_precision": true,
-    "no_extra_scheduled_dossier_worker": true
+    "no_extra_scheduled_dossier_worker": true,
+    "preserve_batch_relative_order": true,
+    "no_automatic_pilot_promotion": true
   },
   "sources": {
     "work": "data/production/pre_ai/progressive_pass2_work.json",
@@ -52,7 +54,9 @@
       "1262600"
     ],
     "sandbox_dir": "reviews/deep_lite_pilot/20261201",
-    "require_real_semantics": true
+    "require_real_semantics": true,
+    "previous_developer_results": "archival_regression_only_never_production",
+    "independent_read_only_input": "reviews/deep_lite_pilot/20261202/input.json"
   },
   "initial_anchor_profile_content_sha256": "f86bfd78c52c58d092495b1b4dd14f6eead3c4babdd9c2216c6cbcf55cd8cf47",
   "initial_owner_ratings": [
@@ -95,8 +99,9 @@
     "pilot_rank_consistent",
     "exact_head_pr_checks_green",
     "director_merge_if_required",
-    "external_deep_worker_enabled",
-    "post_cutover_receipt_and_visual_readback"
+    "post_cutover_receipt_and_visual_readback",
+    "manual_worker_only",
+    "independent_simplified_pilot_accepted"
   ],
   "activation_authority": {
     "owner_task": "WORKER_TASK_DEEP_LITE_ONE_PASS_PILOT_PERMANENT_ACTIVATION_01.md",
@@ -105,5 +110,20 @@
     "source_pr": 552,
     "requires_merge_and_live_receipt": true,
     "developer_self_merge_prohibited": true
+  },
+  "manual_execution": {
+    "requires_explicit_user_launch": true,
+    "scheduled_semantic_execution": false,
+    "worker_output": "ordered_qualitative_games",
+    "transport_contract": "DEEP-LITE-MANUAL-BATCH-V1",
+    "system_owns": [
+      "input preparation",
+      "profile and Dossier verification",
+      "identity binding",
+      "validation",
+      "ordinal scoring",
+      "canonical persistence"
+    ],
+    "pilot_results_never_seed_production": true
   }
 }

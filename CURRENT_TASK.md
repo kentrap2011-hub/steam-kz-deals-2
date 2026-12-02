@@ -1820,3 +1820,6 @@ Status: `independently_accepted_producer_only_ready_for_director_merge_review`.
 - Запреты: ручной Dossier V3 и его внешнее расписание не менялись; старый Deep V2/двухэтапный эксперимент не удаляется.
 - Статус: **SOURCE_READY_DIRECTOR_MERGE** — шесть реальных пилотных игр приняты в изолированном GitHub-тесте; программный HEAD `5b3e9e59529f59968f189bc1e5ed2aee9080bb56` прошёл 14/14 PR Actions, Deep Lite Scheduled Task включён с fail-closed проверкой main, Dossier V3 Scheduled Task по-прежнему выключен. ЧАТ 3 работу сдал; source PR #552 ожидает разрешённое директорское слияние, затем независимую проверку живой записи и сайта.
 - Worker-report: `reviews/worker_reports/deep-lite-one-pass-pilot-permanent-activation-01.md`.
+
+### CHAT 3 — Deep Lite correction after independent pilot (PR #552)
+Owner requests manual only; simplify analyst and preserve exact comparison order. Source changes in existing PR only. No merge or production writes. Next: independent analyst uses the ready read-only pilot prompt and input, returns only game ranking and four sections. Old pilot archive must never seed production.

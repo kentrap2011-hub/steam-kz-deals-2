@@ -23,6 +23,7 @@ WORK_CONTRACT = "DEEP-LITE-WORK-V1"
 # Source and V3 receipts are immutable within one GitHub checkout invocation;
 # avoid repeating dozens of Git provenance checks for the same site refresh.
 _BACKFILL_CACHE = {}
+_PROFILE_ANCHOR_CACHE = {}
 IDENTITY_FIELDS = (
     "item_id", "appid", "work_id", "profile_pin_sha256",
     "profile_semantic_sha256", "dossier_path", "dossier_content_sha256",
@@ -116,15 +117,48 @@ def item_id(source):
     })
 
 
+def _read_pinned_profile(profile):
+    from urllib.request import urlopen
+    from progressive_pass1 import profile_pin_from_projection, verify_profile_content
+    pin = profile_pin_from_projection({"current_profile": profile["profile_identity"]})
+    if any(profile.get(key) != value for key, value in pin.items()):
+        raise ValueError("Deep Lite profile pin mismatch")
+    with urlopen(pin["immutable_raw_url"], timeout=25) as response:
+        raw = response.read(pin["profile_identity"]["bytes"] + 1)
+    return verify_profile_content(pin, raw)
+
+
 def _baseline_anchors(cfg, profile):
     content_sha = (profile.get("profile_identity") or {}).get("content_sha256")
-    if content_sha != cfg.get("initial_anchor_profile_content_sha256"):
-        # Historical benchmark text is not silently rebound to a changed profile.
-        return []
+    if content_sha == cfg.get("initial_anchor_profile_content_sha256"):
+        selected = cfg.get("initial_owner_ratings") or []
+    else:
+        # Only the system refreshes ratings from the new exact verified profile.
+        # Keep a compact representative per rating level; never block merely
+        # because the profile content SHA changed.
+        if content_sha not in _PROFILE_ANCHOR_CACHE:
+            doc = _read_pinned_profile(profile)
+            cards = doc.get("stopgame_cards") or []
+            preferred = {a["title"].casefold(): a["anchor_id"] for a in cfg.get("initial_owner_ratings") or []}
+            levels = {}
+            for card in cards:
+                title, rating = card.get("title"), card.get("rating")
+                if not isinstance(title, str) or type(rating) not in (int, float) or not 1 <= rating <= 5:
+                    continue
+                key = title.casefold()
+                row = {"anchor_id": preferred.get(key, "rating:" + sha256(key)[:20]),
+                       "title": title, "rating": rating}
+                previous = levels.get(rating)
+                if previous is None or (key not in preferred, key) < (
+                    previous["title"].casefold() not in preferred, previous["title"].casefold()
+                ):
+                    levels[rating] = row
+            _PROFILE_ANCHOR_CACHE[content_sha] = list(levels.values())
+        selected = _PROFILE_ANCHOR_CACHE[content_sha]
     rows = []
-    for anchor in cfg.get("initial_owner_ratings") or []:
+    for anchor in selected:
         rating = anchor["rating"]
-        if not isinstance(rating, (int, float)) or not 1 <= rating <= 5:
+        if type(rating) not in (int, float) or not 1 <= rating <= 5:
             raise ValueError("baseline user rating invalid")
         rows.append({
             "anchor_id": anchor["anchor_id"], "title": anchor["title"],
@@ -285,7 +319,7 @@ def build_work(source=None, current_state=None, at=None):
             "reference_anchors": baseline,
             "submission_path": f"data/ai_inbox/deep_lite/results/{id_}.json",
         })
-    return {
+    manifest = {
         "contract": WORK_CONTRACT, "schema_version": 1,
         "mode": cfg["status"], "active": cfg["active"],
         "source_work_sha256": sha256(source),
@@ -296,6 +330,10 @@ def build_work(source=None, current_state=None, at=None):
         "profile_pin": profile, "semantic_bindings": source.get("semantic_bindings"),
         "items": out, "blocked": blocked,
     }
+    manifest_id = sha256(manifest)
+    manifest["manual_manifest_id"] = manifest_id
+    manifest["manual_submission_path"] = f"data/ai_inbox/deep_lite/results/batch_{manifest_id}.json"
+    return manifest
 
 
 def validate_result(result, item):
@@ -348,7 +386,7 @@ def validate_result(result, item):
     return {"fit_points": round((upper + lower) / 2, 1), "anchor_span": [high, low]}
 
 
-def ingest_results(work, results, starting_state=None, accepted_at=None):
+def ingest_results(work, results, starting_state=None, accepted_at=None, ranked_scores=None):
     """Each result is isolated; one rejection cannot roll back later accepted siblings."""
     if work.get("contract") != WORK_CONTRACT:
         raise ValueError("unrecognized Deep Lite work")
@@ -363,6 +401,11 @@ def ingest_results(work, results, starting_state=None, accepted_at=None):
                 raise ValueError("not in exact current GitHub work")
             verdict = validate_result(result, item)
             id_ = item["item_id"]
+            if ranked_scores is not None and result["fit_status"] == "fit":
+                points = ranked_scores[id_]
+                if not 0 <= points <= 56:
+                    raise ValueError("manual comparative placement out of range")
+                verdict["fit_points"] = points
             if id_ in current["entries"]:
                 if current["entries"][id_].get("result_sha256") == sha256(result):
                     output["duplicate"].append(id_)
@@ -391,6 +434,76 @@ def ingest_results(work, results, starting_state=None, accepted_at=None):
         )
     ]
     return current, output
+
+
+def ingest_manual_batch(work, path, batch, starting_state=None, accepted_at=None):
+    """One ordered semantic batch. Bind identity and place scores in GitHub, not in the model."""
+    current = starting_state if starting_state is not None else state()
+    empty_report = {"accepted": [], "rejected": [], "duplicate": []}
+    expected = work.get("manual_manifest_id")
+    if (
+        not isinstance(batch, dict) or set(batch) != {"contract", "manifest_id", "ranked_games"}
+        or batch.get("contract") != "DEEP-LITE-MANUAL-BATCH-V1"
+        or not expected or batch.get("manifest_id") != expected
+        or Path(path).name != f"batch_{expected}.json"
+        or not isinstance(batch.get("ranked_games"), list)
+    ):
+        empty_report["rejected"].append({"file": str(path), "reason": "invalid or stale manual batch"})
+        return current, empty_report
+    rows = batch["ranked_games"]
+    by_appid = {item["appid"]: item for item in work.get("items") or []}
+    from collections import Counter
+    counts = Counter(str(row.get("appid")) for row in rows if isinstance(row, dict))
+    valid, groups, rejected = [], {}, []
+    previous_interval = None
+    required = {"appid", *SECTIONS, "placement_reason", "fit_status", "higher_anchor_id", "lower_anchor_id"}
+    for index, row in enumerate(rows):
+        try:
+            if not isinstance(row, dict) or set(row) != required:
+                raise ValueError("wrong manual game fields")
+            appid = str(row["appid"])
+            if counts[appid] != 1 or appid not in by_appid:
+                raise ValueError("duplicate or unassigned game")
+            item = by_appid[appid]
+            result = {
+                "contract": CONTRACT, "schema_version": 1,
+                **{key: item[key] for key in IDENTITY_FIELDS},
+                **{key: row[key] for key in (*SECTIONS, "placement_reason", "fit_status")},
+                "relative_placement": {
+                    "higher_anchor_id": row["higher_anchor_id"],
+                    "lower_anchor_id": row["lower_anchor_id"],
+                },
+            }
+            validate_result(result, item)
+            if row["fit_status"] == "fit":
+                ratings = {a["anchor_id"]: a["fit_points"] for a in item["reference_anchors"]}
+                hi = 56.0 if row["higher_anchor_id"] is None else ratings[row["higher_anchor_id"]]
+                lo = 0.0 if row["lower_anchor_id"] is None else ratings[row["lower_anchor_id"]]
+                if not hi > lo or any(lo < score < hi for score in ratings.values()):
+                    raise ValueError("choose adjacent distinct anchor levels")
+                interval = (hi, lo)
+                if previous_interval is not None and interval != previous_interval and hi > previous_interval[1]:
+                    raise ValueError("placement contradicts descending batch order")
+                previous_interval = interval
+                groups.setdefault(interval, []).append(item["item_id"])
+            valid.append((str(path), result))
+        except (ValueError, KeyError, TypeError) as exc:
+            rejected.append({"file": str(path), "row": index + 1, "reason": str(exc)})
+    scores = {}
+    for (hi, lo), ids in groups.items():
+        # Distinct internal ordinal points; presentation may round, ordering must not.
+        for i, id_ in enumerate(ids, 1):
+            scores[id_] = hi - (hi - lo) * i / (len(ids) + 1)
+        if not (hi > scores[ids[0]] and scores[ids[-1]] > lo and
+                all(scores[a] > scores[b] for a, b in zip(ids, ids[1:]))):
+            # Reject only the exhausted interval rather than silently tie-break by time.
+            rejected.extend({"file": str(path), "item_id": id_, "reason": "comparison interval exhausted"} for id_ in ids)
+            for id_ in ids:
+                scores.pop(id_, None)
+    valid = [(p, d) for p, d in valid if d["fit_status"] != "fit" or d["item_id"] in scores]
+    current, report = ingest_results(work, valid, starting_state=current, accepted_at=accepted_at, ranked_scores=scores)
+    report["rejected"] = rejected + report["rejected"]
+    return current, report
 
 
 def accepted_current_index(source_work=None, current_state=None, at=None):

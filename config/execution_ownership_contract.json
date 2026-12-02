@@ -498,6 +498,32 @@
         "create a recurring worker or background schedule",
         "self-merge PR, overwrite any previously submitted file, or start a second sandbox trial"
       ]
+    },
+    "deep_lite_one_shot": {
+      "allowed": true,
+      "authorization_source": "Owner correction 2026-12-02: Deep Lite exclusively manual",
+      "canonical_worker_prompt": "config/deep_lite_worker_prompt.md",
+      "canonical_contract": "config/deep_lite_contract.json",
+      "requires_fresh_explicit_user_launch_every_run": true,
+      "recurring_schedule_allowed": false,
+      "may_create_or_modify_scheduled_task": false,
+      "github_owns": [
+        "prepared scope and reference anchors",
+        "exact identity and Dossier/profile verification",
+        "validation and ordinal scoring",
+        "canonical persistence and publication"
+      ],
+      "worker_may": [
+        "read prepared snapshot and profile/Dossier",
+        "analyze and compare games once",
+        "submit one ordered create-only batch"
+      ],
+      "forbidden": [
+        "self QA",
+        "manual control-plane checks",
+        "automatic semantic schedule",
+        "direct canonical state writes"
+      ]
     }
   },
   "site_publication_resilience": {

@@ -83,64 +83,36 @@ def live_ingest():
         raise ValueError("Deep Lite live work no longer matches accepted state")
 
     paths = sorted(deep_lite.INBOX.glob("*.json"))
-    results = list(read_submissions(paths))
-    starting = deep_lite.state()
-    # The six real, CI-accepted pilot responses are not re-researched.
-    # Seed only if each result still exactly matches the current authorized
-    # GitHub work item. A stale pilot is ignored, not smuggled into production.
-    seeded = []
-    if not starting["entries"]:
-        pilot_paths = sorted(PILOT_SUBMISSIONS.glob("App_*.json"))
-        eligible_ids = {row["item_id"] for row in work.get("items") or []}
-        current_pilot = [
-            (path, doc) for path, doc in read_submissions(pilot_paths)
-            if isinstance(doc, dict) and doc.get("item_id") in eligible_ids
-        ]
-        if current_pilot:
-            starting, seed_report = deep_lite.ingest_results(
-                work, current_pilot, starting_state=starting
-            )
-            if seed_report["rejected"]:
-                raise ValueError("previously verified pilot unexpectedly failed production binding")
-            seeded = seed_report["accepted"]
-    new_state, report = deep_lite.ingest_results(
-        work, results, starting_state=starting
-    )
-    report["pilot_seeded"] = seeded
-    if report["accepted"] or seeded:
+    new_state = deep_lite.state()
+    report = {"accepted": [], "rejected": [], "duplicate": [], "pilot_seeded": []}
+    clean_batches = set()
+    for path, doc in read_submissions(paths):
+        new_state, result = deep_lite.ingest_manual_batch(work, path, doc, starting_state=new_state)
+        for key in ("accepted", "rejected", "duplicate"):
+            report[key].extend(result[key])
+        if not result["rejected"] and result["accepted"]:
+            clean_batches.add(Path(path).name)
+    # Archived developer pilot outputs are never promoted to production.
+    if report["accepted"]:
         deep_lite.dump(deep_lite.STATE, new_state)
-        # Exact subsequent work must exclude completed pilot/live entries.
-        deep_lite.dump(
-            deep_lite.WORK, deep_lite.build_work(current_state=new_state)
-        )
+        deep_lite.dump(deep_lite.WORK, deep_lite.build_work(current_state=new_state))
 
-    # Move every consumed result out of the inbox to allow independent retries.
-    # A rejected sibling cannot block the next good result; its exact original
-    # bytes and hash are preserved under GitHub-owned quarantine.
+    # A bad row does not roll back good siblings. Preserve rejected batch bytes.
     import hashlib
     quarantined = ROOT / "data/quarantine/deep_lite/results"
-    accepted_ids = {row["item_id"] for row in report["accepted"]}
-    duplicates = set(report["duplicate"])
     for path in paths:
+        if path.name in clean_batches:
+            path.unlink()
+            continue
         raw = path.read_bytes()
         digest = hashlib.sha256(raw).hexdigest()
-        try:
-            doc = json.loads(raw.decode("utf-8"))
-            candidate_id = doc.get("item_id")
-        except (UnicodeDecodeError, ValueError, AttributeError):
-            candidate_id = None
-        if (
-            candidate_id in accepted_ids or candidate_id in duplicates
-        ) and path.name == str(candidate_id) + ".json":
-            path.unlink()
-        else:
-            quarantined.mkdir(parents=True, exist_ok=True)
-            dest = quarantined / (path.stem + "--" + digest[:20] + ".json")
-            if dest.exists() and dest.read_bytes() != raw:
-                raise ValueError("Deep Lite quarantine collision")
-            if not dest.exists():
-                dest.write_bytes(raw)
-            path.unlink()
+        quarantined.mkdir(parents=True, exist_ok=True)
+        dest = quarantined / (path.stem + "--" + digest[:20] + ".json")
+        if dest.exists() and dest.read_bytes() != raw:
+            raise ValueError("Deep Lite quarantine collision")
+        if not dest.exists():
+            dest.write_bytes(raw)
+        path.unlink()
     deep_lite.dump(ROOT / "data/cache/deep_lite_ingest_report.json", report)
     return report
 
