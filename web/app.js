@@ -401,6 +401,8 @@ async function init(){
     render();
   }
   catch{
+    siteStatus=await statusPromise;
+    renderStatisticsView();
     if(window.GiveawayUI)window.GiveawayUI.render(null,$('giveawayBlock'));
     $('emptyFeed').classList.remove('hidden');$('emptyFeed').textContent='Не удалось загрузить текущий список игр.';$('gameCard').classList.add('hidden');
   }
