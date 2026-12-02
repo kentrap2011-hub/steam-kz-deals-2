@@ -325,7 +325,7 @@ assert(!app.includes("(siteStatus&&siteStatus.processing_status)||visualStatus")
 
 
 
-assert(app.includes("const historyHtml=window.DeepHistoryUI?window.DeepHistoryUI.detailHtml(g):''"));
+assert(!app.includes('deepHistoryDetail')&&!app.includes('DeepHistoryUI'), 'history is not rendered in game cards');
 assert(app.includes("$('deepTwoStageDetail').innerHTML=twoStage?window.DeepTwoStageUI.detailHtml(g):''"));
 assert(app.includes("fetch(STATUS_URL,{cache:'no-store'})"));
 assert(app.includes("progressiveUi().statisticsSections"));
@@ -388,3 +388,112 @@ const liteFallback=ui.statisticsSections(ui.selectStatisticsStatus({deep_authori
 assert.strictEqual(liteFallback[1].denominator,null);
 assert.strictEqual(liteFallback[1].rows.find(r=>r.key==='deep_lite_completed_count').value,null);
 assert(!liteFallback.some(s=>s.key==='fast'||s.key==='deep'));
+
+
+// Exercise the real feed actions and storage lifecycle in an isolated browser-like VM.
+{
+  const vm=require('vm');
+  const storage=new Map();
+  const elements=new Map();
+  let confirmed=false, confirmations=0;
+  function element(id){
+    if(!elements.has(id)){
+      const classes=new Set();
+      elements.set(id,{textContent:'',classList:{
+        toggle:(name,on)=>on?classes.add(name):classes.delete(name),
+        add:name=>classes.add(name),remove:name=>classes.delete(name),
+        contains:name=>classes.has(name)
+      }});
+    }
+    return elements.get(id);
+  }
+  function boot(){
+    const sandbox={
+      console,Date,Intl,Map,Set,
+      document:{getElementById:element},
+      localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)},
+      window:{ProgressivePersonalizationUI:ui,scrollTo(){},confirm(){confirmations++;return confirmed}},
+      setTimeout:()=>0,clearTimeout(){}
+    };
+    vm.createContext(sandbox);
+    const listenerStart=app.indexOf("document.querySelectorAll('.tab').forEach(b=>b.addEventListener");
+    assert(listenerStart>0);
+    vm.runInContext(app.slice(0,listenerStart),sandbox);
+    // Rendering other card sections is orthogonal; exercise actual queue controls.
+    vm.runInContext("render=function(){buildQueue();renderQueueControls(currentGame(),currentIndex());saveState()}",sandbox);
+    return code=>vm.runInContext(code,sandbox);
+  }
+  const fixture=(id,rank,score,extra={})=>({id,title:id,priority_rank:rank,
+    ranking_stage:'deep_fit',ranking_stage_rank:1,total_score:score,...extra});
+  let run=boot();
+  const A=fixture('A',1,98,{wishlist:true}),B=fixture('B',2,90),C=fixture('C',3,80);
+  const load=(games,source)=>run('data='+JSON.stringify({items:games,source_mailing_updated_at_utc:source})+';render()');
+  const snapshot=()=>JSON.parse(storage.get('steam-deals-visual-state-v1'));
+  const ids=()=>snapshot().queue.ids;
+  const current=()=>ids()[snapshot().queue.cursor];
+  load([A,B,C],'first');
+  run("rec('A').status='liked';rec('A').seen=4;rec('B').status='final';rec('B').last_seen='preserved';rec('inactive').manual_end_at=100;saveState()");
+  run('goToLast()');
+  assert.deepStrictEqual(ids(),['A','B','C']);
+  assert.strictEqual(current(),'C');
+  assert.strictEqual(snapshot().games.A.seen,4);
+  assert(!snapshot().games.C.manual_end_at);
+  assert(element('lastBtn').classList.contains('hidden'));
+  run('goToStart();sendCurrentToEnd()');
+  assert.deepStrictEqual(ids(),['B','C','A']);
+  assert.strictEqual(current(),'B');
+  run('sendCurrentToEnd()');
+  assert.deepStrictEqual(ids(),['C','A','B']);
+  run('goToLast()');
+  assert.strictEqual(current(),'B');
+  assert(!element('restoreDeferredBtn').classList.contains('hidden'));
+  assert(element('endBtn').classList.contains('hidden'));
+  assert(!element('deferredInfo').classList.contains('hidden'));
+  // Reload preserves deferred flags, current identity and all unrelated state.
+  run=boot();load([A,B,C],'first');
+  assert.deepStrictEqual(ids(),['C','A','B']);
+  assert.strictEqual(current(),'B');
+  // New payload reverses rankings while overrides remain at the tail.
+  const newer=[fixture('B',1,99),fixture('C',2,90),fixture('A',3,70,{wishlist:true}),fixture('D',4,60)];
+  load(newer,'second');
+  assert.deepStrictEqual(ids(),['C','D','A','B']);
+  run('restoreCurrentDeferred()');
+  assert.deepStrictEqual(ids(),['B','C','D','A']);
+  assert.strictEqual(current(),'B');
+  assert(!snapshot().games.B.manual_end_at);
+  assert.strictEqual(snapshot().games.B.status,'final');
+  assert(element('restoreDeferredBtn').classList.contains('hidden'));
+  assert(!element('endBtn').classList.contains('hidden'));
+  const before=snapshot();
+  run('resetAllDeferred()');
+  assert.deepStrictEqual(snapshot(),before,'cancel changes nothing');
+  assert.strictEqual(confirmations,1);
+  confirmed=true;run('resetAllDeferred()');
+  assert.strictEqual(confirmations,2);
+  assert.deepStrictEqual(ids(),['B','C','A','D']);
+  assert.strictEqual(current(),'B');
+  assert(element('resetDeferredBtn').classList.contains('hidden'));
+  for(const [id,rec] of Object.entries(before.games)){
+    const expected={...rec};delete expected.manual_end_at;
+    assert.deepStrictEqual(snapshot().games[id],expected,'only defer flag cleared: '+id);
+  }
+  assert.strictEqual(run("byId.get('A').wishlist"),true);
+  run=boot();load(newer,'second');
+  assert.deepStrictEqual(ids(),['B','C','A','D']);
+  // Inactive deferral reset also survives reappearance in later feed.
+  load([...newer,fixture('inactive',5,50)],'third');
+  assert.deepStrictEqual(ids(),['B','C','A','D','inactive']);
+  load([],'empty');
+  run('goToLast();restoreCurrentDeferred();resetAllDeferred()');
+  assert.deepStrictEqual(ids(),[]);
+  assert.strictEqual(confirmations,2);
+  for(const id of ['startBtn','lastBtn','resetDeferredBtn','restoreDeferredBtn'])
+    assert(element(id).classList.contains('hidden'));
+  for(const id of ['lastBtn','endBtn','restoreDeferredBtn','resetDeferredBtn'])
+    assert(html.includes('id="'+id+'"')&&app.includes("$('"+id+"').addEventListener('click'"));
+  for(const label of ['Перейти в конец ленты','Отложить игру','Вернуть в обычную очередь','Сбросить все отложенные игры'])
+    assert(html.includes(label));
+  assert(!html.includes('deepHistoryDetail')&&!html.includes('deep-history-ui.js'));
+  assert(css.includes('.position-actions{flex-wrap:wrap')&&css.includes('.actions .deferred-action{grid-column:1/-1'));
+  console.log('Deferred feed controls: navigation, reload, refreshed rank, per-game restore, confirmed reset and preserved local records: OK');
+}
