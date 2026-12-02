@@ -226,3 +226,43 @@ test('forty queued games: three independent failures never block remaining 37',a
   assert.equal(h.files.has(path('2')),true);
   assert.equal(h.files.has(path('40')),true);
 });
+
+test('compatible historical issue keeps original snapshot path, incompatible sibling remains open',async()=>{
+  const old='b'.repeat(64);
+  const a=issue(1,'11','Game 11',{title:'[DOSSIER-V3] App_11--'+old});
+  const b=issue(2,'22','Game 22',{title:'[DOSSIER-V3] App_22--'+old});
+  const h=harness([a,b,issue(3,'33','Game 33')]);
+  const seen=[];
+  const r=await drainQueue(h.github,{verifyRebind:(item,base)=>{
+    seen.push([item.appid,base]);
+    return {compatible:item.appid==='11',reason:'V3 incompatible snapshot: missing assignment'};
+  }});
+  assert.deepEqual(r.submitted.map(x=>x.appid),['11','33']);
+  assert.deepEqual(r.deferred.map(x=>x.appid),['22']);
+  assert.equal(h.files.has(INBOX+'App_11--'+old+'.json'),true);
+  assert.equal(h.files.has(path('11')),false);
+  assert.equal(h.issues.every(x=>x.state==='open'),true);
+  assert.equal(seen.length,2);
+  h.files.set(RECEIPT+'App_11--'+old+'.json',JSON.stringify({
+    status:'github_canonical_writer_published',appid:'11',snapshot_id:old
+  }));
+  const outcome=await finalizeQueue(h.github,{rejected:[]},r.deferred.map(x=>x.issue));
+  assert.deepEqual(outcome.accepted,[1]);
+  assert.deepEqual(outcome.deferred,[2]);
+  assert.deepEqual(outcome.pending,[3]);
+});
+test('historical authority read failure leaves issue durable, later game commits',async()=>{
+  const old='b'.repeat(64);
+  const h=harness([issue(1,'11','Game 11',{title:'[DOSSIER-V3] App_11--'+old}),issue(2,'22','Game 22')]);
+  const r=await drainQueue(h.github,{verifyRebind:()=>{throw Error('Git history unavailable');}});
+  assert.equal(r.failed.length,1);
+  assert.deepEqual(r.submitted.map(x=>x.appid),['22']);
+  assert.equal(h.issues[0].state,'open');
+});
+test('canonical incompatible result remains durable after snapshot race',async()=>{
+  const h=harness([issue(1,'11','Game 11')]);
+  await drainQueue(h.github);
+  const r=await finalizeQueue(h.github,{rejected:[{path:path('11'),reason:'V3 incompatible snapshot: game removed'}]});
+  assert.deepEqual(r.deferred,[1]);
+  assert.equal(h.issues[0].state,'open');
+});
