@@ -3,6 +3,7 @@ name: Validate Progressive PASS 2 core
 on:
   push:
     paths:
+      - ".github/workflows/validate-dossier-v3-canonical.yml"
       - "config/execution_ownership_contract.json"
       - "config/progressive_personalization_contract.json"
       - "config/progressive_pass1_contract.json"

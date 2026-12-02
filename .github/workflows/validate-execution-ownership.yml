@@ -38,8 +38,9 @@ on:
       - ".github/workflows/export-steamdb-miss-manifest.yml"
       - ".github/workflows/build-daily-visual-payload.yml"
       - ".github/workflows/validate-execution-ownership.yml"
+  # Recovery of missing pull_request delivery for PR #596; retain main scope.
   push:
-    branches: [main]
+    branches: [main, 'fix/dossier-v3-current-priority-work-20261202']
     paths:
       - "config/taste_steam_review_dossier_manual_one_shot_prompt.md"
       - "scripts/test_taste_dossier_manual_one_shot_authorization.py"
@@ -82,7 +83,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: validate-execution-ownership
+  group: validate-execution-ownership${{ github.ref == 'refs/heads/fix/dossier-v3-current-priority-work-20261202' && '-pr596' || '' }}
   cancel-in-progress: true
 
 jobs:

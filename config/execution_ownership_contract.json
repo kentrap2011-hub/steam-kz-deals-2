@@ -300,7 +300,7 @@
       "requires_reviewed_merged_source_on_main": true,
       "recurring_schedule_allowed": false,
       "may_create_or_modify_scheduled_task": false,
-      "scope": "current GitHub-issued prepared_required_items in exact manifest order; already accepted candidates are handled by canonical receipt rules, not a hardcoded prior-game list",
+      "scope": "current GitHub-issued manual V3 work projection in its exact ordered_items order in active issue mode; a subset of the immutable prepared_required_items, bound to its exact source blob/snapshot; direct legacy mode retains original manifest order",
       "manual_invocation_max_new_create_only_submissions": 40,
       "limit_type": "maximum 40 NEW successful create-only candidate submissions per separate owner-launched manual invocation; not a lifetime, daily or project quota, GitHub scope filter, automatic batch limit or scheduler parameter",
       "github_owns": [
@@ -310,7 +310,7 @@
         "Deep eligibility and downstream publication"
       ],
       "worker_may": [
-        "read fresh exact manifest/contract and candidate or receipt per item",
+        "read fresh exact manifest, bound GitHub manual priority projection, contracts and candidate or receipt per item",
         "perform neutral fresh external research for next GitHub-selected not-yet-accepted required item",
         "publish one complete 18-field JSON candidate create-only at exact canonical path on main",
         "continue sequentially within this explicitly owner-started invocation until at most forty NEW successful submissions or observed stop condition",
