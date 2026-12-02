@@ -1054,6 +1054,80 @@
       "work_id": "e720ddf14fe259801778a82791e5414ad97b6e500e35fc6ede7f1ce9daab9c68"
     },
     {
+      "appid": "1137350",
+      "authorization_id": "dcb62bdc7a2cd76e28283620befca354d83799f715ad43cc02e840340ed2d0f9",
+      "candidate_context_sha256": "4c4f738e8d9e245a6b5e94f884a6af7954959b715de605a215b62caf60e5e1fa",
+      "dossier_content_sha256": "997f7bc1a6dd202e9d0246966dbf0bb54b641fae5576b4d76132e7038e4a4e2d",
+      "dossier_path": "data/cache/dossier_v3/App_1137350--c9a81ba9e7495de8aca1f9a9af3b8cdc38dc8ade75c4c79f2279e78872f2dac1.json",
+      "family_id": "game:1137350",
+      "item_id": "83c7cb40b5506e2dc8296d08ff4eadf626c4bf2d247f175337fbd636766383dd",
+      "profile_pin_sha256": "faf48a6496404596fab45da472c16528c0d208df421180656e06b3272078a206",
+      "profile_semantic_sha256": "84f356df7b07f8ce57585909bacf79407667cf040b4e2cdb698e565da27996da",
+      "reference_anchors": [
+        {
+          "anchor_id": "rating:rdr2",
+          "fit_points": 50.4,
+          "source": "historical_owner_rating",
+          "title": "Red Dead Redemption II"
+        },
+        {
+          "anchor_id": "rating:mirror",
+          "fit_points": 44.8,
+          "source": "historical_owner_rating",
+          "title": "Mirror's Edge"
+        },
+        {
+          "anchor_id": "rating:witcher3",
+          "fit_points": 44.8,
+          "source": "historical_owner_rating",
+          "title": "The Witcher 3: Wild Hunt"
+        },
+        {
+          "anchor_id": "rating:prototype",
+          "fit_points": 39.2,
+          "source": "historical_owner_rating",
+          "title": "Prototype"
+        },
+        {
+          "anchor_id": "rating:stray",
+          "fit_points": 33.6,
+          "source": "historical_owner_rating",
+          "title": "Stray"
+        },
+        {
+          "anchor_id": "rating:mass-effect-original",
+          "fit_points": 22.4,
+          "source": "historical_owner_rating",
+          "title": "Mass Effect"
+        }
+      ],
+      "semantic_generation_id": "520f5c0dee08239e5efa494f77052744c43678e2ba55f444f89cacaefeaea42a",
+      "semantic_input": {
+        "bundle_members": [],
+        "core_fit_count": 2,
+        "fit_tags": [
+          "Sci-fi",
+          "Story Rich"
+        ],
+        "release_date": "23 Apr, 2020",
+        "release_year": null,
+        "semantic_condition": {
+          "ai_condition": "taste_subject_include_controls_purchase_family",
+          "base_appids": [
+            "1137350"
+          ],
+          "requires_ai_base_support": false
+        },
+        "short_description": "Solve challenging cable-based puzzles and uncover what really happened to the crew of The Alabaster. \r\n\r\nNow with Hint System (for those ultra tricky puzzles).",
+        "title": "Filament"
+      },
+      "submission_path": "data/ai_inbox/deep_lite/results/83c7cb40b5506e2dc8296d08ff4eadf626c4bf2d247f175337fbd636766383dd.json",
+      "taste_fingerprint": "00496dd6a2a5ec659d69f01aee7e7b2699bdead26661d20e3e2450a6b0689810",
+      "taste_subject_key": "App_1137350",
+      "title": "Filament",
+      "work_id": "c4885c848035b6ba893288ec5cc1fb9d7c48e66d589d548dc2aacaa51117cf31"
+    },
+    {
       "appid": "1205520",
       "authorization_id": "0c504cc191a8c4d427270a914c3cb423aca90ec93c88c80e42c67fd8ce0503cd",
       "candidate_context_sha256": "3c5c3714aaf928f249c1ddff43343729f7db1ae0a5cd40fd3265b866536a311f",
@@ -7386,8 +7460,8 @@
       "work_id": "e7637b3cb5f736ff0afacbe7cdc7a2a488aaf1bd5db66ebf915965c3cd21efc7"
     }
   ],
-  "manual_manifest_id": "8f2664da3263be1ca48555cb81990e819f4e54c151ce3f5d1c318aa6921d84d8",
-  "manual_submission_path": "data/ai_inbox/deep_lite/results/batch_8f2664da3263be1ca48555cb81990e819f4e54c151ce3f5d1c318aa6921d84d8.json",
+  "manual_manifest_id": "79d81caffee1933891ce55a633bb2c75110625a1472bb110c1f3940df3992f6b",
+  "manual_submission_path": "data/ai_inbox/deep_lite/results/batch_79d81caffee1933891ce55a633bb2c75110625a1472bb110c1f3940df3992f6b.json",
   "mode": "production_active",
   "profile_pin": {
     "authority": "github_pre_semantic_immutable_live_profile",
@@ -7413,5 +7487,5 @@
     "taste_model_version": "taste-v3",
     "taste_semantics_sha256": "0dbcc4c167a995bf6505b4e1e361e38103c5eacb254a308b4ba6d5ae13eb2828"
   },
-  "source_work_sha256": "f347480b107fa3730f5d05efc3a5d1aef7e8905b34474b28b1bda4ff0e17c925"
+  "source_work_sha256": "cfac1ac1f255f42a8e80f12592da3d005f81354478d95bc55b5480e2bf6426bd"
 }
