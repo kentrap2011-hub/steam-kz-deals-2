@@ -40,7 +40,7 @@ on:
       - ".github/workflows/validate-execution-ownership.yml"
   # PR #606 recovery: audit the successful-main-only status producer edge.
   push:
-    branches: [main, 'fix/dossier-v3-current-priority-work-20261202', 'fix/site-deep-lite-statistics-20261202-chat4', 'fix/deep-lite-inflight-manifest-drift-01', 'fix/site-lite-live-publication-20261202-chat4', 'fix/dossier-v3-inflight-snapshot-drift-20261202', 'fix/visual-status-persist-race-20261202-chat4']
+    branches: [main, 'fix/dossier-v3-current-priority-work-20261202', 'fix/site-deep-lite-statistics-20261202-chat4', 'fix/deep-lite-inflight-manifest-drift-01', 'fix/site-lite-live-publication-20261202-chat4', 'fix/dossier-v3-inflight-snapshot-drift-20261202', 'fix/visual-status-persist-race-20261202-chat4', 'fix/deep-lite-compatible-legacy-dossiers-20261202-chat1']
     paths:
       # Common exact-head recovery trigger for existing read-only checks.
       - ".github/workflows/validate-dossier-v3-canonical.yml"
@@ -85,7 +85,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: validate-execution-ownership${{ github.ref == 'refs/heads/fix/dossier-v3-current-priority-work-20261202' && '-pr596' || github.ref == 'refs/heads/fix/site-deep-lite-statistics-20261202-chat4' && '-pr606' || github.ref == 'refs/heads/fix/deep-lite-inflight-manifest-drift-01' && '-pr607' || github.ref == 'refs/heads/fix/site-lite-live-publication-20261202-chat4' && '-live-publication' || github.ref == 'refs/heads/fix/dossier-v3-inflight-snapshot-drift-20261202' && '-pr635' || github.ref == 'refs/heads/fix/visual-status-persist-race-20261202-chat4' && '-pr627' || '' }}
+  group: validate-execution-ownership${{ github.ref == 'refs/heads/fix/dossier-v3-current-priority-work-20261202' && '-pr596' || github.ref == 'refs/heads/fix/site-deep-lite-statistics-20261202-chat4' && '-pr606' || github.ref == 'refs/heads/fix/deep-lite-inflight-manifest-drift-01' && '-pr607' || github.ref == 'refs/heads/fix/site-lite-live-publication-20261202-chat4' && '-live-publication' || github.ref == 'refs/heads/fix/dossier-v3-inflight-snapshot-drift-20261202' && '-pr635' || github.ref == 'refs/heads/fix/visual-status-persist-race-20261202-chat4' && '-pr627' || github.ref == 'refs/heads/fix/deep-lite-compatible-legacy-dossiers-20261202-chat1' && '-pr668' || '' }}
   cancel-in-progress: true
 
 jobs:

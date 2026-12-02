@@ -18,8 +18,7 @@ from dossier_v3_canonical import (
 )
 from taste_steam_review_dossier import atomic_write_json
 from taste_steam_review_dossier_daily import load_contract
-from dossier_lean_canonical_dual import versioned_dossier_state
-from taste_steam_review_dossier_strict import dossier_state_strict
+from taste_steam_review_dossier_strict import inspect_accepted_legacy
 
 OUTPUT = Path("data/production/pre_ai/dossier_v3_manual_work.json")
 LEGACY = Path("data/cache/taste_steam_review_dossiers")
@@ -107,17 +106,13 @@ def legacy_history(root, appid, title, *, now, ttl, contract):
     if date is None or date > now or expires is None or expires <= now:
         return True, date, False
     try:
-        if doc.get("schema") == "DOSSIER-NOTES-V2-LEAN-FINAL-V1":
-            state, _ = versioned_dossier_state(
-                doc, contract, store_dir=root / LEGACY, appid=appid,
-                now=now, expected_title=title, expected_ttl_days=ttl,
-            )
-        else:
-            state = dossier_state_strict(
-                doc, contract, now=now, expected_appid=appid,
-                expected_title=title, expected_ttl_days=ttl,
-            )
-        return True, date, state == "fresh"
+        inspect_accepted_legacy(
+            {"path": (LEGACY / f"App_{appid}.json").as_posix(), "doc": doc,
+             "content_sha256": hashlib.sha256(path.read_bytes()).hexdigest()},
+            repo_root=root, now=now, expected_appid=appid, expected_title=title,
+            expected_ttl_days=ttl, contract=contract,
+        )
+        return True, date, True
     except (ValueError, KeyError, TypeError, OSError, AttributeError):
         return True, date, False
 
