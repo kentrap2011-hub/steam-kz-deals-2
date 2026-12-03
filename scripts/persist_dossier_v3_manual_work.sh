@@ -11,7 +11,9 @@ for attempt in 1 2 3; do
   python scripts/build_dossier_v3_manual_work.py
   path=data/production/pre_ai/dossier_v3_manual_work.json
   if [ ! -f "$path" ]; then exit 0; fi
-  git add -- "$path"
+  guard=data/production/pre_ai/dossier_v3_manual_external_eligibility.json
+  test -f "$guard"
+  git add -- "$path" "$guard"
   if git diff --cached --quiet; then exit 0; fi
   git diff --cached --check
   git commit -m "data(v3): refresh manual Dossier priority projection"
