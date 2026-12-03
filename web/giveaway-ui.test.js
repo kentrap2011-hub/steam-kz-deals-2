@@ -166,7 +166,8 @@ function payload(state='active',games=[]){
   assert(index.includes('id="giveawayView" class="hidden list-view giveaway-view"'));
   assert(index.includes('id="wishlistView" class="hidden list-view"'));
   assert(index.includes('data-giveaway-exit'));
-  const feedStart=index.indexOf('<section id="feedView">');
+  // The new landing page keeps the paid feed hidden until explicitly opened.
+  const feedStart=index.indexOf('<section id="feedView"');
   const giveawayView=index.indexOf('<section id="giveawayView"');
   const feedHtml=index.slice(feedStart,giveawayView);
   assert(feedStart>=0&&giveawayView>feedStart);

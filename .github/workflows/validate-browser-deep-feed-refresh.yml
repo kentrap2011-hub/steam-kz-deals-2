@@ -3,7 +3,7 @@ name: Validate browser Deep feed refresh (PR only)
 on:
   # PR #606 recovery of missing pull_request delivery; identical read-only jobs.
   push:
-    branches: ['fix/site-deep-lite-statistics-20261202-chat4', 'fix/visual-status-persist-race-20261202-chat4', 'fix/site-deferred-feed-controls-20261202']
+    branches: ['fix/site-deep-lite-statistics-20261202-chat4', 'fix/visual-status-persist-race-20261202-chat4', 'fix/site-deferred-feed-controls-20261202', 'design/site-daily-ux-20261203-chat4']
   pull_request:
     paths:
       - 'web/feed-bootstrap.js'
@@ -15,6 +15,9 @@ on:
       - 'web/site-deep-count-queue.test.js'
       - 'web/deferred-feed-mobile.test.js'
       - 'web/styles.css'
+      - 'web/daily-design.css'
+      - 'web/tasks.html'
+      - 'web/site-design-browser.test.js'
       - 'scripts/test_feed_bootstrap_cache_identity.js'
       - '.github/workflows/validate-browser-deep-feed-refresh.yml'
 
@@ -47,3 +50,26 @@ jobs:
       - name: Static version pin and safe-refresh UI accessibility
         run: |
           node -e "const fs=require('fs'),a=fs.readFileSync('web/index.html','utf8');for(const x of ['feed-bootstrap.js?v=popover-outside-dismiss-01','feed-sync.css?v=compact-freshness-ux-01','id=\"feedStatusToggle\"','id=\"feedRefreshBtn\"','aria-live=\"polite\"','aria-controls=\"feedSyncDetails\"'])if(!a.includes(x))throw Error('Missing '+x)"
+
+  design-browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha || '04abef0b7a9962d3d77e5ff790247bc611763ea3' }}
+          path: baseline-source
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Actual Chromium before and after, same frozen producer snapshot
+        run: node web/site-design-browser.test.js baseline-source design-evidence
+      - name: Upload before/after mobile and desktop screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: site-design-before-after-${{ github.run_attempt }}
+          path: design-evidence/
+          if-no-files-found: warn

@@ -57,6 +57,8 @@ const checkSource=String.raw`
   try{
     for(let i=0;i<100&&!current();i++)await new Promise(r=>setTimeout(r,20));
     ok(current(),'feed failed to initialize');
+    // Landing page is now the default; enter the existing queue explicitly.
+    document.querySelector('.tab[data-tab="feed"]').click();
     eq(innerWidth,Number(new URLSearchParams(location.search).get('width')),'real narrow iframe viewport');
     if(!sessionStorage.getItem('deferred-mobile-reload')){
       eq(ids(),['A','B','C'],'initial rank');
