@@ -2,9 +2,9 @@
   "contract": "DOSSIER-V3-LOCAL-BATCH-TRANSPORT-V1",
   "version": 1,
   "owner": "github_control_plane",
-  "status": "implemented_inactive",
-  "activation_enabled": false,
-  "authorization": "2026-12-03 explicit owner request to implement local per-game persistence and final batch transport; live activation remains separate from source review",
+  "status": "authorized",
+  "activation_enabled": true,
+  "authorization": "2026-12-03 explicit owner request to finish and activate after source checks and verified Library bridge; live acceptance remains pending first actual manual invocation.",
   "purpose": "A transport only, not a second research stage, queue, semantic retry or scheduler.",
   "source": "Existing validated R06 START pinned manifest and manual projection; first up to 40 eligible identities in exact GitHub order, including isolated blocked rows.",
   "input": {
@@ -28,7 +28,15 @@
     "github_calls_during_research": 0,
     "no_research_reuse": true,
     "explicit_library_save_permission_for_same_turn_bridge": true,
-    "prior_turn_attachment_fallback": true
+    "prior_turn_attachment_fallback": true,
+    "library_bridge_verification": {
+      "status": "verified",
+      "rows": 40,
+      "bytes": 398613,
+      "git_blob_sha": "58dccdf8b6162041a5303d995f3b11f02c9ec246",
+      "transient_upload_error": "504; subsequent identical local-file upload succeeded"
+    },
+    "library_transient_upload_recovery": "On transient timeout only, reconcile exact destination; if no confirmed file, retry the same upload once, verify returned exact file_id and local digest; no research repeat."
   },
   "github": {
     "workflow": ".github/workflows/ingest-dossier-v3-batch.yml",
@@ -49,5 +57,9 @@
     "same-turn file-library transfer or explicitly chosen two-turn fallback verified",
     "owner decision to activate",
     "actual owner-origin batch file -> per-game candidates -> canonical receipts -> Deep refresh verification; no acceptance claim before receipts"
-  ]
+  ],
+  "live_verification": {
+    "status": "pending_first_real_manual_invocation",
+    "canonical_acceptance_required": true
+  }
 }
