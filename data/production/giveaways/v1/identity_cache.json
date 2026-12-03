@@ -150,6 +150,31 @@
         "status": "resolved",
         "steam_appid": 215670
       }
+    },
+    "itad|epic|ca2e8ee2cacc4b69abd275a50422b010:72bd05148adb4e2cacb8b2efaa4c0297": {
+      "cached_at_utc": "2026-12-03T20:37:28.718765Z",
+      "result": {
+        "identity_provider": "itad",
+        "provenance": {
+          "api_docs": "https://docs.isthereanydeal.com/",
+          "auth_route": "none_documented",
+          "authority": "source_exact_shop_id",
+          "checked_at_utc": "2026-12-03T20:37:28.718765Z",
+          "lookup_forward": "/lookup/id/shop/{shopId}/v1",
+          "lookup_reverse": "/lookup/shop/{shopId}/id/v1",
+          "shop_map": "/service/shops/map/v1",
+          "source_shop_id": 16,
+          "steam_shop_id": 61
+        },
+        "provider_game_id": "018fa560-b009-7105-81ce-ac985ee1ea3c",
+        "reason": "exact_unique",
+        "schema_version": 1,
+        "source_product_id": "ca2e8ee2cacc4b69abd275a50422b010:72bd05148adb4e2cacb8b2efaa4c0297",
+        "source_provider_product_id": "72bd05148adb4e2cacb8b2efaa4c0297",
+        "source_storefront": "epic",
+        "status": "resolved",
+        "steam_appid": 2885870
+      }
     }
   }
 }
