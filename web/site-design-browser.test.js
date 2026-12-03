@@ -35,7 +35,7 @@ async function poll(fn,label,timeout=20000){
 }
 async function browserRun(mode,w,h,port){
   const profile=fs.mkdtempSync(path.join(os.tmpdir(),'site-design-'));
-  const child=spawn(chrome,['--headless=new','--no-sandbox','--disable-dev-shm-usage','--disable-gpu','--no-first-run','--disable-background-networking','--remote-debugging-port=0','--user-data-dir='+profile,'about:blank'],{stdio:'ignore'});
+  const child=spawn(chrome,['--headless=new','--no-sandbox','--disable-dev-shm-usage','--disable-gpu','--no-first-run','--disable-background-networking','--remote-debugging-port=0','--user-data-dir='+profile,'about:blank'],{stdio:'ignore',detached:true});
   let ws;
   try{
     const dev=await poll(()=>{const p=path.join(profile,'DevToolsActivePort');return fs.existsSync(p)&&fs.readFileSync(p,'utf8').trim().split('\n')[0]},'DevTools port');
@@ -87,9 +87,12 @@ async function browserRun(mode,w,h,port){
     console.log(mode,w,'actual title:',identity.title,'gallery image loaded:',imageLoaded);
     return {identity,statistics,imageLoaded};
   }finally{
-    if(ws)ws.close();child.kill('SIGTERM');
-    await Promise.race([new Promise(r=>child.once('exit',r)),wait(2000)]);
-    fs.rmSync(profile,{recursive:true,force:true,maxRetries:3});
+    if(ws)ws.close();
+    // Chromium subprocesses can still write the profile after the parent exits.
+    try{process.kill(-child.pid,'SIGTERM')}catch{}
+    if(child.exitCode===null&&child.signalCode===null)await Promise.race([new Promise(r=>child.once('exit',r)),wait(2000)]);
+    try{process.kill(-child.pid,'SIGKILL')}catch{}
+    try{fs.rmSync(profile,{recursive:true,force:true,maxRetries:10,retryDelay:200})}catch(error){console.warn('Temporary browser profile cleanup:',error.code)}
   }
 }
 (async()=>{
