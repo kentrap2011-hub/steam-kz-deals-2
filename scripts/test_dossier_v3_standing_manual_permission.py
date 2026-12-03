@@ -113,5 +113,30 @@ class StandingManualPermissionTests(unittest.TestCase):
         self.assertIn("exact candidate without accepted", self.launcher.lower())
 
 
+    def test_isolated_external_block_is_not_a_global_stop_or_submission(self):
+        grant = self.manual["per_item_external_block"]
+        self.assertIn("active manual Issue mode only", grant)
+        self.assertIn("do not publish or count an incomplete dossier", grant)
+        self.assertIn("next GitHub-issued item in frozen order", grant)
+        self.assertIn("No retry within the invocation, permanent exclusion", grant)
+        self.assertIn("Systemic external research outage", grant)
+        self.assertIn("inability to durably publish a completed result still stops", grant)
+        self.assertIn("a login wall or inaccessible Steam page is not by itself a STOP".lower(),
+                      self.launcher.lower())
+        self.assertIn("materially distinct permitted public sources", self.launcher)
+        self.assertIn("record BLOCKED_EXTERNAL", self.launcher)
+        self.assertIn("do not publish or count it", self.launcher)
+        self.assertIn("continue the next frozen item", self.launcher)
+        self.assertIn("confirmed systemic inability to conduct external research is a STOP", self.launcher)
+        self.assertIn("No retry of that item in this invocation", self.launcher)
+        self.assertIn("not a persistent exclusion", self.launcher)
+        self.assertIn("in this legacy mode unresolved critical evidence is STOP", self.launcher)
+        self.assertIn("durable-write failure", self.launcher)
+        self.assertNotIn("If critical required external evidence is unavailable, STOP", self.launcher)
+        protocol = (ROOT / "CHAT_PROTOCOL.md").read_text(encoding="utf-8")
+        self.assertIn("per_item_external_block", protocol)
+        self.assertIn("сбой записи готового результата по-прежнему останавливает запуск", protocol)
+
+
 if __name__ == "__main__":
     unittest.main()
