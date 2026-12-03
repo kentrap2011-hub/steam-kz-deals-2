@@ -92,5 +92,11 @@
     "owner_decision": "2026-12-02: activate now; verify in actual run",
     "require_actual_candidate_and_receipt": true,
     "no_live_delivery_claim_before_verification": true
+  },
+  "direct_control_exception": {
+    "authorization": "config/execution_ownership_contract.json#explicit_manual_semantic_worker_chats.dossier_v3_manual_40_trial.direct_control_20261203",
+    "launcher": "config/dossier_v3_direct_control_20261203_prompt.md",
+    "activation_unchanged": true,
+    "one_shot_only": true
   }
 }

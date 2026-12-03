@@ -55,7 +55,8 @@
       "transport": "owner-authored immutable exact JSON issue tickets; GitHub-owned issue drainer alone commits candidates to main",
       "semantics": "not a second research queue or automatic Dossier worker",
       "failure_isolation": "one invalid, rejected, colliding or transport-failed issue must not block later valid issue tickets",
-      "activation": "active only in reviewed merged main; first real manual invocation is post-activation verification, live success not yet established"
+      "activation": "active only in reviewed merged main; first real manual invocation is post-activation verification, live success not yet established",
+      "direct_control_exception": "Only the owner-authorized named one-shot direct_control_20261203 in explicit_manual_semantic_worker_chats.dossier_v3_manual_40_trial may use the existing direct create-only candidate path; all standard Issue-mode rules remain in force."
     }
   },
   "scheduled_chatgpt_runtime_data_plane": {
@@ -349,6 +350,26 @@
         "limit_when_active": "maximum 40 successful NEW owner-authored issue submissions per separately owner-launched manual invocation",
         "existing_candidate_or_issue": "skip accepted receipts, never overwrite candidates or duplicate a preexisting exact identity ticket; use GitHub-owned order",
         "worker_may_not": "publish canonical receipt, change Deep, run/enable external schedule, create GitHub control-plane rules, retry or re-research queued result"
+      },
+      "direct_control_20261203": {
+        "allowed": true,
+        "authorization_source": "2026-12-03 owner explicitly requests one control invocation using pre-Issues direct transport before deciding whether to restore it",
+        "canonical_launcher_prompt": "config/dossier_v3_direct_control_20261203_prompt.md",
+        "explicit_owner_launch_phrase": "Одноразовый контроль Dossier V3 R06 DIRECT 20261203",
+        "requires_reviewed_merged_source_on_main": true,
+        "standing_authorization": false,
+        "maximum_invocations": 1,
+        "maximum_new_candidate_submissions": 40,
+        "repository": "kentrap2011-hub/steam-kz-deals-2",
+        "branch": "main",
+        "source_manifest_blob_sha": "1d548def9f0edeefb887e10045f1ed3cda277d83",
+        "snapshot_id": "8064247943433ff63627ce7e8510c29048a676c373059d6d365e2c540e36c075",
+        "first_eligible_appid": "239250",
+        "first_eligible_title": "Castlevania: Lords of Shadow 2",
+        "consumption": "Before any research require current validated queue's first eligible identity to equal the pinned first identity, and no existing ticket/candidate/receipt for it. Its first successful create-only candidate consumes the launch grant for any future invocation; the already-running invocation may complete its 40. An interrupted or zero-write launch is not permission to start again; owner must not repeat the control. No extra marker, queue or automatic retry.",
+        "exclusive": "Only one owner-launched R06 invocation; no simultaneous normal Issue worker; finish any prior semantic chat before launch.",
+        "permitted_write": "Only exact one-game 18-field JSON create_file at existing main candidate path; strict GitHub canonical intake unchanged. No Issue submissions in this control.",
+        "normal_route": "Normal launcher remains Issue-only, flags and schedules unchanged. This named one-shot is the only explicit exception to active-mode direct-write prohibitions; no standing fallback or automatic switch."
       }
     },
     "russian_description_one_shot": {

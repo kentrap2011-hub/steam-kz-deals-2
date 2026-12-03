@@ -137,6 +137,36 @@ class StandingManualPermissionTests(unittest.TestCase):
         self.assertIn("per_item_external_block", protocol)
         self.assertIn("сбой записи готового результата по-прежнему останавливает запуск", protocol)
 
+    def test_one_shot_historical_direct_control_is_narrow_and_normal_issue_mode_unchanged(self):
+        grant = self.manual["direct_control_20261203"]
+        self.assertTrue(grant["allowed"])
+        self.assertFalse(grant["standing_authorization"])
+        self.assertEqual(grant["maximum_invocations"], 1)
+        self.assertEqual(grant["maximum_new_candidate_submissions"], 40)
+        self.assertEqual(grant["branch"], "main")
+        self.assertRegex(grant["source_manifest_blob_sha"], r"^[0-9a-f]{40}$")
+        self.assertRegex(grant["snapshot_id"], r"^[0-9a-f]{64}$")
+        self.assertRegex(grant["first_eligible_appid"], r"^[1-9][0-9]*$")
+        self.assertIn("consumes the launch grant", grant["consumption"])
+        self.assertIn("no simultaneous normal Issue worker", grant["exclusive"])
+        control = (ROOT / grant["canonical_launcher_prompt"]).read_text(encoding="utf-8")
+        for marker in (grant["explicit_owner_launch_phrase"], "guardUsable=true",
+                       "first_eligible_appid/title", "no per-game Issue delta/census",
+                       "After each successful step immediately execute the next required step",
+                       "collect and synthesize useful balanced information",
+                       "create_file, branch=main", "No Issue, no batch",
+                       "candidate_submitted, not canonical acceptance",
+                       "Do not start a second invocation", "40 new submissions"):
+            self.assertIn(marker, control)
+        self.assertNotIn("create_issue", control)
+        self.assertNotIn(grant["canonical_launcher_prompt"], self.launcher)
+        self.assertTrue(self.v3["transport"]["issue_queue"]["activation_enabled"])
+        self.assertFalse(self.v3["transport"]["issue_queue"]["worker_write_directly_to_main_when_activated"])
+        queue = json.loads((ROOT / "config/dossier_v3_issue_queue_contract.json").read_text())
+        self.assertTrue(queue["activation_enabled"])
+        self.assertEqual(queue["direct_control_exception"]["authorization"],
+                         self.v3["transport"]["direct_control_exception"]["authorization"])
+
 
 if __name__ == "__main__":
     unittest.main()
