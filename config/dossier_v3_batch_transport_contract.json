@@ -1,0 +1,53 @@
+{
+  "contract": "DOSSIER-V3-LOCAL-BATCH-TRANSPORT-V1",
+  "version": 1,
+  "owner": "github_control_plane",
+  "status": "implemented_inactive",
+  "activation_enabled": false,
+  "authorization": "2026-12-03 explicit owner request to implement local per-game persistence and final batch transport; live activation remains separate from source review",
+  "purpose": "A transport only, not a second research stage, queue, semantic retry or scheduler.",
+  "source": "Existing validated R06 START pinned manifest and manual projection; first up to 40 eligible identities in exact GitHub order, including isolated blocked rows.",
+  "input": {
+    "path": "data/ai_inbox/dossier_v3_batches/{snapshot_id}/{start_main_sha}--{sha256}.jsonl",
+    "format": "UTF-8 newline-terminated JSONL; each nonempty line is exactly one completed existing 18-field table; no header or model-generated envelope",
+    "max_rows": 40,
+    "create_only": true,
+    "actor": "kentrap2011-hub",
+    "branch": "main"
+  },
+  "output": {
+    "individual_candidate": "data/ai_inbox/dossier_v3/App_{appid}--{snapshot_id}.json",
+    "canonical_writer": "scripts/dossier_v3_canonical.py",
+    "terminal_report": "data/control/dossier_v3/batch_outcomes/{snapshot_id}/{start_main_sha}--{sha256}.json",
+    "transport_reports_not_acceptance": true
+  },
+  "worker": {
+    "launcher": "config/dossier_v3_batch_worker_prompt.md",
+    "one_active_owner_invocation": true,
+    "local_flush_after_each_game": true,
+    "github_calls_during_research": 0,
+    "no_research_reuse": true,
+    "explicit_library_save_permission_for_same_turn_bridge": true,
+    "prior_turn_attachment_fallback": true
+  },
+  "github": {
+    "workflow": ".github/workflows/ingest-dossier-v3-batch.yml",
+    "concurrency": "taste-steam-review-dossier-canonical-writer",
+    "owner_push_only": true,
+    "manual_recovery_exact_existing_file_only": true,
+    "verify_immutable_one_add_origin_and_owner": true,
+    "verify_pinned_projection_order_and_current_scope": true,
+    "individual_failure_isolation": true,
+    "no_overwrite": true,
+    "keep_raw_batch_for_recovery": true,
+    "terminal_report_only_when_all_rows_terminal": true,
+    "no_new_schedule": true
+  },
+  "reserve": "Normal Issue transport unchanged while this contract is inactive; no simultaneous manual Dossier workers. Prior pending batch prevents another batch invocation for the same snapshot.",
+  "activation_requires": [
+    "reviewed source and exact-head CI",
+    "same-turn file-library transfer or explicitly chosen two-turn fallback verified",
+    "owner decision to activate",
+    "actual owner-origin batch file -> per-game candidates -> canonical receipts -> Deep refresh verification; no acceptance claim before receipts"
+  ]
+}

@@ -48,6 +48,13 @@
       "activation_authorization": "2026-12-02 explicit owner authorization; first actual manual invocation verifies live transport",
       "live_verification": "pending_first_real_manual_invocation"
     },
+    "local_batch_transport": {
+      "contract": "config/dossier_v3_batch_transport_contract.json",
+      "status": "implemented_inactive",
+      "activation_enabled": false,
+      "purpose": "Local per-game persistence and one immutable JSONL submission; GitHub expands to existing individual candidate path and runs unchanged canonical validator",
+      "normal_issue_transport_unchanged": true
+    },
     "direct_control_exception": {
       "authorization": "config/execution_ownership_contract.json#explicit_manual_semantic_worker_chats.dossier_v3_manual_40_trial.historical_cycle_control_20261203",
       "launcher": "config/dossier_v3_historical_cycle_control_20261203_prompt.md",
