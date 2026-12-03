@@ -62,9 +62,25 @@ async function browserRun(mode,w,h,port){
       await evaluate("document.querySelector('.tab[data-tab=catalog]').click()");
       await poll(()=>evaluate("!!document.querySelector('#catalogView:not(.hidden) .list-card')"),'catalogue');
       assert(await evaluate("document.documentElement.scrollWidth<=innerWidth+1"),'Catalogue overflow');
+      // Exercise actual list markup at both short and long titles, with indicators present.
+      const indicatorLayout=await evaluate(`(()=>{
+        const heads=[...document.querySelectorAll('#catalogList .list-card-head')].filter(e=>e.querySelector('.stage-indicators-mini')?.children.length);
+        const first=heads[0];if(!first)return {count:0};
+        const title=first.querySelector('.list-title'),old=title.textContent;
+        const measure=head=>{const t=head.querySelector('.list-title').getBoundingClientRect(),i=head.querySelector('.stage-indicators-mini').getBoundingClientRect(),h=head.getBoundingClientRect();return Math.abs(i.top-h.top)<=1&&Math.abs(i.right-h.right)<=1&&t.right<=i.left+1&&t.left>=h.left-1};
+        const actual=heads.every(measure);
+        title.textContent='A Way Out';const short=measure(first);
+        title.textContent='Injustice: Gods Among Us Ultimate Edition — Very Long Title';const long=measure(first),wraps=title.getBoundingClientRect().height>parseFloat(getComputedStyle(title).lineHeight);
+        title.textContent=old;
+        return {count:heads.length,actual,short,long,wraps};
+      })()`);
+      assert(indicatorLayout.count>0&&indicatorLayout.actual&&indicatorLayout.short&&indicatorLayout.long,'Indicators not pinned top right '+JSON.stringify(indicatorLayout));
+      if(w<600)assert(indicatorLayout.wraps,'Long title fixture did not wrap');
       await screenshot('catalog');
       await evaluate("document.querySelector('#catalogList [data-focus]').click()");
     }else{
+      // Baseline may now default to the new home view. Wait for data and event binding.
+      await poll(()=>evaluate("!!document.getElementById('title')?.textContent"),'baseline feed data '+w);
       await evaluate("document.querySelector('.tab[data-tab=feed]')?.click()");
     }
     await poll(()=>evaluate("!!document.querySelector('#gameCard:not(.hidden)')&&!!document.getElementById('title').textContent"),mode+' real feed '+w);
