@@ -14,7 +14,7 @@
   <link rel="stylesheet" href="score-details.css?v=detailed-score-ui-fix-1">
   <link rel="stylesheet" href="deep-two-stage.css?v=deep-site-mirror-01">
   <link rel="stylesheet" href="feed-sync.css?v=compact-freshness-ux-01">
-  <link rel="stylesheet" href="daily-design.css?v=daily-design-20261203">
+  <link rel="stylesheet" href="daily-design.css?v=black-catalog-20261203">
 </head>
 <body>
   <div class="app-shell">
@@ -39,22 +39,28 @@
         </div>
         <div class="top-actions">
           <a class="statistics-entry tasks-entry" href="tasks.html">Задачи</a>
-          <button id="statisticsBtn" class="statistics-entry" type="button" aria-pressed="false">Статистика</button>
+          <button id="statisticsBtn" class="statistics-entry statistics-icon" type="button" aria-pressed="false" aria-label="Статистика" title="Статистика"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M5 19V12M12 19V5M19 19V9"/></svg></button>
           <button id="searchBtn" class="icon-btn" type="button" aria-label="Поиск">⌕</button>
         </div>
       </div>
 
-      <nav class="tabs" aria-label="Разделы">
-        <button class="tab active" data-tab="feed" type="button"><span class="tab-label">Лента</span><span class="tab-count" id="feedCount"></span></button>
+      <nav class="utility-tabs" aria-label="Дополнительные разделы">
+        <button class="tab" data-tab="feed" type="button"><span class="tab-label">Лента</span><span class="tab-count" id="feedCount"></span></button>
         <button class="tab" data-tab="giveaway" type="button"><span class="tab-label">Раздачи</span><span class="tab-count" id="giveawayCount"></span></button>
         <button class="tab" data-tab="wishlist" type="button"><span class="tab-label">Вишлист</span><span class="tab-count" id="wishlistCount"></span></button>
-        <button class="tab" data-tab="liked" type="button"><span class="tab-label">Интересно</span><span class="tab-count" id="likedCount"></span></button>
-        <button class="tab" data-tab="final" type="button"><span class="tab-label">Финал</span><span class="tab-count" id="finalCount"></span></button>
+      </nav>
+      <nav class="tabs" aria-label="Разделы">
+        <button class="tab active" data-tab="home" type="button"><svg class="nav-icon" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7v10H15v-7H9v7H3z"/></svg><span class="tab-label">Главная</span></button>
+        <button class="tab" data-tab="catalog" type="button"><svg class="nav-icon" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span class="tab-label">Скидки</span></button>
+        <button class="tab" data-tab="liked" type="button"><svg class="nav-icon" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 5.5a5.4 5.4 0 0 0-7.6 0L12 6.7l-1.2-1.2a5.4 5.4 0 1 0-7.6 7.6l1.2 1.2L12 22l7.6-7.7 1.2-1.2a5.4 5.4 0 0 0 0-7.6Z"/></svg><span class="tab-label">Интересно</span><span class="tab-count" id="likedCount"></span></button>
+        <button class="tab" data-tab="final" type="button"><svg class="nav-icon" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9z"/></svg><span class="tab-label">Финал</span><span class="tab-count" id="finalCount"></span></button>
       </nav>
     </header>
 
     <main>
-      <section id="feedView">
+      <section id="homeView" aria-label="Главная"><div id="homeContent" class="home-content"><p class="muted" role="status">Загрузка подборки…</p></div></section>
+      <section id="catalogView" class="hidden list-view" aria-label="Все скидки"><div class="catalog-heading"><h2>Все скидки</h2><p id="catalogCount" class="muted small"></p></div><div id="catalogList" class="game-list"></div></section>
+      <section id="feedView" class="hidden">
         <div class="position-row">
           <span id="position"></span>
           <span class="position-actions">
@@ -76,21 +82,25 @@
             </div>
             <div class="gallery-bottom">
               <div id="dots" class="dots"></div>
-              <div class="pricebox">
-                <div id="price" class="price"></div>
-                <div class="price-lines"><span id="oldPrice"></span><span id="discount"></span></div>
-                <div id="histPrice" class="history-price"></div>
-              </div>
+
             </div>
           </div>
 
           <div class="content">
+            <div class="detail-heading"><img id="detailPoster" class="detail-poster hidden" alt="" decoding="async"><div class="detail-heading-copy">
             <h2 id="title"></h2>
             <div class="card-status-row">
               <div id="stageIndicators" class="stage-indicators" aria-label="Этапы персонального разбора"></div>
               <div id="decision" class="decision-pill"></div>
               <div id="personalScore" class="personal-score hidden"></div>
             </div>
+
+            </div></div>
+            <div class="pricebox">
+                <div id="price" class="price"></div>
+                <div class="price-lines"><span id="oldPrice"></span><span id="discount"></span></div>
+                <div id="histPrice" class="history-price"></div>
+              </div>
             <div id="deadline" class="deadline"></div>
             <div class="chips">
               <span id="fit" class="chip"></span>
@@ -99,6 +109,14 @@
               <span id="achievements" class="chip hidden"></span>
             </div>
 
+
+            <div class="actions">
+              <button id="steamBtn" class="btn primary" type="button">Открыть страницу Steam</button>
+              <button id="likeBtn" class="btn" type="button">♡ Интересно</button>
+              <button id="finalBtn" class="btn final" type="button">🏆 В финал</button>
+              <button id="endBtn" class="btn deferred-action" type="button">Отложить игру</button>
+              <button id="restoreDeferredBtn" class="btn deferred-action hidden" type="button">Вернуть в обычную очередь</button>
+            </div>
             <section class="info-section summary-section">
               <div class="label">ЗА 20 СЕКУНД</div>
               <div id="summary" class="panel"></div>
@@ -136,13 +154,7 @@
             </section>
 
 
-            <div class="actions">
-              <button id="steamBtn" class="btn primary" type="button">Открыть страницу Steam</button>
-              <button id="likeBtn" class="btn" type="button">♡ Интересно</button>
-              <button id="finalBtn" class="btn final" type="button">🏆 В финал</button>
-              <button id="endBtn" class="btn deferred-action" type="button">Отложить игру</button>
-              <button id="restoreDeferredBtn" class="btn deferred-action hidden" type="button">Вернуть в обычную очередь</button>
-            </div>
+
           </div>
         </article>
 
@@ -162,6 +174,7 @@
             <p class="muted small">Быстрый разбор, подготовка досье и глубокий разбор считаются отдельно — у каждого свой объём работы.</p>
           </div>
         </div>
+        <div id="selectionStatistics" class="selection-statistics"></div>
         <div id="stageStatistics" class="statistics-stage-list"></div>
       </section>
 
@@ -193,7 +206,7 @@
   <script src="giveaway-ui.js?v=giveaway-separate-view-fix-01"></script>
   <script src="progressive-personalization-ui.js?v=stats-deep-lite-20261202"></script>
   <script src="deep-two-stage-ui.js?v=deep-site-mirror-01"></script>
-  <script src="app.js?v=daily-design-20261203"></script>
+  <script src="app.js?v=black-catalog-20261203"></script>
   <script src="paid-freshness-ui.js?v=visual-main-list-refresh-handoff-implement-01"></script>
   <script src="image-swipe-sync.js?v=image-swipe-sync-1"></script>
   <script src="package-deal-ui.js?v=compact-purchase-options-1"></script>
