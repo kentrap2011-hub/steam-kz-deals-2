@@ -21,6 +21,7 @@ from taste_steam_review_dossier_daily import load_contract
 from taste_steam_review_dossier_strict import inspect_accepted_legacy
 
 OUTPUT = Path("data/production/pre_ai/dossier_v3_manual_work.json")
+GUARD = Path("data/production/pre_ai/dossier_v3_manual_external_eligibility.json")
 LEGACY = Path("data/cache/taste_steam_review_dossiers")
 SCHEMA = "DOSSIER-V3-MANUAL-WORK-V1"
 
@@ -128,10 +129,26 @@ def build_projection(root, *, now=None):
     legacy_contract = load_contract(root / "config/taste_steam_review_dossier_contract.json")
     counts = Counter()
     ordered = []
+    external_excluded = []
     for index, row in enumerate(manifest["prepared_required_items"]):
         appid, title = row["appid"], row["title"]
         records = history.get(appid, [])
-        # A current-snapshot receipt is immutable; never assign this slot again.
+        # The compact guard tracks only independently fresh evidence. Own
+        # current-snapshot writes must not invalidate a frozen manual run.
+        # Evaluate this even for occupied current slots so their removal from
+        # ordered_items cannot change the guard.
+        prior = [r for r in records if r[3] != snapshot]
+        dated = [r for r in prior if r[0] is not None and r[0] <= now]
+        latest = max(dated, key=lambda r: (r[0], r[3]), default=None)
+        fresh_v3 = bool(latest and len(dated) == len(prior)
+                        and latest[2] == title and latest[1] > now)
+        old_exists, old_date, old_fresh = (False, None, False)
+        if not fresh_v3:
+            old_exists, old_date, old_fresh = legacy_history(
+                root, appid, title, now=now, ttl=manifest["ttl_days"], contract=legacy_contract)
+        if fresh_v3 or old_fresh:
+            external_excluded.append(appid)
+        # Exact slots remain authoritative and retain the original count policy.
         if (appid, snapshot) in blocked:
             valid_slot = any(r[0] is not None and r[0] <= now and r[2] == title and r[3] == snapshot for r in records)
             counts["accepted_current_snapshot" if valid_slot else "blocked_receipt"] += 1
@@ -140,15 +157,9 @@ def build_projection(root, *, now=None):
         if slot.exists() or slot.is_symlink():
             counts["already_submitted"] += 1
             continue
-        dated = [r for r in records if r[0] is not None and r[0] <= now]
-        latest = max(dated, key=lambda r: (r[0], r[3]), default=None)
-        if latest and len(dated) == len(records) and latest[2] == title and latest[1] > now:
+        if fresh_v3:
             counts["fresh_v3"] += 1
             continue
-        # Also recognize OLD/Lean history and newly accepted compatible legacy
-        # evidence, without treating an invalid legacy record as fresh.
-        old_exists, old_date, old_fresh = legacy_history(
-            root, appid, title, now=now, ttl=manifest["ttl_days"], contract=legacy_contract)
         if old_fresh:
             counts["fresh_legacy"] += 1
             continue
@@ -172,7 +183,17 @@ def build_projection(root, *, now=None):
             "status": "work_required" if rows else "scope_exhausted",
             "source_required_count": len(manifest["prepared_required_items"]),
             "work_count": len(rows), "counts": dict(sorted(counts.items())),
+            "external_eligibility_sha256": hashlib.sha256(
+                json.dumps(external_excluded, separators=(",", ":")).encode("utf-8")).hexdigest(),
             "ordered_items": rows}
+
+
+def eligibility_guard(projection):
+    """Stable metadata, not another queue or assignment authority."""
+    return {"schema": "DOSSIER-V3-MANUAL-EXTERNAL-ELIGIBILITY-V1",
+            "source_manifest_blob_sha": projection["source_manifest_blob_sha"],
+            "snapshot_id": projection["snapshot_id"],
+            "external_eligibility_sha256": projection["external_eligibility_sha256"]}
 
 
 def main():
@@ -181,6 +202,7 @@ def main():
         return
     projection = build_projection(ROOT)
     atomic_write_json(ROOT / OUTPUT, projection)
+    atomic_write_json(ROOT / GUARD, eligibility_guard(projection))
     print(json.dumps({k: v for k, v in projection.items() if k != "ordered_items"},
                      ensure_ascii=False, sort_keys=True))
 
