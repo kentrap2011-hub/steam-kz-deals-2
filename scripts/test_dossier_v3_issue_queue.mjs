@@ -301,7 +301,7 @@ test('exact closed recovery grant reopens only unchanged owner ticket with stale
 // Exercise the exact Code Mode read-only routine in the canonical manual prompt.
 const manualPrompt=readFileSync(new URL('../config/dossier_v3_manual_40_trial_prompt.md',import.meta.url),'utf8');
 const manualDeltaSource=manualPrompt.split('// BEGIN R06_LIVE_TICKET_DELTA\n')[1]?.split('// END R06_LIVE_TICKET_DELTA')[0];
-const manualDelta=Function(manualDeltaSource+'\nreturn readLiveTicketDelta;')();
+const {readLiveTicketDelta:manualDelta,readR06ExactSlots:manualSlots}=Function(manualDeltaSource+'\nreturn {readLiveTicketDelta,readR06ExactSlots};')();
 const prepareDate='2026-12-02';
 const serverTime='2026-12-02T18:00:00Z';
 function censusRow(n,id,overrides={}) {
@@ -361,15 +361,23 @@ test('manual R06 census fails closed on incomplete pagination, malformed payload
   await assert.rejects(manualDelta(censusFetcher([[]]),SNAP,'2026-02-31'),/snapshot\/date/);
   await assert.rejects(manualDelta(censusFetcher([[]]),SNAP,prepareDate,'2026-11-30T00:00:00Z'),/cursor/);
 });
-test('manual R06 launcher requires both live slot guards and compact transport output, without changing research schema',()=>{
-  assert.match(manualPrompt,/Apply the live slot guard below before research/);
-  assert.match(manualPrompt,/repeat the live slot guard immediately before creation/);
+test('manual R06 launcher uses one pre-research gate and one publish call, preserving GitHub validation',()=>{
+  assert.match(manualPrompt,/Read exact existing receipt\/candidate slot names once at that pin/);
+  assert.match(manualPrompt,/One pre-research gate/);
+  assert.match(manualPrompt,/Read the current manual projection only when its blob SHA changes/);
+  assert.match(manualPrompt,/refresh the live ticket delta immediately before create_issue/);
+  assert.match(manualPrompt,/Do not fetch each exact receipt\/candidate again, before or after research/);
+  assert.match(manualPrompt,/Do not reread the manifest, candidate or receipt before publication in issue mode/);
+  assert.match(manualPrompt,/drainer rechecks exact authority and slot on the actual candidate commit/);
   assert.match(manualPrompt,/multiple matches are not a reason to stop the whole run/);
   assert.match(manualPrompt,/Do not emit whole tool objects/);
-  assert.match(manualPrompt,/Do not fetch a full manifest on an unchanged SHA/);
-  assert.match(manualPrompt,/fresh external research/);
+  assert.match(manualPrompt,/On unchanged source SHA do not fetch full source again/);
+  assert.match(manualPrompt,/Fresh external research/i);
   assert.match(manualPrompt,/No nineteenth property/);
-  assert.match(manualPrompt,/never retry an ambiguous create/i);
+  assert.match(manualPrompt,/No write retries/);
+  assert.match(manualPrompt,/one active owner-launched R06 chat at a time/i);
+  assert.match(manualPrompt,/Legacy direct route/);
+  assert.match(manualPrompt,/Recheck current manifest before create_file/);
 });
 
 test('manual R06 compact census allows forty new unique submissions after duplicate-heavy prior tickets',async()=>{
@@ -395,4 +403,56 @@ test('manual R06 compact census allows forty new unique submissions after duplic
   assert.equal(written.length,40);
   assert.equal(new Set(written).size,40);
   assert.deepEqual(written,Array.from({length:40},(_,i)=>String(i+43)));
+});
+
+
+const PIN='d'.repeat(40);
+const RECEIPT_DIR='data/control/dossier_v3/accepted', CANDIDATE_DIR='data/ai_inbox/dossier_v3';
+function slotFetcher(byPath, seen=[]) {
+  return async ({url})=>{
+    const u=new URL(url);
+    const prefix='/repos/kentrap2011-hub/steam-kz-deals-2/';
+    assert.ok(u.pathname.startsWith(prefix));
+    const key=u.pathname.slice(prefix.length);
+    if(key.startsWith('contents/'))assert.equal(u.searchParams.get('ref'),PIN);
+    seen.push(key);
+    if(!(key in byPath))throw Error('unexpected GET '+key);
+    const value=byPath[key];
+    if(value instanceof Error)throw value;
+    return {result:{content:JSON.stringify(value)}};
+  };
+}
+test('manual R06 pinned startup census blocks legacy direct files and receipts without fetching their contents',async()=>{
+  const seen=[];
+  const raw='old content must not enter the model';
+  const slots=await manualSlots(slotFetcher({
+    ['contents/'+RECEIPT_DIR]:[{name:filename('1'),body:raw},{name:'App_9--'+'b'.repeat(64)+'.json'},{name:filename('1')}],
+    ['contents/'+CANDIDATE_DIR]:[{name:filename('2')},{name:'README.md'},{name:filename('3'),type:'symlink'}],
+  },seen),PIN,SNAP);
+  assert.deepEqual(slots,{receipts:['1'],candidates:['2','3']});
+  assert.equal(seen.length,2);
+  assert.ok(!JSON.stringify(slots).includes(raw));
+  // Existing slots plus the live ticket guard must skip even a not-yet-materialized candidate.
+  const delta=await manualDelta(censusFetcher([[censusRow(501,'4')]]),SNAP,prepareDate);
+  const known=new Set([...slots.receipts,...slots.candidates,...Object.keys(delta.matches)]);
+  assert.deepEqual(['1','2','3','4','5','6'].filter(id=>!known.has(id)),['5','6']);
+});
+test('manual R06 full slot directory uses exact pinned nonrecursive tree and fails closed if truncated',async()=>{
+  const tree='a'.repeat(40);
+  const big=Array.from({length:1000},(_,i)=>({name:filename(String(i+1))}));
+  const routes={
+    ['contents/'+RECEIPT_DIR]:big,
+    'contents/data/control/dossier_v3':[{path:RECEIPT_DIR,type:'dir',sha:tree}],
+    ['git/trees/'+tree]:{truncated:false,tree:[...big.map(x=>({path:x.name})),{path:filename('1001')}]},
+    ['contents/'+CANDIDATE_DIR]:[],
+  };
+  const seen=[];
+  const result=await manualSlots(slotFetcher(routes,seen),PIN,SNAP);
+  assert.equal(result.receipts.length,1001);
+  assert.ok(result.receipts.includes('1001'));
+  assert.equal(seen.length,4);
+  await assert.rejects(manualSlots(slotFetcher({...routes,['git/trees/'+tree]:{truncated:true,tree:[]}}),PIN,SNAP),/Incomplete slot tree/);
+  await assert.rejects(manualSlots(slotFetcher({...routes,['contents/'+RECEIPT_DIR]:{message:'404'}}),PIN,SNAP),/Invalid slot directory/);
+  await assert.rejects(manualSlots(slotFetcher({...routes,['contents/'+CANDIDATE_DIR]:new Error('RemoteProtocolError')}),PIN,SNAP),/RemoteProtocolError/);
+  await assert.rejects(manualSlots(slotFetcher(routes), 'main', SNAP),/Invalid pinned/);
 });
