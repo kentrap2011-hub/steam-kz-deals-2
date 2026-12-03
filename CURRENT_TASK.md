@@ -1,3 +1,8 @@
+## ЧАТ 4 — комплексный дизайн сайта (2026-12-03)
+
+- Isolated source branch `design/site-daily-ux-20261203-chat4`; UI-only presentation and existing local navigation. One PR, mandatory CI; no self merge or production writes. Baseline `04abef0b7a9962d3d77e5ff790247bc611763ea3`.
+- Active: design, before/after Chromium evidence, regression checks.
+
 ## ЧАТ 4 — управление отложенными играми (2026-12-02)
 
 - Source PR [#691](https://github.com/kentrap2011-hub/steam-kz-deals-2/pull/691), branch `fix/site-deferred-feed-controls-20261202`; UI only, preserves local records and canonical ranking/history. Source report: `reviews/worker_reports/site-deferred-feed-controls-01.md`.
