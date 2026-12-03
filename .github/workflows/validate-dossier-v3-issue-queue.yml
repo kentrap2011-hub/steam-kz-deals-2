@@ -7,6 +7,7 @@ on:
   pull_request:
     paths:
       - 'scripts/dossier_v3_issue_queue.mjs'
+      - 'scripts/dossier_v3_manual_gate.js'
       - 'scripts/test_dossier_v3_issue_queue.mjs'
       - 'scripts/test_dossier_v3_issue_queue_contract.py'
       - '.github/workflows/ingest-progressive-pass1.yml'
