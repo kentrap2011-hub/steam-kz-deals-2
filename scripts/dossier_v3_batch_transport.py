@@ -155,11 +155,11 @@ def immutable_origin(root, rev, path):
     return origin, before
 
 
-def previous_occupancy(root, listing_rev, outcome_rev, snapshot, *, skip=None):
+def previous_occupancy(root, listing_rev, outcome_rev, snapshot, *, skip=None, only=None):
     """Only transport metadata. Pending earlier same-snapshot batches fail closed."""
     ids = set()
     for name in tree_names(root, listing_rev, BATCH_DIR + "/" + snapshot):
-        if name == skip:
+        if name == skip or (only is not None and name != only):
             continue
         _, _, sha = binding(name)
         report = outcome_path(name)
@@ -315,7 +315,12 @@ def candidate_state(root, path, table, snapshot):
     if receipt.exists() or receipt.is_symlink():
         if receipt.is_symlink() or not receipt.is_file():
             return "collision", None
-        doc = strict_json(receipt.read_bytes())
+        try:
+            doc = strict_json(receipt.read_bytes())
+            if not isinstance(doc, dict):
+                return "collision", None
+        except (ValueError, TypeError):
+            return "collision", None
         if (doc.get("status") != "github_canonical_writer_published" or
             doc.get("appid") != table["steam_appid"] or doc.get("snapshot_id") != snapshot or
             doc.get("candidate_sha256") != sha):
@@ -338,7 +343,7 @@ def stage(root):
     lines = checked_rows(raw, sha)
     final = outcome_path(path)
     if file_exists(root, base, final):
-        previous_occupancy(root, base, base, snapshot)
+        previous_occupancy(root, base, base, snapshot, only=path)
         return {"active": True, "already_terminal": True, "batch_path": path, "rows": []}
     original, order = view(root, pin)
     if original["snapshot_id"] != snapshot:

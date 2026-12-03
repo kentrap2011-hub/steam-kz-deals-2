@@ -53,6 +53,9 @@ jobs:
             git checkout -B main origin/main
             python scripts/dossier_v3_batch_transport.py stage > "$RUNNER_TEMP/v3-batch-plan.json"
             cat "$RUNNER_TEMP/v3-batch-plan.json"
+            if python -c 'import json,sys; sys.exit(0 if not json.load(open(sys.argv[1]))["active"] else 1)' "$RUNNER_TEMP/v3-batch-plan.json"; then
+              break
+            fi
             if git push origin HEAD:refs/heads/main; then break; fi
             test "$attempt" -lt 3 || exit 1
           done
