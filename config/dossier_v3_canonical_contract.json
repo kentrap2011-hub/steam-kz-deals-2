@@ -28,7 +28,7 @@
     "candidate_dir": "data/ai_inbox/dossier_v3",
     "candidate_name": "App_{appid}--{snapshot_id}.json",
     "worker_payload": "exact_18_column_research_table_only",
-    "worker_publication": "Owner-initiated manual invocation uses active local batch transport by default; explicitly selected Issue reserve remains available with pending-batch guard. GitHub independently writes and validates exact 18-field candidates.",
+    "worker_publication": "Normal owner-initiated manual invocation uses individual owner-authored Issues by default, with existing batch occupancy guard; local batch only for explicitly owner-requested diagnostic tests. GitHub independently writes and validates exact 18-field candidates.",
     "stage": "read-only until strict GitHub-owned validator accepts",
     "scheduled_worker_prompt": "config/dossier_v3_scheduled_worker_prompt.md",
     "scheduled_worker_id": "chatgpt_scheduled_task:6ab3fff7016881919ac6475022e31b5e",
@@ -54,7 +54,8 @@
       "activation_enabled": true,
       "purpose": "Local per-game persistence and one immutable JSONL submission; GitHub expands to existing individual candidate path and runs unchanged canonical validator",
       "normal_issue_transport_unchanged": true,
-      "live_verification": "pending_first_real_manual_invocation"
+      "live_verification": "first_live_partial_batch_verified_not_full_40",
+      "launch_mode": "explicit_owner_test_only"
     },
     "direct_control_exception": {
       "authorization": "config/execution_ownership_contract.json#explicit_manual_semantic_worker_chats.dossier_v3_manual_40_trial.historical_cycle_control_20261203",

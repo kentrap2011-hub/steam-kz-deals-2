@@ -36,7 +36,9 @@
       "git_blob_sha": "58dccdf8b6162041a5303d995f3b11f02c9ec246",
       "transient_upload_error": "504; subsequent identical local-file upload succeeded"
     },
-    "library_transient_upload_recovery": "On transient timeout only, reconcile exact destination; if no confirmed file, retry the same upload once, verify returned exact file_id and local digest; no research repeat."
+    "library_transient_upload_recovery": "On transient timeout only, reconcile exact destination; if no confirmed file, retry the same upload once, verify returned exact file_id and local digest; no research repeat.",
+    "launch_mode": "explicit_owner_test_only",
+    "default_manual_route": "issue"
   },
   "github": {
     "workflow": ".github/workflows/ingest-dossier-v3-batch.yml",
@@ -51,7 +53,7 @@
     "terminal_report_only_when_all_rows_terminal": true,
     "no_new_schedule": true
   },
-  "reserve": "Normal Issue transport unchanged while this contract is inactive; no simultaneous manual Dossier workers. Prior pending batch prevents another batch invocation for the same snapshot.",
+  "reserve": "Normal Issue transport is the default. Local batch is retained exclusively for separately and explicitly owner-requested diagnostic tests; no routine adoption until a reliable full 40-game run at unchanged R06 quality and a separate owner decision. Keep intake enabled for authorized test files and recovery. No simultaneous manual Dossier workers; pending batch guard applies to both routes.",
   "activation_requires": [
     "reviewed source and exact-head CI",
     "same-turn file-library transfer or explicitly chosen two-turn fallback verified",
@@ -59,7 +61,14 @@
     "actual owner-origin batch file -> per-game candidates -> canonical receipts -> Deep refresh verification; no acceptance claim before receipts"
   ],
   "live_verification": {
-    "status": "pending_first_real_manual_invocation",
-    "canonical_acceptance_required": true
+    "status": "first_live_partial_batch_verified",
+    "canonical_acceptance_required": true,
+    "origin": "c8608fdb8a808e4c4257b1ce7a97ee8ce1371448",
+    "workflow_run": 47145563126,
+    "assigned": 40,
+    "submitted": 8,
+    "accepted_from_batch": 6,
+    "accepted_via_parallel_issue": 2,
+    "full_40_reliability_verified": false
   }
 }
