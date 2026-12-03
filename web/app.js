@@ -108,6 +108,11 @@ function renderTabs(){
 }
 function deferredCount(){return Object.values(state.games).filter(r=>r?.manual_end_at).length}
 function renderQueueControls(g,pos){
+  // Presentation controls reuse the existing navigation and seen-state semantics.
+  $('cardNavigation')?.classList?.toggle('hidden',!g);
+  const prev=$('prevGameBtn'),next=$('nextGameBtn');
+  if(prev)prev.disabled=!g||pos<=0;
+  if(next)next.disabled=!g||pos>=state.queue.ids.length-1;
   $('startBtn').classList.toggle('hidden',!g||pos===0);
   $('lastBtn').classList.toggle('hidden',!g||pos===state.queue.ids.length-1);
   const count=deferredCount();
@@ -426,10 +431,12 @@ async function init(){
     siteStatus=await statusPromise;
     renderStatisticsView();
     if(window.GiveawayUI)window.GiveawayUI.render(null,$('giveawayBlock'));
-    $('emptyFeed').classList.remove('hidden');$('emptyFeed').textContent='Не удалось загрузить текущий список игр.';$('gameCard').classList.add('hidden');
+    $('emptyFeed').classList.remove('hidden');$('emptyFeed').textContent='Не удалось загрузить текущий список игр.';$('gameCard').classList.add('hidden');$('cardNavigation')?.classList?.add('hidden');
   }
 }
 
+$('prevGameBtn')?.addEventListener?.('click',()=>navigate(-1));
+$('nextGameBtn')?.addEventListener?.('click',()=>navigate(1));
 document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{currentTab=b.dataset.tab;render()}));
 $('statisticsBtn').addEventListener('click',()=>{currentTab='statistics';render();window.scrollTo({top:0,behavior:'smooth'})});
 $('statisticsBackBtn').addEventListener('click',()=>{currentTab='feed';render();window.scrollTo({top:0,behavior:'smooth'})});
