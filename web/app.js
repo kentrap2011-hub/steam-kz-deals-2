@@ -522,9 +522,33 @@ document.addEventListener('click',e=>{
 gallery.addEventListener('pointerdown',e=>{galleryPointer={id:e.pointerId,x:e.clientX,y:e.clientY}});
 gallery.addEventListener('pointerup',e=>{if(!galleryPointer||galleryPointer.id!==e.pointerId)return;const dx=e.clientX-galleryPointer.x,dy=e.clientY-galleryPointer.y;galleryPointer=null;if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy)*1.2){const g=currentGame();if(g)setShot(g,currentShot+(dx<0?1:-1))}});gallery.addEventListener('pointercancel',()=>galleryPointer=null);
 
-card.addEventListener('pointerdown',e=>{if(e.target.closest('.gallery,button,a,input'))return;cardPointer={id:e.pointerId,x:e.clientX,y:e.clientY,dx:0,drag:false}});
-card.addEventListener('pointermove',e=>{if(!cardPointer||cardPointer.id!==e.pointerId)return;const dx=e.clientX-cardPointer.x,dy=e.clientY-cardPointer.y;cardPointer.dx=dx;if(!cardPointer.drag&&Math.abs(dx)>10&&Math.abs(dx)>Math.abs(dy)*1.25){cardPointer.drag=true;card.classList.add('dragging')}if(cardPointer.drag){const lim=Math.max(-90,Math.min(90,dx));card.style.transform=`translateX(${lim}px)`;card.style.opacity=String(1-Math.min(.18,Math.abs(lim)/500))}});
-function endCard(e){if(!cardPointer||cardPointer.id!==e.pointerId)return;const {dx,drag}=cardPointer;cardPointer=null;card.classList.remove('dragging');card.style.transform='';card.style.opacity='';if(drag&&Math.abs(dx)>70)navigate(dx<0?1:-1)}
-card.addEventListener('pointerup',endCard);card.addEventListener('pointercancel',()=>{cardPointer=null;card.classList.remove('dragging');card.style.transform='';card.style.opacity='' });
+// Game gestures work over the full feed, including the hint below the gallery.
+// The gallery keeps its own photo swipe; buttons and other interactive targets stay native.
+const feedGestureSurface=$('feedView');
+function resetCardGesture(){
+  cardPointer=null;card.classList.remove('dragging');card.style.transform='';card.style.opacity='';
+}
+feedGestureSurface.addEventListener('pointerdown',e=>{
+  if(e.isPrimary===false||e.button!==0||e.target.closest('.gallery,button,a,input,select,textarea,summary,[contenteditable="true"]'))return;
+  cardPointer={id:e.pointerId,x:e.clientX,y:e.clientY,drag:false,animate:card.contains(e.target)};
+});
+feedGestureSurface.addEventListener('pointermove',e=>{
+  if(!cardPointer||cardPointer.id!==e.pointerId)return;
+  const dx=e.clientX-cardPointer.x,dy=e.clientY-cardPointer.y;
+  if(!cardPointer.drag&&Math.abs(dx)>10&&Math.abs(dx)>Math.abs(dy)*1.25){
+    cardPointer.drag=true;
+    try{feedGestureSurface.setPointerCapture?.(e.pointerId)}catch{}
+    if(cardPointer.animate)card.classList.add('dragging');
+  }
+  if(cardPointer.drag&&cardPointer.animate){const lim=Math.max(-90,Math.min(90,dx));card.style.transform=`translateX(${lim}px)`;card.style.opacity=String(1-Math.min(.18,Math.abs(lim)/500))}
+});
+feedGestureSurface.addEventListener('pointerup',e=>{
+  if(!cardPointer||cardPointer.id!==e.pointerId)return;
+  const dx=e.clientX-cardPointer.x,dy=e.clientY-cardPointer.y;
+  resetCardGesture();
+  if(Math.abs(dx)>70&&Math.abs(dx)>Math.abs(dy)*1.25)navigate(dx<0?1:-1);
+});
+feedGestureSurface.addEventListener('pointercancel',resetCardGesture);
+feedGestureSurface.addEventListener('lostpointercapture',e=>{if(cardPointer?.id===e.pointerId)resetCardGesture()});
 
 init();
