@@ -136,7 +136,7 @@ h1{font-size:clamp(20px,3vw,26px);font-weight:780;letter-spacing:-.035em;line-he
  .content{padding:14px}
  .list-card{grid-template-columns:90px minmax(0,1fr);padding:9px;gap:8px}
  .list-card img{width:90px;height:66px}
- .list-card-head{flex-wrap:wrap;gap:4px}
+ .list-card-head{gap:4px}
  .statistics-metric{padding:8px 6px}
  .toast{bottom:calc(130px + env(safe-area-inset-bottom,0px))}
  .search-dialog{height:min(78dvh,700px)}
@@ -298,3 +298,9 @@ h1,#title,.list-view>h2,.statistics-view-head h2,.giveaway-view-head h2{font-wei
  .list-card img{width:68px;height:100px}
 }
 @media(max-width:360px){.app-shell .tabs .tab{font-size:10px}.app-shell .utility-tabs .tab{padding:6px 7px;font-size:11px}.home-rail{gap:7px;grid-auto-columns:calc((100% - 14px)/3)}.home-tile-title{font-size:12px}}
+
+/* Keep analysis indicators anchored to the same top-right edge, even with multiline titles. */
+.list-card-head{display:grid;grid-template-columns:minmax(0,1fr) max-content;align-items:start;gap:8px}
+.list-card-head .list-title{min-width:0;overflow-wrap:anywhere}
+.list-card-head .stage-indicators-mini{justify-self:end;align-self:start;flex-wrap:nowrap;white-space:nowrap}
+@media(max-width:599px){.list-card-head{gap:5px}}
