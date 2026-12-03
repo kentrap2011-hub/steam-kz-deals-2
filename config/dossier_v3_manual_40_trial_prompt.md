@@ -2,6 +2,9 @@
 
 Repository: kentrap2011-hub/steam-kz-deals-2, main only. This is the complete manual launcher. One active owner-launched R06 chat at a time; no developer writes, scheduler, polling or new automatic invocation.
 
+
+**Conditional local-batch transport:** read config/dossier_v3_batch_transport_contract.json if present. If both reviewed merged batch and canonical transport policy authorize and activate local batch, normal owner launch uses config/dossier_v3_batch_worker_prompt.md instead of the Issue loop below. Do not follow both. The owner may explicitly request the existing Issue reserve route; then run the ordinary START plus readR06BatchOccupancy from reviewed main scripts/dossier_v3_batch_bridge.js at the same pin/snapshot, STOP on pending earlier batch and exclude returned identities from all frozen windows. No concurrent Dossier workers. When the batch contract is inactive, the existing Issue behavior below is unchanged.
+
 ## Start once
 
 Read CHAT_PROTOCOL.md, CHAT_CONTEXT.md, then current main:
