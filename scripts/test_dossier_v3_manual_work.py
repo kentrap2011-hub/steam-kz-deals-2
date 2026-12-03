@@ -9,7 +9,7 @@ from unittest.mock import patch
 
 from build_dossier_v3_manual_work import (
     ROOT, MANIFEST, STORE, RECEIPTS, INBOX, LEGACY, DOC_SCHEMA,
-    RECEIPT_SCHEMA, blob_sha, build_projection, table_sha256,
+    RECEIPT_SCHEMA, blob_sha, build_projection, table_sha256, eligibility_guard,
 )
 
 NOW = datetime(2026, 12, 2, tzinfo=timezone.utc)
@@ -138,6 +138,44 @@ class PriorityProjectionTests(unittest.TestCase):
         self.manifest()
         with self.assertRaises(ValueError):
             self.project()
+
+
+    def test_external_eligibility_guard_ignores_own_slot_churn(self):
+        for appid in (1, 2, 3, 4):
+            self.add(appid)
+        self.manifest()
+        initial = self.project()
+        marker = eligibility_guard(initial)
+        self.write(INBOX / f"App_1--{CURRENT}.json", {})
+        pending = self.project()
+        self.assertEqual(eligibility_guard(pending), marker)
+        self.accept(1, CURRENT, "2026-12-01T00:00:00+00:00", "2026-12-21T00:00:00+00:00")
+        accepted = self.project()
+        self.assertEqual(eligibility_guard(accepted), marker)
+        self.assertEqual([x["appid"] for x in accepted["ordered_items"]], ["2", "3", "4"])
+        # Fresh other-snapshot evidence is an actual eligibility change.
+        self.accept(2, OLD, "2026-11-25T00:00:00+00:00", "2026-12-15T00:00:00+00:00")
+        external = self.project()
+        self.assertNotEqual(eligibility_guard(external), marker)
+        self.assertEqual([x["appid"] for x in external["ordered_items"]], ["3", "4"])
+        # The external marker stays the same through further own publications.
+        self.accept(3, CURRENT, "2026-12-01T00:00:00+00:00", "2026-12-21T00:00:00+00:00")
+        self.assertEqual(eligibility_guard(self.project()), eligibility_guard(external))
+
+    def test_external_guard_tracks_validated_fresh_legacy_and_binding(self):
+        self.add(1, True)
+        self.add(2)
+        self.manifest()
+        before = self.project()
+        self.old(1, "2026-11-25T00:00:00+00:00", "2026-12-15T00:00:00+00:00")
+        with patch("build_dossier_v3_manual_work.inspect_accepted_legacy", return_value={"verified": True}):
+            fresh = self.project()
+            self.assertNotEqual(eligibility_guard(fresh), eligibility_guard(before))
+            self.assertEqual([x["appid"] for x in fresh["ordered_items"]], ["2"])
+            self.accept(1, CURRENT, "2026-12-01T00:00:00+00:00", "2026-12-21T00:00:00+00:00")
+            self.assertEqual(eligibility_guard(self.project()), eligibility_guard(fresh))
+        self.assertEqual(eligibility_guard(fresh)["source_manifest_blob_sha"], fresh["source_manifest_blob_sha"])
+        self.assertEqual(eligibility_guard(fresh)["snapshot_id"], CURRENT)
 
 
 if __name__ == "__main__":

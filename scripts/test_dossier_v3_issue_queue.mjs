@@ -301,7 +301,9 @@ test('exact closed recovery grant reopens only unchanged owner ticket with stale
 // Exercise the exact Code Mode read-only routine in the canonical manual prompt.
 const manualPrompt=readFileSync(new URL('../config/dossier_v3_manual_40_trial_prompt.md',import.meta.url),'utf8');
 const manualDeltaSource=manualPrompt.split('// BEGIN R06_LIVE_TICKET_DELTA\n')[1]?.split('// END R06_LIVE_TICKET_DELTA')[0];
-const {readLiveTicketDelta:manualDelta,readR06ExactSlots:manualSlots}=Function(manualDeltaSource+'\nreturn {readLiveTicketDelta,readR06ExactSlots};')();
+const manualGateSource=readFileSync(new URL('./dossier_v3_manual_gate.js',import.meta.url),'utf8');
+const {readLiveTicketDelta:manualDelta,readR06ExactSlots:manualSlots,readR06Start:manualStart,readR06Refresh:manualRefresh,validateR06View:manualValidate,r06NeedsRefresh:needsRefresh,readR06Metadata:manualMetadata}=Function(manualGateSource+'\nreturn {readLiveTicketDelta,readR06ExactSlots,readR06Start,readR06Refresh,validateR06View,r06NeedsRefresh,readR06Metadata};')();
+const fastHelpers=Function(manualDeltaSource+'\nreturn {readLiveTicketDelta,readR06Metadata,r06NeedsRefresh};')();
 const prepareDate='2026-12-02';
 const serverTime='2026-12-02T18:00:00Z';
 function censusRow(n,id,overrides={}) {
@@ -362,9 +364,11 @@ test('manual R06 census fails closed on incomplete pagination, malformed payload
   await assert.rejects(manualDelta(censusFetcher([[]]),SNAP,prepareDate,'2026-11-30T00:00:00Z'),/cursor/);
 });
 test('manual R06 launcher uses one pre-research gate and one publish call, preserving GitHub validation',()=>{
-  assert.match(manualPrompt,/Read exact existing receipt\/candidate slot names once at that pin/);
+  assert.match(manualPrompt,/checks exact existing receipt\/candidate slot names once at that pin/);
   assert.match(manualPrompt,/One pre-research gate/);
-  assert.match(manualPrompt,/Read the current manual projection only when its blob SHA changes/);
+  assert.match(manualPrompt,/Do not refresh solely because own accepted games changed projection SHA/);
+  assert.match(manualPrompt,/no external research or write before PASS/);
+  assert.match(manualPrompt,/scripts\/dossier_v3_manual_gate\.js/);
   assert.match(manualPrompt,/refresh the live ticket delta immediately before create_issue/);
   assert.match(manualPrompt,/Do not fetch each exact receipt\/candidate again, before or after research/);
   assert.match(manualPrompt,/Do not reread the manifest, candidate or receipt before publication in issue mode/);
@@ -455,4 +459,111 @@ test('manual R06 full slot directory uses exact pinned nonrecursive tree and fai
   await assert.rejects(manualSlots(slotFetcher({...routes,['contents/'+RECEIPT_DIR]:{message:'404'}}),PIN,SNAP),/Invalid slot directory/);
   await assert.rejects(manualSlots(slotFetcher({...routes,['contents/'+CANDIDATE_DIR]:new Error('RemoteProtocolError')}),PIN,SNAP),/RemoteProtocolError/);
   await assert.rejects(manualSlots(slotFetcher(routes), 'main', SNAP),/Invalid pinned/);
+});
+
+
+const SOURCE_PATH='data/production/pre_ai/taste_steam_review_dossier_work.json';
+const VIEW_PATH='data/production/pre_ai/dossier_v3_manual_work.json';
+const GUARD_PATH='data/production/pre_ai/dossier_v3_manual_external_eligibility.json';
+const SOURCE_SHA='1'.repeat(40), VIEW_SHA='2'.repeat(40), GUARD_SHA='3'.repeat(40);
+function gateFixture(n=100) {
+  const rows=Array.from({length:n},(_,i)=>({appid:String(i+1),title:'Game '+(i+1)}));
+  const manifest={schema:'TASTE-STEAM-REVIEW-DOSSIER-WORK-V2',schema_version:2,status:'work_required',
+    snapshot_id:SNAP,prepared_for_date:prepareDate,items:rows,prepared_required_items:rows};
+  const projection={schema:'DOSSIER-V3-MANUAL-WORK-V1',owner:'github_control_plane',
+    source_manifest_blob_sha:SOURCE_SHA,snapshot_id:SNAP,source_required_count:n,work_count:n,
+    status:'work_required',ordered_items:rows,external_eligibility_sha256:'e'.repeat(64)};
+  const guard={schema:'DOSSIER-V3-MANUAL-EXTERNAL-ELIGIBILITY-V1',source_manifest_blob_sha:SOURCE_SHA,
+    snapshot_id:SNAP,external_eligibility_sha256:projection.external_eligibility_sha256};
+  return {manifest,projection,guard};
+}
+function gateConnector(f,{pin=PIN,marker=true,tickets=[],receipts=[],candidates=[]}={}) {
+  const seen=[];
+  const files={[SOURCE_PATH]:[SOURCE_SHA,f.manifest],[VIEW_PATH]:[VIEW_SHA,f.projection],[GUARD_PATH]:[GUARD_SHA,f.guard]};
+  const response=(x,sha)=>({result:{content:JSON.stringify(x),...(sha?{sha}:{})}});
+  const fetch=async ({url})=>{
+    const u=new URL(url), key=u.pathname.split('/repos/kentrap2011-hub/steam-kz-deals-2/')[1];
+    seen.push(key);
+    if(key==='branches/main')return response({commit:{sha:pin}});
+    if(key==='contents/data/production/pre_ai'){
+      assert.ok([pin,'main'].includes(u.searchParams.get('ref')));
+      return response(Object.entries(files).filter(([p])=>marker||p!==GUARD_PATH).map(([path,[sha]])=>({path,sha,type:'file'})));
+    }
+    if(key==='contents/'+RECEIPT_DIR)return response(receipts.map(id=>({name:filename(id)})));
+    if(key==='contents/'+CANDIDATE_DIR)return response(candidates.map(id=>({name:filename(id)})));
+    if(key==='issues')return response(tickets);
+    throw Error('unexpected GET '+key);
+  };
+  const fetchFile=async ({path,ref})=>{
+    assert.equal(ref,pin);seen.push(path);
+    assert.ok(path in files);
+    const [sha,x]=files[path];return response(x,sha);
+  };
+  return {fetch,fetchFile,seen};
+}
+test('executable START checks all rows before emitting a compact eligible window',async()=>{
+  const f=gateFixture(100);
+  const a=gateConnector(f,{tickets:[censusRow(501,'3')],receipts:['1'],candidates:['2']});
+  const first=await manualStart(a.fetch,a.fetchFile);
+  assert.equal(first.gate,'PASS');
+  assert.equal(first.sourceCount,100);
+  assert.equal(first.eligibleCount,97);
+  assert.equal(first.windowCount,64);
+  assert.equal(first.guardUsable,true);
+  assert.equal(first.orderedItems[0][0],'4');
+  assert.equal(first.orderedItems.at(-1)[0],'67');
+  assert.equal(first.nextIndex,67);
+  assert.ok(JSON.stringify(first).length<5000);
+  assert.equal(a.seen.filter(x=>x===SOURCE_PATH).length,1);
+  assert.equal(a.seen.filter(x=>x===VIEW_PATH).length,1);
+  const second=await manualStart(a.fetch,a.fetchFile,{pin:PIN,offset:first.nextIndex});
+  assert.equal(second.orderedItems[0][0],'68');
+  assert.equal(second.nextIndex,null);
+  assert.equal(second.windowCount,33);
+  // A mismatch beyond the compact output window still fails the whole gate.
+  const broken=gateFixture(100);
+  broken.projection.ordered_items=broken.projection.ordered_items.map((x,i)=>i===99?{...x,title:'Wrong edition'}:x);
+  const bad=gateConnector(broken);
+  await assert.rejects(manualStart(bad.fetch,bad.fetchFile),/Projection identity mismatch 100/);
+  const duplicate=gateFixture(100);
+  duplicate.projection.ordered_items=[...duplicate.projection.ordered_items.slice(0,99),duplicate.projection.ordered_items[0]];
+  assert.throws(()=>manualValidate(duplicate.manifest,duplicate.projection,SOURCE_SHA),/duplicate projection/);
+});
+test('normal own projection churn never triggers a full read with verified external marker',async()=>{
+  const f=gateFixture();
+  const a=gateConnector(f);
+  const state=await manualStart(a.fetch,a.fetchFile);
+  const changed={sourceSha:SOURCE_SHA,projectionSha:'4'.repeat(40),guardSha:GUARD_SHA};
+  assert.equal(needsRefresh(changed,state),false);
+  assert.equal(fastHelpers.r06NeedsRefresh(changed,state),false);
+  assert.equal(needsRefresh({...changed,guardSha:'5'.repeat(40)},state),true);
+  assert.equal(needsRefresh({...changed,sourceSha:'6'.repeat(40)},state),true);
+  assert.equal(needsRefresh({...changed,guardSha:null},state),true);
+  const absent=gateConnector(f,{marker:false});
+  const fallback=await manualStart(absent.fetch,absent.fetchFile);
+  assert.equal(fallback.guardUsable,false);
+  assert.equal(needsRefresh({...changed,guardSha:null},fallback),true);
+  const invalid=gateFixture();
+  invalid.guard.external_eligibility_sha256='f'.repeat(64);
+  const bad=gateConnector(invalid);
+  const invalidState=await manualStart(bad.fetch,bad.fetchFile);
+  assert.equal(invalidState.guardUsable,false);
+  assert.equal(needsRefresh(changed,invalidState),true);
+  assert.equal(needsRefresh({sourceSha:SOURCE_SHA,projectionSha:VIEW_SHA,guardSha:GUARD_SHA},invalidState),false);
+  assert.equal(fastHelpers.readLiveTicketDelta.toString(),manualDelta.toString());
+  assert.equal(fastHelpers.readR06Metadata.toString(),manualMetadata.toString());
+  assert.equal(fastHelpers.r06NeedsRefresh.toString(),needsRefresh.toString());
+});
+test('exceptional refresh validates fresh scope and returns only exclusions from original frozen order',async()=>{
+  const old=gateFixture(5), cur=gateFixture(5);
+  cur.projection.ordered_items=cur.projection.ordered_items.filter(x=>x.appid!=='2');
+  cur.projection.work_count=4;
+  const newPin='9'.repeat(40),a=gateConnector(old),b=gateConnector(cur,{pin:newPin});
+  const fetch=({url})=>new URL(url).searchParams.get('ref')===PIN?a.fetch({url}):b.fetch({url});
+  const fetchFile=x=>x.ref===PIN?a.fetchFile(x):b.fetchFile(x);
+  assert.deepEqual((await manualRefresh(fetch,fetchFile,PIN)).excludedIds,['2']);
+  cur.manifest.snapshot_id='8'.repeat(64);
+  cur.projection.snapshot_id=cur.manifest.snapshot_id;
+  cur.guard.snapshot_id=cur.manifest.snapshot_id;
+  await assert.rejects(manualRefresh(fetch,fetchFile,PIN),/snapshot\/identity\/order changed/);
 });
