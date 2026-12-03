@@ -1,0 +1,131 @@
+name: Dossier V3 local JSONL batch intake
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "data/ai_inbox/dossier_v3_batches/*/*.jsonl"
+  workflow_dispatch:
+    inputs:
+      batch_path:
+        description: Exact existing immutable batch file for owner transport recovery
+        required: true
+        type: string
+
+permissions:
+  contents: write
+  issues: read
+
+concurrency:
+  group: taste-steam-review-dossier-canonical-writer
+  queue: max
+  cancel-in-progress: false
+
+jobs:
+  batch:
+    if: github.repository == 'kentrap2011-hub/steam-kz-deals-2' && github.ref == 'refs/heads/main' && github.actor == 'kentrap2011-hub'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install existing schema dependency
+        run: python -m pip install "jsonschema>=4.21,<5"
+
+      - name: Verify immutable owner batch and stage independent candidates
+        id: stage
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for attempt in 1 2 3; do
+            git fetch origin main
+            git checkout -B main origin/main
+            python scripts/dossier_v3_batch_transport.py stage > "$RUNNER_TEMP/v3-batch-plan.json"
+            cat "$RUNNER_TEMP/v3-batch-plan.json"
+            if python -c 'import json,sys; sys.exit(0 if not json.load(open(sys.argv[1]))["active"] else 1)' "$RUNNER_TEMP/v3-batch-plan.json"; then
+              break
+            fi
+            if git push origin HEAD:refs/heads/main; then break; fi
+            test "$attempt" -lt 3 || exit 1
+          done
+          python - <<'PY' >> "$GITHUB_OUTPUT"
+          import json, os
+          with open(os.path.join(os.environ["RUNNER_TEMP"],"v3-batch-plan.json")) as f:
+              doc=json.load(f)
+          print("active="+str(doc["active"]).lower())
+          print("needs_canonical="+str(any(x["state"] in {"staged","existing"} for x in doc["rows"])).lower())
+          PY
+
+      - name: Canonical GitHub V3 acceptance and Deep eligibility
+        id: canonical_v3
+        if: steps.stage.outputs.active == 'true' && steps.stage.outputs.needs_canonical == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          test "$GITHUB_REPOSITORY" = "kentrap2011-hub/steam-kz-deals-2"
+          for attempt in 1 2 3; do
+            git fetch origin main
+            git checkout -B main origin/main
+            test -z "$(git status --porcelain --untracked-files=all)"
+            python scripts/dossier_v3_canonical.py ingest > "$RUNNER_TEMP/v3-issue-intake.json"
+            cat "$RUNNER_TEMP/v3-issue-intake.json"
+            accepted="$(python -c 'import json,os; print(len(json.load(open(os.path.join(os.environ["RUNNER_TEMP"],"v3-issue-intake.json")))["accepted"]))')"
+            if [ "$accepted" -eq 0 ]; then
+              echo "No new canonical acceptances; continue to per-issue finalization"
+              break
+            fi
+            git add -- data/cache/dossier_v3 data/control/dossier_v3/accepted
+            git diff --cached --quiet && { echo "::error::V3 accepted without staged canonical files"; exit 1; }
+            git commit -m "data(v3): accept exact committed one-table candidates"
+            python scripts/build_progressive_pass2_work.py
+            git add -- data/production/pre_ai/progressive_pass2_work.json
+            if ! git diff --cached --quiet; then
+              git commit -m "data(deep): refresh eligible work after V3 acceptance"
+            fi
+            test -z "$(git status --porcelain --untracked-files=all)"
+            if git push origin HEAD:refs/heads/main; then
+              echo "Committed immutable V3 receipts and Deep work"
+              break
+            fi
+            if [ "$attempt" -eq 3 ]; then
+              echo "::error::Canonical V3 main write failed after bounded retry"
+              exit 1
+            fi
+            echo "::warning::main moved during canonical writer; re-evaluating exact candidates"
+          done
+
+      - name: Record terminal batch outcomes only after receipt readback
+        if: steps.stage.outputs.active == 'true' && steps.canonical_v3.outcome != 'failure'
+        id: finalize
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f "$RUNNER_TEMP/v3-issue-intake.json" || printf '%s\n' '{"rejected":[]}' > "$RUNNER_TEMP/v3-issue-intake.json"
+          for attempt in 1 2 3; do
+            git fetch origin main
+            git checkout -B main origin/main
+            python scripts/dossier_v3_batch_transport.py finalize --plan "$RUNNER_TEMP/v3-batch-plan.json" --writer "$RUNNER_TEMP/v3-issue-intake.json"
+            if git push origin HEAD:refs/heads/main; then break; fi
+            test "$attempt" -lt 3 || exit 1
+          done
+
+      - name: Refresh Deep Lite after canonical publication
+        if: ${{ !cancelled() && steps.canonical_v3.outcome == 'success' }}
+        run: bash scripts/persist_deep_lite.sh
+
+      - name: Refresh current V3 manual work view
+        if: ${{ !cancelled() && steps.stage.outputs.active == 'true' && steps.canonical_v3.outcome != 'failure' }}
+        run: bash scripts/persist_dossier_v3_manual_work.sh

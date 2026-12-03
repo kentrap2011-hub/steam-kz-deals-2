@@ -28,7 +28,7 @@
     "candidate_dir": "data/ai_inbox/dossier_v3",
     "candidate_name": "App_{appid}--{snapshot_id}.json",
     "worker_payload": "exact_18_column_research_table_only",
-    "worker_publication": "owner-initiated manual invocation submits one exact 18-field JSON GitHub issue; GitHub writes and validates candidates; no author-run validation, proof ledger or PR",
+    "worker_publication": "Owner-initiated manual invocation uses active local batch transport by default; explicitly selected Issue reserve remains available with pending-batch guard. GitHub independently writes and validates exact 18-field candidates.",
     "stage": "read-only until strict GitHub-owned validator accepts",
     "scheduled_worker_prompt": "config/dossier_v3_scheduled_worker_prompt.md",
     "scheduled_worker_id": "chatgpt_scheduled_task:6ab3fff7016881919ac6475022e31b5e",
@@ -46,6 +46,14 @@
       "original_create_only_main_route_retained_until_separate_activation": true,
       "schedule_action": "none",
       "activation_authorization": "2026-12-02 explicit owner authorization; first actual manual invocation verifies live transport",
+      "live_verification": "pending_first_real_manual_invocation"
+    },
+    "local_batch_transport": {
+      "contract": "config/dossier_v3_batch_transport_contract.json",
+      "status": "authorized",
+      "activation_enabled": true,
+      "purpose": "Local per-game persistence and one immutable JSONL submission; GitHub expands to existing individual candidate path and runs unchanged canonical validator",
+      "normal_issue_transport_unchanged": true,
       "live_verification": "pending_first_real_manual_invocation"
     },
     "direct_control_exception": {
