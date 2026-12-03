@@ -53,6 +53,20 @@ async function browserRun(mode,w,h,port){
     await call('Emulation.setDeviceMetricsOverride',{width:w,height:h,deviceScaleFactor:1,mobile:w<600});
     if(w<600)await call('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:1});
     await call('Page.navigate',{url:'http://127.0.0.1:'+port+'/'+mode+'/index.html'});
+    if(mode==='after'){
+      await poll(()=>evaluate("!!document.querySelector('#homeView:not(.hidden) .home-hero')"),'actual landing '+w);
+      assert(await evaluate("document.documentElement.scrollWidth<=innerWidth+1&&[...document.querySelectorAll('.tabs .tab-label')].every(e=>e.scrollWidth<=e.clientWidth+1&&getComputedStyle(e).whiteSpace==='nowrap')"),'Landing navigation overflow/wrap');
+      await poll(()=>evaluate("document.querySelector('.home-hero-art img')?.complete"),'landing art',10000).catch(()=>{});
+      assert(await evaluate("document.querySelector('.home-hero-art img')?.naturalWidth>0"),'Landing real artwork not loaded');
+      await screenshot('home');
+      await evaluate("document.querySelector('.tab[data-tab=catalog]').click()");
+      await poll(()=>evaluate("!!document.querySelector('#catalogView:not(.hidden) .list-card')"),'catalogue');
+      assert(await evaluate("document.documentElement.scrollWidth<=innerWidth+1"),'Catalogue overflow');
+      await screenshot('catalog');
+      await evaluate("document.querySelector('#catalogList [data-focus]').click()");
+    }else{
+      await evaluate("document.querySelector('.tab[data-tab=feed]')?.click()");
+    }
     await poll(()=>evaluate("!!document.querySelector('#gameCard:not(.hidden)')&&!!document.getElementById('title').textContent"),mode+' real feed '+w);
     const identity=await evaluate("Object.fromEntries(['title','price','oldPrice','discount','histPrice','position','decision','summary','whyFit','risks','cautions'].map(id=>[id,document.getElementById(id).textContent]))");
     assert(identity.title&&identity.price);
