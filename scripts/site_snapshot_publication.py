@@ -71,12 +71,15 @@ def prepare(repo, candidate, remote, scope):
         raise PublicationConflict("prepared commit contains unexpected output paths")
     primary = STATUS if scope == "status" else VISUAL
     remote_changes = changed(repo, base, remote)
+    # Detect even a changed-then-restored publication.
+    primary_base = git(repo, "log", "-1", "--format=%H", base, "--", primary)
+    primary_remote = git(repo, "log", "-1", "--format=%H", remote, "--", primary)
     if ancestor(repo, candidate, remote):
         if object_at(repo, candidate, primary) != object_at(repo, remote, primary):
             raise Superseded("newer publication already won")
         call(repo, "reset", "--hard", remote)
         return
-    if primary in remote_changes:
+    if primary in remote_changes or primary_base != primary_remote:
         raise Superseded("published artifact changed since prepared snapshot")
     selected = set(outputs)
     if scope == "visual" and STATUS in remote_changes:
@@ -124,6 +127,8 @@ def snapshot_ref(repo, intent):
         raise PublicationConflict("snapshot is not a child of captured source")
     if object_at(repo, snapshot, VISUAL) != object_at(repo, "HEAD", VISUAL):
         raise PublicationConflict("snapshot visual has been superseded")
+    if git(repo, "hash-object", VISUAL) != git(repo, "rev-parse", f"HEAD:{VISUAL}"):
+        raise PublicationConflict("working visual bytes differ from canonical publication")
     return snapshot
 
 

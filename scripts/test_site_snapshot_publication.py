@@ -53,6 +53,15 @@ def test_feed_snapshot():
         write(repo, "data/cache/deep_lite_state.json", '{"new":3}')
         fixture.commit_all(repo, "another acceptance before Pages")
         assert freshness.verify_receipt(repo, receipt, expected_run_id="101", staged_path=staged) == "degraded/no_fresh_build"
+        original = (repo / publication.VISUAL).read_bytes()
+        write(repo, publication.VISUAL, '{"tampered":true}')
+        try:
+            freshness.verify_receipt(repo, receipt, expected_run_id="101", staged_path=staged)
+        except SystemExit:
+            pass
+        else:
+            raise AssertionError("tampered working visual must not pass snapshot receipt")
+        (repo / publication.VISUAL).write_bytes(original)
         write(repo, publication.VISUAL, '{"newer_feed":true}')
         newest = fixture.commit_all(repo, "newer feed")
         try:

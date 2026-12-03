@@ -85,6 +85,11 @@ def verify_dispatch_authority(
     ):
         raise ValueError("no validated persisted visual to dispatch")
 
+    if receipt.get("reason") == "validated_snapshot_with_source_progress":
+        intended = receipt.get("intended_source_cycle") or {}
+        if not isinstance(intended.get("publication_snapshot_commit_sha"), str):
+            raise ValueError("snapshot progress receipt lacks immutable source identity")
+
     producer_jobs = jobs.get("jobs") if isinstance(jobs.get("jobs"), list) else jobs.get("workflow_jobs")
     if not isinstance(producer_jobs, list):
         raise ValueError("missing GitHub producer jobs")
