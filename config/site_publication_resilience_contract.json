@@ -102,9 +102,18 @@
       "publication_quarantine_last_change_at_utc"
     ],
     "exact_binding_required": true,
+    "binding_scope": "immutable GitHub build snapshot; a newer source write belongs to the next normal build",
     "browser_may_fallback_to_legacy_visual_processing_status_only_when_status_artifact_unavailable": true
   },
   "publication": {
+    "snapshot_publication": {
+      "rule": "Publish a validated immutable candidate if its primary published artifact has not been superseded; source-only main advances never invalidate its proof.",
+      "persistence": "normal fast-forward push, retaining the exact prepared snapshot as a reachable Git parent when replaying owned outputs onto newer main; no force push",
+      "concurrent_output_conflict": "preserve newer primary publication and independently written status; conflicting auxiliary output writes fail closed",
+      "source_progress": "existing next normal build reads accumulated changes; no new schedule or retry owner",
+      "integrity": "validate original build inputs, candidate bytes, source snapshot ancestry, and staged/published bytes; keep old unbound receipts fail-closed",
+      "concurrency": "serialize existing visual, status and Pages jobs without cancelling the active run on newer events"
+    },
     "local_defect_blocks_current_status": false,
     "local_defect_blocks_unrelated_visual_items": false,
     "status_only_publication_may_reuse_last_canonical_visual": true,

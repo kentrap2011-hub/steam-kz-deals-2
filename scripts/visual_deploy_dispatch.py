@@ -78,12 +78,17 @@ def verify_dispatch_authority(
         scope == "full_visual"
         and receipt.get("fresh_build") is False
         and receipt.get("outcome") == "degraded/no_fresh_build"
-        and receipt.get("reason") == DETERMINISTIC_REASON
+        and receipt.get("reason") in {DETERMINISTIC_REASON, "validated_snapshot_with_source_progress"}
         and isinstance(receipt.get("observed_visual"), dict)
         and receipt["observed_visual"].get("blob_sha")
         and receipt["observed_visual"].get("commit_sha")
     ):
         raise ValueError("no validated persisted visual to dispatch")
+
+    if receipt.get("reason") == "validated_snapshot_with_source_progress":
+        intended = receipt.get("intended_source_cycle") or {}
+        if not isinstance(intended.get("publication_snapshot_commit_sha"), str):
+            raise ValueError("snapshot progress receipt lacks immutable source identity")
 
     producer_jobs = jobs.get("jobs") if isinstance(jobs.get("jobs"), list) else jobs.get("workflow_jobs")
     if not isinstance(producer_jobs, list):

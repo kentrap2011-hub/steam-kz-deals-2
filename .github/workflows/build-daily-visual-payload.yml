@@ -106,7 +106,7 @@ permissions:
 
 concurrency:
   group: daily-visual-payload
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   scope:
@@ -399,13 +399,14 @@ jobs:
           fi
           git commit -m "Refresh giveaway visual payload"
 
+          candidate=$(git rev-parse HEAD)
           for attempt in 1 2 3; do
             git fetch origin main:refs/remotes/origin/main
-            if ! git rebase origin/main; then
-              git rebase --abort || true
-              exit 1
-            fi
+            python scripts/site_snapshot_publication.py prepare \
+              --scope scoped --candidate "$candidate" --remote origin/main
             if git push origin HEAD:main; then
+              python scripts/site_snapshot_publication.py bind-intent \
+                --intent /tmp/visual-freshness-intent.json --candidate "$candidate"
               echo "persisted=true" >> "$GITHUB_OUTPUT"
               exit 0
             fi
@@ -646,13 +647,14 @@ jobs:
           fi
           git commit -m "Refresh commercial visual payload"
 
+          candidate=$(git rev-parse HEAD)
           for attempt in 1 2 3; do
             git fetch origin main:refs/remotes/origin/main
-            if ! git rebase origin/main; then
-              git rebase --abort || true
-              exit 1
-            fi
+            python scripts/site_snapshot_publication.py prepare \
+              --scope scoped --candidate "$candidate" --remote origin/main
             if git push origin HEAD:main; then
+              python scripts/site_snapshot_publication.py bind-intent \
+                --intent /tmp/visual-freshness-intent.json --candidate "$candidate"
               echo "persisted=true" >> "$GITHUB_OUTPUT"
               exit 0
             fi
@@ -1080,43 +1082,10 @@ jobs:
             git diff --cached --check
           }
 
-          capture_exact_material_state() {
-            python scripts/visual_freshness_receipt.py capture-intent \
-              --output /tmp/visual-freshness-intent.json
-            python scripts/visual_material_freshness_guard.py capture \
-              --output /tmp/full-visual-material-state.json
-          }
-
           validate_exact_visual_binding() {
             python scripts/visual_material_freshness_guard.py validate-visual \
               --state /tmp/full-visual-material-state.json \
               --visual data/production/visual/current.json
-          }
-
-          rebuild_full_visual_from_fresh_main() {
-            echo "MATERIAL_DRIFT_REBUILD=true"
-            git reset --hard origin/main
-            git clean -ffd
-
-            if [ "${DURATION_PRODUCTION_ENABLED:-false}" = "true" ] && \
-               [ "${DURATION_CONNECTIVITY_STATUS:-}" != "missing_credentials" ]; then
-              python scripts/duration_enrichment.py | tee /tmp/duration-enrichment-rebuild.log
-            fi
-
-            capture_exact_material_state
-            export FORCE_VISUAL_BUILD=1
-            python scripts/build_final_visual_payload.py | tee /tmp/visual-build-rebuild.log
-            python scripts/normalize_visual_media_urls.py | tee /tmp/media-refresh-rebuild.log
-            python scripts/isolate_site_publication_defects.py data/production/visual/current.json
-            python scripts/build_site_status.py
-            python scripts/build_site_status.py --validate-current data/production/site/current_status.json
-            python scripts/validate_card_explanations.py data/production/visual/current.json 30
-            python scripts/validate_giveaway_visual_payload.py data/production/visual/current.json
-            python scripts/validate_russian_descriptions.py data/production/visual/current.json --allow-untranslated
-            python scripts/build_ranking_review.py
-            python scripts/build_ranking_lookup.py
-            validate_exact_visual_binding
-            stage_visual_outputs
           }
 
           validate_exact_visual_binding
@@ -1125,72 +1094,28 @@ jobs:
             echo "No duration cache, visual payload or review changes"
             python scripts/visual_material_freshness_guard.py verify-ref \
               --state /tmp/full-visual-material-state.json --ref HEAD
+            python scripts/site_snapshot_publication.py bind-intent \
+              --intent /tmp/visual-freshness-intent.json --candidate "$(git rev-parse HEAD)"
             echo "persisted=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
 
           git commit -m "Refresh daily visual payload"
-          rebuilt_after_material_drift=false
+          candidate=$(git rev-parse HEAD)
+          python scripts/visual_material_freshness_guard.py verify-ref \
+            --state /tmp/full-visual-material-state.json --ref "$candidate"
 
           for attempt in 1 2 3; do
+            git fetch origin main:refs/remotes/origin/main
+            python scripts/site_snapshot_publication.py prepare \
+              --scope visual --candidate "$candidate" --remote origin/main
+            validate_exact_visual_binding
             if git push origin HEAD:main; then
-              python scripts/visual_material_freshness_guard.py verify-ref \
-                --state /tmp/full-visual-material-state.json --ref HEAD
-              echo "reason=" >> "$GITHUB_OUTPUT"
+              python scripts/site_snapshot_publication.py bind-intent \
+                --intent /tmp/visual-freshness-intent.json --candidate "$candidate"
               echo "persisted=true" >> "$GITHUB_OUTPUT"
               exit 0
             fi
-
-            git fetch origin main:refs/remotes/origin/main
-            set +e
-            python scripts/visual_material_freshness_guard.py compare-parent \
-              --state /tmp/full-visual-material-state.json \
-              --candidate-ref origin/main
-            drift_rc=$?
-            set -e
-
-            if [ "$drift_rc" -eq 42 ]; then
-              if [ "$rebuilt_after_material_drift" = "true" ]; then
-                echo "reason=material_source_drift_after_rebuild" >> "$GITHUB_OUTPUT"
-                echo "VISUAL_PERSISTENCE_ABORTED=material_source_drift_after_rebuild"
-                exit 1
-              fi
-
-              rebuilt_after_material_drift=true
-              echo "reason=material_source_drift_rebuild_failed" >> "$GITHUB_OUTPUT"
-              rebuild_full_visual_from_fresh_main
-
-              if git diff --cached --quiet; then
-                python scripts/visual_material_freshness_guard.py verify-ref \
-                  --state /tmp/full-visual-material-state.json --ref HEAD
-                echo "reason=" >> "$GITHUB_OUTPUT"
-                echo "persisted=true" >> "$GITHUB_OUTPUT"
-                exit 0
-              fi
-
-              git commit -m "Refresh daily visual payload after material drift"
-              echo "reason=" >> "$GITHUB_OUTPUT"
-              continue
-            fi
-
-            if [ "$drift_rc" -ne 0 ]; then
-              echo "reason=material_source_comparison_failed" >> "$GITHUB_OUTPUT"
-              exit "$drift_rc"
-            fi
-
-            if ! git rebase origin/main; then
-              # A simultaneous independently generated status must not discard
-              # a fully validated visual. All other conflicts remain fatal.
-              if ! python scripts/visual_material_freshness_guard.py recover-status-rebase \
-                --state /tmp/full-visual-material-state.json --candidate-ref origin/main; then
-                git rebase --abort || true
-                echo "reason=canonical_rebase_failed" >> "$GITHUB_OUTPUT"
-                exit 1
-              fi
-            fi
-            validate_exact_visual_binding
-            python scripts/visual_material_freshness_guard.py verify-ref \
-              --state /tmp/full-visual-material-state.json --ref HEAD
             sleep $((attempt * 3))
           done
 

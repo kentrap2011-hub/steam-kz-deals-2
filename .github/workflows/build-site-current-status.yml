@@ -41,7 +41,7 @@ permissions:
 
 concurrency:
   group: site-current-status
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   build:
@@ -75,27 +75,31 @@ jobs:
           git config user.name "steam-kz-bot"
           git config user.email "steam-kz-bot@users.noreply.github.com"
 
+          python scripts/build_site_status.py
+          python scripts/build_site_status.py --validate-current data/production/site/current_status.json
+          git add data/production/site/current_status.json
+          git diff --cached --check
+          if git diff --cached --quiet; then
+            echo "SITE_STATUS_PERSISTED=current_no_change"
+            exit 0
+          fi
+          git commit -m "Refresh site current status"
+          candidate=$(git rev-parse HEAD)
           for attempt in 1 2 3; do
-            python scripts/build_site_status.py
-            python scripts/build_site_status.py --validate-current data/production/site/current_status.json
-            git add data/production/site/current_status.json
-            git diff --cached --check
-
-            if git diff --cached --quiet; then
-              echo "SITE_STATUS_PERSISTED=current_no_change"
+            git fetch origin main:refs/remotes/origin/main
+            rc=0
+            python scripts/site_snapshot_publication.py prepare \
+              --scope status --candidate "$candidate" --remote origin/main || rc=$?
+            if [ "$rc" -eq 42 ]; then
+              echo "SITE_STATUS_PERSISTED=superseded_by_newer_publication"
               exit 0
+            elif [ "$rc" -ne 0 ]; then
+              exit "$rc"
             fi
-
-            git commit -m "Refresh site current status"
             if git push origin HEAD:main; then
-              python scripts/build_site_status.py --validate-current data/production/site/current_status.json
               echo "SITE_STATUS_PERSISTED=updated"
               exit 0
             fi
-
-            git fetch origin main:refs/remotes/origin/main
-            git reset --hard origin/main
-            git clean -ffd
             sleep $((attempt * 2))
           done
 

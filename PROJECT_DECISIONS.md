@@ -961,14 +961,14 @@ A canonical Dossier/profile/work/repository write that lands **before** the mark
 
 ---
 
-## VISUAL-001 — Full visual persistence binds to material source blobs, not whole `main`
+## VISUAL-001 — Full visual publication binds to validated immutable snapshot
 
 **Дата:** 2026-09-29  
 **Статус:** implementation governed by `WORKER_TASK_VISUAL_STALE_SNAPSHOT_REBASE_RACE_FIX_01.md`.
 
-**Решение:** deterministic full visual build фиксирует точные blob-идентичности material inputs, которые уже образуют production provenance payload: Progressive/PASS2 state, PASS1, Dossier work, translation status/contract, commercial/history/giveaway inputs, producer/policy helpers и профильную identity из подготовленного payload. Если push отклонён из-за движения `main`, GitHub Actions сравнивает именно эти material blobs с новым parent. Движение `HEAD` без material drift разрешает обычный rebase. Любой material drift требует сбросить локальный уже рассчитанный visual, перейти на свежий `main`, заново построить full visual и повторить validations. Повторный material drift до persistence завершает invocation fail-closed без замены предыдущего canonical visual.
+**Решение (owner amendment 2026-12-03):** deterministic full visual build фиксирует exact material blob identities и проходит прежние validators на неизменяемом снимке. Сравнение при persistence теперь с последней canonical публикацией, а не с постоянно меняющимися источниками. Source-only movement не отменяет готовый snapshot; normal fast-forward push переносит только разрешённые output paths на свежий main, сохраняя исходный validated commit как достижимого Git parent. Concurrent primary publication не перезаписывается; independent newer status сохраняется; конфликт вспомогательных outputs fail-closed. Receipt и Pages подтверждают exact snapshot ancestry, original bindings и canonical/staged blob; более поздние изменения не выдаются за уже учтённые. Следующий штатный build учитывает накопленные результаты, без нового расписания или semantic retry.
 
-**Freshness:** успешный workflow/push не равен свежести данных сам по себе. Receipt обязан отдельно доказывать exact material binding. `deterministic_refresh_preserved_semantic_history` остаётся допустимым `degraded/no_fresh_build` только при точном material binding; abort из-за повторного material drift имеет отдельный outcome и не маскируется под fresh build.
+**Freshness:** успешный workflow/push не равен полной свежести. Receipt доказывает exact material binding к исходному снимку, а не к живому HEAD. `validated_snapshot_with_source_progress` и прежний `deterministic_refresh_preserved_semantic_history` допустимы только при доказанном exact snapshot + canonical/staged binding; новые результаты не объявляются учтёнными. Старые receipts без snapshot proof остаются строгими.
 
 **Почему:** build run #869 построил visual на `53767218...` с PASS2 blob `4435430...`, после concurrent advancement до `dede9ea...` / `b1967e42...` rebased уже рассчитанный JSON на новый parent и сохранил его как `2202a668...`. Whole-HEAD lock был бы слишком сильным и блокировал бы безвредные concurrent изменения, а blind rebase смешивает новый parent со старым derived snapshot.
 

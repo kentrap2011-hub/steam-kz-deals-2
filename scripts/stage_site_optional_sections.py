@@ -122,9 +122,22 @@ def stage(root: Path, scope: str) -> dict:
         valid, reason = invoke(root, "python", "scripts/build_site_status.py", "--validate-current", str(status_path.relative_to(root)))
     else:
         valid, reason = False, "missing_current_site_status"
-    if valid:
+    snapshot_valid = False
+    if not valid and status_path.is_file():
+        try:
+            has_snapshot = bool(json.loads(status_path.read_text(encoding="utf-8")).get(
+                "source_snapshot_parent_commit_sha"))
+        except (ValueError, OSError, AttributeError):
+            has_snapshot = False
+        if has_snapshot:
+            snapshot_valid, reason = invoke(root, "python", "scripts/site_snapshot_publication.py",
+                                            "validate-published-status")
+    if valid or snapshot_valid:
         staged_status.write_bytes(status_path.read_bytes())
-        manifest["sections"]["status"] = {"disposition": "fresh", "sha256": sha256(staged_status)}
+        manifest["sections"]["status"] = {
+            "disposition": "fresh", "sha256": sha256(staged_status),
+            **({"source": "validated_frozen_snapshot"} if snapshot_valid else {}),
+        }
     elif scope == "status_only":
         raise ValueError("Status-only publication requires exact canonical validated status: " + reason)
     else:
