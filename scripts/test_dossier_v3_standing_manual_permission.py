@@ -167,6 +167,36 @@ class StandingManualPermissionTests(unittest.TestCase):
         self.assertEqual(queue["direct_control_exception"]["authorization"],
                          self.v3["transport"]["direct_control_exception"]["authorization"])
 
+    def test_historical_cycle_control_is_one_shot_with_original_order_and_checks(self):
+        grant = self.manual["historical_cycle_control_20261203"]
+        self.assertTrue(grant["allowed"])
+        self.assertFalse(grant["standing_authorization"])
+        self.assertEqual(grant["maximum_invocations"], 1)
+        self.assertEqual(grant["maximum_new_candidate_submissions"], 40)
+        self.assertEqual(grant["historical_instruction_commit"], "aa359b374ceec7112a64f0d1a02bec11c9968d47")
+        self.assertEqual(grant["historical_manual_blob"], "d137611f4a5303421fe0b626666993a2f936d4ce")
+        self.assertEqual(grant["historical_scheduled_blob"], "ac620f53c9656c8ed9f518fe6e47d1f7b1ea7b49")
+        self.assertRegex(grant["source_manifest_blob_sha"], r"^[0-9a-f]{40}$")
+        self.assertRegex(grant["snapshot_id"], r"^[0-9a-f]{64}$")
+        self.assertIn("consumes this launch grant", grant["consumption"])
+        control = (ROOT / grant["canonical_launcher_prompt"]).read_text(encoding="utf-8")
+        for marker in (grant["explicit_owner_launch_phrase"], grant["historical_instruction_commit"],
+                       grant["historical_manual_blob"], grant["historical_scheduled_blob"],
+                       "v.requiredItems.filter(x=>membership.has(x[0])&&!occupied.has(x[0]))",
+                       "Re-read the full current source manifest before research and before publication",
+                       "no per-game Issue census/delta", "no external eligibility metadata check",
+                       "create_file, branch=main", "Do not start a second invocation"):
+            self.assertIn(marker.lower(), control.lower())
+        self.assertNotIn("create_issue", control)
+        self.assertNotIn("await readR06Start(", control)
+        self.assertNotIn(grant["canonical_launcher_prompt"], self.launcher)
+        self.assertTrue(self.v3["transport"]["issue_queue"]["activation_enabled"])
+        self.assertFalse(self.v3["transport"]["issue_queue"]["worker_write_directly_to_main_when_activated"])
+        queue = json.loads((ROOT / "config/dossier_v3_issue_queue_contract.json").read_text())
+        self.assertTrue(queue["activation_enabled"])
+        self.assertEqual(queue["direct_control_exception"]["authorization"], "config/execution_ownership_contract.json#explicit_manual_semantic_worker_chats.dossier_v3_manual_40_trial.historical_cycle_control_20261203")
+        self.assertEqual(self.v3["transport"]["direct_control_exception"]["authorization"], "config/execution_ownership_contract.json#explicit_manual_semantic_worker_chats.dossier_v3_manual_40_trial.historical_cycle_control_20261203")
+
 
 if __name__ == "__main__":
     unittest.main()
