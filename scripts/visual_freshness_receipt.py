@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any
 
 import visual_material_freshness_guard as material_guard
+import site_snapshot_publication as publication
 
 CONTRACT = "visual-freshness-receipt-v1"
 SCHEMA_VERSION = 1
@@ -24,6 +25,7 @@ COMMERCIAL_SCOPE = "commercial_only"
 GIVEAWAY_REASON = "giveaway_only_refresh"
 COMMERCIAL_REASON = "commercial_only_refresh"
 DETERMINISTIC_REFRESH_REASON = "deterministic_refresh_preserved_semantic_history"
+SNAPSHOT_PROGRESS_REASON = "validated_snapshot_with_source_progress"
 MATERIAL_DRIFT_ABORT_REASONS = {
     "material_source_drift_after_rebuild",
     "material_source_drift_rebuild_failed",
@@ -284,9 +286,10 @@ def create_receipt(
     if not (scoped_giveaway or scoped_commercial) and build_reported and persisted:
         try:
             material_guard.validate_visual_binding(intended_full_material, repo / VISUAL_PATH)
-            material_guard.verify_ref_matches_build_state(intended_full_material, repo, "HEAD")
+            snapshot = publication.snapshot_ref(repo, intent)
+            material_guard.verify_ref_matches_build_state(intended_full_material, repo, snapshot)
             observed_visual = _visual_state(repo)
-        except (material_guard.MaterialDrift, KeyError, TypeError, ValueError) as exc:
+        except (material_guard.MaterialDrift, publication.PublicationConflict, KeyError, TypeError, ValueError) as exc:
             full_material_valid = False
             full_material_error = str(exc)
             fresh_build = False
@@ -295,6 +298,12 @@ def create_receipt(
         reason = None
     elif not full_material_valid:
         reason = "visual_material_source_mismatch"
+    elif observed_visual and intent.get(publication.SNAPSHOT_KEY) and any(
+        publication.object_at(repo, snapshot, path) != publication.object_at(repo, "HEAD", path)
+        for path in material_guard.unique_material_paths()
+    ):
+        fresh_build = False
+        reason = SNAPSHOT_PROGRESS_REASON
     elif pending_semantic_queue and build_reported and persisted and not progressive_phase_a:
         reason = DETERMINISTIC_REFRESH_REASON
     else:
@@ -380,12 +389,12 @@ def create_receipt(
     return receipt
 
 
-def _verify_current_commercial_sources(repo: Path, commercial: dict[str, Any]) -> None:
+def _verify_current_commercial_sources(repo: Path, commercial: dict[str, Any], ref: str = "HEAD") -> None:
     if not _commercial_intent_ready(commercial):
         raise SystemExit("fresh commercial receipt missing exact intended commercial source")
     for intent_key, (path, _) in COMMERCIAL_BLOB_BINDINGS.items():
         intended_blob = commercial.get(intent_key)
-        current_blob = _git("rev-parse", f"HEAD:{path}", cwd=repo)
+        current_blob = _git("rev-parse", f"{ref}:{path}", cwd=repo)
         if current_blob != intended_blob:
             raise SystemExit(
                 f"stale commercial source mismatch: path={path} current={current_blob} receipt={intended_blob}"
@@ -428,15 +437,18 @@ def verify_receipt(
 
         if (
             scope == FULL_SCOPE
-            and reason == DETERMINISTIC_REFRESH_REASON
+            and reason in {DETERMINISTIC_REFRESH_REASON, SNAPSHOT_PROGRESS_REASON}
             and receipt.get("observed_visual")
         ):
             intended = receipt.get("intended_source_cycle") or {}
             material = intended.get("full_visual_material") or {}
             try:
-                material_guard.verify_ref_matches_build_state(material, repo, "HEAD")
+                if reason == SNAPSHOT_PROGRESS_REASON and not intended.get(publication.SNAPSHOT_KEY):
+                    raise publication.PublicationConflict("snapshot progress receipt lacks snapshot identity")
+                snapshot = publication.snapshot_ref(repo, intended)
+                material_guard.verify_ref_matches_build_state(material, repo, snapshot)
                 material_guard.validate_visual_binding(material, repo / VISUAL_PATH)
-            except material_guard.MaterialDrift as exc:
+            except (material_guard.MaterialDrift, publication.PublicationConflict) as exc:
                 raise SystemExit(f"degraded deterministic visual material mismatch: {exc}") from exc
 
             observed = receipt.get("observed_visual") or {}
@@ -464,6 +476,10 @@ def verify_receipt(
 
     intended = receipt.get("intended_source_cycle") or {}
     produced = receipt.get("produced_visual") or {}
+    try:
+        source_ref = publication.snapshot_ref(repo, intended)
+    except publication.PublicationConflict as exc:
+        raise SystemExit(f"invalid published visual snapshot: {exc}") from exc
     expected_blob = produced.get("blob_sha")
     expected_commit = produced.get("commit_sha")
     if not expected_blob or not expected_commit:
@@ -476,7 +492,7 @@ def verify_receipt(
         produced_giveaway = produced.get("source_giveaway_snapshot_blob_sha")
         if not intended_giveaway:
             raise SystemExit("fresh giveaway receipt missing intended giveaway snapshot")
-        current_giveaway = _git("rev-parse", f"HEAD:{GIVEAWAY_PATH}", cwd=repo)
+        current_giveaway = _git("rev-parse", f"{source_ref}:{GIVEAWAY_PATH}", cwd=repo)
         if current_giveaway != intended_giveaway:
             raise SystemExit(
                 f"stale giveaway source mismatch: current_giveaway={current_giveaway} receipt_giveaway={intended_giveaway}"
@@ -489,7 +505,7 @@ def verify_receipt(
         if receipt.get("full_visual_freshness") is not False:
             raise SystemExit("commercial-only receipt must not claim full visual freshness")
         intended_commercial = intended.get("commercial_source") or {}
-        _verify_current_commercial_sources(repo, intended_commercial)
+        _verify_current_commercial_sources(repo, intended_commercial, source_ref)
         if not _commercial_visual_matches(produced, intended_commercial):
             raise SystemExit("produced visual/commercial provenance mismatch")
     else:
@@ -500,11 +516,11 @@ def verify_receipt(
             raise SystemExit("fresh receipt missing intended history")
         material = intended.get("full_visual_material") or {}
         try:
-            material_guard.verify_ref_matches_build_state(material, repo, "HEAD")
+            material_guard.verify_ref_matches_build_state(material, repo, source_ref)
             material_guard.validate_visual_binding(material, repo / VISUAL_PATH)
         except material_guard.MaterialDrift as exc:
             raise SystemExit(f"fresh full visual material mismatch: {exc}") from exc
-        current_history = _git("rev-parse", f"HEAD:{HISTORY_PATH}", cwd=repo)
+        current_history = _git("rev-parse", f"{source_ref}:{HISTORY_PATH}", cwd=repo)
         if current_history != intended_history:
             raise SystemExit(
                 f"stale source cycle mismatch: current_history={current_history} receipt_history={intended_history}"
@@ -554,6 +570,16 @@ def verify_receipt(
             raise SystemExit(
                 f"visual/source provenance mismatch: visual_history={visual_history} receipt_history={intended_history}"
             )
+
+    if intended.get(publication.SNAPSHOT_KEY):
+        relevant = (
+            [GIVEAWAY_PATH] if scope == GIVEAWAY_SCOPE else
+            [path for path, _ in COMMERCIAL_BLOB_BINDINGS.values()] if scope == COMMERCIAL_SCOPE else
+            material_guard.unique_material_paths()
+        )
+        if any(publication.object_at(repo, source_ref, path) != publication.object_at(repo, "HEAD", path)
+               for path in relevant):
+            print("VISUAL_SNAPSHOT_SOURCE_PROGRESS=true")
 
     staged_bytes = staged_path.read_bytes()
     canonical_bytes = (repo / VISUAL_PATH).read_bytes()

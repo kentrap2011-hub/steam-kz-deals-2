@@ -283,14 +283,15 @@ def test_workflow_has_guarded_rebuild_path(repo_root: Path) -> None:
     required = (
         "visual_material_freshness_guard.py capture",
         "visual_material_freshness_guard.py validate-visual",
-        "visual_material_freshness_guard.py compare-parent",
-        "MATERIAL_DRIFT_REBUILD=true",
-        "material_source_drift_after_rebuild",
-        "recover-status-rebase",
+        "site_snapshot_publication.py prepare",
+        ' --scope visual --candidate "$candidate" --remote origin/main',
+        "site_snapshot_publication.py bind-intent",
         "python scripts/build_ranking_review.py",
     )
     for token in required:
         assert token in workflow, token
+    assert "material_source_drift_after_rebuild" not in workflow
+    assert "cancel-in-progress: false" in workflow
 
 
 def main() -> None:

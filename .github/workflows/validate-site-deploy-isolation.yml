@@ -3,7 +3,7 @@ name: Validate site deploy isolation (PR only)
 on:
   # PR #606 recovery of missing pull_request delivery; identical read-only jobs.
   push:
-    branches: ['fix/site-deep-lite-statistics-20261202-chat4', 'fix/site-lite-live-publication-20261202-chat4', 'fix/visual-status-persist-race-20261202-chat4', 'fix/site-deferred-feed-controls-20261202']
+    branches: ['fix/site-deep-lite-statistics-20261202-chat4', 'fix/site-lite-live-publication-20261202-chat4', 'fix/visual-status-persist-race-20261202-chat4', 'fix/site-deferred-feed-controls-20261202', 'fix/site-monotonic-snapshot-publication-20261203-chat4']
   pull_request:
     paths:
       - '.github/workflows/deploy-visual.yml'
@@ -15,6 +15,12 @@ on:
       - 'scripts/test_visual_freshness_receipt.py'
       - 'scripts/visual_freshness_receipt.py'
       - 'scripts/test_visual_material_freshness_guard.py'
+      - 'scripts/site_snapshot_publication.py'
+      - 'scripts/test_site_snapshot_publication.py'
+      - 'scripts/build_site_status.py'
+      - 'scripts/visual_deploy_dispatch.py'
+      - '.github/workflows/build-daily-visual-payload.yml'
+      - '.github/workflows/build-site-current-status.yml'
       - 'web/app.js'
       - 'web/index.html'
       - 'scripts/build_site_tasks.py'
@@ -43,6 +49,10 @@ jobs:
         run: |
           python scripts/test_visual_freshness_receipt.py
           python scripts/test_visual_material_freshness_guard.py
+          python scripts/test_site_snapshot_publication.py
+          python scripts/test_visual_deploy_dispatch.py
+          python scripts/test_site_publication_resilience.py
+          python scripts/test_site_v3_statistics.py
       - name: Browser regressions (not Deploy)
         run: |
           node web/image-swipe-sync.test.js

@@ -78,7 +78,7 @@ def verify_dispatch_authority(
         scope == "full_visual"
         and receipt.get("fresh_build") is False
         and receipt.get("outcome") == "degraded/no_fresh_build"
-        and receipt.get("reason") == DETERMINISTIC_REASON
+        and receipt.get("reason") in {DETERMINISTIC_REASON, "validated_snapshot_with_source_progress"}
         and isinstance(receipt.get("observed_visual"), dict)
         and receipt["observed_visual"].get("blob_sha")
         and receipt["observed_visual"].get("commit_sha")

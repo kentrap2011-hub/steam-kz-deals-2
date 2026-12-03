@@ -47,7 +47,7 @@ permissions:
 
 concurrency:
   group: pages
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   deploy:
@@ -379,6 +379,94 @@ jobs:
               --expected-run-id "$TRIGGER_RUN_ID" \
               --staged-path web/data/current.json | tee /tmp/visual-freshness-verification.log
             classification=$(python -c "import json; from pathlib import Path; data=json.loads(Path('/tmp/visual-freshness-artifact/visual-freshness-receipt.json').read_text(encoding='utf-8')); print('fresh' if data.get('fresh_build') is True else data.get('outcome') or 'degraded/no_fresh_build')")
+            if grep -q '^VISUAL_SNAPSHOT_SOURCE_PROGRESS=true
+          else
+            classification='unbound/non_workflow_run'
+            echo "VISUAL_FRESHNESS=$classification event=$EVENT_NAME"
+          fi
+          echo "classification=$classification" >> "$GITHUB_OUTPUT"
+
+      - name: Expose publication freshness outcome
+        env:
+          CLASSIFICATION: ${{ steps.freshness.outputs.classification }}
+          TRIGGER_RUN_ID: ${{ inputs.visual_producer_run_id || github.event.workflow_run.id }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "VISUAL_PUBLICATION_OUTCOME=$CLASSIFICATION"
+          echo "SITE_SECTION_MANIFEST=web/data/publication-disposition.json"
+          cat web/data/publication-disposition.json >> "$GITHUB_STEP_SUMMARY"
+          echo >> "$GITHUB_STEP_SUMMARY"
+          echo "Published bytes are NOT attested until a separate live Pages read-back; the manifest records exact staged bytes." >> "$GITHUB_STEP_SUMMARY"
+          {
+            echo '## Visual publication freshness'
+            echo "- classification: \`$CLASSIFICATION\`"
+            if [ -n "${TRIGGER_RUN_ID:-}" ]; then
+              echo "- triggering build run: \`$TRIGGER_RUN_ID\`"
+            fi
+            if [ "$CLASSIFICATION" = 'degraded/no_fresh_build' ]; then
+              echo '- publication is explicitly degraded and is not a fresh-cycle success.'
+            elif [ "$CLASSIFICATION" = 'unbound/non_workflow_run' ]; then
+              echo '- publication was not triggered by a build receipt and is not classified as a fresh-cycle success.'
+            elif [ "$CLASSIFICATION" = 'status_only/current_status' ]; then
+              echo '- current Statistics/status was independently refreshed while the existing visual payload was preserved.'
+            else
+              echo '- staged payload is exactly bound to the triggering fresh build receipt.'
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+        with:
+          enablement: true
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          name: github-pages-attempt-${{ github.run_attempt }}
+          path: web
+
+      # GitHub Actions artifacts may become API-visible shortly after upload.
+      # Deploy only the unique artifact from THIS attempt; a rerun must never
+      # accidentally pick up the prior attempt's content.
+      - name: Await exact attempt Pages artifact metadata
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for poll in $(seq 1 10); do
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?per_page=100" \
+              > /tmp/pages-artifacts.json
+            if python scripts/pages_artifact_identity.py \
+              --listing /tmp/pages-artifacts.json \
+              --run-id "$GITHUB_RUN_ID" \
+              --attempt "$GITHUB_RUN_ATTEMPT" \
+              --head-sha "$GITHUB_SHA"; then
+              exit 0
+            else
+              status=$?
+              if [ "$status" -ne 2 ]; then exit "$status"; fi
+            fi
+            if [ "$poll" -lt 10 ]; then sleep 3; fi
+          done
+          echo "Pages artifact did not become visible for the exact attempt" >&2
+          exit 1
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
+        with:
+          artifact_name: github-pages-attempt-${{ github.run_attempt }}
+
+      - name: Read back actual live Pages status, feed and UI bytes
+        env:
+          PAGE_URL: ${{ steps.deployment.outputs.page_url }}
+        run: python scripts/verify_live_site_readback.py --url "$PAGE_URL" --staged web
+
+ /tmp/visual-freshness-verification.log; then
+              classification='degraded/no_fresh_build'
+            fi
           else
             classification='unbound/non_workflow_run'
             echo "VISUAL_FRESHNESS=$classification event=$EVENT_NAME"

@@ -389,6 +389,9 @@ def build_document(generated_at_utc=None):
         'schema_version': 1,
         'contract': 'SITE-CURRENT-STATUS-V1',
         'generated_at_utc': generated_at,
+        'source_snapshot_parent_commit_sha': subprocess.check_output(
+            ['git', 'rev-parse', 'HEAD'], text=True
+        ).strip(),
         'source_bindings': source_bindings(),
         'processing_status': processing_status,
         'publication_quarantine': {
