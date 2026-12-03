@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#0e1117">
+  <meta name="theme-color" content="#0d1119">
   <meta name="application-name" content="Игры со скидками">
   <title>Игры со скидками</title>
   <link rel="icon" href="icon.svg?v=gamepad-svg-v1" type="image/svg+xml" sizes="any">
@@ -14,6 +14,7 @@
   <link rel="stylesheet" href="score-details.css?v=detailed-score-ui-fix-1">
   <link rel="stylesheet" href="deep-two-stage.css?v=deep-site-mirror-01">
   <link rel="stylesheet" href="feed-sync.css?v=compact-freshness-ux-01">
+  <link rel="stylesheet" href="daily-design.css?v=daily-design-20261203">
 </head>
 <body>
   <div class="app-shell">
@@ -44,11 +45,11 @@
       </div>
 
       <nav class="tabs" aria-label="Разделы">
-        <button class="tab active" data-tab="feed" type="button">Лента <span id="feedCount"></span></button>
-        <button class="tab" data-tab="giveaway" type="button">🎁 Раздачи <span id="giveawayCount"></span></button>
-        <button class="tab" data-tab="wishlist" type="button">★ Вишлист <span id="wishlistCount"></span></button>
-        <button class="tab" data-tab="liked" type="button">♡ Интересно <span id="likedCount"></span></button>
-        <button class="tab" data-tab="final" type="button">🏆 Финал <span id="finalCount"></span></button>
+        <button class="tab active" data-tab="feed" type="button"><span class="tab-label">Лента</span><span class="tab-count" id="feedCount"></span></button>
+        <button class="tab" data-tab="giveaway" type="button"><span class="tab-label">Раздачи</span><span class="tab-count" id="giveawayCount"></span></button>
+        <button class="tab" data-tab="wishlist" type="button"><span class="tab-label">Вишлист</span><span class="tab-count" id="wishlistCount"></span></button>
+        <button class="tab" data-tab="liked" type="button"><span class="tab-label">Интересно</span><span class="tab-count" id="likedCount"></span></button>
+        <button class="tab" data-tab="final" type="button"><span class="tab-label">Финал</span><span class="tab-count" id="finalCount"></span></button>
       </nav>
     </header>
 
@@ -84,14 +85,20 @@
           </div>
 
           <div class="content">
+            <h2 id="title"></h2>
             <div class="card-status-row">
               <div id="stageIndicators" class="stage-indicators" aria-label="Этапы персонального разбора"></div>
               <div id="decision" class="decision-pill"></div>
             </div>
-            <h2 id="title"></h2>
             <div id="deadline" class="deadline"></div>
+            <div class="chips">
+              <span id="fit" class="chip"></span>
+              <span id="wishlist" class="chip hidden">★ В желаемом</span>
+              <span id="windows" class="chip hidden"></span>
+              <span id="achievements" class="chip hidden"></span>
+            </div>
 
-            <section class="info-section">
+            <section class="info-section summary-section">
               <div class="label">ЗА 20 СЕКУНД</div>
               <div id="summary" class="panel"></div>
             </section>
@@ -127,12 +134,6 @@
               <div id="offers" class="offers"></div>
             </section>
 
-            <div class="chips">
-              <span id="fit" class="chip"></span>
-              <span id="wishlist" class="chip hidden">★ В желаемом</span>
-              <span id="windows" class="chip hidden"></span>
-              <span id="achievements" class="chip hidden"></span>
-            </div>
 
             <div class="actions">
               <button id="steamBtn" class="btn primary" type="button">Открыть страницу Steam</button>
@@ -145,6 +146,10 @@
         </article>
 
         <div id="emptyFeed" class="empty hidden">Активных игр в этой очереди сейчас нет.</div>
+        <nav id="cardNavigation" class="card-navigation hidden" aria-label="Переключение игр">
+          <button id="prevGameBtn" class="small-btn" type="button">← Предыдущая</button>
+          <button id="nextGameBtn" class="small-btn" type="button">Следующая →</button>
+        </nav>
         <div class="swipe-help"><span><b>свайп ←</b><br>следующая игра</span><span><b>свайп →</b><br>предыдущая игра</span></div>
       </section>
 
@@ -187,7 +192,7 @@
   <script src="giveaway-ui.js?v=giveaway-separate-view-fix-01"></script>
   <script src="progressive-personalization-ui.js?v=stats-deep-lite-20261202"></script>
   <script src="deep-two-stage-ui.js?v=deep-site-mirror-01"></script>
-  <script src="app.js?v=deferred-feed-controls-01"></script>
+  <script src="app.js?v=daily-design-20261203"></script>
   <script src="paid-freshness-ui.js?v=visual-main-list-refresh-handoff-implement-01"></script>
   <script src="image-swipe-sync.js?v=image-swipe-sync-1"></script>
   <script src="package-deal-ui.js?v=compact-purchase-options-1"></script>
