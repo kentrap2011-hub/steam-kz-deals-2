@@ -21,6 +21,7 @@
     "history": "candidate source commit must contain exact manifest and submission",
     "manual_work_projection": "data/production/pre_ai/dossier_v3_manual_work.json",
     "manual_work_projection_policy": "GitHub-derived ordered subset of prepared_required_items; immutable source snapshot unchanged; omit accepted current-snapshot and submitted slots plus fresh exact-title V3 receipts across snapshots and compatible fresh legacy evidence; never-researched first, then oldest known latest research date, unknown dates last within refresh; no worker-controlled order or new assignment authority",
+    "manual_work_projection_guard": "data/production/pre_ai/dossier_v3_manual_external_eligibility.json is a stable derived metadata fingerprint of exclusions due to fresh compatible other-snapshot or legacy evidence, atomically emitted with the current projection. It is not a new queue or authority. Ordinary current-slot submissions do not change it; absent or invalid guard falls back to projection validation. The executable manual START checks the whole pinned source and projection before any research.",
     "historical_snapshot_policy": "recover exact pre-submission committed first-parent snapshot; validate original and identical current required AppID/title, complete per-game rows, evidence and edition scope; preserve original path and hash plus current acceptance binding; no incompatible or expired replay"
   },
   "transport": {
