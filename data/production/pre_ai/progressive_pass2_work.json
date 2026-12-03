@@ -56,8 +56,8 @@
     "deep_completed_fit_count": 27,
     "deep_completed_not_fit_count": 20,
     "deep_incomplete_or_recovery_count": 5,
-    "deep_waiting_for_dossier_count": 449,
-    "deep_ready_or_pending_count": 158,
+    "deep_waiting_for_dossier_count": 448,
+    "deep_ready_or_pending_count": 159,
     "deep_normal_first_pass_remaining_count": 607,
     "deep_remaining_until_all_authoritative_count": 612,
     "deep_normal_first_pass_complete": false,
@@ -66,9 +66,9 @@
     "recovery_eligible_count": 0,
     "recovery_pending_count": 0,
     "current_analysis_incomplete_count": 0,
-    "dossier_waiting_count": 449,
+    "dossier_waiting_count": 448,
     "pass2_attempted_count": 52,
-    "pass2_eligible_count": 158,
+    "pass2_eligible_count": 159,
     "deep_history_contract": "PROGRESSIVE-DEEP-COMPLETED-HISTORY-V1",
     "deep_profile_version_unique_game_counts": {
       "legacy-unverified:02873cd73be3f673db7c516da956ffcf13ea8b315216dbe4eaae9523716bf88a": 19,
@@ -90,7 +90,7 @@
     "deep_older_version_only_count": 152,
     "deep_never_completed_count": 460,
     "deep_current_version_remaining_count": 612,
-    "normal_pass2_eligible_count": 158,
+    "normal_pass2_eligible_count": 159,
     "deep_normal_work_paused_for_legacy_reanalysis": false,
     "deep_normal_work_paused_for_score_explainability_migration": false,
     "legacy_full_reanalysis": {
@@ -8519,6 +8519,60 @@
     {
       "semantic_generation_id": "520f5c0dee08239e5efa494f77052744c43678e2ba55f444f89cacaefeaea42a",
       "profile_semantic_sha256": "84f356df7b07f8ce57585909bacf79407667cf040b4e2cdb698e565da27996da",
+      "family_id": "game:1202690",
+      "taste_subject_key": "App_1202690",
+      "appid": "1202690",
+      "taste_fingerprint": "5528a48bd7fd9c9c7724c26484082d9a6bfcf73b75177ba5d946aff44a0b5a1c",
+      "candidate_context_sha256": "bb0824bc21064062266be0f895582b6e72339e21006c286d1dd32c9d0fd5d78d",
+      "profile_pin_sha256": "65a455b4b4837c96b2ad86019dedef49b38d056759cbf4cadf5bf8af4713335d",
+      "work_id": "f99c2215a8a0cde8ea5e4efb7b1fd6b637ba8db1559471f19acc7456f8d0ef12",
+      "taste_model_version": "taste-v3",
+      "taste_semantics_sha256": "0dbcc4c167a995bf6505b4e1e361e38103c5eacb254a308b4ba6d5ae13eb2828",
+      "candidate_context_contract_blob_sha": "077dd7cf1f1c300f5029a34be87f056d25d01804",
+      "work_mode": "normal_first_pass",
+      "semantic_input": {
+        "title": "Sex with the Devil",
+        "short_description": "What is forgiveness and what is a lie? Where does desire end and vice begins? The project \"Sex with the Devil\" will allow you to ask these and many other frank questions about the greatest personification of evil in human culture.",
+        "bundle_members": [],
+        "fit_tags": [
+          "Horror"
+        ],
+        "core_fit_count": 1,
+        "release_date": "4 Jun, 2021",
+        "release_year": null,
+        "semantic_condition": {
+          "ai_condition": "taste_subject_include_controls_purchase_family",
+          "requires_ai_base_support": false,
+          "base_appids": [
+            "1202690"
+          ]
+        }
+      },
+      "dossier_path": "data/cache/dossier_v3/App_1202690--8064247943433ff63627ce7e8510c29048a676c373059d6d365e2c540e36c075.json",
+      "dossier_content_sha256": "e87df60231a63bc8f1e8e79229d1f792817cde0a234a31a1c719c729d857e3f8",
+      "dossier_compatibility_binding": {
+        "contract": "DOSSIER-V3-CANONICAL-DEEP-V1",
+        "dossier_format": "DOSSIER-V3-CANONICAL-V1",
+        "schema_sha256": "8cdde0e2516fc29bc3c4c7b51e2c787ca18a2bb021e4375143396b4d4b67115d",
+        "receipt_content_sha256": "62fd5f2780b358f52a8b4173fd3ea027a4e65220cad643388e98d38c360cc965"
+      },
+      "dossier_expires_at_utc": "2026-12-23T09:02:14.134829+00:00",
+      "recovery_authorization_id": null,
+      "recovery_reason": null,
+      "recovery_condition_binding": null,
+      "score_evidence_contract": {
+        "schema_version": 1,
+        "contract": "DEEP-SCORE-EVIDENCE-V1",
+        "required": true
+      },
+      "authorization_id": "3b6375f8b45e595e0943cfeb44505b778e54c80bffaef7da9a9c89d41aac21ff",
+      "result_submission_path": "data/ai_inbox/progressive_pass2/results/520f5c0dee08239e--f99c2215a8a0cde8ea5e4efb7b1fd6b637ba8db1559471f19acc7456f8d0ef12--3b6375f8b45e595e0943cfeb44505b778e54c80bffaef7da9a9c89d41aac21ff.json",
+      "terminal_execution_submission_path": "data/ai_inbox/progressive_pass2/execution_receipts/520f5c0dee08239e--f99c2215a8a0cde8ea5e4efb7b1fd6b637ba8db1559471f19acc7456f8d0ef12--3b6375f8b45e595e0943cfeb44505b778e54c80bffaef7da9a9c89d41aac21ff.json",
+      "sequence": 152
+    },
+    {
+      "semantic_generation_id": "520f5c0dee08239e5efa494f77052744c43678e2ba55f444f89cacaefeaea42a",
+      "profile_semantic_sha256": "84f356df7b07f8ce57585909bacf79407667cf040b4e2cdb698e565da27996da",
       "family_id": "game:1119710",
       "taste_subject_key": "App_1119710",
       "appid": "1119710",
@@ -8569,7 +8623,7 @@
       "authorization_id": "88fc9f3c5ec720890a006494da5c28784665b86cf13e6ea017298050d44630dc",
       "result_submission_path": "data/ai_inbox/progressive_pass2/results/520f5c0dee08239e--394f947b7c4deaae38dabeeed15a609628a7178ee96b713b922bc9ae25cc1f24--88fc9f3c5ec720890a006494da5c28784665b86cf13e6ea017298050d44630dc.json",
       "terminal_execution_submission_path": "data/ai_inbox/progressive_pass2/execution_receipts/520f5c0dee08239e--394f947b7c4deaae38dabeeed15a609628a7178ee96b713b922bc9ae25cc1f24--88fc9f3c5ec720890a006494da5c28784665b86cf13e6ea017298050d44630dc.json",
-      "sequence": 152
+      "sequence": 153
     },
     {
       "semantic_generation_id": "520f5c0dee08239e5efa494f77052744c43678e2ba55f444f89cacaefeaea42a",
@@ -8624,7 +8678,7 @@
       "authorization_id": "5ffbaa9a1ed16926c6d259cd6c3ca0b5b7c218aaf529c53f365e27425ef21d12",
       "result_submission_path": "data/ai_inbox/progressive_pass2/results/520f5c0dee08239e--ff2cba422e0157f518ee8afbad0230f045f2e8369c5e15943cde4ca1a4241c82--5ffbaa9a1ed16926c6d259cd6c3ca0b5b7c218aaf529c53f365e27425ef21d12.json",
       "terminal_execution_submission_path": "data/ai_inbox/progressive_pass2/execution_receipts/520f5c0dee08239e--ff2cba422e0157f518ee8afbad0230f045f2e8369c5e15943cde4ca1a4241c82--5ffbaa9a1ed16926c6d259cd6c3ca0b5b7c218aaf529c53f365e27425ef21d12.json",
-      "sequence": 153
+      "sequence": 154
     },
     {
       "semantic_generation_id": "520f5c0dee08239e5efa494f77052744c43678e2ba55f444f89cacaefeaea42a",
@@ -8678,7 +8732,7 @@
       "authorization_id": "fe1a63995be4b60943166cf99d425bad1e88a351571bb7caa92458d2f078ab69",
       "result_submission_path": "data/ai_inbox/progressive_pass2/results/520f5c0dee08239e--91be9973cc247815b3ead8aae4b6f2160b7f0dafd8f4db6046508dad56f733bd--fe1a63995be4b60943166cf99d425bad1e88a351571bb7caa92458d2f078ab69.json",
       "terminal_execution_submission_path": "data/ai_inbox/progressive_pass2/execution_receipts/520f5c0dee08239e--91be9973cc247815b3ead8aae4b6f2160b7f0dafd8f4db6046508dad56f733bd--fe1a63995be4b60943166cf99d425bad1e88a351571bb7caa92458d2f078ab69.json",
-      "sequence": 154
+      "sequence": 155
     },
     {
       "semantic_generation_id": "520f5c0dee08239e5efa494f77052744c43678e2ba55f444f89cacaefeaea42a",
@@ -8730,7 +8784,7 @@
       "authorization_id": "11eb5975d41f9961d778ab1c4915eba15b5b0a1d9212bac0e7f54ad425806b48",
       "result_submission_path": "data/ai_inbox/progressive_pass2/results/520f5c0dee08239e--dd5287d5f1bd9df7196b61545783ba4db49d4b3458837f140746767901f2fffa--11eb5975d41f9961d778ab1c4915eba15b5b0a1d9212bac0e7f54ad425806b48.json",
       "terminal_execution_submission_path": "data/ai_inbox/progressive_pass2/execution_receipts/520f5c0dee08239e--dd5287d5f1bd9df7196b61545783ba4db49d4b3458837f140746767901f2fffa--11eb5975d41f9961d778ab1c4915eba15b5b0a1d9212bac0e7f54ad425806b48.json",
-      "sequence": 155
+      "sequence": 156
     },
     {
       "semantic_generation_id": "520f5c0dee08239e5efa494f77052744c43678e2ba55f444f89cacaefeaea42a",
@@ -8785,7 +8839,7 @@
       "authorization_id": "0b28100dbb71dad9791dbe9ebd3ada1861ec357b1c4484e8b356ce86965e25d9",
       "result_submission_path": "data/ai_inbox/progressive_pass2/results/520f5c0dee08239e--10c760b6bff8f3eb4ef4e5f0e74a595ba1a5e62f3d1f9da7f791b7baca2c4d8b--0b28100dbb71dad9791dbe9ebd3ada1861ec357b1c4484e8b356ce86965e25d9.json",
       "terminal_execution_submission_path": "data/ai_inbox/progressive_pass2/execution_receipts/520f5c0dee08239e--10c760b6bff8f3eb4ef4e5f0e74a595ba1a5e62f3d1f9da7f791b7baca2c4d8b--0b28100dbb71dad9791dbe9ebd3ada1861ec357b1c4484e8b356ce86965e25d9.json",
-      "sequence": 156
+      "sequence": 157
     },
     {
       "semantic_generation_id": "520f5c0dee08239e5efa494f77052744c43678e2ba55f444f89cacaefeaea42a",
@@ -8837,7 +8891,7 @@
       "authorization_id": "d7d89677e20e1251c10b0cd4fd984ed9c3a2ec6711d2420c02731fd27422ee7f",
       "result_submission_path": "data/ai_inbox/progressive_pass2/results/520f5c0dee08239e--c791f3a49a0a67b7974fd450f8c31bb56a880eb6da7364b2c45379239d3b5a83--d7d89677e20e1251c10b0cd4fd984ed9c3a2ec6711d2420c02731fd27422ee7f.json",
       "terminal_execution_submission_path": "data/ai_inbox/progressive_pass2/execution_receipts/520f5c0dee08239e--c791f3a49a0a67b7974fd450f8c31bb56a880eb6da7364b2c45379239d3b5a83--d7d89677e20e1251c10b0cd4fd984ed9c3a2ec6711d2420c02731fd27422ee7f.json",
-      "sequence": 157
+      "sequence": 158
     },
     {
       "semantic_generation_id": "520f5c0dee08239e5efa494f77052744c43678e2ba55f444f89cacaefeaea42a",
@@ -8894,7 +8948,7 @@
       "authorization_id": "764a1dac09f31b0c9d95a05deb3a82b4513acbacac910614731914bf64fe7bf1",
       "result_submission_path": "data/ai_inbox/progressive_pass2/results/520f5c0dee08239e--e7a8b3640bbe2feadf024e6990db9d6098fd72df6d147ec647960cbe97da828e--764a1dac09f31b0c9d95a05deb3a82b4513acbacac910614731914bf64fe7bf1.json",
       "terminal_execution_submission_path": "data/ai_inbox/progressive_pass2/execution_receipts/520f5c0dee08239e--e7a8b3640bbe2feadf024e6990db9d6098fd72df6d147ec647960cbe97da828e--764a1dac09f31b0c9d95a05deb3a82b4513acbacac910614731914bf64fe7bf1.json",
-      "sequence": 158
+      "sequence": 159
     }
   ]
 }
