@@ -304,3 +304,8 @@ h1,#title,.list-view>h2,.statistics-view-head h2,.giveaway-view-head h2{font-wei
 .list-card-head .list-title{min-width:0;overflow-wrap:anywhere}
 .list-card-head .stage-indicators-mini{justify-self:end;align-self:start;flex-wrap:nowrap;white-space:nowrap}
 @media(max-width:599px){.list-card-head{gap:5px}}
+
+/* Gestures below the gallery are game navigation, not photo navigation. */
+#feedView{touch-action:pan-y}
+.swipe-help{touch-action:pan-y;user-select:none;min-height:44px;align-items:center;padding:8px 4px;margin:6px 0 0}
+.gallery-swipe-note{margin:0 4px 10px;text-align:center;color:var(--muted);font-size:11px}
