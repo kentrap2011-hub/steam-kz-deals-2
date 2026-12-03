@@ -56,7 +56,7 @@
       "semantics": "not a second research queue or automatic Dossier worker",
       "failure_isolation": "one invalid, rejected, colliding or transport-failed issue must not block later valid issue tickets",
       "activation": "active only in reviewed merged main; first real manual invocation is post-activation verification, live success not yet established",
-      "direct_control_exception": "Only the owner-authorized named one-shot direct_control_20261203 in explicit_manual_semantic_worker_chats.dossier_v3_manual_40_trial may use the existing direct create-only candidate path; all standard Issue-mode rules remain in force."
+      "direct_control_exception": "Only the owner-authorized named one-shot historical_cycle_control_20261203 in explicit_manual_semantic_worker_chats.dossier_v3_manual_40_trial may use the existing direct create-only candidate path. Prior direct_control_20261203 consumed; all standard Issue-mode rules remain in force."
     }
   },
   "scheduled_chatgpt_runtime_data_plane": {
@@ -370,6 +370,30 @@
         "exclusive": "Only one owner-launched R06 invocation; no simultaneous normal Issue worker; finish any prior semantic chat before launch.",
         "permitted_write": "Only exact one-game 18-field JSON create_file at existing main candidate path; strict GitHub canonical intake unchanged. No Issue submissions in this control.",
         "normal_route": "Normal launcher remains Issue-only, flags and schedules unchanged. This named one-shot is the only explicit exception to active-mode direct-write prohibitions; no standing fallback or automatic switch."
+      },
+      "historical_cycle_control_20261203": {
+        "allowed": true,
+        "authorization_source": "2026-12-03 explicit owner request after DIRECT 2/40: one historical cycle replication before deciding permanent changes",
+        "canonical_launcher_prompt": "config/dossier_v3_historical_cycle_control_20261203_prompt.md",
+        "explicit_owner_launch_phrase": "Одноразовый контроль Dossier V3 R06 HISTORICAL 20261203",
+        "requires_reviewed_merged_source_on_main": true,
+        "standing_authorization": false,
+        "maximum_invocations": 1,
+        "maximum_new_candidate_submissions": 40,
+        "repository": "kentrap2011-hub/steam-kz-deals-2",
+        "branch": "main",
+        "source_manifest_blob_sha": "1d548def9f0edeefb887e10045f1ed3cda277d83",
+        "snapshot_id": "8064247943433ff63627ce7e8510c29048a676c373059d6d365e2c540e36c075",
+        "first_eligible_appid": "1150640",
+        "first_eligible_title": "Yu-Gi-Oh! Legacy of the Duelist : Link Evolution",
+        "historical_instruction_commit": "aa359b374ceec7112a64f0d1a02bec11c9968d47",
+        "historical_manual_blob": "d137611f4a5303421fe0b626666993a2f936d4ce",
+        "historical_scheduled_blob": "ac620f53c9656c8ed9f518fe6e47d1f7b1ea7b49",
+        "scope": "current GitHub source prepared_required_items order, retaining only currently eligible identities from the existing bound projection and excluding exact current-slot and prior owner-ticket identities once at entry; no independent selection, new manifest or projection; no concurrent worker",
+        "consumption": "First successful exact candidate consumes this launch grant for future invocations. Prior DIRECT grant consumed by App 239250. Zero-write interruption is not permission to relaunch. No new marker, persistent retry, or automatic fallback.",
+        "permitted_write": "Only exact one-game 18-field JSON create_file at existing main candidate path; strict GitHub canonical intake unchanged. No Issue submissions.",
+        "exclusive": "Only one explicitly owner-started R06 semantic worker. No other manual Dossier run, recovery or semantic submission during control. No scheduler changes.",
+        "normal_route": "Normal launcher remains Issue-only. This is the only currently authorized direct control exception; do not activate or replay the consumed DIRECT grant."
       }
     },
     "russian_description_one_shot": {
