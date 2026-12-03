@@ -100,6 +100,32 @@ async function browserRun(mode,w,h,port){
       await evaluate("document.getElementById('prevGameBtn').click()");
       await poll(()=>evaluate("document.getElementById('title').textContent==="+JSON.stringify(identity.title)),'previous game');
       assert.equal(await evaluate("document.getElementById('position').textContent"),identity.position);
+      if(w<600){
+        // Native CDP touch gestures, not synthetic DOM clicks: reproduce the exact hint
+        // area from the owner's screenshot, then verify photo gestures stay independent.
+        async function touchSwipe(selector,direction){
+          const rect=await evaluate(`(()=>{const n=document.querySelector('${selector}');n.scrollIntoView({block:'center',behavior:'instant'});const r=n.getBoundingClientRect();return {left:r.left,top:r.top,width:r.width,height:r.height}})()`);
+          await wait(350);
+          const fresh=await evaluate(`(()=>{const r=document.querySelector('${selector}').getBoundingClientRect();return {left:r.left,top:r.top,width:r.width,height:r.height}})()`);
+          const x=fresh.left+fresh.width*(direction<0?.8:.2),end=fresh.left+fresh.width*(direction<0?.2:.8),y=fresh.top+fresh.height/2;
+          assert(y>0&&y<h,'Gesture zone must be visible');
+          await call('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y,id:1}]});
+          for(let i=1;i<=5;i++){await call('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:x+(end-x)*i/5,y,id:1}]});await wait(30)}
+          await call('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+        }
+        await touchSwipe('.swipe-help',-1);
+        await poll(()=>evaluate("document.getElementById('title').textContent!=="+JSON.stringify(identity.title)),'hint swipe next');
+        await touchSwipe('.swipe-help',1);
+        await poll(()=>evaluate("document.getElementById('title').textContent==="+JSON.stringify(identity.title)),'hint swipe previous');
+        assert.equal(await evaluate("document.getElementById('position').textContent"),identity.position);
+        const shots=await evaluate("shotUrls(currentGame()).length");
+        if(shots>1){
+          const beforeShot=await evaluate("currentShot");
+          await touchSwipe('#gallery',-1);
+          await poll(()=>evaluate("currentShot!=="+beforeShot),'gallery swipe photo');
+          assert.equal(await evaluate("document.getElementById('title').textContent"),identity.title,'Photo swipe changed game');
+        }
+      }
       await evaluate("document.getElementById('steamBtn').scrollIntoView({block:'center',behavior:'instant'})");
       await wait(300);
       assert(await evaluate("(()=>{const b=document.getElementById('steamBtn').getBoundingClientRect(),n=document.getElementById('cardNavigation').getBoundingClientRect();return b.top>=0&&b.bottom<=innerHeight+1&&(innerWidth>=600||b.bottom<=n.top+1)})()"),'Purchase button obstructed');
