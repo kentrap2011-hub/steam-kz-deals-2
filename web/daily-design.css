@@ -25,7 +25,7 @@ h1{font-size:clamp(20px,3vw,26px);font-weight:780;letter-spacing:-.035em;line-he
 .small-btn[aria-pressed=true]{border-color:#6489bc;color:var(--accent);background:var(--accent-bg)}
 .game-card{border-radius:22px;border-color:#354458;background:var(--card);box-shadow:0 18px 44px #05091065;will-change:auto}
 .game-card.dragging{will-change:transform,opacity}
-.gallery{aspect-ratio:16/9;background:#080e16}
+.gallery{width:100%;aspect-ratio:16/9;background:#080e16}
 .gallery-bg{filter:blur(16px) brightness(.42)}
 .gallery-shade{background:linear-gradient(180deg,#07101c55,transparent 32%,transparent 55%,#050b15c4)}
 .gallery-top,.gallery-bottom{left:12px;right:12px}
@@ -97,8 +97,8 @@ h1{font-size:clamp(20px,3vw,26px);font-weight:780;letter-spacing:-.035em;line-he
 .statistics-stage-head h3{font-size:16px}
 .statistics-scope b{font-size:24px;font-variant-numeric:tabular-nums}
 .statistics-scope span,.statistics-metric span,.statistics-note{font-size:11px;line-height:1.35}
-.statistics-metrics{gap:1px;background:var(--border);padding:1px;border-radius:10px;overflow:hidden}
-.statistics-metric{background:var(--surface);border-radius:0;padding:10px 8px}
+.statistics-metrics{gap:5px;background:transparent;padding:0;border-radius:10px;overflow:visible}
+.statistics-metric{background:var(--surface);border:1px solid var(--border);border-radius:9px;padding:10px 8px}
 .statistics-metric b{font-size:18px;font-variant-numeric:tabular-nums}
 .statistics-last-write{font-size:12px}
 .search-dialog{padding:14px;border-radius:18px;box-shadow:0 20px 70px #0008}
@@ -108,7 +108,7 @@ h1{font-size:clamp(20px,3vw,26px);font-weight:780;letter-spacing:-.035em;line-he
 .tasks-shell .task-factor{background:var(--surface)}
 @media(hover:hover) and (pointer:fine){button:not(:disabled),.tasks-entry,.giveaway-claim{transition:background-color .15s,border-color .15s,color .15s}button:not(:disabled):hover,.tasks-entry:hover,.giveaway-claim:hover{border-color:var(--accent)}.search-item:hover,.app-shell .tab:hover{background:var(--card2);color:var(--text)}}
 @media(min-width:800px){
- .gallery{aspect-ratio:21/9;max-height:410px}
+ .gallery{width:100%;height:clamp(280px,38vw,410px);aspect-ratio:auto;max-height:none}
  .content{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:22px}
  .content>*{grid-column:1/-1}
  .content:has(#gameplaySection:not(.hidden))>.summary-section{grid-column:1}
