@@ -35,10 +35,12 @@ async function poll(fn,label,timeout=20000){
 }
 async function browserRun(mode,w,h,port){
   const profile=fs.mkdtempSync(path.join(os.tmpdir(),'site-design-'));
-  const child=spawn(chrome,['--headless=new','--no-sandbox','--disable-dev-shm-usage','--disable-gpu','--no-first-run','--disable-background-networking','--remote-debugging-port=0','--user-data-dir='+profile,'about:blank'],{stdio:'ignore',detached:true});
+  const child=spawn(chrome,['--headless=new','--no-sandbox','--disable-dev-shm-usage','--disable-gpu','--no-first-run','--disable-background-networking','--remote-debugging-port=0','--user-data-dir='+profile,'about:blank'],{stdio:['ignore','ignore','pipe']});
+  let stderr='';child.stderr.on('data',d=>{stderr=(stderr+d).slice(-2000)});
+  console.log('Launching Chromium',mode,w);
   let ws;
   try{
-    const dev=await poll(()=>{const p=path.join(profile,'DevToolsActivePort');return fs.existsSync(p)&&fs.readFileSync(p,'utf8').trim().split('\n')[0]},'DevTools port');
+    const dev=await poll(()=>{const p=path.join(profile,'DevToolsActivePort');return fs.existsSync(p)&&fs.readFileSync(p,'utf8').trim().split('\n')[0]},'DevTools port',30000).catch(e=>{throw Error(e.message+' '+mode+' '+w+' Chromium stderr: '+stderr)});
     const page=await poll(async()=>{const r=await fetch('http://127.0.0.1:'+dev+'/json/list');return (await r.json()).find(t=>t.type==='page')},'CDP page');
     ws=new WebSocket(page.webSocketDebuggerUrl);
     await new Promise((resolve,reject)=>{ws.addEventListener('open',resolve,{once:true});ws.addEventListener('error',reject,{once:true})});
@@ -87,11 +89,10 @@ async function browserRun(mode,w,h,port){
     console.log(mode,w,'actual title:',identity.title,'gallery image loaded:',imageLoaded);
     return {identity,statistics,imageLoaded};
   }finally{
-    if(ws)ws.close();
-    // Chromium subprocesses can still write the profile after the parent exits.
-    try{process.kill(-child.pid,'SIGTERM')}catch{}
+    // Close the browser through CDP first, then terminate only if needed. Cleanup cannot mask a test result.
+    if(ws&&ws.readyState===WebSocket.OPEN){try{ws.send(JSON.stringify({id:999999,method:'Browser.close'}))}catch{}}
     if(child.exitCode===null&&child.signalCode===null)await Promise.race([new Promise(r=>child.once('exit',r)),wait(2000)]);
-    try{process.kill(-child.pid,'SIGKILL')}catch{}
+    if(ws)ws.close();if(child.exitCode===null&&child.signalCode===null){child.kill('SIGTERM');await wait(300)}
     try{fs.rmSync(profile,{recursive:true,force:true,maxRetries:10,retryDelay:200})}catch(error){console.warn('Temporary browser profile cleanup:',error.code)}
   }
 }
