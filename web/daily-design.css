@@ -60,7 +60,7 @@ h1{font-size:clamp(20px,3vw,26px);font-weight:780;letter-spacing:-.035em;line-he
 #personalizationSection .info-box:last-child .label{color:#f1ce9b}
 #whyFit,#risks,#cautions{font-size:14px}
 #whyFit br,#risks br,#cautions br{display:none}
-#whyFit>div+div,#risks>div+div,#cautions>div+div{margin-top:9px;padding-top:9px;border-top:1px solid var(--border)}
+#whyFit>div~div,#risks>div~div,#cautions>div~div{margin-top:9px;padding-top:9px;border-top:1px solid var(--border)}
 #cautions:not(:empty){margin-top:10px}
 .priority-why,.priority-factor,.score-section,.offer,.purchase-package-details{background:var(--surface);border-radius:10px;min-width:0;overflow-wrap:anywhere}
 .priority-why{font-size:14px}
@@ -144,3 +144,5 @@ h1{font-size:clamp(20px,3vw,26px);font-weight:780;letter-spacing:-.035em;line-he
 }
 @media(max-width:360px){.app-shell .tab{font-size:10px}.app-shell{padding-left:8px;padding-right:8px}.gallery-top,.gallery-bottom{left:7px;right:7px}.pricebox{padding:7px 8px}.content{padding:12px}.position-actions .small-btn{max-width:100%}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+
+.personal-score{font-size:12px;font-weight:800;font-variant-numeric:tabular-nums;padding:5px 9px;border-radius:8px;color:#c6e4ff;background:#172b44;border:1px solid #426386;overflow-wrap:anywhere}
