@@ -10,15 +10,21 @@ Read CHAT_PROTOCOL.md, CHAT_CONTEXT.md, then current main:
 - config/dossier_v3_issue_queue_contract.json: contract=DOSSIER-V3-GITHUB-ISSUE-QUEUE-V1, owner=github_control_plane, status=authorized, activation_enabled=true and merged conditional ownership authorization. GitHub Issues replaces every direct create_file action. Only if inactive/absent and explicitly still authorized use the legacy direct route below. Inconsistency means STOP.
 - config/dossier_v3_table.schema.json. Discover only needed connected read/write actions; no test writes. Parse connector responses inside Code Mode and emit compact gate outcomes, SHA, IDs, tuples and errors only (never whole response bodies or old Dossiers).
 
-**Mandatory executable START gate (active issue mode).** Execute the exact readR06Start helper below once using connected fetch and fetch_file (load this reviewed main prompt's helper block in Code Mode, not hand-written partial checks). It pins main, reads the complete manifest/projection at that commit, checks EVERY identity and the binding, and checks exact existing receipt/candidate slot names once at that pin with readR06ExactSlots plus the live ticket census. Emit ONLY its compact result. Require gate=PASS and complete returned window/count; no external research or write before PASS. Use the returned snapshot, preparedDate, pin, sourceSha, projectionSha, guardSha, cursor, and orderedItems. The full source documents and ticket bodies stay inside the tool. Use the exact returned order; no independent selection/sort. A window is only a compact view of the same validated frozen projection (64 eligible rows, not a research limit). If it runs out before 40 new writes, call the same helper with the original pin and nextIndex, not a new order. Never interpret a partial/truncated result as PASS.
+**Mandatory executable START gate (active issue mode).** Execute the exact readR06Start helper below once using connected fetch and fetch_file (load the reviewed main file scripts/dossier_v3_manual_gate.js in Code Mode, not hand-written partial checks). It pins main, reads the complete manifest/projection at that commit, checks EVERY identity and the binding, and checks exact existing receipt/candidate slot names once at that pin with readR06ExactSlots plus the live ticket census. Emit ONLY its compact result. Require gate=PASS and complete returned window/count; no external research or write before PASS. Use the returned snapshot, preparedDate, pin, sourceSha, projectionSha, guardSha, guardUsable, cursor, and orderedItems. The full source documents and ticket bodies stay inside the tool. Use the exact returned order; no independent selection/sort. A window is only a compact view of the same validated frozen projection (64 eligible rows, not a research limit). If it runs out before 40 new writes, call the same helper with {pin: originalPin, offset: nextIndex}, retain current freshness state/exclusions/cursor and never replace them with the older pin's metadata. Never interpret a partial/truncated result as PASS.
 
-Run the exact helper using the connector functions in Code Mode, e.g. fetch this prompt on main, then `const block = prompt.split("// BEGIN R06_LIVE_TICKET_DELTA" + "\n")[1].split("// END R06_LIVE_TICKET_DELTA")[0]; const start = Function(block + "\nreturn readR06Start;")(); text(await start(tools.mcp__GitHub__fetch, tools.mcp__GitHub__fetch_file));` (where prompt is the complete fetched content). No separate startup manifest/projection read. An error is STOP after the existing bounded transient READ retry; do not start on a partial gate.
+Use this exact START call (after the authorization checks; wrap connector reads in the existing bounded transient READ retry):
+```js
+const code=(await tools.mcp__GitHub__fetch_file({repository_full_name:"kentrap2011-hub/steam-kz-deals-2",path:"scripts/dossier_v3_manual_gate.js",ref:"main"})).result.content;
+const start=Function(code+"\nreturn readR06Start;")();
+text(await start(tools.mcp__GitHub__fetch,tools.mcp__GitHub__fetch_file));
+```
+No separate startup manifest/projection read. An error is STOP after bounded transient READ recovery. Never start on a partial gate.
 
 ## Per-game loop (issue mode)
 
 Follow the frozen validated orderedItems windows until 40 NEW confirmed issues or actual STOP. Skip observed exact tickets (including already accepted, pending and rejected) and newly excluded items without counting; never re-research. Only the next remaining game:
 
-1. **One pre-research gate.** Group live source/eligibility metadata (readR06Metadata) and the live ticket delta in one Code Mode invocation. If the exact source SHA and valid external-eligibility guard SHA are unchanged, proceed without reading the full projection or manifest; ordinary same-snapshot candidate/receipt removals are covered by the pinned startup slot exclusion and live owner ticket guard. On guard or source change, use readR06Refresh once; keep its compact excludedIds for the entire remaining frozen order, update validated SHA state and skip any excluded current AppID. If marker is absent/unusable, fall back to the projection blob SHA; revalidate on its change rather than assuming eligibility. Do not fetch each exact receipt/candidate again, before or after research. If a new ticket exists for the current AppID, skip. Do not refresh solely because own accepted games changed projection SHA. No additional read when both validated source and guard are unchanged.
+1. **One pre-research gate.** Group live source/eligibility metadata (readR06Metadata) and the live ticket delta in one Code Mode invocation. If the exact source SHA and valid external-eligibility guard SHA are unchanged, proceed without reading the full projection or manifest; ordinary same-snapshot candidate/receipt removals are covered by the pinned startup slot exclusion and live owner ticket guard. Use r06NeedsRefresh(meta,state) to decide; if true, load the same helper file and call readR06Refresh(connectedFetch,connectedFetchFile,originalPin) once; keep its compact excludedIds for the entire remaining frozen order, update validated SHA state and skip any excluded current AppID. If marker is absent/unusable, fall back to the projection blob SHA; revalidate on its change rather than assuming eligibility. Do not fetch each exact receipt/candidate again, before or after research. If a new ticket exists for the current AppID, skip. Do not refresh solely because own accepted games changed projection SHA. No additional read when both validated source and guard are unchanged.
 2. **Research the one game fully.** Perform fresh external research of the exact product/edition: open and read relevant official Steam/developer/edition/update information and substantive independent professional or firsthand player feedback. Verify access/payment conditions separately from the features themselves. Cover concrete gameplay and feel, strengths/weaknesses, progression and late-game evolution, difficulty/accessibility, structure/pacing, solo/local/online modes, replayability, edition content, technical/localization caveats and meaningful disagreements. Distinguish original work year, target edition year and storefront release date; seek both required years from sources, never invent a year. Unknown years may remain null in research but the production writer requires both resolved for canonical Deep eligibility: a null-year issue preserves the research and may be rejected; never present it as accepted. No personal taste, price/discount, scores, recommendations, evidence ledger, quotas, old Dossiers, previous chats, model-memory conclusions or second Assembly. If critical required external evidence is unavailable, STOP without fabricating a result.
 3. **Publish immediately.** In one Code Mode invocation refresh the live ticket delta immediately before create_issue; if any exact matching owner ticket appeared, skip without writing or counting. Otherwise create exactly one Issue in the repository: title [DOSSIER-V3] App_<appid>--<snapshot_id>, body ONLY the complete raw 18-field JSON object (no fences, extra fields or prose). Return issue number/URL and identity only. Add it to the observed set and count once, then start the next game. Do not reread the manifest, candidate or receipt before publication in issue mode: GitHub's existing serialized drainer rechecks exact authority and slot on the actual candidate commit, and canonical intake revalidates provenance, identity and duplicate protection. If the manifest moved during research, the original completed issue is durable; the existing GitHub historical-assignment validator accepts only proved compatible work or retains/defer/rejects it without overwrite. This is the GitHub-owned final guard, not permission to research new stale assignments. Do not wait for, poll or trigger the writer.
 
@@ -26,7 +32,7 @@ Follow the frozen validated orderedItems windows until 40 NEW confirmed issues o
 
 Freshness before research: use readR06Metadata to extract exact file SHAs from the connected current pre_ai listing. On unchanged source SHA do not fetch full source again. The GitHub-generated external eligibility marker changes only when evidence from other snapshots/legacy changes the excluded set, or source binding changes; same-snapshot submissions alone leave it unchanged. A missing/unusable marker uses the prior full-projection validation fallback. If significant metadata changes, readR06Refresh pins a fresh main, validates its full binding and exact identities against the original pin and returns only excludedIds and updated SHA state. STOP on changed snapshot/order/identity. Never use branch HEAD or snapshot alone as a source blob fingerprint. The initial frozen order is not replaced by a refreshed projection. All reads and writes emit compact outcomes only. Do not emit whole tool objects.
 
-Ticket census: use the actual connected REST repository issues listing (not indexed issue search), all states, exact title/owner/snapshot, all pages. Keep the union of observed matches and only advance the server-time cursor on complete successful pagination. A positive match always skips the slot; multiple matches are not a reason to stop the whole run. The same final read/create race that exists with Issues cannot be atomic; the single active owner worker rule and final read prevent ordinary overlap, and GitHub's immutable writer remains the final deduplication boundary. No new lock, queue, scheduler or issue write is introduced by this census. Use these tested read-only routines (supply the connected fetch with bounded transient read recovery; output only returned compact objects):
+Ticket census: use the actual connected REST repository issues listing (not indexed issue search), all states, exact title/owner/snapshot, all pages. Keep the union of observed matches and only advance the server-time cursor on complete successful pagination. A positive match always skips the slot; multiple matches are not a reason to stop the whole run. The same final read/create race that exists with Issues cannot be atomic; the single active owner worker rule and final read prevent ordinary overlap, and GitHub's immutable writer remains the final deduplication boundary. No new lock, queue, scheduler or issue write is introduced by this census. Use these tested fast-path routines directly in Code Mode (no helper-file reread for ordinary games; supply the connected fetch with bounded transient read recovery; output only returned compact objects). The full START/exceptional refresh implementation lives in scripts/dossier_v3_manual_gate.js:
 
 ```js
 // BEGIN R06_LIVE_TICKET_DELTA
@@ -68,35 +74,6 @@ async function readLiveTicketDelta(fetch, snapshot, preparedDate, previousCursor
   return {cursor: new Date(Math.max(since, newest - 1000)).toISOString(), matches};
 }
 
-async function readR06ExactSlots(fetch, pin, snapshot) {
-  if (!/^[0-9a-f]{40}$/.test(pin) || !/^[0-9a-f]{64}$/.test(snapshot))
-    throw Error("Invalid pinned main/snapshot");
-  const api = "https://api.github.com/repos/kentrap2011-hub/steam-kz-deals-2";
-  async function get(url) {
-    const r = await fetch({url});
-    if (typeof r?.result?.content !== "string") throw Error("Slot metadata unavailable: " + JSON.stringify(r?.error ?? r).slice(0,500));
-    return JSON.parse(r.result.content);
-  }
-  async function names(path) {
-    let a = await get(api + "/contents/" + path + "?ref=" + pin);
-    if (!Array.isArray(a) || a.length > 1000 || a.some(x => typeof x.name !== "string")) throw Error("Invalid slot directory");
-    if (a.length === 1000) {
-      const parent = path.slice(0, path.lastIndexOf("/"));
-      const entries = await get(api + "/contents/" + parent + "?ref=" + pin);
-      if (!Array.isArray(entries)) throw Error("Invalid slot parent");
-      const d = entries.filter(x => x.path === path && x.type === "dir" && /^[0-9a-f]{40}$/.test(x.sha));
-      if (d.length !== 1) throw Error("Missing exact slot tree");
-      const t = await get(api + "/git/trees/" + d[0].sha);
-      if (t.truncated !== false || !Array.isArray(t.tree) || t.tree.some(x => typeof x.path !== "string")) throw Error("Incomplete slot tree");
-      a = t.tree.map(x => ({name:x.path}));
-    }
-    const re = /^App_([1-9][0-9]*)--([0-9a-f]{64})\.json$/;
-    return a.flatMap(x => {const m=re.exec(x.name);return m && m[2]===snapshot?[m[1]]:[];});
-  }
-  const [receipts,candidates] = await Promise.all([names("data/control/dossier_v3/accepted"),names("data/ai_inbox/dossier_v3")]);
-  return {receipts:[...new Set(receipts)],candidates:[...new Set(candidates)]};
-}
-
 const R06_REPO="kentrap2011-hub/steam-kz-deals-2";
 const R06_API="https://api.github.com/repos/"+R06_REPO;
 const R06_MANIFEST="data/production/pre_ai/taste_steam_review_dossier_work.json";
@@ -109,11 +86,7 @@ function r06Json(response) {
   if(typeof response?.result?.content!=="string") throw Error("Missing complete GitHub response");
   return JSON.parse(response.result.content);
 }
-async function r06Head(fetch) {
-  const sha=r06Json(await fetch({url:R06_API+"/branches/main"}))?.commit?.sha;
-  if(!R06_SHA.test(sha||"")) throw Error("Invalid main pin");
-  return sha;
-}
+
 async function readR06Metadata(fetch,ref="main") {
   const rows=r06Json(await fetch({url:R06_API+"/contents/data/production/pre_ai?ref="+encodeURIComponent(ref)}));
   if(!Array.isArray(rows))throw Error("Invalid pre_ai metadata");
@@ -125,86 +98,10 @@ async function readR06Metadata(fetch,ref="main") {
   }
   return {sourceSha:entry(R06_MANIFEST),projectionSha:entry(R06_PROJECTION),guardSha:entry(R06_GUARD,true)};
 }
-function validateR06View(manifest,projection,sourceSha) {
-  if(!R06_SHA.test(sourceSha||"")||manifest?.schema!=="TASTE-STEAM-REVIEW-DOSSIER-WORK-V2"||
-    manifest.schema_version!==2||!["work_required","complete"].includes(manifest.status)||
-    !R06_SNAPSHOT.test(manifest.snapshot_id||"")||
-    !/^\d{4}-\d{2}-\d{2}$/.test(manifest.prepared_for_date||"")||
-    !Number.isFinite(Date.parse(manifest.prepared_for_date+"T00:00:00Z"))||
-    new Date(manifest.prepared_for_date+"T00:00:00Z").toISOString().slice(0,10)!==manifest.prepared_for_date)
-    throw Error("Invalid source manifest");
-  function identities(rows,label) {
-    if(!Array.isArray(rows))throw Error("Missing "+label);
-    const map=new Map();
-    for(const x of rows) {
-      if(typeof x?.appid!=="string"||! /^[1-9]\d*$/.test(x.appid)||typeof x.title!=="string"||!x.title.trim()||map.has(x.appid))
-        throw Error("Invalid/duplicate "+label+" identity");
-      map.set(x.appid,x.title);
-    }
-    return map;
-  }
-  const all=identities(manifest.items,"source items");
-  const required=identities(manifest.prepared_required_items,"required items");
-  for(const [id,title] of required)if(all.get(id)!==title)throw Error("Required identity mismatch "+id);
-  if(projection?.schema!=="DOSSIER-V3-MANUAL-WORK-V1"||projection.owner!=="github_control_plane"||
-      projection.source_manifest_blob_sha!==sourceSha||projection.snapshot_id!==manifest.snapshot_id||
-      projection.source_required_count!==required.size)
-    throw Error("Projection source binding mismatch");
-  const order=identities(projection.ordered_items,"projection");
-  if(projection.work_count!==order.size||projection.status!==(order.size?"work_required":"scope_exhausted"))
-    throw Error("Projection count/status mismatch");
-  for(const [id,title] of order)if(required.get(id)!==title||all.get(id)!==title)throw Error("Projection identity mismatch "+id);
-  return {sourceItems:[...all],requiredItems:[...required],orderedItems:[...order]};
-}
-async function readR06BoundView(fetch,fetchFile,pin) {
-  if(!R06_SHA.test(pin||""))throw Error("Invalid pinned main");
-  const get=path=>fetchFile({repository_full_name:R06_REPO,path,ref:pin});
-  const [meta,m,q]=await Promise.all([readR06Metadata(fetch,pin),get(R06_MANIFEST),get(R06_PROJECTION)]);
-  if(m.result?.sha!==meta.sourceSha||q.result?.sha!==meta.projectionSha)throw Error("Pinned blob mismatch");
-  const manifest=r06Json(m),projection=r06Json(q);
-  const validated=validateR06View(manifest,projection,meta.sourceSha);
-  let guardSha=null;
-  if(meta.guardSha!==null) {
-    const response=await get(R06_GUARD);
-    const guard=r06Json(response);
-    if(response.result?.sha===meta.guardSha&&guard?.schema==="DOSSIER-V3-MANUAL-EXTERNAL-ELIGIBILITY-V1"&&
-       guard.source_manifest_blob_sha===meta.sourceSha&&guard.snapshot_id===manifest.snapshot_id&&
-       R06_SNAPSHOT.test(guard.external_eligibility_sha256||"")&&
-       guard.external_eligibility_sha256===projection.external_eligibility_sha256)guardSha=meta.guardSha;
-  }
-  return {...validated,sourceSha:meta.sourceSha,projectionSha:meta.projectionSha,guardSha,
-    snapshot:manifest.snapshot_id,preparedDate:manifest.prepared_for_date};
-}
-async function readR06Start(fetch,fetchFile,{pin=null,offset=0}={}) {
-  pin=pin??await r06Head(fetch);
-  const view=await readR06BoundView(fetch,fetchFile,pin);
-  if(!Number.isSafeInteger(offset)||offset<0||offset>view.orderedItems.length)throw Error("Invalid frozen window offset");
-  const [slots,tickets]=await Promise.all([readR06ExactSlots(fetch,pin,view.snapshot),
-      readLiveTicketDelta(fetch,view.snapshot,view.preparedDate)]);
-  const occupied=new Set([...slots.receipts,...slots.candidates,...Object.keys(tickets.matches)]);
-  const remaining=view.orderedItems.slice(offset).map((tuple,i)=>({tuple,index:offset+i})).filter(x=>!occupied.has(x.tuple[0]));
-  const window=remaining.slice(0,64);
-  return {gate:"PASS",pin,sourceSha:view.sourceSha,projectionSha:view.projectionSha,guardSha:view.guardSha,
-    snapshot:view.snapshot,preparedDate:view.preparedDate,sourceCount:view.requiredItems.length,
-    projectionCount:view.orderedItems.length,eligibleCount:remaining.length,windowCount:window.length,
-    orderedItems:window.map(x=>x.tuple),nextIndex:remaining.length>window.length?window.at(-1).index+1:null,
-    cursor:tickets.cursor,excludedIds:[]};
-}
+
 function r06NeedsRefresh(meta,state) {
-  return meta.sourceSha!==state.sourceSha||
-      (state.guardSha!==null?meta.guardSha!==state.guardSha:
-        meta.guardSha!==null||meta.projectionSha!==state.projectionSha);
-}
-async function readR06Refresh(fetch,fetchFile,originalPin) {
-  const pin=await r06Head(fetch);
-  const [original,current]=await Promise.all([readR06BoundView(fetch,fetchFile,originalPin),readR06BoundView(fetch,fetchFile,pin)]);
-  if(original.snapshot!==current.snapshot||
-      JSON.stringify(original.sourceItems)!==JSON.stringify(current.sourceItems)||
-      JSON.stringify(original.requiredItems)!==JSON.stringify(current.requiredItems))
-    throw Error("Current source snapshot/identity/order changed");
-  const eligible=new Set(current.orderedItems.map(x=>x[0]));
-  return {gate:"PASS",sourceSha:current.sourceSha,projectionSha:current.projectionSha,guardSha:current.guardSha,
-    excludedIds:original.orderedItems.filter(x=>!eligible.has(x[0])).map(x=>x[0])};
+  return meta.sourceSha!==state.sourceSha||meta.guardSha!==state.guardSha||
+      (!state.guardUsable&&meta.projectionSha!==state.projectionSha);
 }
 // END R06_LIVE_TICKET_DELTA
 ```
