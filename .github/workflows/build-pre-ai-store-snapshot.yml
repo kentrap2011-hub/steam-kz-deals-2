@@ -266,6 +266,9 @@ jobs:
           if [ -f data/production/pre_ai/dossier_v3_manual_work.json ]; then
             git add -- data/production/pre_ai/dossier_v3_manual_work.json
           fi
+          if [ -f data/production/pre_ai/dossier_v3_manual_external_eligibility.json ]; then
+            git add -- data/production/pre_ai/dossier_v3_manual_external_eligibility.json
+          fi
           git add -A -- data/ai_inbox/taste_steam_review_dossiers 2>/dev/null || true
           git add -A data/production/pre_ai/taste_steam_review_dossier_worker_groups
           git add -A -- data/quarantine/taste_steam_review_dossier_inbox data/audit/taste_steam_review_dossier_group_failures.jsonl 2>/dev/null || true
