@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 import hashlib
 import json
+import re
+from functools import lru_cache
 import urllib.parse
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -21,6 +23,97 @@ STEAM_APPDETAILS_RU_SOURCE = 'Steam Store appdetails(l=russian,cc=kz)'
 
 def sha256_text(value):
     return hashlib.sha256(str(value).encode('utf-8')).hexdigest()
+
+
+
+# The metadata echo authenticates the request, not the meaning of its translation.
+# These guards detect the proven checkpoint-replay failure class without pretending
+# to perform general cross-language semantic verification.
+REJECTED_BINDINGS_PATH = Path(__file__).resolve().parents[1] / 'config/russian_description_translation_rejected_bindings.json'
+
+
+@lru_cache(maxsize=1)
+def rejected_translation_bindings():
+    doc = json.loads(REJECTED_BINDINGS_PATH.read_text(encoding='utf-8'))
+    rows = doc.get('rejected_bindings')
+    if doc.get('schema_version') != 1 or not isinstance(rows, dict) or not rows:
+        raise ValueError('invalid rejected translation bindings manifest')
+    if doc.get('removed_entry_count') != len(rows):
+        raise ValueError('rejected translation bindings count mismatch')
+    for request_id, row in rows.items():
+        fields = (request_id, row.get('source_text_sha256'), row.get('rejected_translation_sha256'), row.get('donor_request_id'))
+        if not all(isinstance(x, str) and re.fullmatch(r'[0-9a-f]{64}', x) for x in fields):
+            raise ValueError('invalid rejected translation binding fingerprint')
+        if not str(row.get('source_appid', '')).isdigit() or not str(row.get('donor_appid', '')).isdigit():
+            raise ValueError('invalid rejected translation AppID')
+        if row['source_appid'] == row['donor_appid']:
+            raise ValueError('rejected translation donor equals target')
+    return rows
+
+
+def translation_tokens(text):
+    return frozenset(re.findall(r'[^\W_]+', normalize_description(text).casefold().replace('ё', 'е')))
+
+
+def translation_similarity(left, right):
+    return len(left & right) / len(left | right) if left and right else 0.0
+
+
+def is_revoked_translation(request_id, text, entries):
+    rejected = rejected_translation_bindings().get(request_id)
+    if rejected is None:
+        return False
+    if sha256_text(normalize_description(text)) == rejected['rejected_translation_sha256']:
+        return True
+    donor = entries.get(rejected['donor_request_id']) or {}
+    left = translation_tokens(text)
+    right = translation_tokens(donor.get('translated_text_ru'))
+    return min(len(left), len(right)) >= 8 and translation_similarity(left, right) >= 0.49
+
+
+def validate_translation_reuse(cache, accepted):
+    """Reject suspicious cross-app replay before any checkpoint file is written.
+
+    Exact shared source hashes are legitimate. One isolated fuzzy match can be a
+    related game; only a cohort of three distinct targets/donors blocks by similarity.
+    Known incident bindings are separately denied, including a paraphrase of their donor.
+    """
+    entries = validate_cache_container(cache)['entries']
+    candidates = []
+    for request_id, row in entries.items():
+        if isinstance(row, dict) and row.get('translated_text_ru') and not is_revoked_translation(request_id, row['translated_text_ru'], entries):
+            candidates.append((request_id, row, translation_tokens(row['translated_text_ru']), normalize_description(row['translated_text_ru']).casefold()))
+    fuzzy_pairs = {}
+    for request, translated in accepted:
+        request_id = request['request_id']
+        if is_revoked_translation(request_id, translated, entries):
+            raise ValueError(f'REVOKED_TRANSLATION_BINDING: {request_id}')
+        tokens = translation_tokens(translated)
+        normalized = normalize_description(translated).casefold()
+        for other_id, other, other_tokens, other_normalized in candidates:
+            if other_id == request_id or str(other.get('source_appid')) == str(request['source_appid']) or other.get('source_text_sha256') == request['source_text_sha256']:
+                continue
+            if normalized == other_normalized:
+                raise ValueError(f'CROSS_APP_TRANSLATION_REPLAY: {request_id} donor={other_id}')
+            if min(len(tokens), len(other_tokens)) >= 8 and translation_similarity(tokens, other_tokens) >= 0.65:
+                fuzzy_pairs.setdefault(request_id, set()).add(other_id)
+        candidates.append((request_id, request, tokens, normalized))
+    # Bipartite matching: require three different submitted targets and three
+    # different donor IDs, rather than counting repeated matches to one donor.
+    matched = {}
+    def match(target, visited):
+        for donor in sorted(fuzzy_pairs.get(target, ())):
+            if donor in visited:
+                continue
+            visited.add(donor)
+            if donor not in matched or match(matched[donor], visited):
+                matched[donor] = target
+                return True
+        return False
+    for target in sorted(fuzzy_pairs):
+        match(target, set())
+        if len(matched) >= 3:
+            raise ValueError('CROSS_APP_TRANSLATION_REPLAY_COHORT: ' + ','.join(sorted(matched.values())))
 
 
 def source_binding(source_key, source_text):
@@ -154,7 +247,7 @@ def validated_cache_hit(cache, resolution):
     if any(entry.get(key) != value for key, value in exact.items()):
         return None
     translated = normalize_description(entry.get('translated_text_ru'))
-    if classify_description(translated) != 'good_ru':
+    if classify_description(translated) != 'good_ru' or is_revoked_translation(binding['request_id'], translated, entries):
         return None
     return {
         'summary': translated,
