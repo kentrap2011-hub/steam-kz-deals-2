@@ -63,6 +63,24 @@ async function browserRun(mode,w,h,port){
       await poll(()=>evaluate("!!document.querySelector('#catalogView:not(.hidden) .list-card')"),'catalogue');
       assert(await evaluate("document.documentElement.scrollWidth<=innerWidth+1"),'Catalogue overflow');
       await screenshot('catalog');
+      // Catalog sorting must not rewrite the feed queue, cursor, or game records.
+      const canonical=await evaluate("[...document.querySelectorAll('#catalogList [data-focus]')].map(e=>e.dataset.focus)");
+      const queueBefore=await evaluate("JSON.stringify(JSON.parse(localStorage.getItem('steam-deals-visual-state-v1')).queue)");
+      const gamesBefore=await evaluate("JSON.stringify(JSON.parse(localStorage.getItem('steam-deals-visual-state-v1')).games)");
+      assert.equal(await evaluate("document.querySelector('#catalogSort').value"),'canonical');
+      assert(await evaluate("document.querySelector('#catalogSort').getBoundingClientRect().height>=44&&document.querySelector('#catalogSort').getBoundingClientRect().right<=innerWidth+1"),'Catalogue sort target / overflow');
+      await evaluate("(()=>{const s=document.querySelector('#catalogSort');s.value='cheapest';s.dispatchEvent(new Event('change',{bubbles:true}))})()");
+      const expected=canonical.map((id,index)=>({id,index,price:payload.items.find(g=>g.id===id).current_price_rub})).sort((a,b)=>(a.price??Infinity)-(b.price??Infinity)||a.index-b.index).map(x=>x.id);
+      assert.deepEqual(await evaluate("[...document.querySelectorAll('#catalogList [data-focus]')].map(e=>e.dataset.focus)"),expected);
+      assert.equal(await evaluate("JSON.stringify(JSON.parse(localStorage.getItem('steam-deals-visual-state-v1')).queue)"),queueBefore);
+      assert.equal(await evaluate("JSON.stringify(JSON.parse(localStorage.getItem('steam-deals-visual-state-v1')).games)"),gamesBefore);
+      await evaluate("(()=>{const s=document.querySelector('#catalogSort');s.value='value';s.dispatchEvent(new Event('change',{bubbles:true}))})()");
+      assert(await evaluate("!!document.querySelector('#catalogList .catalog-sort-metric')&&document.documentElement.scrollWidth<=innerWidth+1"),'Value display / overflow');
+      await screenshot('catalog-value');
+      await evaluate("document.querySelector('.tab[data-tab=home]').click();document.querySelector('.tab[data-tab=catalog]').click()");
+      assert.equal(await evaluate("document.querySelector('#catalogSort').value"),'value');
+      await evaluate("(()=>{const s=document.querySelector('#catalogSort');s.value='canonical';s.dispatchEvent(new Event('change',{bubbles:true}))})()");
+      assert.deepEqual(await evaluate("[...document.querySelectorAll('#catalogList [data-focus]')].map(e=>e.dataset.focus)"),canonical);
       await evaluate("document.querySelector('#catalogList [data-focus]').click()");
     }else{
       await evaluate("document.querySelector('.tab[data-tab=feed]')?.click()");

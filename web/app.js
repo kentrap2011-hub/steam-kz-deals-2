@@ -17,13 +17,14 @@ const $=id=>document.getElementById(id);
 const card=$('gameCard');
 const gallery=$('gallery');
 
-function defaultState(){return {games:{},settings:{urgency_first:false},queue:{source:null,signature:null,ids:[],cursor:0,version:QUEUE_VERSION}}}
+function defaultState(){return {games:{},settings:{urgency_first:false,catalog_sort:'canonical'},queue:{source:null,signature:null,ids:[],cursor:0,version:QUEUE_VERSION}}}
 function loadState(){
   try{
     const saved=JSON.parse(localStorage.getItem(STORAGE_KEY))||defaultState();
     if(!saved.games||typeof saved.games!=='object')saved.games={};
     if(!saved.settings||typeof saved.settings!=='object')saved.settings={};
     if(typeof saved.settings.urgency_first!=='boolean')saved.settings.urgency_first=false;
+    if(typeof saved.settings.catalog_sort!=='string')saved.settings.catalog_sort='canonical';
     if(!saved.queue||typeof saved.queue!=='object')saved.queue={source:null,signature:null,ids:[],cursor:0,version:QUEUE_VERSION};
     return saved;
   }catch{return defaultState()}
@@ -339,12 +340,13 @@ function listPositionText(g){
   if(p)return `обычная Deep-first лента №${p}`;
   return 'Позиция неизвестна';
 }
-function miniCard(g,status){
+function miniCard(g,status,catalogMode='canonical'){
   const art=posterArt(g);const img=art.src;
   const place=status==='wishlist'?`★ В желаемом · ${listPositionText(g)} · `:'';
   const score=window.DeepTwoStageUI?.active(g)?' · '+escapeHtml(window.DeepTwoStageUI.compactScore(g)):(g.total_score!=null?` · ${Number(g.total_score).toLocaleString('ru-RU',{maximumFractionDigits:1})}/100`:'');
+  const metric=status==='catalog'?progressiveUi().catalogMetricLabel(g,catalogMode):'';
   const p=g.better_purchase_option;const packageText=p&&p.package_price_rub!=null?` · 🎁 ${Number(p.covered_visible_game_count)||0} игр за ${fmtRub(p.package_price_rub)}`:'';
-  return `<div class="list-card"><img src="${escapeHtml(img)}" data-fallback="${escapeHtml(art.fallback)}" alt="" loading="lazy" decoding="async"><div><div class="list-card-head"><div class="list-title">${escapeHtml(g.title)}</div><div class="stage-indicators stage-indicators-mini" aria-label="Этапы персонального разбора">${stageIndicatorsHtml(g)}</div></div><div class="list-meta">${place}${fmtRub(g.current_price_rub)} · −${g.discount_percent}%${score}${packageText} · ${escapeHtml(deadlineText(g.sale_end_utc))}</div><div class="list-actions">${status==='liked'?`<button class="small-btn" data-to-final="${escapeHtml(g.id)}" type="button">🏆 В финал</button>`:''}<button class="small-btn" data-focus="${escapeHtml(g.id)}" type="button">Показать в ленте</button></div></div></div>`;
+  return `<div class="list-card"><img src="${escapeHtml(img)}" data-fallback="${escapeHtml(art.fallback)}" alt="" loading="lazy" decoding="async"><div><div class="list-card-head"><div class="list-title">${escapeHtml(g.title)}</div><div class="stage-indicators stage-indicators-mini" aria-label="Этапы персонального разбора">${stageIndicatorsHtml(g)}</div></div><div class="list-meta">${place}${fmtRub(g.current_price_rub)} · −${g.discount_percent}%${score}${packageText} · ${escapeHtml(deadlineText(g.sale_end_utc))}</div>${metric?`<div class="catalog-sort-metric">${escapeHtml(metric)}</div>`:''}<div class="list-actions">${status==='liked'?`<button class="small-btn" data-to-final="${escapeHtml(g.id)}" type="button">🏆 В финал</button>`:''}<button class="small-btn" data-focus="${escapeHtml(g.id)}" type="button">Показать в ленте</button></div></div></div>`;
 }
 function renderLists(){
   const wishlist=items.filter(g=>g.wishlist),liked=items.filter(g=>rec(g.id).status==='liked'),finals=items.filter(g=>rec(g.id).status==='final');
@@ -391,9 +393,13 @@ function renderHome(){
   '<button class="btn catalog-all" type="button" data-ui-tab="catalog">Все скидки · '+ordered.length+'</button>';
 }
 function renderCatalog(){
-  const ordered=state.queue.ids.map(id=>byId.get(id)).filter(Boolean);
-  $('catalogCount').textContent=ordered.length+' предложений · порядок текущей ленты';
-  $('catalogList').innerHTML=ordered.length?ordered.map(g=>miniCard(g,'catalog')).join(''):'<div class="empty">Активных предложений нет.</div>';
+  const ui=progressiveUi(),mode=ui.catalogSortMode(state.settings.catalog_sort);
+  const canonical=state.queue.ids.map(id=>byId.get(id)).filter(Boolean);
+  const ordered=ui.sortCatalog(canonical,mode);
+  const select=$('catalogSort');if(select){select.value=mode;select.disabled=!ordered.length;}
+  if($('catalogSortHint'))$('catalogSortHint').textContent=ui.CATALOG_SORTS[mode].hint;
+  $('catalogCount').textContent=ordered.length+' предложений';
+  $('catalogList').innerHTML=ordered.length?ordered.map(g=>miniCard(g,'catalog',mode)).join(''):'<div class="empty">Активных предложений нет.</div>';
 }
 function renderSelectionStatistics(c){
   const root=$('selectionStatistics');if(!root)return;
@@ -492,6 +498,7 @@ async function init(){
   }
 }
 
+$('catalogSort')?.addEventListener?.('change',()=>{state.settings.catalog_sort=progressiveUi().catalogSortMode($('catalogSort').value);saveState();if(currentTab==='catalog')renderCatalog();});
 $('prevGameBtn')?.addEventListener?.('click',()=>navigate(-1));
 $('nextGameBtn')?.addEventListener?.('click',()=>navigate(1));
 document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{currentTab=b.dataset.tab;render();window.scrollTo({top:0,behavior:'auto'})}));
