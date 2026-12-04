@@ -538,6 +538,15 @@ assert(!liteFallback.some(s=>s.key==='fast'||s.key==='deep'));
   assert.strictEqual(ui.catalogMetric({...d,catalog_added_at_utc:'invalid'},'added_newest'),null);
   assert.strictEqual(ui.catalogMetric({...d,catalog_added_at_utc:'2026-12-04'},'added_oldest'),null);
   assert.strictEqual(ui.catalogMetric(dated[3],'added_newest'),null);
+  for(const mode of ['added_newest','added_oldest']){
+    assert.match(ui.catalogSortHint([d],mode),/ещё не опубликованы/);
+    assert.match(ui.catalogSortHint(dated,mode),/3 из 4/);
+    assert.equal(ui.catalogSortHint(dated.slice(0,3),mode),ui.CATALOG_SORTS[mode].hint);
+    assert.equal(ui.catalogMetricLabel(dated[3],mode),'Дата добавления неизвестна');
+    assert.match(ui.catalogMetricLabel(dated[0],mode),/^В списке с /);
+    assert.deepEqual(ui.sortCatalog([c,d],mode),[c,d],'Legacy payload stays in canonical order');
+  }
+  assert.equal(ui.catalogSortHint(dated,'cheapest'),ui.CATALOG_SORTS.cheapest.hint);
   const ranked=dated.map((g,i)=>({...g,priority_rank:[1,4,8,12][i]}));
   const displayed=games=>games.map(g=>[g.id,ui.catalogCanonicalPosition(g)]);
   assert.deepStrictEqual(displayed(ui.sortCatalog(ranked.filter(g=>g.id!=='a'),'added_newest')),[['b',4],['c',8],['d',12]]);

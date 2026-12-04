@@ -80,16 +80,29 @@ async function browserRun(mode,w,h,port){
       await evaluate("(()=>{const s=document.querySelector('#catalogSort');s.value='value';s.dispatchEvent(new Event('change',{bubbles:true}))})()");
       assert(await evaluate("!!document.querySelector('#catalogList .catalog-sort-metric')&&document.documentElement.scrollWidth<=innerWidth+1"),'Value display / overflow');
       await screenshot('catalog-value');
+      const actualDates=canonical.map(id=>Date.parse(payload.items.find(g=>g.id===id).catalog_added_at_utc??''));
+      assert(actualDates.every(Number.isFinite),'Real baseline: missing published membership date');
+      const distinctActualDates=new Set(actualDates).size;
+      const dateOrders={};
       for(const sortMode of ['added_newest','added_oldest']){
         await evaluate("(()=>{const s=document.querySelector('#catalogSort');s.value="+JSON.stringify(sortMode)+";s.dispatchEvent(new Event('change',{bubbles:true}))})()");
         const dated=canonical.map((id,index)=>({id,index,time:Date.parse(payload.items.find(g=>g.id===id).catalog_added_at_utc??'')})).sort((a,b)=>{
           if(!Number.isFinite(a.time)||!Number.isFinite(b.time))return !Number.isFinite(a.time)&&!Number.isFinite(b.time)?a.index-b.index:!Number.isFinite(a.time)?1:-1;
           return (sortMode==='added_oldest'?a.time-b.time:b.time-a.time)||a.index-b.index;
         }).map(x=>x.id);
-        assert.deepEqual(await evaluate("[...document.querySelectorAll('#catalogList [data-focus]')].map(e=>e.dataset.focus)"),dated);
+        dateOrders[sortMode]=await evaluate("[...document.querySelectorAll('#catalogList [data-focus]')].map(e=>e.dataset.focus)");
+        assert.deepEqual(dateOrders[sortMode],dated);
+        const dateLabels=await evaluate("[...document.querySelectorAll('#catalogList .list-card')].map(e=>e.querySelector('.catalog-sort-metric')?.textContent)");
+        assert.equal(dateLabels.length,dated.length);
+        const fmt=new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
+        assert.deepEqual(dateLabels,dated.map(id=>'В списке с '+fmt.format(new Date(payload.items.find(g=>g.id===id).catalog_added_at_utc))));
+        await screenshot('catalog-'+sortMode);
         assert.deepEqual(await evaluate("Object.fromEntries([...document.querySelectorAll('#catalogList .list-card')].map(e=>[e.querySelector('[data-focus]').dataset.focus,e.querySelector('.catalog-position').textContent]))"),positionMap);
         assert(await evaluate("document.documentElement.scrollWidth<=innerWidth+1&&[...document.querySelectorAll('.catalog-position')].every(e=>e.getBoundingClientRect().right<=innerWidth+1)"),'Catalogue position overflow');
       }
+      if(distinctActualDates>1)assert.notDeepEqual(dateOrders.added_newest,dateOrders.added_oldest,'Real distinct date orders must differ');
+      console.log('CATALOG_ACTUAL_DATES',w,actualDates.length,'known',new Set(actualDates).size,'distinct',
+        'newest',dateOrders.added_newest[0],'oldest',dateOrders.added_oldest[0]);
       await evaluate("(()=>{const s=document.querySelector('#catalogSort');s.value='value';s.dispatchEvent(new Event('change',{bubbles:true}))})()");
       await evaluate("document.querySelector('.tab[data-tab=home]').click();document.querySelector('.tab[data-tab=catalog]').click()");
       assert.equal(await evaluate("document.querySelector('#catalogSort').value"),'value');

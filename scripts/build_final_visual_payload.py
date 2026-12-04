@@ -645,6 +645,15 @@ def stamp_catalog_added_dates(ready, previous, *, root=ROOT, path=OUT, added_at=
         else:
             date = known[key] or recovered.get(key)
         row['catalog_added_at_utc'] = date
+    # Make the migration and any remaining genuine history gaps observable in
+    # the existing producer logs, not via a second writer or a guessed date.
+    covered = sum(row['catalog_added_at_utc'] is not None for row in current.values())
+    retained = sum(date is not None for date in known.values())
+    added = sum(key not in prior for key in current) if prior is not None and now else 0
+    print(
+        f'CATALOG_ADDED_DATES known={covered}/{len(current)} retained={retained} '
+        f'git_recovered={len(recovered)} new={added} unknown={len(current)-covered}'
+    )
 
 
 def refresh_existing_giveaways_only():
