@@ -22,6 +22,7 @@ from russian_description_translation_runtime import (
     load_translation_cache,
     load_translation_diagnostics,
     validate_diagnostic_container,
+    validate_translation_reuse,
 )
 
 QUEUE_PATH = Path('data/production/pre_ai/chatgpt_ru_description_queue.jsonl')
@@ -125,6 +126,7 @@ def merge_validated_results(cache, accepted, ingested_at_utc):
     cache = json.loads(json.dumps(cache if isinstance(cache, dict) else empty_cache()))
     if cache.get('schema_version') != 1 or cache.get('contract') != CACHE_CONTRACT_ID or not isinstance(cache.get('entries'), dict):
         cache = empty_cache()
+    validate_translation_reuse(cache, accepted)
     entries = cache['entries']
     for request, translated in accepted:
         entries[request['request_id']] = {
