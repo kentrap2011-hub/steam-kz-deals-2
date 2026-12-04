@@ -543,7 +543,11 @@ assert(!liteFallback.some(s=>s.key==='fast'||s.key==='deep'));
     assert.match(ui.catalogSortHint(dated,mode),/3 из 4/);
     assert.equal(ui.catalogSortHint(dated.slice(0,3),mode),ui.CATALOG_SORTS[mode].hint);
     assert.equal(ui.catalogMetricLabel(dated[3],mode),'Дата добавления неизвестна');
-    assert.match(ui.catalogMetricLabel(dated[0],mode),/^В списке с /);
+    const label=ui.catalogMetricLabel(dated[0],mode);
+    const expected=new Intl.DateTimeFormat('ru-RU',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23',timeZoneName:'shortOffset'}).format(new Date(dated[0].catalog_added_at_utc));
+    assert.equal(label,'В списке с '+expected);
+    assert.match(label,/\d{2}:\d{2}:\d{2}/);
+    assert.equal(ui.catalogMetricLabel(dated[2],mode),label,'Same instant in different offsets has same local display');
     assert.deepEqual(ui.sortCatalog([c,d],mode),[c,d],'Legacy payload stays in canonical order');
   }
   assert.equal(ui.catalogSortHint(dated,'cheapest'),ui.CATALOG_SORTS.cheapest.hint);
