@@ -1,7 +1,7 @@
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from verify_live_site_readback import check_payloads
+from verify_live_site_readback import check_payloads, catalog_date_summary
 
 with TemporaryDirectory() as tmp:
     root = Path(tmp)
@@ -26,3 +26,17 @@ with TemporaryDirectory() as tmp:
     else:
         raise AssertionError("stale live status passed")
 print("LIVE_SITE_READBACK_TESTS=PASS")
+
+dates = [
+    {"id": "late", "catalog_added_at_utc": "2026-12-04T10:00:00Z"},
+    {"id": "early", "catalog_added_at_utc": "2026-11-23T00:54:40+00:00"},
+    {"id": "same", "catalog_added_at_utc": "2026-12-04T13:00:00+03:00"},
+    {"id": "unknown", "updated_at_utc": "2026-12-04T15:00:00Z"},
+    {"id": "invalid", "catalog_added_at_utc": "2026-12-04T12:00:00"},
+]
+summary = catalog_date_summary(dates)
+assert (summary["known"], summary["unknown"], summary["distinct"]) == (3, 2, 2)
+assert summary["newest_first"]["id"] == "late" and summary["oldest_first"]["id"] == "early"
+assert catalog_date_summary([dates[3]])["newest_first"] is None
+assert result["catalog_added_dates"]["unknown"] == 1
+print("LIVE_SITE_CATALOG_DATE_READBACK_TESTS=PASS")
