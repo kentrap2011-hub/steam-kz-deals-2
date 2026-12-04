@@ -67,3 +67,22 @@ class ResumeReadyTests(TestCase):
         self.assertIsNone(re.fullmatch(pattern, "checkpoint-22-other-"+digest+".jsonl"))
         self.assertIn("reuse the exact same filename", prompt)
         self.assertIn("never rename or discard old checkpoints", prompt)
+
+    def test_recovery_continues_same_invocation_with_bounded_confirmation(self):
+        import json
+        root = ready.batch.ROOT
+        prompt = ready.instructions(root)["worker_prompt"]
+        ownership = json.loads((root / "config/execution_ownership_contract.json").read_text())
+        grant = ownership["explicit_manual_semantic_worker_chats"]["dossier_v3_manual_40_trial"]["conditional_persistent_resume"]
+        self.assertEqual(grant["normal_github_calls"], 2)
+        self.assertEqual(grant["recovery_confirmation_max_additional_ready_reads"], 8)
+        self.assertEqual(grant["recovery_confirmation_interval_seconds"], 30)
+        self.assertIn("at most eight additional reads", prompt)
+        self.assertIn("30-second recovery wait", prompt)
+        self.assertIn("A confirmed upload is not a reason to end this invocation.", prompt)
+        self.assertIn("proceed directly to Fresh research in the SAME invocation", prompt)
+        self.assertIn("Previously recovered accepted identities must not be reissued", prompt)
+        self.assertIn("no polling during research or after the final new batch", prompt)
+        self.assertIn("If the eight-read recovery bound is exhausted", prompt)
+        self.assertNotIn("make at most one extra fresh ready read", prompt)
+        self.assertNotIn("If pending, STOP without fresh research", prompt)
