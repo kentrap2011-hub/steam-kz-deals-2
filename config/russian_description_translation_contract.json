@@ -196,7 +196,8 @@
     "unknown_request_keys_allowed": false,
     "worker_may_return_subset_checkpoint": true,
     "subset_checkpoint_rule": "A submission may contain a strict subset of current requests for transport/checkpoint reasons. Missing results remain unresolved; subset size never becomes a daily quota or completeness rule.",
-    "zero_result_submission_rule": "A zero-result submission is a successful no-work check only when the exact current canonical queue is empty. With a nonempty queue it is not an attempted translation and does not advance attempt/success observability."
+    "zero_result_submission_rule": "A zero-result submission is a successful no-work check only when the exact current canonical queue is empty. With a nonempty queue it is not an attempted translation and does not advance attempt/success observability.",
+    "semantic_grounding_rule": "For every record read the exact current source_text and translate only that text. Independently compare each output with its own source and identity before serialization and again before submission; never reuse previous-checkpoint translations by position or substitute another title, characters, events or mechanics. If unable to verify faithful meaning, return exact-bound status=error."
   },
   "github_validation": {
     "exact_current_request_match_required": true,
@@ -210,7 +211,10 @@
     "worker_error_action": "do_not_cache; GitHub keeps request unresolved and applies GitHub-owned retry policy",
     "fail_closed": true,
     "submission_level_failure_rule": "Malformed container/top-level schema, duplicate request identity, unknown/stale request identity, exact binding mismatch, invalid status, or unsafe cross-field contract corruption rejects the submission before any sibling persistence.",
-    "item_level_quality_failure_rule": "After exact current identity and record contract checks succeed, a translated result that does not classify as good_ru is isolated to GitHub-owned translation diagnostics; valid sibling results remain acceptable."
+    "item_level_quality_failure_rule": "After exact current identity and record contract checks succeed, a translated result that does not classify as good_ru is isolated to GitHub-owned translation diagnostics; valid sibling results remain acceptable.",
+    "cross_app_replay_guard": "scripts/russian_description_translation_runtime.py::validate_translation_reuse",
+    "rejected_bindings_manifest": "config/russian_description_translation_rejected_bindings.json",
+    "cross_app_replay_action": "Reject the whole checkpoint before any cache, diagnostics, timestamps or inbox consumption. Exact normalized translations reused across different AppIDs and source hashes are suspicious; a cohort of three distinct near-copy targets and donors is also suspicious. Same source hashes are exempt. Known rejected binding fingerprints and near-copies of their historical donors are denied. These deterministic checks do not prove general semantic fidelity."
   },
   "persistence_and_invalidation": {
     "cache_owner": "github_control_plane",

@@ -54,6 +54,8 @@ For each request:
 - `work_type=rewrite_ru`: improve the supplied weak Russian into meaningful natural Russian without changing material meaning;
 - do not use price, reviews, Taste, ranking, history, external game knowledge or invented details;
 - never substitute another edition/AppID/product;
+- complete and verify each record as an atomic source-text → translated-text pair; do not copy translations from a previous checkpoint or align translations by array position;
+- before serializing each record and again immediately before submission, compare its actual Russian meaning against its own current source text (title, entities, events and gameplay where present); correct or return an exact-bound error if fidelity cannot be established; matching identifiers alone is insufficient;
 - never mark English/non-Russian/placeholder text as Russian.
 
 A successful result must satisfy the current result contract and the repository's `good_ru` quality gate.
@@ -113,7 +115,7 @@ After every checkpoint:
 
 A checkpoint may be partially accepted when an exact-bound translated result fails the canonical Russian-quality gate: GitHub may persist valid siblings and move only the exact failing current request into translation diagnostics. After such an ingest, trust only the fresh queue/status. Do not retranslate, resubmit, diagnose, or otherwise reconstruct an item that GitHub has removed from the normal queue into translation diagnostics.
 
-If ingest rejects a checkpoint at submission/container or identity-binding level, stop. Do not patch the cache, bypass validation, change retry state or resubmit altered identities.
+If ingest rejects a checkpoint at submission/container, identity-binding or cross-app translation replay level, stop. Do not patch the cache, bypass validation, change retry state or resubmit altered identities.
 
 If an exact-bound `status=error` remains the first unresolved request after ingest, do not automatically retry it or skip around it in the same invocation unless fresh GitHub-owned state explicitly authorizes that continuation.
 
