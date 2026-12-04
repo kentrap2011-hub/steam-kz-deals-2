@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "contract": "SITE-CURRENT-STATUS-V1",
-  "generated_at_utc": "2026-12-04T08:21:13+00:00",
-  "source_snapshot_parent_commit_sha": "41d1d4abb8a55150f3495c894b44c52920a2122d",
+  "generated_at_utc": "2026-12-04T08:50:30+00:00",
+  "source_snapshot_parent_commit_sha": "7085dc5fd81eb74dde0f1d237c1d4bc57969aa0b",
   "source_bindings": {
     "progressive_pass1_work_blob_sha": "b9f0f48ad02685c1b8b8710c4676d72b2a378761",
     "progressive_pass1_state_blob_sha": "7ada757c14f44ee62001b04a6f05d62d306913dd",
@@ -10,7 +10,7 @@
     "progressive_pass2_state_blob_sha": "ac937152de992e1325d3255d05b91927d1099f1e",
     "dossier_work_blob_sha": "fcc77435bac78de18e5f262456a223fe62ba97aa",
     "russian_description_status_blob_sha": "ab01479f7ddbf2aab44ac657c4db75ba4de69c53",
-    "publication_quarantine_blob_sha": "ce5c7a0bd5c1a7b9503a542292ebd9ee2b17a5e4",
+    "publication_quarantine_blob_sha": "282c33f08aca1926d29eea0a3ccf2efde206c3f3",
     "progressive_personalization_contract_blob_sha": "c6bb2e5341eed42335ff9739cc9df0385f5a7dc4",
     "progressive_pass1_contract_blob_sha": "9cdf09b0eba71984e1e031d16b29fc338ee42388",
     "progressive_pass2_contract_blob_sha": "f123546768fbf7f37b48db1aedee7f5d914a8989",
@@ -19,9 +19,9 @@
     "dossier_v3_store_tree_sha": "e34aa5d60c54904be397fe5866d668dc677e0423",
     "dossier_v3_receipt_tree_sha": "da6d6cdff6b36e440c30c15674c0701ca2a40f43",
     "deep_lite_contract_blob_sha": "89d4aad279d198454762f611335b076396c534c3",
-    "deep_lite_state_blob_sha": "ab1be62ad2bd75c4c949e21209efadcbf10c2fb1",
-    "deep_lite_work_blob_sha": "d4096e7da32763629236a0f8c7c8a8207a386c60",
-    "deep_lite_ingest_report_blob_sha": "39321aadd86fed03bc0c13f6728e6192d5ed365a",
+    "deep_lite_state_blob_sha": "66fe2927b5fc6a1e4462985e7735a9f47395b59e",
+    "deep_lite_work_blob_sha": "5a1fe9fdc8344461dab074e524fc0bb2ab550d86",
+    "deep_lite_ingest_report_blob_sha": "c6ca14527d276a9d8bf5f450ef981ed4729835d0",
     "deep_lite_context_blob_sha": "639b35c945b9a4c58180de2005a5426b4d870b65",
     "deep_lite_taste_projection_blob_sha": "1d6030d44079b83c5297838171360a3506f43c48",
     "deep_lite_taste_queue_blob_sha": "3f3cdf11ebc2fc5ed915792eea1b741ecd23ff15"
@@ -55,16 +55,16 @@
     "dossier_v3_last_any_accept_at_utc": "2026-12-04T08:19:50.347975+00:00",
     "deep_lite_active": true,
     "deep_lite_total_current_scope": 682,
-    "deep_lite_accepted_count": 194,
-    "deep_lite_completed_count": 192,
-    "deep_lite_fit_count": 181,
+    "deep_lite_accepted_count": 197,
+    "deep_lite_completed_count": 195,
+    "deep_lite_fit_count": 184,
     "deep_lite_not_fit_count": 11,
     "deep_lite_insufficient_count": 2,
-    "deep_lite_remaining_count": 490,
-    "deep_lite_not_analyzed_count": 488,
+    "deep_lite_remaining_count": 487,
+    "deep_lite_not_analyzed_count": 485,
     "deep_lite_queue_current": true,
-    "deep_lite_ready_count": 3,
-    "deep_lite_last_write_at_utc": "2026-12-04T08:20:26+00:00",
+    "deep_lite_ready_count": 0,
+    "deep_lite_last_write_at_utc": "2026-12-04T08:50:01+00:00",
     "deep_lite_last_intake_rejected_count": 0,
     "deep_lite_last_intake_stale_batch": false,
     "deep_total_current_coverage_target": 682,
@@ -124,18 +124,18 @@
     "translation_diagnostic_count": 0,
     "last_translation_attempt_at_utc": "2026-10-11T23:43:50+00:00",
     "last_successful_translation_at_utc": "2026-10-11T23:43:50+00:00",
-    "site_quarantine_pending_count": 4,
+    "site_quarantine_pending_count": 3,
     "site_quarantine_category_counts": {
-      "card_explanation": 4
+      "card_explanation": 3
     },
-    "site_quarantine_last_change_at_utc": "2026-12-04T07:08:45.053136+00:00",
-    "site_status_generated_at_utc": "2026-12-04T08:21:13+00:00"
+    "site_quarantine_last_change_at_utc": "2026-12-04T08:22:19.768058+00:00",
+    "site_status_generated_at_utc": "2026-12-04T08:50:30+00:00"
   },
   "publication_quarantine": {
-    "pending_count": 4,
+    "pending_count": 3,
     "category_counts": {
-      "card_explanation": 4
+      "card_explanation": 3
     },
-    "last_change_at_utc": "2026-12-04T07:08:45.053136+00:00"
+    "last_change_at_utc": "2026-12-04T08:22:19.768058+00:00"
   }
 }
