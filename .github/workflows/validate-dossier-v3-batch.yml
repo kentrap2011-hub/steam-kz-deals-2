@@ -5,6 +5,9 @@ on:
     paths:
       - "scripts/dossier_v3_batch_transport.py"
       - "scripts/test_dossier_v3_batch_transport.py"
+      - "scripts/build_dossier_v3_resume_ready.py"
+      - "scripts/test_dossier_v3_resume_ready.py"
+      - "config/dossier_v3_resume_worker_prompt.md"
       - "scripts/dossier_v3_batch_bridge.js"
       - "scripts/test_dossier_v3_batch_bridge.mjs"
       - "scripts/dossier_v3_manual_gate.js"
@@ -30,4 +33,5 @@ jobs:
           node-version: "22"
       - run: python -m pip install "jsonschema>=4.21,<5"
       - run: python -m unittest discover -s scripts -p test_dossier_v3_batch_transport.py
+      - run: python -m unittest discover -s scripts -p test_dossier_v3_resume_ready.py
       - run: node --test scripts/test_dossier_v3_batch_bridge.mjs

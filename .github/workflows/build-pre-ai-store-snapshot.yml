@@ -106,6 +106,7 @@ on:
 
 permissions:
   contents: write
+  issues: read
 
 # Shared with the dossier buffer drain because both can mutate
 # data/production/pre_ai/taste_steam_review_dossier_work.json and synchronize its worker projection.
@@ -237,6 +238,8 @@ jobs:
         run: python scripts/build_russian_description_translation_queue.py
 
       - name: Commit atomic pre-AI payload
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           git config user.name "steam-kz-bot"
           git config user.email "steam-kz-bot@users.noreply.github.com"
@@ -278,19 +281,30 @@ jobs:
           fi
           if git diff --cached --quiet; then
             echo "Pre-AI deterministic payload already current"
-            exit 0
+          else
+            git diff --cached --check
+            git commit -m "Refresh atomic pre-AI payload"
           fi
-          git diff --cached --check
-          git commit -m "Refresh atomic pre-AI payload"
           for attempt in 1 2 3; do
             git fetch origin main:refs/remotes/origin/main
             if ! git rebase origin/main; then
               git rebase --abort || true
               exit 1
             fi
+            # Recompute from the rebased, committed assignment; never publish
+            # a ready document pointing at a commit discarded by a later rebase.
+            ready_pin="$(git rev-parse HEAD)"
+            python scripts/build_dossier_v3_resume_ready.py
+            git add -- data/production/pre_ai/dossier_v3_resume_ready.json
+            if ! git diff --cached --quiet; then
+              git diff --cached --check
+              git commit -m "data(v3): publish GitHub-validated RESUME assignment"
+            fi
             if git push origin HEAD:main; then
               exit 0
             fi
+            # Only discard our local, generated ready commit on CAS failure.
+            git reset --hard "$ready_pin"
             sleep $((attempt * 3))
           done
           exit 1

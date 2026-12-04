@@ -14,9 +14,17 @@ for attempt in 1 2 3; do
   guard=data/production/pre_ai/dossier_v3_manual_external_eligibility.json
   git add -- "$path"
   if [ -f "$guard" ]; then git add -- "$guard"; fi
-  if git diff --cached --quiet; then exit 0; fi
-  git diff --cached --check
-  git commit -m "data(v3): refresh manual Dossier priority projection"
+  if ! git diff --cached --quiet; then
+    git diff --cached --check
+    git commit -m "data(v3): refresh manual Dossier priority projection"
+  fi
+  # Pin the already committed projection. Publish both commits in one push.
+  python scripts/build_dossier_v3_resume_ready.py
+  git add -- data/production/pre_ai/dossier_v3_resume_ready.json
+  if ! git diff --cached --quiet; then
+    git diff --cached --check
+    git commit -m "data(v3): publish GitHub-validated RESUME assignment"
+  fi
   if git push origin HEAD:refs/heads/main; then exit 0; fi
   echo "::warning::main moved; rebuild projection from latest canonical state"
 done
