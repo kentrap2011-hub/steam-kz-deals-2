@@ -406,6 +406,20 @@
         "permitted_write": "Only exact one-game 18-field JSON create_file at existing main candidate path; strict GitHub canonical intake unchanged. No Issue submissions.",
         "exclusive": "Only one explicitly owner-started R06 semantic worker. No other manual Dossier run, recovery or semantic submission during control. No scheduler changes.",
         "normal_route": "Normal launcher remains Issue-only. This is the only currently authorized direct control exception; do not activate or replay the consumed DIRECT grant."
+      },
+      "diagnostic_action_log": {
+        "allowed": true,
+        "authorization_source": "2026-12-04 explicit owner-approved diagnostic run with durable per-game GitHub Issue comments after 28/40 interrupted run and 0/40 restart",
+        "canonical_launcher_prompt": "config/dossier_v3_manual_diagnostic_log_prompt.md",
+        "explicit_owner_launch_phrase": "Диагностический запуск Dossier V3 R06 LOG",
+        "requires_reviewed_merged_source_on_main": true,
+        "requires_fresh_explicit_user_launch_every_run": true,
+        "normal_route": "active individual Issue route only; ordinary launch has no extra diagnostic writes",
+        "scope": "same existing R06 START, frozen GitHub-issued scope/order and research requirements; only current invocation's newly created exact game Issues",
+        "permitted_additional_write": "append one factual diagnostic log comment to each newly created game Issue after confirmed publication and before researching next game; optionally append one final observed-stop comment to the last Issue from this invocation, when possible; never edit/delete comments or change Issue body/state; do not comment on preexisting tickets, PRs or other repositories",
+        "log_contract": "chronological observed action/goal/tool outcome/error/next action; real timestamps when available; no private reasoning, secrets, raw tool responses or additional Dossier fields",
+        "failure_policy": "no retry of ambiguous comment write; reconcile exact comment once if needed, report failure; logging failure is not failure of durable game submission; continue otherwise allowed research, disable diagnostic writes after confirmed persistent permission failure",
+        "no_scheduler_or_semantic_retry": true
       }
     },
     "russian_description_one_shot": {

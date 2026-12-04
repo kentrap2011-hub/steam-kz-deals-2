@@ -1,0 +1,5 @@
+# Durable Dossier diagnostic observations (2026-12-04)
+
+Owner explicitly approved diagnostic comments after the 28-game Issue run froze in the mobile interface. GitHub independently confirmed 28 Issues #831–859 (excluding PR #840), all accepted; first issue 17:04:53 UTC, last 18:05:26 UTC on 2026-12-03. After Skip, displayed restart reported 0/40 on new 2026-12-04 queue; no new Issues observed. Cause remains unknown.
+
+Grant only explicit LOG mode append-only factual comments to Issues newly created by that same invocation. After each confirmed game save its observed action journal and next intended operation. On observed early termination, one optional final comment carries remaining observed events. A hard interruption between checkpoints may lose unpersisted events. Ordinary Issue route, canonical validation, schema, queue, research requirements and schedules unchanged. No diagnostic event triggers the existing Issue workflow (it listens to issue opened/reopened/edited, not comments). No actual research or comment writes in source PR; review/CI required before launch.
