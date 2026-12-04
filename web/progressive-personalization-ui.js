@@ -141,7 +141,7 @@
     if(['canonical','title','ending','cheapest','discount'].includes(mode))return '';
     const n=catalogMetric(game,mode);
     if(n==null)return mode==='added_newest'||mode==='added_oldest'?'Дата добавления неизвестна':'Нет данных для сортировки';
-    if(mode==='added_newest'||mode==='added_oldest')return 'В списке с '+new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}).format(n);
+    if(mode==='added_newest'||mode==='added_oldest')return 'В списке с '+new Intl.DateTimeFormat('ru-RU',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23',timeZoneName:'shortOffset'}).format(n);
     const fmt=n.toLocaleString('ru-RU',{maximumFractionDigits:2});
     if(mode==='taste')return 'Личный балл: '+fmt+'/60';
     if(mode==='value')return fmt+' балла / 100 ₽';
