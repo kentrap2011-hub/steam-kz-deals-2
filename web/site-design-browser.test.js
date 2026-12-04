@@ -65,6 +65,9 @@ async function browserRun(mode,w,h,port){
       await screenshot('catalog');
       // Catalog sorting must not rewrite the feed queue, cursor, or game records.
       const canonical=await evaluate("[...document.querySelectorAll('#catalogList [data-focus]')].map(e=>e.dataset.focus)");
+      const positionMap=await evaluate("Object.fromEntries([...document.querySelectorAll('#catalogList .list-card')].map(e=>[e.querySelector('[data-focus]').dataset.focus,e.querySelector('.catalog-position').textContent]))");
+      const publishedPosition=id=>{const rank=payload.items.find(g=>g.id===id).priority_rank;return Number.isSafeInteger(rank)&&rank>0?'№'+rank:'—'};
+      assert.deepEqual(positionMap,Object.fromEntries(canonical.map(id=>[id,publishedPosition(id)])));
       const queueBefore=await evaluate("JSON.stringify(JSON.parse(localStorage.getItem('steam-deals-visual-state-v1')).queue)");
       const gamesBefore=await evaluate("JSON.stringify(JSON.parse(localStorage.getItem('steam-deals-visual-state-v1')).games)");
       assert.equal(await evaluate("document.querySelector('#catalogSort').value"),'canonical');
@@ -77,6 +80,17 @@ async function browserRun(mode,w,h,port){
       await evaluate("(()=>{const s=document.querySelector('#catalogSort');s.value='value';s.dispatchEvent(new Event('change',{bubbles:true}))})()");
       assert(await evaluate("!!document.querySelector('#catalogList .catalog-sort-metric')&&document.documentElement.scrollWidth<=innerWidth+1"),'Value display / overflow');
       await screenshot('catalog-value');
+      for(const sortMode of ['added_newest','added_oldest']){
+        await evaluate("(()=>{const s=document.querySelector('#catalogSort');s.value="+JSON.stringify(sortMode)+";s.dispatchEvent(new Event('change',{bubbles:true}))})()");
+        const dated=canonical.map((id,index)=>({id,index,time:Date.parse(payload.items.find(g=>g.id===id).catalog_added_at_utc??'')})).sort((a,b)=>{
+          if(!Number.isFinite(a.time)||!Number.isFinite(b.time))return !Number.isFinite(a.time)&&!Number.isFinite(b.time)?a.index-b.index:!Number.isFinite(a.time)?1:-1;
+          return (sortMode==='added_oldest'?a.time-b.time:b.time-a.time)||a.index-b.index;
+        }).map(x=>x.id);
+        assert.deepEqual(await evaluate("[...document.querySelectorAll('#catalogList [data-focus]')].map(e=>e.dataset.focus)"),dated);
+        assert.deepEqual(await evaluate("Object.fromEntries([...document.querySelectorAll('#catalogList .list-card')].map(e=>[e.querySelector('[data-focus]').dataset.focus,e.querySelector('.catalog-position').textContent]))"),positionMap);
+        assert(await evaluate("document.documentElement.scrollWidth<=innerWidth+1&&[...document.querySelectorAll('.catalog-position')].every(e=>e.getBoundingClientRect().right<=innerWidth+1)"),'Catalogue position overflow');
+      }
+      await evaluate("(()=>{const s=document.querySelector('#catalogSort');s.value='value';s.dispatchEvent(new Event('change',{bubbles:true}))})()");
       await evaluate("document.querySelector('.tab[data-tab=home]').click();document.querySelector('.tab[data-tab=catalog]').click()");
       assert.equal(await evaluate("document.querySelector('#catalogSort').value"),'value');
       await evaluate("(()=>{const s=document.querySelector('#catalogSort');s.value='canonical';s.dispatchEvent(new Event('change',{bubbles:true}))})()");
@@ -117,7 +131,37 @@ async function browserRun(mode,w,h,port){
     await evaluate("document.querySelector('.tab[data-tab=wishlist]').click();window.scrollTo({top:0,behavior:'instant'})");
     await poll(()=>evaluate("!document.getElementById('wishlistView').classList.contains('hidden')"),'wishlist view');
     await wait(350);await screenshot('wishlist');
-    if(mode==='after')assert(await evaluate("document.documentElement.scrollWidth<=innerWidth+1"),'Wishlist overflow');
+    if(mode==='after'){
+      assert(await evaluate("document.documentElement.scrollWidth<=innerWidth+1"),'Wishlist overflow');
+      const openCatalogue="document.querySelector('.tab[data-tab=catalog]').click()";
+      const rankExpression="Object.fromEntries([...document.querySelectorAll('#catalogList .list-card')].map(e=>[e.querySelector('[data-focus]').dataset.focus,e.querySelector('.catalog-position').textContent]))";
+      const queueExpression="JSON.parse(localStorage.getItem('steam-deals-visual-state-v1')).queue.ids";
+      await evaluate(openCatalogue);
+      const initialRanks=await evaluate(rankExpression),initialIds=await evaluate(queueExpression);
+      const target=initialIds[0];
+      assert(initialIds.length>1);
+      const openGame="([...document.querySelectorAll('#catalogList [data-focus]')].find(e=>e.dataset.focus==="+JSON.stringify(target)+")).click()";
+      await evaluate(openGame);
+      await evaluate("document.getElementById('urgencyBtn').click()");
+      assert.equal(await evaluate("document.getElementById('urgencyBtn').getAttribute('aria-pressed')"),'true');
+      await evaluate(openCatalogue);
+      assert.deepEqual(await evaluate(rankExpression),initialRanks,'Urgency changed canonical badge');
+      await evaluate(openGame);
+      await evaluate("document.getElementById('urgencyBtn').click();document.getElementById('endBtn').click()");
+      assert.equal((await evaluate(queueExpression)).at(-1),target,'Manual deferral must move the game in the feed');
+      await evaluate(openCatalogue);
+      assert.deepEqual(await evaluate(rankExpression),initialRanks,'Manual deferral changed canonical badge');
+      await evaluate(openGame);
+      await evaluate("document.getElementById('urgencyBtn').click()");
+      assert.equal((await evaluate(queueExpression)).at(-1),target,'Urgency must preserve manual deferral');
+      await evaluate(openCatalogue);
+      assert.deepEqual(await evaluate(rankExpression),initialRanks,'Urgency with deferral changed canonical badge');
+      await evaluate(openGame);
+      await evaluate("document.getElementById('restoreDeferredBtn').click();document.getElementById('urgencyBtn').click()");
+      await evaluate(openCatalogue);
+      assert.deepEqual(await evaluate(queueExpression),initialIds,'Restored feed order');
+      assert.deepEqual(await evaluate(rankExpression),initialRanks,'Restoring a game changed canonical badge');
+    }
     console.log(mode,w,'actual title:',identity.title,'gallery image loaded:',imageLoaded);
     return {identity,statistics,imageLoaded};
   }finally{
