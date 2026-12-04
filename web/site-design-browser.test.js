@@ -62,9 +62,25 @@ async function browserRun(mode,w,h,port){
       await evaluate("document.querySelector('.tab[data-tab=catalog]').click()");
       await poll(()=>evaluate("!!document.querySelector('#catalogView:not(.hidden) .list-card')"),'catalogue');
       assert(await evaluate("document.documentElement.scrollWidth<=innerWidth+1"),'Catalogue overflow');
+      // Exercise actual list markup at both short and long titles, with indicators present.
+      const indicatorLayout=await evaluate(`(()=>{
+        const heads=[...document.querySelectorAll('#catalogList .list-card-head')].filter(e=>e.querySelector('.stage-indicators-mini')?.children.length);
+        const first=heads[0];if(!first)return {count:0};
+        const title=first.querySelector('.list-title'),old=title.textContent;
+        const measure=head=>{const t=head.querySelector('.list-title').getBoundingClientRect(),i=head.querySelector('.stage-indicators-mini').getBoundingClientRect(),h=head.getBoundingClientRect();return Math.abs(i.top-h.top)<=1&&Math.abs(i.right-h.right)<=1&&t.right<=i.left+1&&t.left>=h.left-1};
+        const actual=heads.every(measure);
+        title.textContent='A Way Out';const short=measure(first);
+        title.textContent='Injustice: Gods Among Us Ultimate Edition — Very Long Title';const long=measure(first),wraps=title.getBoundingClientRect().height>parseFloat(getComputedStyle(title).lineHeight);
+        title.textContent=old;
+        return {count:heads.length,actual,short,long,wraps};
+      })()`);
+      assert(indicatorLayout.count>0&&indicatorLayout.actual&&indicatorLayout.short&&indicatorLayout.long,'Indicators not pinned top right '+JSON.stringify(indicatorLayout));
+      if(w<600)assert(indicatorLayout.wraps,'Long title fixture did not wrap');
       await screenshot('catalog');
       await evaluate("document.querySelector('#catalogList [data-focus]').click()");
     }else{
+      // Baseline may now default to the new home view. Wait for data and event binding.
+      await poll(()=>evaluate("!!document.getElementById('title')?.textContent"),'baseline feed data '+w);
       await evaluate("document.querySelector('.tab[data-tab=feed]')?.click()");
     }
     await poll(()=>evaluate("!!document.querySelector('#gameCard:not(.hidden)')&&!!document.getElementById('title').textContent"),mode+' real feed '+w);
@@ -84,6 +100,32 @@ async function browserRun(mode,w,h,port){
       await evaluate("document.getElementById('prevGameBtn').click()");
       await poll(()=>evaluate("document.getElementById('title').textContent==="+JSON.stringify(identity.title)),'previous game');
       assert.equal(await evaluate("document.getElementById('position').textContent"),identity.position);
+      if(w<600){
+        // Native CDP touch gestures, not synthetic DOM clicks: reproduce the exact hint
+        // area from the owner's screenshot, then verify photo gestures stay independent.
+        async function touchSwipe(selector,direction){
+          const rect=await evaluate(`(()=>{const n=document.querySelector('${selector}');n.scrollIntoView({block:'center',behavior:'instant'});const r=n.getBoundingClientRect();return {left:r.left,top:r.top,width:r.width,height:r.height}})()`);
+          await wait(350);
+          const fresh=await evaluate(`(()=>{const r=document.querySelector('${selector}').getBoundingClientRect();return {left:r.left,top:r.top,width:r.width,height:r.height}})()`);
+          const x=fresh.left+fresh.width*(direction<0?.8:.2),end=fresh.left+fresh.width*(direction<0?.2:.8),y=fresh.top+fresh.height/2;
+          assert(y>0&&y<h,'Gesture zone must be visible');
+          await call('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y,id:1}]});
+          for(let i=1;i<=5;i++){await call('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:x+(end-x)*i/5,y,id:1}]});await wait(30)}
+          await call('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+        }
+        await touchSwipe('.swipe-help',-1);
+        await poll(()=>evaluate("document.getElementById('title').textContent!=="+JSON.stringify(identity.title)),'hint swipe next');
+        await touchSwipe('.swipe-help',1);
+        await poll(()=>evaluate("document.getElementById('title').textContent==="+JSON.stringify(identity.title)),'hint swipe previous');
+        assert.equal(await evaluate("document.getElementById('position').textContent"),identity.position);
+        const shots=await evaluate("shotUrls(currentGame()).length");
+        if(shots>1){
+          const beforeShot=await evaluate("currentShot");
+          await touchSwipe('#gallery',-1);
+          await poll(()=>evaluate("currentShot!=="+beforeShot),'gallery swipe photo');
+          assert.equal(await evaluate("document.getElementById('title').textContent"),identity.title,'Photo swipe changed game');
+        }
+      }
       await evaluate("document.getElementById('steamBtn').scrollIntoView({block:'center',behavior:'instant'})");
       await wait(300);
       assert(await evaluate("(()=>{const b=document.getElementById('steamBtn').getBoundingClientRect(),n=document.getElementById('cardNavigation').getBoundingClientRect();return b.top>=0&&b.bottom<=innerHeight+1&&(innerWidth>=600||b.bottom<=n.top+1)})()"),'Purchase button obstructed');
