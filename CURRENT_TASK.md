@@ -1837,3 +1837,9 @@ Status: `independently_accepted_producer_only_ready_for_director_merge_review`.
 - Ветка `implement/deep-lite-one-pass-20261201-chat3`. Старые результаты разработчика остаются только архивными, не импортируются в production.
 - Пользователь требует исключительно ручной запуск. Независимый пилот ЧАТ 5: шесть игр за 1m16s, только рейтинг и содержательный разбор. Смысловой формат принят в worker-чате. Повторный разбор для разрешения конфликтов не требуется.
 - Объединены изменения актуального main и PR #552; статистика сайта и Dossier V3 из main сохранены. Не сливать PR без подтверждённых проверок exact HEAD и разрешённой директорской приёмки. Автоматический Deep Lite и Dossier V3 остаются отключёнными.
+
+
+## ЧАТ 5 — catalogue visible rank badge and full time (2026-12-04)
+
+- Status: implementing; branch `fix/catalog-rank-badge-time-20261204-chat5`.
+- UI-only: date and time in local timezone, high-contrast rank badge for all catalogue sorts; no ranking/producer/automation changes.
