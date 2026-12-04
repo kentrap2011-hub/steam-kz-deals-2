@@ -51,6 +51,56 @@ def sha256(value):
     ).hexdigest()
 
 
+def compact_work(work):
+    """Lossless disk representation of the canonical expanded V1 assignment.
+
+    The manifest ID is still the SHA256 of the original expanded material.
+    Never coalesce differing lists or modify an anchor, item, order or identity.
+    """
+    if work.get("contract") != WORK_CONTRACT or work.get("schema_version") != 1:
+        raise ValueError("unrecognized Deep Lite work")
+    if "reference_anchors" in work:
+        raise ValueError("expected expanded work, not mixed or compact work")
+    items = work["items"]
+    if not isinstance(items, list):
+        raise ValueError("invalid Deep Lite items")
+    if not items:
+        return work
+    shared = items[0]["reference_anchors"]
+    if not isinstance(shared, list) or not shared:
+        raise ValueError("missing Deep Lite reference anchors")
+    if any(item.get("reference_anchors") != shared for item in items):
+        raise ValueError("cannot compact different Deep Lite reference anchors")
+    return {**work, "reference_anchors": shared,
+            "items": [{k: v for k, v in item.items() if k != "reference_anchors"}
+                      for item in items]}
+
+
+def expand_work(work):
+    """Read both legacy expanded and compact V1 files without changing binding."""
+    if not isinstance(work, dict) or work.get("contract") != WORK_CONTRACT or work.get("schema_version") != 1:
+        raise ValueError("unrecognized Deep Lite work")
+    if not isinstance(work.get("items"), list):
+        raise ValueError("invalid Deep Lite items")
+    if "reference_anchors" not in work:
+        return work
+    shared = work["reference_anchors"]
+    if not isinstance(shared, list) or not shared or not work["items"]:
+        raise ValueError("invalid shared Deep Lite anchors")
+    if any(not isinstance(item, dict) or "reference_anchors" in item for item in work["items"]):
+        raise ValueError("mixed or invalid compact Deep Lite items")
+    expanded = {k: v for k, v in work.items() if k != "reference_anchors"}
+    expanded["items"] = [{**item, "reference_anchors": shared} for item in work["items"]]
+    return expanded
+
+
+def dump_work(path, work):
+    compact = compact_work(work)
+    if expand_work(compact) != work:
+        raise ValueError("Deep Lite work round-trip mismatch")
+    dump(path, compact)
+
+
 def contract():
     value = load(CONFIG)
     if value.get("contract") != "DEEP-LITE-V1" or value.get("schema_version") != 1:

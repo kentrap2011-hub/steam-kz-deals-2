@@ -62,7 +62,7 @@ def live_build():
     if not deep_lite.contract()["active"]:
         raise ValueError("production Deep Lite is not activated")
     work = deep_lite.build_work()
-    deep_lite.dump(deep_lite.WORK, work)
+    deep_lite.dump_work(deep_lite.WORK, work)
     return {"prepared": len(work["items"]), "blocked": len(work["blocked"])}
 
 
@@ -110,6 +110,10 @@ def committed_manual_work(path, doc):
                 or candidate.get("mode") != "production_active"
                 or candidate.get("manual_submission_path") != expected_path):
             continue
+        try:
+            candidate = deep_lite.expand_work(candidate)
+        except (ValueError, KeyError, TypeError):
+            continue
         material = {k: v for k, v in candidate.items()
                     if k not in ("manual_manifest_id", "manual_submission_path")}
         if deep_lite.sha256(material) == manifest:
@@ -120,7 +124,7 @@ def committed_manual_work(path, doc):
 def live_ingest():
     if not deep_lite.contract()["active"]:
         raise ValueError("production Deep Lite is not activated")
-    work = deep_lite.load(deep_lite.WORK)
+    work = deep_lite.expand_work(deep_lite.load(deep_lite.WORK))
     if work.get("contract") != deep_lite.WORK_CONTRACT or not work.get("active"):
         raise ValueError("live Deep Lite work has no active canonical binding")
     # The working queue itself must be current. Older submitted manifests are
@@ -157,7 +161,7 @@ def live_ingest():
     # Archived developer pilot outputs are never promoted to production.
     if report["accepted"]:
         deep_lite.dump(deep_lite.STATE, new_state)
-        deep_lite.dump(deep_lite.WORK, deep_lite.build_work(current_state=new_state))
+        deep_lite.dump_work(deep_lite.WORK, deep_lite.build_work(current_state=new_state))
 
     # A bad row does not roll back good siblings. Preserve rejected batch bytes.
     import hashlib
