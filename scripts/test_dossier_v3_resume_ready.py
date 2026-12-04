@@ -51,3 +51,19 @@ class ResumeReadyTests(TestCase):
         self.assertIn("Exact 18-field table, unchanged",d["research_prompt"])
         self.assertIn("publishLocalBatch",d["bridge_source"])
         self.assertIn("Zero GitHub calls during semantic research",d["worker_prompt"])
+
+    def test_quiet_timestamped_checkpoints_preserve_old_recovery(self):
+        import re
+        prompt = ready.instructions(ready.batch.ROOT)["worker_prompt"]
+        self.assertIn("Круг 01/40 завершён.", prompt)
+        self.assertIn("Do not ask the owner to supply information", prompt)
+        self.assertIn("Immediately continue", prompt)
+        pattern = re.search(r"Parse count and digest with `([^`]+)`", prompt).group(1)
+        digest = "a"*64
+        old = re.fullmatch(pattern, "checkpoint-22-"+digest+".jsonl")
+        new = re.fullmatch(pattern, "checkpoint-22-2026-12-04_14-18-45_SAMT-"+digest+".jsonl")
+        self.assertEqual(old.groups(), ("22", digest))
+        self.assertEqual(new.groups(), old.groups())
+        self.assertIsNone(re.fullmatch(pattern, "checkpoint-22-other-"+digest+".jsonl"))
+        self.assertIn("reuse the exact same filename", prompt)
+        self.assertIn("never rename or discard old checkpoints", prompt)
