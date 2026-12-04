@@ -1,6 +1,7 @@
 import unittest
 from datetime import datetime, timezone, timedelta
 import purchase_offer_model_v3_shadow as m
+import collect_purchase_offer_v3_shadow as collector
 
 
 class ModelTest(unittest.TestCase):
@@ -22,7 +23,7 @@ class ModelTest(unittest.TestCase):
            'source':'fixture','historical_min_kzt':100,'daily_coverage_complete':True,
            'daily_prices':[{'date':(self.now.date()-timedelta(days=i)).isoformat(),'final_kzt':100 if i==1 else 200} for i in range(1,91)]}
         self.assertEqual(m.history_position(h,o),'record')
-        self.assertAlmostEqual(m.rarity_points(h,o,self.now,self.p)['points'],10*89/90)
+        self.assertAlmostEqual(m.rarity_points(h,o,self.now,self.p)['points'],10*89/90*(1-1/3))
         h['daily_prices'].pop(20)
         self.assertIsNone(m.rarity_points(h,o,self.now,self.p))
         h['entitlement_ids']=['1']
@@ -51,8 +52,8 @@ class ModelTest(unittest.TestCase):
            'entitlement_ids':['1','2']}
         extra={'country_code':'KZ','source_mailing_updated_at_utc':'source','dynamic_offers':[d]}
         self.assertNotIn('Bundle_10',m.build_offers(store,fixed,{},extra,self.now)[0])
-        d.update(account_binding='account',account_quote_verified=True)
-        extra['ownership']={'account_binding':'account'}
+        d.update(account_binding='account',account_quote_verified=True,paid_entitlement_ids=['2'])
+        extra['ownership']={'account_binding':'account','source':'fixture','complete':True,'owned_appids':['1']}
         self.assertIn('Bundle_10',m.build_offers(store,fixed,{},extra,self.now)[0])
 
     def test_owner_no_double_count(self):
@@ -68,6 +69,19 @@ class ModelTest(unittest.TestCase):
         self.assertEqual(r['anchor_family_id'],'game:2')
         self.assertEqual(r['components']['additional_games'],0)
         self.assertEqual(r['owned_appids'],['1'])
+
+    def test_public_bundle_discovery_not_personalized(self):
+        def fetch(batch):
+            if 'appid' in batch[0]:
+                return [{'id':1,'item_type':0,'purchase_options':[{'packageid':10},{'bundleid':20}]}]
+            return [{'id':10,'item_type':1,'included_appids':[1],'purchase_options':[{'packageid':10,'final_price_in_cents':10000}]},
+                    {'id':20,'item_type':2,'included_appids':[1,2],'purchase_options':[{'bundleid':20,'final_price_in_cents':15000}]}]
+        out=collector.collect([1],fetch)
+        self.assertEqual(out['discovered_offer_count'],2)
+        bundle=next(x for x in out['public_offer_observations'] if x['id']=='Bundle_20')
+        self.assertEqual(bundle['public_final_kzt'],150)
+        self.assertFalse(bundle['account_quote_verified'])
+        self.assertFalse(bundle['eligible_for_frozen_replay'])
 
     def test_unknown_not_faked(self):
         p=self.p

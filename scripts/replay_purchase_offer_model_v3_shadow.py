@@ -69,10 +69,17 @@ def main():
     result['published_old_internal_count'] = visible['visible_paid_publication']['ranked_internal_count']
     result['old_rebuilt_top100_matches_published'] = result['old_top100'] == [x['id'] for x in visible['items']]
     result['old_scope_count_matches_published'] = len(items) == result['published_old_internal_count']
+    published_ids = {x['id'] for x in visible.get('giveaway_analysis_source',{}).get('cards',[])}
+    rebuilt_ids = {x['id'] for x in items}
+    result['published_full_ids_not_rebuilt'] = sorted(published_ids-rebuilt_ids)
+    result['rebuilt_ids_not_in_published_full_scope'] = sorted(rebuilt_ids-published_ids)
+    result['comparison_status'] = ('EXACT_PUBLISHED_REPLAY' if result['old_scope_count_matches_published'] and result['old_rebuilt_top100_matches_published'] else 'REBUILT_OLD_VS_NEW_NOT_EXACT_PUBLISHED_REPLAY')
+    result['published_visible_scores'] = [{'id':x['id'],'rank':x.get('priority_rank'),'score':x.get('total_score')} for x in visible['items']]
+    result['published_full_scope_ids'] = sorted(published_ids)
     output.parent.mkdir(parents=True,exist_ok=True)
     output.write_text(json.dumps(result,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
     print(json.dumps({k:result[k] for k in ('full_scope_rebuilt','old_full_scope_count','published_old_internal_count',
-        'old_scope_count_matches_published','old_rebuilt_top100_matches_published','counts','new_conditional_top100')},ensure_ascii=False))
+        'old_scope_count_matches_published','old_rebuilt_top100_matches_published','comparison_status','published_full_ids_not_rebuilt','rebuilt_ids_not_in_published_full_scope','counts','new_conditional_top100')},ensure_ascii=False))
     print('TOP_COMPARISON',json.dumps([r for r in result['comparison'] if r['old']['rank'] and r['old']['rank'] <= 15],ensure_ascii=False))
     print('REAL_CASES',json.dumps([r for r in result['offers'] if r['offer_id'] in {
         'Sub_13770','Sub_89935','Sub_1066634','Sub_1197937','Sub_466138','Sub_47491','Sub_692569','Sub_648168','Sub_466140'}],ensure_ascii=False))

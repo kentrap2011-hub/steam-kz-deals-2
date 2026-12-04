@@ -30,7 +30,8 @@
   "rarity": {
     "minimum_daily_observations": 90,
     "near_price_fraction": 0,
-    "method": "fraction_of_complete_daily_observations_at_or_below_current_price"
+    "method": "joint observed availability-day share and number of equal-or-lower-price episodes per 90 complete days",
+    "full_frequency_episodes_per_90_days": 3
   },
   "comparison": {
     "near_score_delta": 3,
@@ -40,12 +41,14 @@
     "substantial": 6,
     "smaller": 3,
     "minor_requested": 1,
-    "nonplayable": 0
+    "nonplayable": 0,
+    "optional_gear_not_requested": 0
   },
   "provenance": "reviews/worker_reports/steam-purchase-model-real-offer-replay-20261204.md",
   "notes": [
     "Thresholds are provisional engineering choices; weights approved, activation requires separate director acceptance.",
     "Missing ownership, historical recurrence, DLC facts, and exact bundle checkout are unknown, not invented.",
-    "Uses existing canonical deal_selection and visible_paid_publication budget/gates. No active ranking or schedules changed."
+    "Uses existing canonical deal_selection and visible_paid_publication budget/gates. No active ranking or schedules changed.",
+    "Rarity thresholds provisional; 90 consecutive past days, score combines days share and episode frequency; missing history earns no rarity points."
   ]
 }

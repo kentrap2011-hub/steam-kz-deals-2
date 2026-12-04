@@ -84,7 +84,9 @@ def rarity_points(entry, offer, as_of, policy):
     count = sum(p <= offer['final_kzt'] for _, p in days)
     episodes = sum(p <= offer['final_kzt'] and (i == 0 or days[i-1][1] > offer['final_kzt'])
                    for i, (_, p) in enumerate(days))
-    return {'points': policy['weights']['rarity'] * (1-count/len(days)),
+    episodes_per_90 = episodes * 90 / len(days)
+    frequency_factor = max(0, 1-episodes_per_90/policy['rarity']['full_frequency_episodes_per_90_days'])
+    return {'points': policy['weights']['rarity'] * (1-count/len(days)) * frequency_factor,
             'equal_or_lower_days': count, 'observed_days': len(days),
             'equal_or_lower_episodes': episodes}
 
@@ -151,7 +153,9 @@ def build_offers(store, fixed, metadata, extra, as_of):
             rejected.append({'id': key, 'reason': 'expired_at_replay'})
             return
         if key in offers and not replace:
-            if abs(offers[key]['final_kzt'] - row['final_kzt']) > .000001:
+            if (abs(offers[key]['final_kzt'] - row['final_kzt']) > .000001
+                    or (offers[key].get('contents_complete') and row.get('contents_complete')
+                        and ids(offers[key]['entitlement_ids']) != ids(row.get('entitlement_ids')))):
                 rejected.append({'id': key, 'reason': 'conflicting_price_observations'})
                 offers[key]['identity_conflict'] = True
             return
@@ -227,7 +231,10 @@ def build_offers(store, fixed, metadata, extra, as_of):
                     or row.get('pricing_mode') not in {'must_purchase_together', 'complete_the_set'}
                     or (row.get('pricing_mode') == 'complete_the_set' and (
                         not row.get('account_binding') or row.get('account_quote_verified') is not True
-                        or row.get('account_binding') != (extra.get('ownership') or {}).get('account_binding')))):
+                        or row.get('account_binding') != (extra.get('ownership') or {}).get('account_binding')
+                        or not (extra.get('ownership') or {}).get('source')
+                        or (extra.get('ownership') or {}).get('complete') is not True
+                        or ids(row.get('paid_entitlement_ids')) != (ids(row.get('entitlement_ids')) - ids((extra.get('ownership') or {}).get('owned_appids')))))):
                 rejected.append({'id': key, 'reason': 'dynamic_exact_quote_unverified'})
                 continue
             for member in row.get('content') or []:
@@ -287,8 +294,10 @@ def score_offers(items, offers, content, aliases, extra, history_snapshot, as_of
             reasons.append('recurrence_unknown')
         if not anchor:
             reasons.append('no_independent_accepted_anchor')
-        if not unowned and ownership_complete:
+        if not unowned and member_ids and offer.get('contents_complete'):
             reasons.append('all_entitlements_owned')
+        if offer.get('pricing_mode') == 'must_purchase_together' and not ownership_complete:
+            reasons.append('bundle_account_eligibility_unknown')
         comps = dict.fromkeys(weights, 0.0)
         comps['history_position'] = policy['history_points'][hist]
         comps['rarity'] = rare['points'] if rare else 0
@@ -308,7 +317,8 @@ def score_offers(items, offers, content, aliases, extra, history_snapshot, as_of
                 slot = policy['additional_game_slots'][i] if i < 2 else policy['additional_game_slots'][2]/max(1,len(extra_games)-2)
                 comps['additional_games'] += slot*c['personal_score']/60
             supported = [aid for aid in unknown_games if (
-                (extra.get('potential_game_evidence') or {}).get(aid) or {}).get('positive_evidence_verified') is True]
+                (extra.get('potential_game_evidence') or {}).get(aid) or {}).get('positive_evidence_verified') is True
+                and ((extra.get('potential_game_evidence') or {}).get(aid) or {}).get('source')]
             comps['additional_games'] = min(weights['additional_games'], comps['additional_games'] +
                 min(policy['potential_extra_cap'], policy['potential_extra_points']*len(supported)))
             if unknown_games:
@@ -340,7 +350,14 @@ def score_offers(items, offers, content, aliases, extra, history_snapshot, as_of
                 comps['playable_completeness'] = min(weights['playable_completeness'],
                     max(comps['playable_completeness'], policy['completeness']['substantial']))
             ev = novelty.get(next(iter(anchor_ids))) or {}
-            if ownership_complete and ev.get('verified') is True and ev.get('source') and number(ev.get('fraction')):
+            complete = (extra.get('comprehensive_offer_evidence') or {}).get(key) or {}
+            required = ids(complete.get('required_playable_appids'))
+            if (complete.get('source') and required and required <= unowned
+                    and required <= {d['appid'] for d in dlcs if d['kind'] in {'substantial','smaller'}}
+                    and complete.get('all_playable_expansions_verified') is True):
+                comps['playable_completeness'] = weights['playable_completeness']
+            if (ownership_complete and ev.get('verified') is True and ev.get('source')
+                    and ev.get('account_binding') == ownership.get('account_binding') and number(ev.get('fraction'))):
                 comps['library_novelty'] = weights['library_novelty'] * max(0,min(1,ev['fraction']))
             else:
                 reasons.append('novelty_unknown')
@@ -362,16 +379,25 @@ def score_offers(items, offers, content, aliases, extra, history_snapshot, as_of
                 reasons.append('comparable_savings_unknown')
         fit = anchor.get('fit') if anchor else None
         budget = budget_reason(offer, fit, hist, rub, mailing)
-        blocked = budget or ('identity_conflict' if offer.get('identity_conflict') else None) or ('already_owned' if not unowned and ownership_complete else None)
+        blocked = (budget or ('identity_conflict' if offer.get('identity_conflict') else None)
+                   or ('already_owned' if not unowned and member_ids and offer.get('contents_complete') else None)
+                   or ('must_purchase_together_owned_member' if offer.get('pricing_mode') == 'must_purchase_together' and member_ids & owned else None))
         stage = anchor.get('ranking_stage_rank') if anchor else min(
             [c.get('ranking_stage_rank', 99) for aid in unowned for c in membership.get(aid, [])] or [99])
         score = sum(comps.values()) if anchor else None
         local = sum(comps[k] for k in ('anchor','additional_games','playable_completeness','price')) if anchor else None
+        inventory = [{'appid':aid,'title':(content.get(aid) or {}).get('title'),
+                      'app_type':(content.get(aid) or {}).get('app_type') or 'unknown',
+                      'parent_appid':(content.get(aid) or {}).get('parent_appid'),
+                      'ownership':'owned' if aid in owned else 'unowned' if ownership_complete else 'unknown',
+                      'accepted_personal_score':accepted[aid]['personal_score'] if aid in accepted else None}
+                     for aid in sorted(member_ids,key=int)]
         scores.append({'offer_id': key, 'title': offer.get('title'), 'price_kzt': offer['final_kzt'],
                        'price_rub': round(rub,2), 'anchor_family_id': anchor['id'] if anchor else None,
                        'stage_rank': stage, 'score': round(score, 4) if score is not None else None,
                        'local_score': round(local,4) if local is not None else None,
                        'components': {k:round(v,4) for k,v in comps.items()},
+                       'content_inventory': inventory,
                        'owned_appids': sorted(member_ids & owned, key=int),
                        'new_or_ownership_unknown_appids': sorted(unowned,key=int),
                        'unknown_fit_game_appids': unknown_games, 'dlc': dlcs, 'history_quality':hist,
@@ -397,13 +423,40 @@ def replay(old_items, store, fixed, metadata, history, extra, as_of, rate, polic
         by_family.setdefault(r['anchor_family_id'], []).append(r)
     # One physical offer appears once. Compare every route first; retain close
     # alternatives explicitly, do not claim a precise winner when evidence gaps.
+    # Compare routes for one anchor using only mutually supported dimensions.
+    # Do not let an unverified bundle history defeat (or inherit) an App record.
+    for rows in by_family.values():
+        missing = {x for r in rows for x in r['uncertainty']}
+        comparison_keys = ['anchor','additional_games','playable_completeness','price']
+        for component, flag in [('history_position','history_position_unknown'),('rarity','recurrence_unknown'),
+                                ('library_novelty','novelty_unknown'),('comparable_savings','comparable_savings_unknown')]:
+            if flag not in missing:
+                comparison_keys.append(component)
+        for r in rows:
+            r['route_comparison_score'] = round(sum(r['components'][k] for k in comparison_keys),4)
+        rows.sort(key=lambda r:(-r['route_comparison_score'],r['price_kzt'],r['offer_id']))
+        # An exact cheaper superset of the same acquisition is preferable even
+        # if unassessed added content has zero points. No unsafe dynamic route.
+        first = rows[0]
+        if first['entitlements_complete']:
+            base_members = ids(first['new_or_ownership_unknown_appids'])
+            dominant = [r for r in rows[1:] if r['entitlements_complete']
+                        and r['price_kzt'] <= first['price_kzt']
+                        and base_members < ids(r['new_or_ownership_unknown_appids'])
+                        and 'bundle_account_eligibility_unknown' not in r['uncertainty']]
+            if dominant:
+                preferred = min(dominant,key=lambda r:(-r['route_comparison_score'],r['price_kzt'],r['offer_id']))
+                rows.remove(preferred)
+                rows.insert(0,preferred)
     winners = [rows[0] for rows in by_family.values()]
     winners.sort(key=lambda r: (r['stage_rank'],-r['score'],r['offer_id']))
     for i,r in enumerate(winners,1):
         r['new_rank'] = i
         r['close_alternative_ids'] = [x['offer_id'] for x in by_family[r['anchor_family_id']][1:]
-            if r['score']-x['score'] <= policy['comparison']['near_score_delta']
+            if abs(r['route_comparison_score']-x['route_comparison_score']) <= policy['comparison']['near_score_delta']
             or set(r['uncertainty']) != set(x['uncertainty'])]
+        r['close_global_offer_ids'] = [x['offer_id'] for x in winners if x is not r
+            and x['stage_rank']==r['stage_rank'] and abs(r['score']-x['score']) <= policy['comparison']['near_score_delta']]
     old = {r['id']: {'rank':r.get('priority_rank'), 'score':r.get('total_score'),
                      'title':r.get('title')} for r in old_items}
     # All old family rows kept in comparison incl unresolved and excluded; no
@@ -415,6 +468,7 @@ def replay(old_items, store, fixed, metadata, history, extra, as_of, rate, polic
     return {'schema_version':1,'mode':'inactive_shadow_only','as_of':as_of.isoformat(),
             'source_mailing_updated_at_utc':source,'old_full_scope_count':len(old_items),
             'old_top100': [r['id'] for r in old_items[:100]],
+            'unresolved_or_unmatched_old_families':[k for k in old if k not in by_family],
             'new_conditional_top100':[r['offer_id'] for r in winners[:100]],
             'comparison':comparisons,'offers':scores,'aliases':aliases,'rejected':rejected,
             'counts':{'offers':len(scores),'scored':sum(r['score'] is not None for r in scores),
