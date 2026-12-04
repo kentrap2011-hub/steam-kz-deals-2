@@ -396,13 +396,12 @@ function renderHome(){
 }
 function renderCatalog(){
   const ui=progressiveUi(),mode=ui.catalogSortMode(state.settings.catalog_sort);
-  const positions=ui.catalogCanonicalPositions(state.queue.ids);
   const canonical=state.queue.ids.map(id=>byId.get(id)).filter(Boolean);
   const ordered=ui.sortCatalog(canonical,mode);
   const select=$('catalogSort');if(select){select.value=mode;select.disabled=!ordered.length;}
   if($('catalogSortHint'))$('catalogSortHint').textContent=ui.CATALOG_SORTS[mode].hint;
   $('catalogCount').textContent=ordered.length+' предложений';
-  $('catalogList').innerHTML=ordered.length?ordered.map(g=>miniCard(g,'catalog',mode,positions.get(g.id))).join(''):'<div class="empty">Активных предложений нет.</div>';
+  $('catalogList').innerHTML=ordered.length?ordered.map(g=>miniCard(g,'catalog',mode,ui.catalogCanonicalPosition(g))).join(''):'<div class="empty">Активных предложений нет.</div>';
 }
 function renderSelectionStatistics(c){
   const root=$('selectionStatistics');if(!root)return;
