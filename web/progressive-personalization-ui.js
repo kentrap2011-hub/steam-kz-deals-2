@@ -128,11 +128,19 @@
       return (ascending?a.value-b.value:b.value-a.value)||a.index-b.index;
     }).map(x=>x.game);
   }
+  function catalogSortHint(rows,requestedMode){
+    const mode=catalogSortMode(requestedMode),hint=CATALOG_SORTS[mode].hint;
+    if(mode!=='added_newest'&&mode!=='added_oldest')return hint;
+    if(!rows.length)return hint;
+    const known=rows.filter(game=>catalogAddedTime(game)!=null).length;
+    if(!known)return 'Даты добавления ещё не опубликованы. До обновления данных сохраняется канонический порядок.';
+    return hint+(known<rows.length?' Даты известны для '+known+' из '+rows.length+'.':'');
+  }
   function catalogMetricLabel(game,requestedMode){
     const mode=catalogSortMode(requestedMode);
     if(['canonical','title','ending','cheapest','discount'].includes(mode))return '';
     const n=catalogMetric(game,mode);
-    if(n==null)return 'Нет данных для сортировки';
+    if(n==null)return mode==='added_newest'||mode==='added_oldest'?'Дата добавления неизвестна':'Нет данных для сортировки';
     if(mode==='added_newest'||mode==='added_oldest')return 'В списке с '+new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}).format(n);
     const fmt=n.toLocaleString('ru-RU',{maximumFractionDigits:2});
     if(mode==='taste')return 'Личный балл: '+fmt+'/60';
@@ -555,5 +563,5 @@
     ];
   }
 
-  return {CATALOG_SORTS,catalogSortMode,catalogCanonicalPosition,catalogMetric,sortCatalog,catalogMetricLabel,tierOf,rankingStageOf,rankingStageRank,urgencyOf,stageScore,compareGames,sortItems,saleEndTimeMs,hasKnownExpiredSale,filterActiveSaleItems,cursorForVisibleIds,stageIndicators,formatLastWriteAt,quarantineRows,selectStatisticsStatus,statisticsSections};
+  return {CATALOG_SORTS,catalogSortMode,catalogCanonicalPosition,catalogMetric,sortCatalog,catalogSortHint,catalogMetricLabel,tierOf,rankingStageOf,rankingStageRank,urgencyOf,stageScore,compareGames,sortItems,saleEndTimeMs,hasKnownExpiredSale,filterActiveSaleItems,cursorForVisibleIds,stageIndicators,formatLastWriteAt,quarantineRows,selectStatisticsStatus,statisticsSections};
 });
