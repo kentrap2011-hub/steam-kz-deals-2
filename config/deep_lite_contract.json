@@ -125,6 +125,14 @@
       "canonical persistence"
     ],
     "inflight_manifest_policy": "recover_pre_submission_committed_work_validate_original_anchors_accept_only_identical_current_per_game_inputs_and_byte_identical_profile_repins",
-    "pilot_results_never_seed_production": true
+    "pilot_results_never_seed_production": true,
+    "work_serialization": {
+      "format": "DEEP-LITE-WORK-V1-shared-reference-anchors",
+      "shared_field": "reference_anchors",
+      "scope": "one identical full ordered anchor list for every assigned item; empty queue retains original shape",
+      "manifest_identity": "unchanged SHA256 of expanded V1 material; decode shared anchors into each item before original historical hash verification",
+      "legacy_expanded_read_supported": true,
+      "lossless": true
+    }
   }
 }

@@ -223,6 +223,9 @@ class DeepLiteTest(unittest.TestCase):
             deep_lite.dump(work_path, old)
             git("add", ".")
             git("commit", "-m", "prepare original manifest")
+            deep_lite.dump_work(work_path, old)
+            git("add", ".")
+            git("commit", "-m", "lossless serialization migration with identical manifest ID")
             deep_lite.dump(work_path, current)
             git("add", ".")
             git("commit", "-m", "refresh queue while analysis runs")
@@ -236,6 +239,71 @@ class DeepLiteTest(unittest.TestCase):
                 changed = copy.deepcopy(batch)
                 changed["ranked_games"][0]["placement_reason"] = "changed after creation"
                 self.assertIsNone(ingest_deep_lite.committed_manual_work(rel, changed))
+
+    def test_compact_only_historical_manifest(self):
+        old, _, batch = self.historical_manual_fixture()
+        old.update(contract=deep_lite.WORK_CONTRACT, schema_version=1,
+                   mode="production_active", active=True)
+        old.pop("manual_manifest_id", None)
+        old.pop("manual_submission_path", None)
+        manifest = deep_lite.sha256(old)
+        rel = "data/ai_inbox/deep_lite/results/batch_" + manifest + ".json"
+        old.update(manual_manifest_id=manifest, manual_submission_path=rel)
+        batch["manifest_id"] = manifest
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            work_path = root / "data/production/pre_ai/deep_lite_work.json"
+            def git(*args):
+                subprocess.run(["git", "-C", td, *args], check=True,
+                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            git("init")
+            git("config", "user.name", "test")
+            git("config", "user.email", "test@example.invalid")
+            deep_lite.dump_work(work_path, old)
+            git("add", ".")
+            git("commit", "-m", "prepare compact assignment")
+            deep_lite.dump(root / rel, batch)
+            git("add", ".")
+            git("commit", "-m", "submit exact compact assignment")
+            with patch.object(ingest_deep_lite, "ROOT", root), patch.object(deep_lite, "WORK", work_path):
+                self.assertEqual(ingest_deep_lite.committed_manual_work(rel, batch), old)
+
+    def test_shared_anchors_roundtrip_and_semantics(self):
+        old, batch = self.manual_fixture()
+        compact = deep_lite.compact_work(old)
+        self.assertEqual(compact["reference_anchors"], old["items"][0]["reference_anchors"])
+        self.assertTrue(all("reference_anchors" not in row for row in compact["items"]))
+        self.assertEqual(deep_lite.expand_work(compact), old)
+        self.assertEqual(deep_lite.expand_work(old), old)
+        self.assertEqual(deep_lite.sha256(deep_lite.expand_work(compact)), deep_lite.sha256(old))
+        self.assertEqual(compact["manual_manifest_id"], old["manual_manifest_id"])
+        self.assertLess(len(json.dumps(compact)), len(json.dumps(old)))
+        before = deep_lite.ingest_manual_batch(old, "batch_example.json", batch,
+                     starting_state=self.empty_state(), accepted_at="2026-12-01T00:00:00Z")
+        after = deep_lite.ingest_manual_batch(deep_lite.expand_work(compact), "batch_example.json", batch,
+                     starting_state=self.empty_state(), accepted_at="2026-12-01T00:00:00Z")
+        self.assertEqual(before, after)
+        with tempfile.TemporaryDirectory() as td:
+            p = Path(td) / "work.json"
+            deep_lite.dump_work(p, old)
+            self.assertEqual(deep_lite.load(p), compact)
+            self.assertEqual(deep_lite.expand_work(deep_lite.load(p)), old)
+
+    def test_compaction_fails_closed_and_empty_queue_is_unchanged(self):
+        old, _ = self.manual_fixture()
+        empty = {**old, "items": []}
+        self.assertEqual(deep_lite.compact_work(empty), empty)
+        compact = deep_lite.compact_work(old)
+        mixed = copy.deepcopy(compact)
+        mixed["items"][0]["reference_anchors"] = compact["reference_anchors"]
+        with self.assertRaises(ValueError):
+            deep_lite.expand_work(mixed)
+        with self.assertRaises(ValueError):
+            deep_lite.expand_work({**compact, "reference_anchors": []})
+        unequal = copy.deepcopy(old)
+        unequal["items"][0]["reference_anchors"] = list(reversed(unequal["items"][0]["reference_anchors"]))
+        with self.assertRaises(ValueError):
+            deep_lite.compact_work(unequal)
 
     def test_profile_refresh_uses_current_ratings(self):
         profile = {"profile_identity": {"content_sha256": "new-version-test"}}
