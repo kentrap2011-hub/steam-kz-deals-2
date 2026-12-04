@@ -1,4 +1,7 @@
 import json
+import os
+import subprocess
+import tempfile
 from copy import deepcopy
 from pathlib import Path
 
@@ -510,8 +513,53 @@ def test_current_production_inputs_expose_bioshock_collection_for_visible_biosho
     )
 
 
+def test_catalog_added_dates_use_actual_membership_transitions():
+    def snapshot(*ids):
+        return {'items': [{'id': key, 'priority_rank': i+1, 'updated_at_utc': '2026-12-04T00:00:00Z'} for i, key in enumerate(ids)]}
+
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        path = Path('data/production/visual/current.json')
+        (root / path).parent.mkdir(parents=True)
+        def git(*args, stamp=None):
+            env = dict(os.environ)
+            if stamp:
+                env.update(GIT_AUTHOR_DATE=stamp, GIT_COMMITTER_DATE=stamp)
+            return subprocess.check_output(['git', *args], cwd=root, env=env, stderr=subprocess.DEVNULL)
+        git('init', '-q')
+        git('config', 'user.name', 'Catalogue fixture')
+        git('config', 'user.email', 'catalogue@example.invalid')
+        def publish(value, stamp):
+            (root / path).write_text(json.dumps(value), encoding='utf-8')
+            git('add', str(path))
+            git('commit', '-qm', 'Publish fixture', stamp=stamp)
+        first = '2026-11-01T10:00:00+00:00'
+        second = '2026-11-02T10:00:00+00:00'
+        third = '2026-11-03T10:00:00+00:00'
+        fourth = '2026-11-04T10:00:00+00:00'
+        publish(snapshot('a', 'b'), first)
+        publish(snapshot('a', 'c'), second)
+        previous = snapshot('c', 'a', 'b')
+        publish(previous, third)
+        ready = snapshot('b', 'c', 'a', 'new')
+        original = deepcopy(ready)
+        final_visual.stamp_catalog_added_dates(ready, previous, root=root, path=path, added_at=fourth)
+        assert [row['catalog_added_at_utc'] for row in ready['items']] == [third, second, first, fourth]
+        assert [{k:v for k,v in row.items() if k != 'catalog_added_at_utc'} for row in ready['items']] == original['items']
+        refreshed = snapshot('new', 'a', 'c')
+        final_visual.stamp_catalog_added_dates(refreshed, ready, root=root, path=path, added_at='2026-11-05T00:00:00Z')
+        assert [row['catalog_added_at_utc'] for row in refreshed['items']] == [fourth, first, second]
+        mismatched = snapshot('unknown')
+        final_visual.stamp_catalog_added_dates(mismatched, snapshot('unknown'), root=root, path=path, added_at=fourth)
+        assert mismatched['items'][0]['catalog_added_at_utc'] is None
+        no_prior = snapshot('new')
+        final_visual.stamp_catalog_added_dates(no_prior, None, root=root, path=path, added_at=fourth)
+        assert no_prior['items'][0]['catalog_added_at_utc'] is None
+
+
 def main():
     tests = [
+        test_catalog_added_dates_use_actual_membership_transitions,
         test_bioshock_collection_actual_member_regression,
         test_package_does_not_guess_original_remaster_equivalence_without_explicit_override,
         test_bioshock_collection_uses_explicit_directional_purchase_equivalence,
