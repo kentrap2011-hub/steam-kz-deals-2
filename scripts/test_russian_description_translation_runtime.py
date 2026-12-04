@@ -5,7 +5,8 @@ import unittest
 from pathlib import Path
 
 from build_russian_description_translation_queue import build_scope, write_scope
-from ingest_russian_description_translations import ingest_paths
+from ingest_russian_description_translations import ingest_paths, merge_validated_results
+from russian_description_quality import normalize_description
 from validate_russian_descriptions import validate as validate_russian_descriptions
 from russian_description_translation_runtime import (
     CACHE_CONTRACT_ID,
@@ -16,6 +17,9 @@ from russian_description_translation_runtime import (
     empty_cache,
     resolve_description_for_appids,
     source_binding,
+    sha256_text,
+    rejected_translation_bindings,
+    is_revoked_translation,
 )
 
 GOOD_RU = 'Тактическое приключение о побеге с заброшенной станции, где нужно исследовать помещения, искать инструменты и находить безопасный путь вперёд.'
@@ -516,6 +520,120 @@ class TranslationRuntimeTests(unittest.TestCase):
             self.assertEqual(resolved['description_status'], 'ready_ru')
             self.assertEqual(resolved['description_source_locale'], 'translation_cache')
             self.assertEqual(resolved['summary'], GOOD_RU)
+
+    @staticmethod
+    def incident_request(appid, source):
+        return build_translation_request({
+            'description_status': 'needs_translation',
+            'description_source_quality': 'non_ru',
+            'description_source_appid': appid,
+            'description_source_text': source,
+            'description_source_path': 'fixture',
+        }, 'Fixture ' + appid)
+
+    def test_exact_cross_app_replay_rejects_entire_ingest_without_writes(self):
+        donor = self.incident_request('11', 'Explore a strange station.')
+        target = self.incident_request('12', 'Investigate the mysteries of a haunted island.')
+        sibling = self.incident_request('13', 'Explore a dark city.')
+        initial = merge_validated_results(empty_cache(), [(donor, GOOD_RU)], 'fixture')
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            queue_path = root / 'queue.jsonl'
+            status_path = root / 'status.json'
+            cache_path = root / 'cache.json'
+            diag_path = root / 'diagnostics.json'
+            submission = root / 'submission.json'
+            write_scope([target, sibling], {'status': 'translation_required'}, queue_path, status_path)
+            cache_path.write_text(json.dumps(initial), encoding='utf-8')
+            submission.write_text(json.dumps({
+                'contract': RESULT_CONTRACT_ID, 'schema_version': 1,
+                'results': [result_for(sibling, GOOD_RU_2), result_for(target, GOOD_RU)],
+            }), encoding='utf-8')
+            before = {p: p.read_bytes() for p in (queue_path, status_path, cache_path, submission)}
+            with self.assertRaisesRegex(ValueError, 'CROSS_APP_TRANSLATION_REPLAY'):
+                ingest_paths(queue_path, cache_path, [submission], delete_processed=True,
+                             status_path=status_path, diagnostics_path=diag_path)
+            self.assertFalse(diag_path.exists())
+            for p, original in before.items():
+                self.assertEqual(p.read_bytes(), original)
+
+    def test_same_source_hash_can_have_same_translation(self):
+        source = 'Explore a strange station.'
+        a = self.incident_request('11', source)
+        b = self.incident_request('12', source)
+        merged = merge_validated_results(empty_cache(), [(a, GOOD_RU), (b, GOOD_RU)], 'fixture')
+        self.assertEqual(len(merged['entries']), 2)
+
+    def test_cross_app_replay_inside_same_submission_is_rejected(self):
+        a = self.incident_request('11', 'Explore a strange station.')
+        b = self.incident_request('12', 'Investigate the mysteries of a haunted island.')
+        with self.assertRaisesRegex(ValueError, 'CROSS_APP_TRANSLATION_REPLAY'):
+            merge_validated_results(empty_cache(), [(a, GOOD_RU), (b, GOOD_RU)], 'fixture')
+
+    def test_paraphrased_replay_cohort_and_isolated_similarity(self):
+        originals = [
+            GOOD_RU,
+            GOOD_RU_2,
+            'Гоночный симулятор позволяет управлять автомобилями на извилистых трассах, соревноваться с соперниками и улучшать результаты заездов.',
+        ]
+        donors = [self.incident_request(str(20+i), 'Donor English text number ' + str(i)) for i in range(3)]
+        targets = [self.incident_request(str(30+i), 'Distinct target source number ' + str(i)) for i in range(3)]
+        variants = [originals[0].replace('Тактическое', 'Динамичное'),
+                    originals[1].replace('Мрачное', 'Загадочное'),
+                    originals[2].replace('Гоночный', 'Реалистичный')]
+        initial = merge_validated_results(empty_cache(), list(zip(donors, originals)), 'fixture')
+        isolated = merge_validated_results(initial, [(targets[0], variants[0])], 'fixture')
+        self.assertEqual(len(isolated['entries']), 4)
+        with self.assertRaisesRegex(ValueError, 'CROSS_APP_TRANSLATION_REPLAY_COHORT'):
+            merge_validated_results(initial, list(zip(targets, variants)), 'fixture')
+        self.assertEqual(len(initial['entries']), 3)
+
+    def test_real_clue_incident_cache_miss_and_recovery(self):
+        source = ('Experience a fresh take on the classic crime-solving board game. '
+                  'Step into new mysteries and use your skills of deduction to find out whodunit, '
+                  'with what weapon and where.')
+        wrong = "«Расхитительница гробниц: Годовщина» заново рассказывает оригинальное приключение Лары Крофт, определившее жанр: кругосветный экшен от третьего лица в поисках легендарного артефакта Сцион. Улучшенный движок развивает графику, технологии и физику классической истории."
+        appid = '2506480'
+        req = self.incident_request(appid, source)
+        rejected = rejected_translation_bindings()[req['request_id']]
+        self.assertEqual(rejected['donor_appid'], '8000')
+        self.assertEqual(sha256_text(normalize_description(wrong)), rejected['rejected_translation_sha256'])
+        production = json.loads((Path(__file__).resolve().parents[1] / 'data/cache/russian_description_translations.json').read_text(encoding='utf-8'))
+        donor = production['entries'][rejected['donor_request_id']]
+        self.assertTrue(is_revoked_translation(req['request_id'], donor['translated_text_ru'], production['entries']))
+        with self.assertRaisesRegex(ValueError, 'REVOKED_TRANSLATION_BINDING'):
+            merge_validated_results(empty_cache(), [(req, wrong)], 'fixture')
+        # Simulate the legacy bad cache being restored, bypassing the ingest guard.
+        poisoned = empty_cache()
+        poisoned['entries'][req['request_id']] = {
+            **{key: req[key] for key in ('request_id', 'source_key', 'source_appid', 'source_text_sha256', 'source_version')},
+            'translated_text_ru': wrong, 'target_locale': 'ru', 'validated_quality': 'good_ru',
+            'result_contract': RESULT_CONTRACT_ID, 'ingested_at_utc': 'fixture',
+        }
+        meta = metadata(appid, source, 'Clue/Cluedo')
+        media = {appid: {'short_description_source': source}}
+        result = resolve_description_for_appids([appid], media, meta, poisoned)
+        self.assertIsNone(result['summary'])
+        self.assertEqual(result['description_status'], 'needs_translation')
+        queue, status = build_scope([row(appid, 'Clue/Cluedo')], meta, poisoned, media, generated_at_utc='2026-12-04T00:00:00Z')
+        self.assertEqual([x['request_id'] for x in queue], [req['request_id']])
+        self.assertEqual(status['queue_count'], 1)
+        # Fixture only, not a production cache write.
+        correct = ('По-новому взгляните на классическую настольную игру о расследовании преступлений. '
+                   'Раскрывайте новые загадки с помощью дедукции: выясните, кто совершил преступление, каким оружием и где.')
+        fixed = merge_validated_results(poisoned, [(req, correct)], 'fixture')
+        self.assertEqual(resolve_description_for_appids([appid], media, meta, fixed)['summary'], correct)
+
+    def test_canonical_cache_does_not_contain_revoked_translations(self):
+        root = Path(__file__).resolve().parents[1]
+        entries = json.loads((root / 'data/cache/russian_description_translations.json').read_text(encoding='utf-8'))['entries']
+        rejected = rejected_translation_bindings()
+        self.assertEqual(len(rejected), 80)
+        for request_id, record in rejected.items():
+            self.assertEqual(request_id, sha256_text('\n'.join([
+                'RUSSIAN-DESCRIPTION-TRANSLATION-V1', 'App_' + record['source_appid'], record['source_text_sha256']])))
+            if request_id in entries:
+                self.assertFalse(is_revoked_translation(request_id, entries[request_id]['translated_text_ru'], entries))
 
 
 if __name__ == '__main__':
