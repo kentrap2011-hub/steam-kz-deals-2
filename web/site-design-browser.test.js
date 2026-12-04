@@ -68,6 +68,18 @@ async function browserRun(mode,w,h,port){
       const positionMap=await evaluate("Object.fromEntries([...document.querySelectorAll('#catalogList .list-card')].map(e=>[e.querySelector('[data-focus]').dataset.focus,e.querySelector('.catalog-position').textContent]))");
       const publishedPosition=id=>{const rank=payload.items.find(g=>g.id===id).priority_rank;return Number.isSafeInteger(rank)&&rank>0?'№'+rank:'—'};
       assert.deepEqual(positionMap,Object.fromEntries(canonical.map(id=>[id,publishedPosition(id)])));
+      const badgeMapExpression="Object.fromEntries([...document.querySelectorAll('#catalogList .list-card')].map(e=>[e.querySelector('[data-focus]').dataset.focus,e.querySelector('.catalog-position').textContent]))";
+      const visibleBadgeExpression="(()=>{const cards=[...document.querySelectorAll('#catalogList .list-card')];return cards.length>0&&cards.every(e=>{const b=e.querySelector('.catalog-position'),p=e.querySelector('.catalog-poster');if(!b||!p)return false;const r=b.getBoundingClientRect(),q=p.getBoundingClientRect(),s=getComputedStyle(b);return r.width>=30&&r.height>=24&&r.left>=q.left&&r.right<=q.right+1&&r.top>=q.top&&r.bottom<=q.bottom+1&&s.position==='absolute'&&s.visibility==='visible'&&s.display!=='none'&&s.opacity==='1'&&s.backgroundColor==='rgb(245, 247, 250)'&&s.color==='rgb(17, 24, 39)'})})()";
+      const allModes=await evaluate("[...document.querySelector('#catalogSort').options].map(o=>o.value)");
+      assert.equal(allModes.length,12);
+      for(const sortMode of allModes){
+        await evaluate("(()=>{const s=document.querySelector('#catalogSort');s.value="+JSON.stringify(sortMode)+";s.dispatchEvent(new Event('change',{bubbles:true}))})()");
+        assert.deepEqual(await evaluate(badgeMapExpression),positionMap,'Canonical badge changed in '+sortMode);
+        assert(await evaluate(visibleBadgeExpression),'Rank badge not visibly overlaid in '+sortMode);
+        assert(await evaluate("document.documentElement.scrollWidth<=innerWidth+1"),'Catalogue overflow in '+sortMode);
+      }
+      await evaluate("(()=>{const s=document.querySelector('#catalogSort');s.value='canonical';s.dispatchEvent(new Event('change',{bubbles:true}))})()");
+      console.log('CATALOG_ALL_SORT_BADGES_OK',w,allModes.length,Object.keys(positionMap).length);
       const queueBefore=await evaluate("JSON.stringify(JSON.parse(localStorage.getItem('steam-deals-visual-state-v1')).queue)");
       const gamesBefore=await evaluate("JSON.stringify(JSON.parse(localStorage.getItem('steam-deals-visual-state-v1')).games)");
       assert.equal(await evaluate("document.querySelector('#catalogSort').value"),'canonical');
@@ -94,7 +106,9 @@ async function browserRun(mode,w,h,port){
         assert.deepEqual(dateOrders[sortMode],dated);
         const dateLabels=await evaluate("[...document.querySelectorAll('#catalogList .list-card')].map(e=>e.querySelector('.catalog-sort-metric')?.textContent)");
         assert.equal(dateLabels.length,dated.length);
-        const fmt=new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
+        const browserZone=await evaluate("Intl.DateTimeFormat().resolvedOptions().timeZone");
+        const fmt=new Intl.DateTimeFormat('ru-RU',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23',timeZoneName:'shortOffset',timeZone:browserZone});
+        assert(dateLabels.every(label=>/\d{2}:\d{2}:\d{2}/.test(label)),'Actual time absent from date-sort labels');
         assert.deepEqual(dateLabels,dated.map(id=>'В списке с '+fmt.format(new Date(payload.items.find(g=>g.id===id).catalog_added_at_utc))));
         await screenshot('catalog-'+sortMode);
         assert.deepEqual(await evaluate("Object.fromEntries([...document.querySelectorAll('#catalogList .list-card')].map(e=>[e.querySelector('[data-focus]').dataset.focus,e.querySelector('.catalog-position').textContent]))"),positionMap);
