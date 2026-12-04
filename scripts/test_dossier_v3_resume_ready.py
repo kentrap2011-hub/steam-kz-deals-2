@@ -1,0 +1,53 @@
+import tempfile
+from pathlib import Path
+from unittest import TestCase
+from unittest.mock import patch
+from datetime import datetime, timezone
+import build_dossier_v3_resume_ready as ready
+
+class ResumeReadyTests(TestCase):
+    def build(self, *, count=45, tickets=None, slots=None, prior=None, known=None, allowed=True, fail=False):
+        root = Path(tempfile.mkdtemp())
+        self.addCleanup(__import__("shutil").rmtree, root)
+        snapshot = "a"*64
+        order = {str(n): "Game "+str(n) for n in range(1,count+1)}
+        manifest = {"snapshot_id": snapshot, "prepared_for_date": "2026-12-04"}
+        with patch.object(ready,"authority",return_value=allowed), \
+             patch.object(ready.batch,"git_text",return_value="b"*40), \
+             patch.object(ready.batch,"view",return_value=(manifest,order)), \
+             patch.object(ready,"batch_index",return_value=(known or {},{snapshot: prior or set()})), \
+             patch.object(ready,"instructions",return_value={"research_prompt":"full R06","worker_prompt":"resume","bridge_source":"exact helper"}), \
+             patch.object(ready.batch,"slot_ids",return_value=slots or set()), \
+             patch.object(ready.batch,"issue_ids",side_effect=ValueError("census unavailable") if fail else None,return_value=(set(),tickets or set())):
+            return ready.build_ready(root,now=datetime(2026,12,4,tzinfo=timezone.utc))
+
+    def test_exact_forty_after_all_exclusions(self):
+        d=self.build(tickets={"1","4"},slots={"2"},prior={"3"})
+        self.assertEqual(d["status"],"ready")
+        self.assertEqual(d["eligible_count"],41)
+        self.assertEqual(d["assignment_count"],40)
+        self.assertEqual([x["appid"] for x in d["ordered_items"]],list(map(str,range(5,45))))
+        self.assertEqual(d["bridge_source"],"exact helper")
+
+    def test_small_and_empty_scope(self):
+        self.assertEqual(self.build(count=3,tickets={"1"})["assignment_count"],2)
+        self.assertEqual(self.build(count=0)["status"],"scope_exhausted")
+
+    def test_pending_batch_blocks_assignment(self):
+        path=ready.batch.BATCH_DIR+"/"+("a"*64)+"/"+("b"*40)+"--"+("c"*64)+".jsonl"
+        d=self.build(known={path:{"state":"pending","sha256":"c"*64}})
+        self.assertEqual(d["status"],"blocked")
+        self.assertEqual(d["reason"],"pending_batch")
+        self.assertEqual(d["ordered_items"],[])
+
+    def test_failed_census_and_disabled_permission_fail_closed(self):
+        self.assertEqual(self.build(fail=True)["ordered_items"],[])
+        self.assertEqual(self.build(fail=True)["status"],"blocked")
+        self.assertEqual(self.build(allowed=False)["reason"],"resume_authority_inactive")
+
+    def test_actual_research_instructions_preserved(self):
+        d=ready.instructions(ready.batch.ROOT)
+        self.assertIn("Perform fresh external research",d["research_prompt"])
+        self.assertIn("Exact 18-field table, unchanged",d["research_prompt"])
+        self.assertIn("publishLocalBatch",d["bridge_source"])
+        self.assertIn("Zero GitHub calls during semantic research",d["worker_prompt"])
