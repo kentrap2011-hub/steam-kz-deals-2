@@ -70,9 +70,17 @@
     savings:{label:'Самая большая экономия',hint:'По разнице между прежней и текущей ценой в рублях.'},
     purchase:{label:'Выгодность покупки',hint:'Опубликованный балл выгодности покупки, включая наборы, если они учтены в рейтинге.'},
     ending:{label:'Скоро закончатся',hint:'По ближайшему известному сроку окончания скидки.'},
-    title:{label:'По названию',hint:'В алфавитном порядке.'}
+    title:{label:'По названию',hint:'В алфавитном порядке.'},
+    added_newest:{label:'Сначала новые',hint:'По дате добавления в каталог, не по дате обновления. Неизвестные даты — в конце.'},
+    added_oldest:{label:'Сначала старые',hint:'По дате добавления в каталог, от более ранних. Неизвестные даты — в конце.'}
   };
   function catalogSortMode(value){return Object.prototype.hasOwnProperty.call(CATALOG_SORTS,value)?value:'canonical'}
+  function catalogCanonicalPositions(ids){return new Map((ids||[]).map((id,index)=>[id,index+1]))}
+  function catalogAddedTime(game){
+    const value=game?.catalog_added_at_utc;
+    if(typeof value!=='string'||!/^\d{4}-\d{2}-\d{2}T.*(?:Z|[+-]\d{2}:\d{2})$/.test(value))return null;
+    return saleEndTimeMs(value);
+  }
   function catalogNumber(value){return typeof value==='number'&&Number.isFinite(value)&&value>=0?value:null}
   function catalogScores(game){
     if(game?.deep_two_stage_site_contract==='DEEP-TWO-STAGE-SITE-PROJECTION-V1'){
@@ -102,6 +110,7 @@
         return price!=null&&old!=null&&old>=price?old-price:null;
       }
       case 'ending':return saleEndTimeMs(game?.sale_end_utc);
+      case 'added_newest':case 'added_oldest':return catalogAddedTime(game);
       default:return null;
     }
   }
@@ -109,7 +118,7 @@
     const mode=catalogSortMode(requestedMode),rows=[...(canonicalItems||[])];
     if(mode==='canonical')return rows;
     if(mode==='title')return rows.sort((a,b)=>deterministicTie(a,b));
-    const ascending=mode==='cheapest'||mode==='ending';
+    const ascending=mode==='cheapest'||mode==='ending'||mode==='added_oldest';
     return rows.map((game,index)=>({game,index,value:catalogMetric(game,mode)})).sort((a,b)=>{
       if(a.value==null||b.value==null)return a.value==null&&b.value==null?a.index-b.index:a.value==null?1:-1;
       return (ascending?a.value-b.value:b.value-a.value)||a.index-b.index;
@@ -120,6 +129,7 @@
     if(['canonical','title','ending','cheapest','discount'].includes(mode))return '';
     const n=catalogMetric(game,mode);
     if(n==null)return 'Нет данных для сортировки';
+    if(mode==='added_newest'||mode==='added_oldest')return 'В списке с '+new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}).format(n);
     const fmt=n.toLocaleString('ru-RU',{maximumFractionDigits:2});
     if(mode==='taste')return 'Личный балл: '+fmt+'/60';
     if(mode==='value')return fmt+' балла / 100 ₽';
@@ -541,5 +551,5 @@
     ];
   }
 
-  return {CATALOG_SORTS,catalogSortMode,catalogMetric,sortCatalog,catalogMetricLabel,tierOf,rankingStageOf,rankingStageRank,urgencyOf,stageScore,compareGames,sortItems,saleEndTimeMs,hasKnownExpiredSale,filterActiveSaleItems,cursorForVisibleIds,stageIndicators,formatLastWriteAt,quarantineRows,selectStatisticsStatus,statisticsSections};
+  return {CATALOG_SORTS,catalogSortMode,catalogCanonicalPositions,catalogMetric,sortCatalog,catalogMetricLabel,tierOf,rankingStageOf,rankingStageRank,urgencyOf,stageScore,compareGames,sortItems,saleEndTimeMs,hasKnownExpiredSale,filterActiveSaleItems,cursorForVisibleIds,stageIndicators,formatLastWriteAt,quarantineRows,selectStatisticsStatus,statisticsSections};
 });
