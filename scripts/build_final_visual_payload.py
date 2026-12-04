@@ -1,5 +1,7 @@
 import json
 import os
+import subprocess
+from datetime import datetime, timezone
 from pathlib import Path
 
 import apply_fixed_package_purchase_options as package_options
@@ -550,6 +552,101 @@ def semantic_preservation_snapshot(items):
     }
 
 
+# Presentation-only metadata: start of the current uninterrupted membership in
+# the published canonical paid catalogue, never the last update of a card.
+def catalog_membership_rows(snapshot):
+    rows = snapshot.get('items') if isinstance(snapshot, dict) else None
+    if not isinstance(rows, list):
+        return None
+    by_id = {}
+    for row in rows:
+        key = row.get('id') if isinstance(row, dict) else None
+        if not isinstance(key, str) or not key or key in by_id:
+            return None
+        by_id[key] = row
+    return by_id
+
+
+def catalog_date_utc(value):
+    if not isinstance(value, str) or 'T' not in value:
+        return None
+    try:
+        date = datetime.fromisoformat(value.replace('Z', '+00:00'))
+        return date.astimezone(timezone.utc).isoformat() if date.tzinfo else None
+    except (ValueError, OverflowError):
+        return None
+
+
+def catalog_history_dates(previous_ids, wanted, *, root=ROOT, path=OUT):
+    """Backfill legacy rows from committed first-parent catalogue transitions.
+
+    Stop at a missing/invalid snapshot rather than infer a date. A shallow clone
+    cannot establish that the oldest available snapshot was the first one.
+    """
+    remaining = set(wanted)
+    found = {}
+    if not remaining:
+        return found
+
+    def git(*args):
+        return subprocess.check_output(
+            ['git', *args], cwd=root, text=True, encoding='utf-8',
+            stderr=subprocess.DEVNULL,
+        ).strip()
+
+    try:
+        history = git('log', '--first-parent', '--format=%H%x09%cI', '--', str(path))
+        shallow = git('rev-parse', '--is-shallow-repository') != 'false'
+        newer_date = None
+        for line in history.splitlines():
+            commit, timestamp = line.split('\t', 1)
+            date = catalog_date_utc(timestamp)
+            rows = catalog_membership_rows(json.loads(git('show', f'{commit}:{path.as_posix()}')))
+            if not date or rows is None:
+                return found
+            if newer_date is None:
+                # The committed snapshot must actually be the prior membership.
+                if set(rows) != set(previous_ids):
+                    return found
+            else:
+                departed = remaining - rows.keys()
+                found.update(dict.fromkeys(departed, newer_date))
+                remaining.difference_update(departed)
+                if not remaining:
+                    return found
+            newer_date = date
+        if newer_date and not shallow:
+            # Complete first-parent history: the first canonical snapshot is
+            # itself an observed addition for IDs present from its creation.
+            found.update(dict.fromkeys(remaining, newer_date))
+    except (OSError, ValueError, subprocess.SubprocessError):
+        # Missing historical evidence is an unknown date, not a build failure.
+        pass
+    return found
+
+
+def stamp_catalog_added_dates(ready, previous, *, root=ROOT, path=OUT, added_at=None):
+    current = catalog_membership_rows(ready)
+    prior = catalog_membership_rows(previous)
+    if current is None:
+        return
+    now = catalog_date_utc(added_at) if added_at is not None else datetime.now(timezone.utc).isoformat()
+    known = {
+        key: catalog_date_utc(prior[key].get('catalog_added_at_utc'))
+        for key in current if prior is not None and key in prior
+    }
+    missing = {key for key, date in known.items() if not date}
+    recovered = catalog_history_dates(prior.keys(), missing, root=root, path=path) if missing else {}
+    for key, row in current.items():
+        if prior is None:
+            date = None
+        elif key not in prior:
+            date = now
+        else:
+            date = known[key] or recovered.get(key)
+        row['catalog_added_at_utc'] = date
+
+
 def refresh_existing_giveaways_only():
     """Update only the giveaway sibling on an already accepted visual payload.
 
@@ -612,6 +709,7 @@ def refresh_existing_commercial_only():
         include_commercial_helper=True,
     )
 
+    stamp_catalog_added_dates(ready, json.loads(before))
     semantic_after = semantic_preservation_snapshot(ready.get('items') or [])
     for family_id, fields in semantic_after.items():
         if semantic_before.get(family_id) != fields:
@@ -761,6 +859,7 @@ def refresh_existing_media():
     contract['source_giveaway_snapshot_blob_sha'] = base_builder.git_sha('data/production/giveaways/v1/current.json')
     contract['giveaway_visual_schema_version'] = 1
 
+    stamp_catalog_added_dates(ready, json.loads(before))
     after = json.dumps(ready, ensure_ascii=False, separators=(',', ':'))
     if after == before:
         return False, touched, len(media), package_stats
@@ -821,6 +920,7 @@ def main():
         if row.get('family_id')
     }
 
+    previous_visual = base_builder.load_json(OUT) if OUT.exists() else None
     OUT.parent.mkdir(parents=True, exist_ok=True)
     base_builder.visual_builder.OUT = OUT
     base_builder.visual_builder.main()
@@ -1033,6 +1133,7 @@ def main():
         include_commercial_helper=False,
     )
 
+    stamp_catalog_added_dates(ready, previous_visual)
     OUT.write_text(json.dumps(ready, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
     print(
         f'VISUAL_FINAL_BUILD=BUILT source={source_key} items={len(refined)} '
