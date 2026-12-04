@@ -538,8 +538,14 @@ assert(!liteFallback.some(s=>s.key==='fast'||s.key==='deep'));
   assert.strictEqual(ui.catalogMetric({...d,catalog_added_at_utc:'invalid'},'added_newest'),null);
   assert.strictEqual(ui.catalogMetric({...d,catalog_added_at_utc:'2026-12-04'},'added_oldest'),null);
   assert.strictEqual(ui.catalogMetric(dated[3],'added_newest'),null);
-  const positions=ui.catalogCanonicalPositions(dated.map(g=>g.id));
-  assert.deepStrictEqual(ui.sortCatalog(dated.filter(g=>g.id!=='a'),'added_newest').map(g=>[g.id,positions.get(g.id)]),[['b',2],['c',3],['d',4]]);
+  const ranked=dated.map((g,i)=>({...g,priority_rank:[1,4,8,12][i]}));
+  const displayed=games=>games.map(g=>[g.id,ui.catalogCanonicalPosition(g)]);
+  assert.deepStrictEqual(displayed(ui.sortCatalog(ranked.filter(g=>g.id!=='a'),'added_newest')),[['b',4],['c',8],['d',12]]);
+  assert.deepStrictEqual(displayed([ranked[2],ranked[1],ranked[3],ranked[0]]),[['c',8],['b',4],['d',12],['a',1]]);
+  for(const mode of Object.keys(ui.CATALOG_SORTS)){
+    for(const g of ui.sortCatalog(ranked,mode))assert.equal(ui.catalogCanonicalPosition(g),ranked.find(x=>x.id===g.id).priority_rank);
+  }
+  for(const priority_rank of [null,undefined,0,-1,1.5,'3',Infinity])assert.equal(ui.catalogCanonicalPosition({priority_rank}),null);
   assert.strictEqual(JSON.stringify(dated),saved);
   assert.strictEqual(JSON.stringify(rows),snapshot);
   assert.deepStrictEqual(ui.sortCatalog([b,a].map(g=>({...g,current_price_rub:100})),'cheapest').map(g=>g.id),['b','a']);
