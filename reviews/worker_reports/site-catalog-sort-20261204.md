@@ -1,0 +1,7 @@
+# Site catalogue sorting — 2026-12-04
+
+Owner requested alternative sorting in the existing Discounts catalogue. GitHub remains sole owner of canonical score, selection, rank and publication; browser only reorders an independent copy of the current visible queue at explicit user request. No change to production algorithms, filters, schedules, feed queue, manual deferral, cursor, or game records.
+
+Ten modes: existing canonical queue (default), personal score /60, total score per 100 RUB current standalone displayed price, total score /100, cheapest, largest percent discount, largest absolute displayed price savings, published purchase score /40, nearest sale end, alphabetical title. Unknown values last, ties retain existing order except alphabetic title/id. Zero price excluded from ratio only; legitimate zero score preserved. Unanalyzed rows are not assigned personal/total values. Active two-stage contract uses only calibrated scores; published legacy score breakdown otherwise. Choice persists in local settings, not producer data. Native select and short explanatory note; selected score/value/savings shown on cards. Existing controls and visual theme preserved.
+
+Tests added to existing unit suite and actual Chromium design suite: ordering, no mutations, null/zero handling, ties, legacy/two-stage scores, actual catalogue price order, queue and records invariance, mobile touch target and overflow, tab persistence and canonical reset. No self merge; exact HEAD CI required.
