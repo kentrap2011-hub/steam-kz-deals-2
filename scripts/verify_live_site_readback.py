@@ -2,10 +2,35 @@
 import argparse
 import hashlib
 import json
+from datetime import datetime, timezone
 from pathlib import Path
 import time
 from urllib.parse import urljoin
 from urllib.request import Request, urlopen
+
+
+def catalog_date_summary(rows):
+    # The exact HTTP bytes have already been checked. Report real date coverage
+    # and both ordering endpoints, without mutating the signed payload.
+    dated = []
+    for row in rows:
+        value = row.get("catalog_added_at_utc")
+        try:
+            if not isinstance(value, str) or "T" not in value:
+                continue
+            stamp = datetime.fromisoformat(value.replace("Z", "+00:00"))
+            if stamp.tzinfo is None:
+                continue
+            dated.append((stamp.astimezone(timezone.utc), row))
+        except (ValueError, OverflowError):
+            continue
+    def endpoint(entry):
+        return {"id": entry[1].get("id"), "title": entry[1].get("title"),
+                "catalog_added_at_utc": entry[0].isoformat()}
+    return {"known": len(dated), "unknown": len(rows)-len(dated),
+            "distinct": len({stamp for stamp, _ in dated}),
+            "newest_first": endpoint(max(dated, key=lambda x: x[0])) if dated else None,
+            "oldest_first": endpoint(min(dated, key=lambda x: x[0])) if dated else None}
 
 
 def check_payloads(staged, fetch):
@@ -28,6 +53,7 @@ def check_payloads(staged, fetch):
                "top": [{"title": r.get("title"), "priority_rank": r.get("priority_rank"),
                         "analysis_source": r.get("analysis_semantic_source"),
                         "total_score": r.get("total_score")} for r in rows[:8]]}
+    summary["catalog_added_dates"] = catalog_date_summary(rows)
     if fresh_status:
         status = json.loads((staged / "data/status.json").read_bytes())["processing_status"]
         summary["statistics"] = {k: v for k, v in status.items()
