@@ -75,7 +75,11 @@
     added_oldest:{label:'Сначала старые',hint:'По дате добавления в каталог, от более ранних. Неизвестные даты — в конце.'}
   };
   function catalogSortMode(value){return Object.prototype.hasOwnProperty.call(CATALOG_SORTS,value)?value:'canonical'}
-  function catalogCanonicalPositions(ids){return new Map((ids||[]).map((id,index)=>[id,index+1]))}
+  // The producer rank is independent of every local queue/view override.
+  function catalogCanonicalPosition(game){
+    const rank=game?.priority_rank;
+    return Number.isSafeInteger(rank)&&rank>0?rank:null;
+  }
   function catalogAddedTime(game){
     const value=game?.catalog_added_at_utc;
     if(typeof value!=='string'||!/^\d{4}-\d{2}-\d{2}T.*(?:Z|[+-]\d{2}:\d{2})$/.test(value))return null;
@@ -551,5 +555,5 @@
     ];
   }
 
-  return {CATALOG_SORTS,catalogSortMode,catalogCanonicalPositions,catalogMetric,sortCatalog,catalogMetricLabel,tierOf,rankingStageOf,rankingStageRank,urgencyOf,stageScore,compareGames,sortItems,saleEndTimeMs,hasKnownExpiredSale,filterActiveSaleItems,cursorForVisibleIds,stageIndicators,formatLastWriteAt,quarantineRows,selectStatisticsStatus,statisticsSections};
+  return {CATALOG_SORTS,catalogSortMode,catalogCanonicalPosition,catalogMetric,sortCatalog,catalogMetricLabel,tierOf,rankingStageOf,rankingStageRank,urgencyOf,stageScore,compareGames,sortItems,saleEndTimeMs,hasKnownExpiredSale,filterActiveSaleItems,cursorForVisibleIds,stageIndicators,formatLastWriteAt,quarantineRows,selectStatisticsStatus,statisticsSections};
 });
