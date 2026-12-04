@@ -46,13 +46,16 @@
     ],
     "translated_text_must_revalidate_as": "good_ru",
     "request_id_must_match_current_request_identity": true,
-    "current_ready_ru_source_has_precedence": true
+    "current_ready_ru_source_has_precedence": true,
+    "rejected_binding_manifest": "config/russian_description_translation_rejected_bindings.json",
+    "revoked_translation_is_cache_miss": true
   },
   "invalidation": {
     "source_text_hash_change": "cache_miss",
     "source_entity_change": "cache_miss",
     "translated_text_no_longer_good_ru": "cache_miss",
     "arbitrary_age_expiry": false,
-    "rule": "A validated translation remains reusable indefinitely while its exact source binding is unchanged and its Russian quality still passes. Changed source content must never inherit the stale translation."
+    "rule": "A validated translation remains reusable indefinitely while its exact source binding is unchanged and its Russian quality still passes. Changed source content must never inherit the stale translation. A confirmed revoked translation must never be reused, even if its identity and language quality match.",
+    "confirmed_cross_app_translation_replay": "invalidate exact bad binding; future correct translation of the same request remains eligible"
   }
 }
