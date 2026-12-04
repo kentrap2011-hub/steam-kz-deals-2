@@ -14,7 +14,7 @@
   <link rel="stylesheet" href="score-details.css?v=detailed-score-ui-fix-1">
   <link rel="stylesheet" href="deep-two-stage.css?v=deep-site-mirror-01">
   <link rel="stylesheet" href="feed-sync.css?v=compact-freshness-ux-01">
-  <link rel="stylesheet" href="daily-design.css?v=catalog-sort-20261204">
+  <link rel="stylesheet" href="daily-design.css?v=catalog-rank-date-20261204">
 </head>
 <body>
   <div class="app-shell">
@@ -59,7 +59,7 @@
 
     <main>
       <section id="homeView" aria-label="Главная"><div id="homeContent" class="home-content"><p class="muted" role="status">Загрузка подборки…</p></div></section>
-      <section id="catalogView" class="hidden list-view" aria-label="Все скидки"><div class="catalog-heading"><h2>Все скидки</h2><p id="catalogCount" class="muted small"></p><div class="catalog-sort-control"><label for="catalogSort">Сортировка</label><select id="catalogSort" aria-describedby="catalogSortHint"><option value="canonical">Каноническая</option><option value="taste">Лучшее для твоего вкуса</option><option value="value">Лучший балл за цену</option><option value="total">Лучший итоговый балл</option><option value="cheapest">Самые дешёвые</option><option value="discount">Самая большая скидка</option><option value="savings">Самая большая экономия</option><option value="purchase">Выгодность покупки</option><option value="ending">Скоро закончатся</option><option value="title">По названию</option></select><p id="catalogSortHint" class="muted small" aria-live="polite"></p></div></div><div id="catalogList" class="game-list"></div></section>
+      <section id="catalogView" class="hidden list-view" aria-label="Все скидки"><div class="catalog-heading"><h2>Все скидки</h2><p id="catalogCount" class="muted small"></p><div class="catalog-sort-control"><label for="catalogSort">Сортировка</label><select id="catalogSort" aria-describedby="catalogSortHint"><option value="canonical">Каноническая</option><option value="taste">Лучшее для твоего вкуса</option><option value="value">Лучший балл за цену</option><option value="total">Лучший итоговый балл</option><option value="cheapest">Самые дешёвые</option><option value="discount">Самая большая скидка</option><option value="savings">Самая большая экономия</option><option value="purchase">Выгодность покупки</option><option value="ending">Скоро закончатся</option><option value="title">По названию</option><option value="added_newest">Сначала новые</option><option value="added_oldest">Сначала старые</option></select><p id="catalogSortHint" class="muted small" aria-live="polite"></p></div></div><div id="catalogList" class="game-list"></div></section>
       <section id="feedView" class="hidden">
         <div class="position-row">
           <span id="position"></span>
@@ -204,9 +204,9 @@
   <div id="toast" class="toast" aria-live="polite"></div>
   <script src="feed-bootstrap.js?v=popover-outside-dismiss-01"></script>
   <script src="giveaway-ui.js?v=giveaway-separate-view-fix-01"></script>
-  <script src="progressive-personalization-ui.js?v=catalog-sort-20261204"></script>
+  <script src="progressive-personalization-ui.js?v=catalog-rank-date-20261204"></script>
   <script src="deep-two-stage-ui.js?v=deep-site-mirror-01"></script>
-  <script src="app.js?v=catalog-sort-20261204"></script>
+  <script src="app.js?v=catalog-rank-date-20261204"></script>
   <script src="paid-freshness-ui.js?v=visual-main-list-refresh-handoff-implement-01"></script>
   <script src="image-swipe-sync.js?v=image-swipe-sync-1"></script>
   <script src="package-deal-ui.js?v=compact-purchase-options-1"></script>
