@@ -97,7 +97,46 @@ jobs:
           set -euo pipefail
           python scripts/test_live_site_readback.py
           python scripts/test_visual_material_freshness_guard.py
+          PYTHONPATH=scripts python - <<'PY'
+          import copy
+          import json
+          from pathlib import Path
+          import build_final_visual_payload as producer
+          path=Path('data/production/visual/current.json')
+          previous=json.loads(path.read_text())
+          rows=previous['items']
+          assert rows, 'expected actual nonempty canonical catalogue'
+          legacy=copy.deepcopy(previous)
+          for row in legacy['items']:
+              row.pop('catalog_added_at_utc', None)
+          reconstructed=copy.deepcopy(legacy)
+          producer.stamp_catalog_added_dates(reconstructed, legacy)
+          historical={r['id']:r['catalog_added_at_utc'] for r in reconstructed['items']}
+          assert len(historical)==len(rows)
+          assert all(historical.values()), 'complete Git history must recover dates for real catalogue'
+          for row in reconstructed['items']:
+              assert {k:v for k,v in row.items() if k!='catalog_added_at_utc'} == next(x for x in legacy['items'] if x['id']==row['id'])
+          print('CATALOG_REAL_GIT_HISTORY_OK', len(historical), 'known,', len(set(historical.values())), 'distinct', min(historical.values()), max(historical.values()))
+          PY
           python scripts/build_final_visual_payload.py
+          PYTHONPATH=scripts python - <<'PY'
+          import json
+          import subprocess
+          from pathlib import Path
+          from build_final_visual_payload import catalog_date_utc
+          path='data/production/visual/current.json'
+          previous=json.loads(subprocess.check_output(['git','show','HEAD:'+path],text=True))
+          actual=json.loads(Path(path).read_text())
+          before={r['id']:catalog_date_utc(r.get('catalog_added_at_utc')) for r in previous['items']}
+          historical=__import__('build_final_visual_payload').catalog_history_dates(before.keys(),{key for key,date in before.items() if date is None})
+          for row in actual['items']:
+              key=row['id']
+              date=catalog_date_utc(row.get('catalog_added_at_utc'))
+              assert date is not None, ('missing real build date',key)
+              if key in before:
+                  assert date==(before[key] or historical.get(key)), ('continuous membership date changed',key)
+          print('CATALOG_REAL_BUILD_DATES_OK', len(actual['items']), 'known', sum(r['id'] in before for r in actual['items']), 'retained/recovered')
+          PY
           python scripts/normalize_visual_media_urls.py
           python scripts/isolate_site_publication_defects.py data/production/visual/current.json
           python scripts/build_site_status.py
