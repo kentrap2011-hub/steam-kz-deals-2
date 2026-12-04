@@ -44,6 +44,7 @@ ISOLATED_SANDBOX_ONLY_WRITERS = {
 V3_CANONICAL_WRITERS = {
     ".github/workflows/ingest-dossier-v3.yml",
     ".github/workflows/ingest-dossier-v3-issue-queue.yml",
+    ".github/workflows/ingest-dossier-v3-batch.yml",
 }
 
 
