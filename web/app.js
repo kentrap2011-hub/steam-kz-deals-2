@@ -399,7 +399,7 @@ function renderCatalog(){
   const canonical=state.queue.ids.map(id=>byId.get(id)).filter(Boolean);
   const ordered=ui.sortCatalog(canonical,mode);
   const select=$('catalogSort');if(select){select.value=mode;select.disabled=!ordered.length;}
-  if($('catalogSortHint'))$('catalogSortHint').textContent=ui.CATALOG_SORTS[mode].hint;
+  if($('catalogSortHint'))$('catalogSortHint').textContent=ui.catalogSortHint(canonical,mode);
   $('catalogCount').textContent=ordered.length+' предложений';
   $('catalogList').innerHTML=ordered.length?ordered.map(g=>miniCard(g,'catalog',mode,ui.catalogCanonicalPosition(g))).join(''):'<div class="empty">Активных предложений нет.</div>';
 }
