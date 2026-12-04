@@ -2,6 +2,8 @@ import unittest
 from datetime import datetime, timezone, timedelta
 import purchase_offer_model_v3_shadow as m
 import collect_purchase_offer_v3_shadow as collector
+import collect_purchase_archive_history_v3 as archive
+import purchase_ownership_evidence_v3 as ownership
 
 
 class ModelTest(unittest.TestCase):
@@ -82,6 +84,19 @@ class ModelTest(unittest.TestCase):
         self.assertEqual(bundle['public_final_kzt'],150)
         self.assertFalse(bundle['account_quote_verified'])
         self.assertFalse(bundle['eligible_for_frozen_replay'])
+
+    def test_public_library_and_owner_manifest(self):
+        self.assertEqual(ownership.parse_public_library(b'<html>private</html>')['status'],'not_public_xml_or_unavailable')
+        self.assertEqual(ownership.parse_public_library(b'<gamesList><games><game><appID>12</appID></game></games></gamesList>')['game_count'],1)
+        manifest={'source':'owner_confirmed_entitlement_export','account_binding':'local','observed_at_utc':'2026-12-04T17:00:00Z','owned_appids':['12'],'base_games_complete':True,'dlc_complete':False}
+        self.assertFalse(ownership.owner_manifest(manifest)['complete'])
+
+    def test_archive_observations_are_exact_entitlements(self):
+        fixture={'packages':{'Sub_1':{'packageid':1,'fixed_price_semantics':True,
+            'all_included_appids':['2'],'included_content_complete_for_all_included_appids':True,
+            'final_kzt':50,'included_content':[{'appid':'2','standalone_purchase_packageid':1,
+            'valuation_status':'verified_single_app_purchase_route','current_standalone_kzt':50}]}}}
+        self.assertEqual(archive.snapshot_prices(fixture),{('Sub_1',('2',)):50})
 
     def test_unknown_not_faked(self):
         p=self.p

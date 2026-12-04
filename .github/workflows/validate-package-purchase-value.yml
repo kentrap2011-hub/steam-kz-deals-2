@@ -11,6 +11,8 @@ on:
       - "scripts/purchase_offer_model_v3_shadow.py"
       - "scripts/replay_purchase_offer_model_v3_shadow.py"
       - "scripts/collect_purchase_offer_v3_shadow.py"
+      - "scripts/collect_purchase_archive_history_v3.py"
+      - "scripts/purchase_ownership_evidence_v3.py"
       - "scripts/test_purchase_offer_model_v3_shadow.py"
       - "reviews/purchase_model_shadow_evidence_20261204.json"
       - "config/fixed_package_purchase_option_contract.json"
@@ -105,11 +107,15 @@ jobs:
         run: pip install requests beautifulsoup4
       - name: Run isolated shadow-model regressions
         run: python scripts/test_purchase_offer_model_v3_shadow.py
+      - name: Recover actual archived exact-offer price observations
+        run: python scripts/collect_purchase_archive_history_v3.py --output "$RUNNER_TEMP/purchase-model-v3-archive-history.json"
       - name: Replay full pre-cap old catalogue against inactive model
-        run: python scripts/replay_purchase_offer_model_v3_shadow.py --output "$RUNNER_TEMP/purchase-model-v3-replay.json"
-      - name: Bounded public dynamic-bundle discovery (separate observation)
+        run: python scripts/replay_purchase_offer_model_v3_shadow.py --archive-history "$RUNNER_TEMP/purchase-model-v3-archive-history.json" --output "$RUNNER_TEMP/purchase-model-v3-replay.json"
+      - name: Full public offer discovery (separate later observation)
         continue-on-error: true
-        run: python scripts/collect_purchase_offer_v3_shadow.py --appids 35700,35720 --output "$RUNNER_TEMP/purchase-model-v3-public-bundles.json"
+        run: python scripts/collect_purchase_offer_v3_shadow.py --output "$RUNNER_TEMP/purchase-model-v3-public-bundles.json"
+      - name: Check public library availability without exposing owned IDs
+        run: python scripts/purchase_ownership_evidence_v3.py --public-probe --output "$RUNNER_TEMP/purchase-model-v3-ownership-probe.json"
       - name: Upload comparison report without production publication
         if: always()
         uses: actions/upload-artifact@v4
@@ -118,4 +124,6 @@ jobs:
           path: |
             ${{ runner.temp }}/purchase-model-v3-replay.json
             ${{ runner.temp }}/purchase-model-v3-public-bundles.json
+            ${{ runner.temp }}/purchase-model-v3-archive-history.json
+            ${{ runner.temp }}/purchase-model-v3-ownership-probe.json
           if-no-files-found: warn

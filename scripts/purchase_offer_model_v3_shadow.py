@@ -254,6 +254,7 @@ def score_offers(items, offers, content, aliases, extra, history_snapshot, as_of
     ownership_complete = bool(ownership.get('source') and ownership.get('complete') is True
                               and ownership.get('account_binding'))
     exact_history = extra.get('offer_history') or {}
+    archived_history = extra.get('archive_price_observations') or {}
     dlc_evidence = extra.get('content_evidence') or {}
     novelty = extra.get('novelty_evidence') or {}
     weights = policy['weights']
@@ -288,6 +289,17 @@ def score_offers(items, offers, content, aliases, extra, history_snapshot, as_of
                      'previously_free': hr.get('history_quality') == 'previously_free'}
         hist = history_position(h, offer)
         rare = rarity_points(h, offer, as_of, policy)
+        archived = archived_history.get(key+':'+','.join(sorted(member_ids,key=int))) if offer.get('contents_complete') else None
+        archive_summary = None
+        if archived and archived.get('country_code') == 'KZ' and archived.get('source') and not offer.get('account_binding'):
+            observations = [r for r in archived.get('daily_prices',[]) if number(r.get('final_kzt')) and r['final_kzt']>0]
+            archive_summary = {'source':archived['source'],'observed_days':len(observations),
+                'equal_or_lower_observed_days':sum(r['final_kzt']<=offer['final_kzt'] for r in observations),
+                'observed_period_min_kzt':archived.get('observed_period_min_kzt'), 'missing_days_are_unknown':True}
+            # A contiguous run of daily observations can support the daily proxy;
+            # absence in the sale shortlist never supplies a price observation.
+            if rare is None:
+                rare = rarity_points({**archived,'daily_coverage_complete':True},offer,as_of,policy)
         if hist == 'unverified':
             reasons.append('history_position_unknown')
         if rare is None:
@@ -401,7 +413,7 @@ def score_offers(items, offers, content, aliases, extra, history_snapshot, as_of
                        'owned_appids': sorted(member_ids & owned, key=int),
                        'new_or_ownership_unknown_appids': sorted(unowned,key=int),
                        'unknown_fit_game_appids': unknown_games, 'dlc': dlcs, 'history_quality':hist,
-                       'rarity': rare, 'uncertainty': sorted(set(reasons)), 'blocked':blocked,
+                       'rarity': rare, 'archive_observed_history':archive_summary, 'uncertainty': sorted(set(reasons)), 'blocked':blocked,
                        'entitlements_complete': offer.get('contents_complete') is True})
     return scores
 
@@ -475,6 +487,7 @@ def replay(old_items, store, fixed, metadata, history, extra, as_of, rate, polic
               'eligible_conditional':len(eligible),'winners':len(winners),
               'exact_content':sum(r['entitlements_complete'] for r in scores),
               'rarity_known':sum(r['rarity'] is not None for r in scores),
+              'archived_price_observations_available':sum(r.get('archive_observed_history') is not None for r in scores),
               'dynamic':sum(r['offer_id'].startswith('Bundle_') for r in scores),
               'blocked':sum(bool(r['blocked']) for r in scores),
               'unknown_ownership':sum('ownership_incomplete' in r['uncertainty'] for r in scores)},

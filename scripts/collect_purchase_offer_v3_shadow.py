@@ -5,6 +5,7 @@ anonymous StoreBrowse quote as an account-specific payable price.
 """
 import argparse
 import json
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 import build_fixed_package_purchase_options as store_api
@@ -69,7 +70,10 @@ def normalize(item, key, observed):
             'discount_percent':opt.get('discount_pct'),'entitlement_ids':[str(x) for x in members],
             'nested_package_ids':nested_ids,'membership_requires_review':not members or unresolved_nested,
             'end_utc':datetime.fromtimestamp(min(end_values),tz=timezone.utc).isoformat() if end_values else None,
-            'pricing_mode':'unknown' if is_bundle else 'fixed_sub',
+            'pricing_mode':('must_purchase_together' if opt.get('must_purchase_as_set') is True else
+                            'complete_the_set' if opt.get('must_purchase_as_set') is False else 'unknown') if is_bundle else 'fixed_sub',
+            'bundle_discount_pct':opt.get('bundle_discount_pct') if is_bundle else None,
+            'purchase_option_fields':sorted(opt.keys()) if is_bundle else [],
             'account_quote_verified':False,
             'requires_account_quote':is_bundle,
             'eligible_for_frozen_replay':False}
@@ -137,7 +141,11 @@ def main():
     out.parent.mkdir(parents=True,exist_ok=True)
     out.write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
     print(json.dumps({k:v for k,v in report.items() if k!='public_offer_observations'},ensure_ascii=False))
-    print('PUBLIC_BUNDLE_OBSERVATIONS',json.dumps([r for r in report['public_offer_observations'] if r['id'].startswith('Bundle_')],ensure_ascii=False))
+    bundles=[r for r in report['public_offer_observations'] if r['id'].startswith('Bundle_')]
+    print('PUBLIC_BUNDLE_COUNTS',json.dumps({'bundle_count':len(bundles),'with_price':sum(r.get('status')=='public_observation_only' for r in bundles),
+        'with_known_pricing_mode':sum(r.get('pricing_mode') in {'must_purchase_together','complete_the_set'} for r in bundles),
+        'exact_membership_without_review':sum(r.get('membership_requires_review') is False for r in bundles)},ensure_ascii=False))
+    print('TRINE_PUBLIC_BUNDLES',json.dumps([r for r in bundles if r['id'] in {'Bundle_12292','Bundle_12293','Bundle_12294'}],ensure_ascii=False))
 
 
 if __name__=='__main__':

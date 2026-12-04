@@ -17,6 +17,8 @@ def main():
     parser.add_argument('--visible-only', action='store_true',
                         help='explicit incomplete diagnostic; not full replay')
     parser.add_argument('--evidence', default='reviews/purchase_model_shadow_evidence_20261204.json')
+    parser.add_argument('--archive-history', help='optional verified archived price observations')
+    parser.add_argument('--public-observations', help='optional later public discovery, used only for corroboration diagnostics')
     args = parser.parse_args()
     output = Path(args.output).resolve()
     root = Path.cwd().resolve()
@@ -30,6 +32,11 @@ def main():
     payload = model.load(pre/'chatgpt_payload.json')
     rate = payload['fx_binding']['kzt_per_rub']
     extra = model.load(args.evidence)
+    if args.archive_history:
+        archived = model.load(args.archive_history)
+        if archived.get('as_of') != as_of.isoformat():
+            raise SystemExit('archive clock mismatch')
+        extra['archive_price_observations'] = archived.get('entries', {})
     if args.visible_only:
         items = visible['items']
     else:
@@ -42,6 +49,7 @@ def main():
         class Captured(Exception):
             pass
         captured = []
+        clock_diagnostics = {}
         def capture(ready, *, full_ranked_scope):
             if not full_ranked_scope:
                 raise RuntimeError('not full pre-cap ranked scope')
@@ -50,14 +58,30 @@ def main():
         with tempfile.TemporaryDirectory(prefix='purchase-v3-shadow-') as td:
             old.OUT = Path(td)/'old.json'
             old.OUT.write_text(json.dumps(visible), encoding='utf-8')
-            old.datetime = FrozenDateTime
-            old.base_builder.datetime = FrozenDateTime
-            old.progressive_personalization.datetime = FrozenDateTime
+            from unittest.mock import patch
+            from contextlib import ExitStack
+            original_expiry = old.base_builder.sale_expired
+            original_enrich = old.base_builder.enrich_history_and_remove_expired
+            def expiry_at_snapshot(value, ignored_now):
+                return original_expiry(value, as_of)
+            def enrich_at_snapshot(ready, context, payload):
+                clock_diagnostics['before_expiry'] = len(ready.get('items', []))
+                result = original_enrich(ready, context, payload)
+                clock_diagnostics['after_expiry'] = len(result.get('items', []))
+                clock_diagnostics['removed_by_expiry'] = result.get('expired_family_ids_removed_at_build', [])
+                return result
             old.cap_visible_paid_offers = capture
-            try:
-                old.main()
-            except Captured:
-                pass
+            with ExitStack() as stack:
+                for module in (old, old.base_builder, old.base_builder.visual_builder,
+                               old.progressive_personalization, old.priority_ranking, old.commercial_refresh):
+                    if hasattr(module, 'datetime'):
+                        stack.enter_context(patch.object(module, 'datetime', FrozenDateTime))
+                stack.enter_context(patch.object(old.base_builder, 'sale_expired', expiry_at_snapshot))
+                stack.enter_context(patch.object(old.base_builder, 'enrich_history_and_remove_expired', enrich_at_snapshot))
+                try:
+                    old.main()
+                except Captured:
+                    pass
         if not captured:
             raise SystemExit('canonical old full build did not reach pre-cap capture')
         items = captured
@@ -66,6 +90,7 @@ def main():
         model.load(pre/'history_snapshot.json'),extra,as_of,rate,model.load(model.CONFIG),
         model.load('config/mailing_policy.json'))
     result['full_scope_rebuilt'] = not args.visible_only
+    result['clock_diagnostics'] = clock_diagnostics if not args.visible_only else None
     result['published_old_internal_count'] = visible['visible_paid_publication']['ranked_internal_count']
     result['old_rebuilt_top100_matches_published'] = result['old_top100'] == [x['id'] for x in visible['items']]
     result['old_scope_count_matches_published'] = len(items) == result['published_old_internal_count']
@@ -76,10 +101,23 @@ def main():
     result['comparison_status'] = ('EXACT_PUBLISHED_REPLAY' if result['old_scope_count_matches_published'] and result['old_rebuilt_top100_matches_published'] else 'REBUILT_OLD_VS_NEW_NOT_EXACT_PUBLISHED_REPLAY')
     result['published_visible_scores'] = [{'id':x['id'],'rank':x.get('priority_rank'),'score':x.get('total_score')} for x in visible['items']]
     result['published_full_scope_ids'] = sorted(published_ids)
+    # The full source index preserves the full-build order; the commercial-only
+    # refresh can reorder the visible 100 without changing that stored order.
+    result['published_full_build_order'] = [x['id'] for x in visible.get('giveaway_analysis_source',{}).get('cards',[])]
+    result['published_scope_exact'] = (len(items) == result['published_old_internal_count'] and rebuilt_ids == published_ids)
+    if result['published_scope_exact'] and not result['old_rebuilt_top100_matches_published']:
+        result['comparison_status'] = 'SAME_FULL_SCOPE_REBUILT_OLD_VS_NEW_NOT_EXACT_VISIBLE_REFRESH_ORDER'
+    if args.public_observations:
+        live = model.load(args.public_observations)
+        later = {x['id']:x for x in live.get('public_offer_observations', []) if x.get('status')=='public_observation_only'}
+        result['later_public_corroboration'] = {'observed_at_utc':live.get('observed_at_utc'),
+            'observed_offer_count':len(later),'matching_frozen_prices':sum(x['offer_id'] in later and later[x['offer_id']].get('public_final_kzt')==x['price_kzt'] for x in result['offers']),
+            'new_public_dynamic_count':sum(k.startswith('Bundle_') for k in later),
+            'not_used_as_frozen_evidence':True}
     output.parent.mkdir(parents=True,exist_ok=True)
     output.write_text(json.dumps(result,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
     print(json.dumps({k:result[k] for k in ('full_scope_rebuilt','old_full_scope_count','published_old_internal_count',
-        'old_scope_count_matches_published','old_rebuilt_top100_matches_published','comparison_status','published_full_ids_not_rebuilt','rebuilt_ids_not_in_published_full_scope','counts','new_conditional_top100')},ensure_ascii=False))
+        'old_scope_count_matches_published','old_rebuilt_top100_matches_published','comparison_status','published_scope_exact','clock_diagnostics','published_full_ids_not_rebuilt','rebuilt_ids_not_in_published_full_scope','counts','new_conditional_top100')},ensure_ascii=False))
     print('TOP_COMPARISON',json.dumps([r for r in result['comparison'] if r['old']['rank'] and r['old']['rank'] <= 15],ensure_ascii=False))
     print('REAL_CASES',json.dumps([r for r in result['offers'] if r['offer_id'] in {
         'Sub_13770','Sub_89935','Sub_1066634','Sub_1197937','Sub_466138','Sub_47491','Sub_692569','Sub_648168','Sub_466140'}],ensure_ascii=False))
