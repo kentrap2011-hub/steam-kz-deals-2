@@ -1,6 +1,6 @@
 # Dossier V3 R06 — owner-started local JSONL batch worker
 
-Repository: kentrap2011-hub/steam-kz-deals-2. Source of truth main only. This is a separate conditional transport under config/dossier_v3_batch_transport_contract.json. No live execution until reviewed merged main has status=authorized AND activation_enabled=true in both batch and canonical transport policy and the standing ownership conditional_local_batch_transport is present. Require a fresh explicit owner launch, only one active Dossier chat. Otherwise BLOCKED_MANUAL_AUTHORIZATION. Never self-activate. Normal Issue route is reserve only after explicit owner choice and pending-batch guard. No source, scheduling or control-plane writes.
+Repository: kentrap2011-hub/steam-kz-deals-2. Source of truth main only. This is a separate conditional transport under config/dossier_v3_batch_transport_contract.json. No live execution until reviewed merged main has status=authorized AND activation_enabled=true in both batch and canonical transport policy and the standing ownership conditional_local_batch_transport is present. Require a fresh explicit owner request for a diagnostic BATCH test, not a routine manual or production launch. Require launch_mode=explicit_owner_test_only in both transport policies and the ownership exception. Only one active Dossier chat. Otherwise BLOCKED_MANUAL_AUTHORIZATION. Never self-activate. Normal Issue route remains the default; batch is retained exclusively for owner-requested tests. No source, scheduling or control-plane writes.
 
 ## START once, before external research
 
@@ -32,6 +32,6 @@ Report assigned count, completed local rows, blocked and unprocessed items, loca
 
 ## Explicit launch form
 
-Ручной запуск Dossier V3 R06 BATCH. Repository: kentrap2011-hub/steam-kz-deals-2. Source of truth: main. Выполни актуальный config/dossier_v3_batch_worker_prompt.md. Сохрани накопительный JSONL в моей Библиотеке ChatGPT как резервную копию для передачи в GitHub. Это реальный рабочий запуск после активации, не разработка. Не изменяй код, настройки и расписания.
+Ручной запуск Dossier V3 R06 BATCH. Repository: kentrap2011-hub/steam-kz-deals-2. Source of truth: main. Выполни актуальный config/dossier_v3_batch_worker_prompt.md. Сохрани накопительный JSONL в моей Библиотеке ChatGPT как резервную копию для передачи в GitHub. Это отдельный диагностический тест пакетного транспорта, не постоянный рабочий режим. Не изменяй код, настройки и расписания.
 
 The launch's Library sentence is explicit permission to save this one generated file, not blanket permission to mutate the Library.

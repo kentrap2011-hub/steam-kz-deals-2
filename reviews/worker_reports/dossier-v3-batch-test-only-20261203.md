@@ -1,0 +1,3 @@
+# Dossier V3 — retain batch for tests only
+
+Owner decision 2026-12-03: do not adopt batch permanently until reliable 40-game completion at unchanged research quality. First live batch c8608fdb delivered 8 rows; GitHub Actions 47145563126 succeeded, 6 accepted from batch and 2 through simultaneous Issues. No claim that a runtime limit was established. Keep tested code and accepted data, no scheduler or research changes. Ordinary manual launcher uses Issues, guarded against prior pending batch. Separate explicit diagnostic BATCH launch only. Both intake gates remain enabled for authorized diagnostic files and recovery, not default routing. No concurrent Dossier workers. No new research run or data mutation. Merge only after exact-head CI.

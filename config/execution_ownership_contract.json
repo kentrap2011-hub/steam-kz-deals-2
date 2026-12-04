@@ -343,14 +343,15 @@
       "per_item_external_block": "In active manual Issue mode only, after materially distinct permitted public source routes fail for one exact assigned game, report BLOCKED_EXTERNAL with AppID, exact title, reason and missing critical evidence; do not publish or count an incomplete dossier, and continue the next GitHub-issued item in frozen order. No retry within the invocation, permanent exclusion, new queue, or automatic reordering. Unresolved slots remain GitHub-owned work for a future explicit launch. Systemic external research outage, authorization/identity failure, or inability to durably publish a completed result still stops the invocation.",
       "conditional_local_batch_transport": {
         "contract": "config/dossier_v3_batch_transport_contract.json",
-        "activation_gate": "only when reviewed merged main contract status=authorized and activation_enabled=true, and owner explicitly starts batch launcher",
+        "activation_gate": "Only when reviewed merged main contract status=authorized and activation_enabled=true, launch_mode=explicit_owner_test_only in both transport policies, and owner explicitly starts a diagnostic batch test. Ordinary R06 launches remain Issue-only. Permanent batch adoption requires proven reliable 40-game execution at unchanged R06 quality and separate owner decision.",
         "worker_may": "read validated frozen GitHub projection once; fully research and durably append each table locally before next game; create exactly one complete JSONL file at authorized batch path on main after the invocation",
         "github_owns": "verify source pin, exact ordered scope, deduplicate, create individual immutable candidates, canonical validation/receipts, terminal transport report and Deep refresh",
         "max_selected_items": 40,
         "normal_issue_route_retained": true,
         "exclusive_one_active_worker": true,
         "no_new_scheduler_or_semantic_retry": true,
-        "isolated_external_block": "same rule as active issue mode; skip only the blocked game, preserve completed independent tables; no research retry in invocation"
+        "isolated_external_block": "same rule as active issue mode; skip only the blocked game, preserve completed independent tables; no research retry in invocation",
+        "launch_mode": "explicit_owner_test_only"
       },
       "conditional_issue_transport": {
         "contract": "config/dossier_v3_issue_queue_contract.json",
