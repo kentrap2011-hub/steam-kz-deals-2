@@ -7,6 +7,11 @@ on:
   pull_request:
     paths:
       - "config/final_ranking_policy.json"
+      - "config/purchase_offer_model_v3_shadow.json"
+      - "scripts/purchase_offer_model_v3_shadow.py"
+      - "scripts/replay_purchase_offer_model_v3_shadow.py"
+      - "scripts/test_purchase_offer_model_v3_shadow.py"
+      - "reviews/purchase_model_shadow_evidence_20261204.json"
       - "config/fixed_package_purchase_option_contract.json"
       - "config/purchase_equivalence_overrides.json"
       - "scripts/apply_fixed_package_purchase_options.py"
@@ -81,3 +86,30 @@ jobs:
           set -euo pipefail
           node --check web/app.js
           node --check web/package-deal-ui.js
+
+  shadow-v3:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install existing deterministic dependencies
+        run: pip install requests beautifulsoup4
+      - name: Run isolated shadow-model regressions
+        run: python scripts/test_purchase_offer_model_v3_shadow.py
+      - name: Replay full pre-cap old catalogue against inactive model
+        run: python scripts/replay_purchase_offer_model_v3_shadow.py --output "$RUNNER_TEMP/purchase-model-v3-replay.json"
+      - name: Upload comparison report without production publication
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: purchase-model-v3-shadow-replay
+          path: ${{ runner.temp }}/purchase-model-v3-replay.json
+          if-no-files-found: warn
