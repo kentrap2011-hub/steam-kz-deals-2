@@ -1,16 +1,16 @@
 {
   "schema_version": 1,
   "contract": "SITE-CURRENT-STATUS-V1",
-  "generated_at_utc": "2026-12-04T07:05:39+00:00",
-  "source_snapshot_parent_commit_sha": "9a3ba2baf2f673215d822039b6cff386d6dfd5af",
+  "generated_at_utc": "2026-12-04T07:10:42+00:00",
+  "source_snapshot_parent_commit_sha": "0f58f8cebb4aa8aeeb94f24d4ef560732b6b114d",
   "source_bindings": {
-    "progressive_pass1_work_blob_sha": "344240c0e8f22a0b176a6053c52cecea99897116",
+    "progressive_pass1_work_blob_sha": "b9f0f48ad02685c1b8b8710c4676d72b2a378761",
     "progressive_pass1_state_blob_sha": "7ada757c14f44ee62001b04a6f05d62d306913dd",
-    "progressive_pass2_work_blob_sha": "dc8d54d86eb40d19c4a806854aada2fb87d3c010",
+    "progressive_pass2_work_blob_sha": "f6594d933176bd57c80582da74508fdf4a1ef1b5",
     "progressive_pass2_state_blob_sha": "ac937152de992e1325d3255d05b91927d1099f1e",
     "dossier_work_blob_sha": "fcc77435bac78de18e5f262456a223fe62ba97aa",
-    "russian_description_status_blob_sha": "3cd5f41e271d0347fe2d25ce7f48b44d90e3f0c0",
-    "publication_quarantine_blob_sha": "745ba02210d33c2c5692e7ee54b7196f8d50a3a0",
+    "russian_description_status_blob_sha": "ab01479f7ddbf2aab44ac657c4db75ba4de69c53",
+    "publication_quarantine_blob_sha": "ce5c7a0bd5c1a7b9503a542292ebd9ee2b17a5e4",
     "progressive_personalization_contract_blob_sha": "c6bb2e5341eed42335ff9739cc9df0385f5a7dc4",
     "progressive_pass1_contract_blob_sha": "9cdf09b0eba71984e1e031d16b29fc338ee42388",
     "progressive_pass2_contract_blob_sha": "f123546768fbf7f37b48db1aedee7f5d914a8989",
@@ -20,10 +20,10 @@
     "dossier_v3_receipt_tree_sha": "00bf68056d057a8538067060787a1f92eb564f8a",
     "deep_lite_contract_blob_sha": "89d4aad279d198454762f611335b076396c534c3",
     "deep_lite_state_blob_sha": "85470d1f6f52abce6495ddab5c3b8f3cb9d4caff",
-    "deep_lite_work_blob_sha": "0183f97f79f3e3cfc41a2ea3e361d589fdf70645",
+    "deep_lite_work_blob_sha": "330014d4c1ed245bcb76a39377fc32b45ebbc866",
     "deep_lite_ingest_report_blob_sha": "7ebbb30d663df8096a3f24da54c737f7571972f5",
-    "deep_lite_context_blob_sha": "f3052234ccb04a386a5504a7f8491ff2104b2d2a",
-    "deep_lite_taste_projection_blob_sha": "bdc183baa0a072ef78fa29b5f5c1f020942cddf9",
+    "deep_lite_context_blob_sha": "639b35c945b9a4c58180de2005a5426b4d870b65",
+    "deep_lite_taste_projection_blob_sha": "1d6030d44079b83c5297838171360a3506f43c48",
     "deep_lite_taste_queue_blob_sha": "3f3cdf11ebc2fc5ed915792eea1b741ecd23ff15"
   },
   "processing_status": {
@@ -33,8 +33,8 @@
     "fast_completed_not_fit_count": 0,
     "fast_incomplete_count": 0,
     "fast_error_count": 0,
-    "fast_skipped_due_to_authoritative_deep_count": 151,
-    "fast_remaining_count": 531,
+    "fast_skipped_due_to_authoritative_deep_count": 173,
+    "fast_remaining_count": 509,
     "fast_last_write_at_utc": null,
     "dossier_observability": "available",
     "dossier_last_write_at_utc": null,
@@ -120,7 +120,7 @@
       "complete": true
     },
     "translation_observability": "available",
-    "untranslated_game_count": 36,
+    "untranslated_game_count": 54,
     "translation_diagnostic_count": 0,
     "last_translation_attempt_at_utc": "2026-10-11T23:43:50+00:00",
     "last_successful_translation_at_utc": "2026-10-11T23:43:50+00:00",
@@ -128,14 +128,14 @@
     "site_quarantine_category_counts": {
       "card_explanation": 4
     },
-    "site_quarantine_last_change_at_utc": "2026-12-03T20:42:19.403280+00:00",
-    "site_status_generated_at_utc": "2026-12-04T07:05:39+00:00"
+    "site_quarantine_last_change_at_utc": "2026-12-04T07:08:45.053136+00:00",
+    "site_status_generated_at_utc": "2026-12-04T07:10:42+00:00"
   },
   "publication_quarantine": {
     "pending_count": 4,
     "category_counts": {
       "card_explanation": 4
     },
-    "last_change_at_utc": "2026-12-03T20:42:19.403280+00:00"
+    "last_change_at_utc": "2026-12-04T07:08:45.053136+00:00"
   }
 }
