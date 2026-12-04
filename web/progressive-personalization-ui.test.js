@@ -497,3 +497,41 @@ assert(!liteFallback.some(s=>s.key==='fast'||s.key==='deep'));
   assert(css.includes('.position-actions{flex-wrap:wrap')&&css.includes('.actions .deferred-action{grid-column:1/-1'));
   console.log('Deferred feed controls: navigation, reload, refreshed rank, per-game restore, confirmed reset and preserved local records: OK');
 }
+
+
+{
+  // Alternate sorting only reorders the published catalogue; ties and unknowns preserve canonical order.
+  const a={id:'a',title:'Zulu',analysis_state:'analyzed_fit',current_price_rub:400,original_price_rub:1000,discount_percent:60,sale_end_utc:'2027-01-02T00:00:00Z',score_breakdown:{personal_score:55,personal_max:60,total_score:70,purchase_score:15}};
+  const b={id:'b',title:'Alpha',analysis_state:'analyzed_fit',current_price_rub:100,original_price_rub:1000,discount_percent:90,sale_end_utc:'2027-01-01T00:00:00Z',score_breakdown:{personal_score:40,personal_max:60,total_score:79,purchase_score:39}};
+  const c={id:'c',title:'Beta',analysis_state:'not_analyzed',current_price_rub:50,original_price_rub:100,discount_percent:50,total_score:99,personal_score:59,purchase_score:12};
+  const d={id:'d',title:'Delta',analysis_state:'analyzed_fit',current_price_rub:null,original_price_rub:null,discount_percent:null,total_score:null};
+  const rows=[a,b,c,d],snapshot=JSON.stringify(rows);
+  const order=mode=>ui.sortCatalog(rows,mode).map(g=>g.id);
+  assert.deepStrictEqual(order('canonical'),['a','b','c','d']);
+  assert.deepStrictEqual(order('invalid'),order('canonical'));
+  assert.deepStrictEqual(order('taste'),['a','b','c','d']);
+  assert.deepStrictEqual(order('value'),['b','a','c','d']);
+  assert.deepStrictEqual(order('total'),['b','a','c','d']);
+  assert.deepStrictEqual(order('cheapest'),['c','b','a','d']);
+  assert.deepStrictEqual(order('discount'),['b','a','c','d']);
+  assert.deepStrictEqual(order('savings'),['b','a','c','d']);
+  assert.deepStrictEqual(order('purchase'),['b','a','c','d']);
+  assert.deepStrictEqual(order('ending'),['b','a','c','d']);
+  assert.deepStrictEqual(order('title'),['b','c','d','a']);
+  assert.strictEqual(ui.catalogMetric(b,'value'),79);
+  assert.strictEqual(ui.catalogMetric({...b,current_price_rub:0},'value'),null);
+  assert.strictEqual(ui.catalogMetric({...b,current_price_rub:0},'cheapest'),0);
+  assert.strictEqual(ui.catalogMetric({...b,score_breakdown:{personal_score:0,personal_max:60}},'taste'),0);
+  assert.strictEqual(ui.catalogMetric(c,'taste'),null);
+  assert.strictEqual(ui.catalogMetric(c,'total'),null);
+  assert.strictEqual(ui.catalogMetric(d,'cheapest'),null);
+  assert.strictEqual(ui.catalogMetric({...b,original_price_rub:1},'savings'),null);
+  assert.strictEqual(ui.catalogMetricLabel(b,'value'),'79 балла / 100 ₽');
+  const two={...a,deep_two_stage_site_contract:'DEEP-TWO-STAGE-SITE-PROJECTION-V1',stage2_status:'calibrated',stage2_calibrated_deep_fit_score_0_56:48,personal_quality_score_0_60:50,total_score_0_100:88,purchase_score_0_40:38};
+  assert.strictEqual(ui.catalogMetric(two,'taste'),50);
+  assert.strictEqual(ui.catalogMetric(two,'total'),88);
+  assert.strictEqual(ui.catalogMetric({...two,stage2_status:'awaiting_calibration'},'total'),null);
+  assert.strictEqual(JSON.stringify(rows),snapshot);
+  assert.deepStrictEqual(ui.sortCatalog([b,a].map(g=>({...g,current_price_rub:100})),'cheapest').map(g=>g.id),['b','a']);
+  console.log('Catalogue sorting: all modes, null and zero handling, stable ties, two-stage scores and immutable input: OK');
+}
