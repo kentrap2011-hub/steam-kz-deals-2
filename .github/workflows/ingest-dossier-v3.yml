@@ -8,6 +8,7 @@ on:
 
 permissions:
   contents: write
+  issues: read
 
 # Same canonical writer serialization as OLD/Lean and Deep work producer.
 concurrency:
@@ -96,4 +97,6 @@ jobs:
 
       - name: Refresh current V3 manual work view
         if: ${{ !cancelled() && steps.gate.outputs.activated == 'true' && steps.canonical_v3.outcome == 'success' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: bash scripts/persist_dossier_v3_manual_work.sh

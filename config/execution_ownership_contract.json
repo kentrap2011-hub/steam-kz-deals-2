@@ -420,6 +420,26 @@
         "log_contract": "chronological observed action/goal/tool outcome/error/next action; real timestamps when available; no private reasoning, secrets, raw tool responses or additional Dossier fields",
         "failure_policy": "no retry of ambiguous comment write; reconcile exact comment once if needed, report failure; logging failure is not failure of durable game submission; continue otherwise allowed research, disable diagnostic writes after confirmed persistent permission failure",
         "no_scheduler_or_semantic_retry": true
+      },
+      "conditional_persistent_resume": {
+        "allowed": true,
+        "authorization_source": "2026-12-04 explicit owner decision: remove repeated ChatGPT GitHub checks; GitHub issues exactly 40 eligible identities and persistent ChatGPT Library checkpoint after each game; recover previously saved rows before fresh work",
+        "launch_mode": "explicit_owner_test_only",
+        "canonical_launcher_prompt": "config/dossier_v3_resume_worker_prompt.md",
+        "ready_path": "data/production/pre_ai/dossier_v3_resume_ready.json",
+        "requires_reviewed_merged_source_on_main": true,
+        "requires_fresh_explicit_user_launch_every_run": true,
+        "explicit_owner_launch_phrase": "Ручной запуск Dossier V3 R06 RESUME",
+        "library_root": "/Dossier-R06-RESUME",
+        "library_permission": "explicit owner request in launch to persist plan/checkpoints and move completed run folders only to the same Library archive; no deletion",
+        "github_owns": "derive read-only ready view from existing bound manifest/projection, exact slots, all-state owner ticket census and pending/terminal batches; issue first min(40, eligible) identities; existing canonical batch writer validates all rows, scope, order, compatibility and receipts",
+        "worker_may": "one ready document read; no GitHub access during sequential unchanged research; persist confirmed immutable cumulative per-game checkpoints in Library; one exact existing digest-bound batch file write; on fresh explicit launch only recover saved exact prior bytes, never re-research or change original pin, then use fresh ready document only after terminal prior outcome",
+        "normal_github_calls": 2,
+        "recovery_exception": "extra exact read/reconciliation or one new ready read after earlier recovered package submission permitted; pending or absent refreshed assignment means STOP without research; no polling or automatic retry/relaunch",
+        "max_new_assigned_items": 40,
+        "normal_issue_route_retained": true,
+        "exclusive_one_active_worker": true,
+        "no_new_scheduler_or_semantic_retry": true
       }
     },
     "russian_description_one_shot": {
