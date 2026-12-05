@@ -278,6 +278,7 @@ const liveStats={
   deep_profile_version_unique_game_counts:{},
   dossier_v3_observability:'available',
   dossier_v3_current_total:685,
+  dossier_v3_queue_progress:{state:'available',total:641,today:12,fresh:260,refresh:155,missing:214,unconfirmed:0,ready:272,remaining:369},
   dossier_v3_current_accepted_count:13,
   dossier_v3_current_pending_count:672,
   dossier_v3_other_snapshots_accepted_count:100,
@@ -293,8 +294,25 @@ const currentStats=ui.statisticsSections(
 );
 const currentDossier=currentStats.find(section=>section.key==='dossier');
 assert.strictEqual(currentDossier.title,'Подготовка досье V3');
-assert.strictEqual(currentDossier.denominator,685);
-assert.deepStrictEqual(currentDossier.rows.map(row=>row.value),[13,672,100,113]);
+assert.strictEqual(currentDossier.denominator,641);
+assert.deepStrictEqual(currentDossier.rows.map(row=>row.value),[12,260,155,214]);
+assert.deepStrictEqual(currentDossier.totals.map(t=>t.value),[272,369]);
+assert.deepStrictEqual(currentDossier.totals.map(t=>t.percent.toFixed(1)),['42.4','57.6']);
+assert(Math.abs(currentDossier.rows.reduce((sum,row)=>sum+row.percent,0)-100)<1e-8);
+const dossierFor=p=>ui.statisticsSections({...liveStats,dossier_v3_queue_progress:p}).find(s=>s.key==='dossier');
+const partial=dossierFor({state:'partial',total:10,today:1,fresh:2,refresh:3,missing:1,unconfirmed:3,ready:3,remaining:7});
+assert.deepStrictEqual(partial.totals.map(t=>t.value),[3,7]);
+assert.strictEqual(partial.rows.reduce((sum,row)=>sum+row.percent,0),70);
+assert(partial.note.includes('3'));
+const empty=dossierFor({state:'available',total:0,today:0,fresh:0,refresh:0,missing:0,unconfirmed:0,ready:0,remaining:0});
+assert.strictEqual(empty.denominator,0);
+assert.deepStrictEqual(empty.totals.map(t=>t.percent),[0,0]);
+for(const invalid of [undefined,{state:'available',total:10,today:1},{...liveStats.dossier_v3_queue_progress,ready:999}]){
+  const section=dossierFor(invalid);
+  assert.strictEqual(section.denominator,null);
+  assert(section.rows.every(row=>row.value===null));
+  assert.deepStrictEqual(section.totals,[]);
+}
 assert.strictEqual(currentDossier.lastWriteAtUtc,'2026-12-01T12:50:00+00:00');
 assert.strictEqual(currentStats.find(section=>section.key==='deep').denominator,708);
 assert.strictEqual(currentStats.find(section=>section.key==='deep_history').denominator,708);
