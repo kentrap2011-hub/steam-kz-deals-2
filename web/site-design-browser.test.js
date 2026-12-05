@@ -14,6 +14,44 @@ const visual=fs.readFileSync(path.join(base,'data/production/visual/current.json
 const payload=JSON.parse(visual);assert(payload.items?.length>1,'Expected actual nonempty baseline visual');
 const statusFile=path.join(base,'data/production/site/current_status.json');
 const status=fs.existsSync(statusFile)?fs.readFileSync(statusFile):null;
+// Frozen old status lacks the new field. Derive a test-only projection from
+// the same committed queue and receipt inventory, not from the UI under test.
+const statusDoc=status?JSON.parse(status):null;
+const frozen=statusDoc?.processing_status;
+const priorProjection=frozen?.dossier_v3_queue_progress;
+function frozenDossierProgress(){
+  if(!frozen||frozen.dossier_v3_observability!=='available')return null;
+  if(priorProjection)return priorProjection;
+  const q=JSON.parse(fs.readFileSync(path.join(base,'data/production/pre_ai/dossier_v3_manual_work.json'),'utf8'));
+  const git=(...args)=>{const run=spawnSync('git',['-C',base,...args],{encoding:'utf8'});assert.equal(run.status,0,run.stderr);return run.stdout.trim()};
+  const b=statusDoc.source_bindings;
+  assert.equal(q.schema,'DOSSIER-V3-MANUAL-WORK-V1');
+  assert.equal(q.owner,'github_control_plane');
+  assert.equal(q.snapshot_id,frozen.dossier_v3_current_snapshot_id);
+  assert.equal(q.source_manifest_blob_sha,b.dossier_work_blob_sha);
+  assert.equal(q.source_manifest_blob_sha,git('rev-parse','HEAD:data/production/pre_ai/taste_steam_review_dossier_work.json'));
+  assert.equal(b.dossier_v3_receipt_tree_sha,git('rev-parse','HEAD:data/control/dossier_v3/accepted'));
+  assert.equal(b.dossier_v3_store_tree_sha,git('rev-parse','HEAD:data/cache/dossier_v3'));
+  const c=q.counts;
+  assert(Object.values(c).every(n=>Number.isSafeInteger(n)&&n>=0));
+  assert.equal(Object.values(c).reduce((a,b)=>a+b,0),q.source_required_count);
+  const receipts=path.join(base,'data/control/dossier_v3/accepted');
+  const current=fs.readdirSync(receipts).filter(n=>n.endsWith('--'+q.snapshot_id+'.json')).map(n=>JSON.parse(fs.readFileSync(path.join(receipts,n),'utf8')));
+  const accepted=c.accepted_current_snapshot||0;
+  assert.equal(current.filter(x=>x.status==='github_canonical_writer_published').length,accepted);
+  assert.equal(accepted,frozen.dossier_v3_current_accepted_count);
+  const utcDay=x=>new Date(x).toISOString().slice(0,10);
+  const today=current.filter(x=>x.status==='github_canonical_writer_published'&&utcDay(x.generated_at_utc)===utcDay(statusDoc.generated_at_utc)).length;
+  const fresh=(c.fresh_v3||0)+(c.fresh_legacy||0)+accepted-today;
+  const refresh=c.refresh_required||0,missing=c.missing_dossier||0;
+  const unconfirmed=(c.already_submitted||0)+(c.blocked_receipt||0);
+  assert.equal(q.work_count,refresh+missing);
+  assert.equal(today+fresh+refresh+missing+unconfirmed,q.source_required_count);
+  return {state:unconfirmed?'partial':'available',total:q.source_required_count,today,fresh,refresh,missing,unconfirmed,ready:today+fresh,remaining:refresh+missing+unconfirmed};
+}
+const dossierExpected=frozenDossierProgress();
+// Both browsers get identical test-server bytes. No repository data is changed.
+const browserStatus=statusDoc&&dossierExpected?Buffer.from(JSON.stringify({...statusDoc,processing_status:{...frozen,dossier_v3_queue_progress:dossierExpected}})):status;
 fs.mkdirSync(out,{recursive:true});
 const types={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.json':'application/json','.webmanifest':'application/manifest+json','.svg':'image/svg+xml','.png':'image/png','.ico':'image/x-icon'};
 const server=http.createServer((req,res)=>{
@@ -22,7 +60,7 @@ const server=http.createServer((req,res)=>{
   if(!match)return send(404,'text/plain','not found');
   const [,mode,relative]=match,dir=path.join(mode==='before'?base:root,'web');
   if(relative==='data/current.json')return send(200,'application/json',visual);
-  if(relative==='data/status.json'&&status)return send(200,'application/json',status);
+  if(relative==='data/status.json'&&browserStatus)return send(200,'application/json',browserStatus);
   const file=path.resolve(dir,relative||'index.html');
   if(!file.startsWith(dir+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile())return send(404,'text/plain','not found');
   return send(200,types[path.extname(file)]||'application/octet-stream',fs.readFileSync(file));
@@ -154,6 +192,41 @@ async function browserRun(mode,w,h,port){
     await poll(()=>evaluate("!document.getElementById('statisticsView').classList.contains('hidden')&&document.querySelectorAll('.statistics-stage').length>0"),'actual statistics');
     await wait(350);await screenshot('statistics');
     const statistics=await evaluate("document.getElementById('stageStatistics').innerText");
+    const otherStatistics=await evaluate("[...document.querySelectorAll('#stageStatistics .statistics-stage:not(.statistics-stage-dossier)')].map(e=>e.innerText)");
+    const dossierWrite=await evaluate("document.querySelector('.statistics-stage-dossier .statistics-last-write')?.innerText??null");
+    let newDossier=false;
+    if(mode==='after'){
+      newDossier=await evaluate("!!document.querySelector('.dossier-progress')");
+      if(dossierExpected&&['available','partial'].includes(dossierExpected.state)){
+        assert(newDossier,'New Dossier progress block missing');
+        const d=await evaluate(`(()=>{const e=document.querySelector('.dossier-progress'),bar=e.querySelector('.dossier-progress-bar'),br=bar.getBoundingClientRect();return {
+          total:e.querySelector('.dossier-progress-total b').innerText,
+          rows:[...e.querySelectorAll('.dossier-progress-row')].map(x=>[x.dataset.statField,x.querySelector('b').innerText]),
+          segments:[...bar.children].map(x=>({key:x.className,width:x.getBoundingClientRect().width,color:getComputedStyle(x).backgroundColor})),
+          barWidth:br.width,
+          totals:[...e.querySelectorAll('.dossier-progress-summary>div')].map(x=>[x.querySelector('span').innerText,x.querySelector('b').innerText,x.querySelector('small').innerText]),
+          summaryRects:[...e.querySelectorAll('.dossier-progress-summary>div')].map(x=>{const r=x.getBoundingClientRect();return {top:r.top,left:r.left,right:r.right}}),
+          overflow:[...e.querySelectorAll('.dossier-progress-row,.dossier-progress-summary>div')].some(x=>x.scrollWidth>x.clientWidth+1)
+        }})()`);
+        const p=dossierExpected,keys=['today','fresh','refresh','missing'];
+        const number=n=>n.toLocaleString('ru-RU');
+        const percent=n=>(p.total?n/p.total*100:0).toLocaleString('ru-RU',{minimumFractionDigits:1,maximumFractionDigits:1})+'%';
+        assert.equal(d.total,number(p.total));
+        assert.deepEqual(d.rows,keys.map(k=>[k,number(p[k])]));
+        assert.deepEqual(d.totals,[['Фактически готово',number(p.ready),percent(p.ready)],['Осталось исследовать',number(p.remaining),percent(p.remaining)]]);
+        const colors={today:'rgb(54, 132, 87)',fresh:'rgb(146, 203, 160)',refresh:'rgb(194, 170, 103)',missing:'rgb(114, 123, 137)'};
+        const positive=keys.filter(k=>p[k]>0);
+        assert(d.barWidth>0);
+        assert.deepEqual(d.segments.map(x=>x.key),positive.map(k=>'dossier-tone-'+k));
+        d.segments.forEach((x,i)=>{const k=positive[i];assert.equal(x.color,colors[k]);assert(Math.abs(x.width-d.barWidth*p[k]/p.total)<=1,'Dossier segment proportion '+k)});
+        assert(!d.overflow,'Dossier block overflow');
+        assert.equal(d.summaryRects.length,2);
+        assert(Math.abs(d.summaryRects[0].top-d.summaryRects[1].top)<=1&&d.summaryRects[0].right<=d.summaryRects[1].left,'Dossier totals must stay side by side');
+        console.log('DOSSIER_ACTUAL_QUEUE_PROGRESS_OK',w,p.total,p.ready,p.remaining);
+      }else if(dossierExpected&&dossierExpected.state==='unavailable'){
+        assert(newDossier&&await evaluate("document.querySelector('.dossier-progress-total b').innerText==='—'&&document.querySelectorAll('.dossier-progress-bar span').length===0"),'Unavailable Dossier projection must not invent counts');
+      }
+    }
     if(mode==='after')assert(await evaluate("document.documentElement.scrollWidth<=innerWidth+1&&document.getElementById('cardNavigation').getClientRects().length===0"),'Statistics overflow or feed dock visible');
     await evaluate("document.querySelector('.tab[data-tab=wishlist]').click();window.scrollTo({top:0,behavior:'instant'})");
     await poll(()=>evaluate("!document.getElementById('wishlistView').classList.contains('hidden')"),'wishlist view');
@@ -190,7 +263,7 @@ async function browserRun(mode,w,h,port){
       assert.deepEqual(await evaluate(rankExpression),initialRanks,'Restoring a game changed canonical badge');
     }
     console.log(mode,w,'actual title:',identity.title,'gallery image loaded:',imageLoaded);
-    return {identity,statistics,imageLoaded};
+    return {identity,statistics,otherStatistics,dossierWrite,newDossier,imageLoaded};
   }finally{
     // Close the browser through CDP first, then terminate only if needed. Cleanup cannot mask a test result.
     if(ws&&ws.readyState===WebSocket.OPEN){try{ws.send(JSON.stringify({id:999999,method:'Browser.close'}))}catch{}}
@@ -206,8 +279,11 @@ async function browserRun(mode,w,h,port){
     for(const [w,h] of [[320,800],[393,852],[1440,1000]]){
       const before=await browserRun('before',w,h,port),after=await browserRun('after',w,h,port);
       assert.deepEqual(after.identity,before.identity,'Producer fields changed '+w);
-      assert.equal(after.statistics,before.statistics,'Statistics values changed '+w);
-      evidence.push({viewport:[w,h],title:after.identity.title,identicalProducerFields:true,identicalStatistics:true,beforeImageLoaded:before.imageLoaded,afterImageLoaded:after.imageLoaded});
+      assert.deepEqual(after.otherStatistics,before.otherStatistics,'Unrelated statistics changed '+w);
+      assert.equal(after.dossierWrite,before.dossierWrite,'Dossier last write changed '+w);
+      // Only the deliberate old-to-new Dossier presentation is exempt.
+      if(!after.newDossier||priorProjection)assert.equal(after.statistics,before.statistics,'Statistics values changed '+w);
+      evidence.push({viewport:[w,h],title:after.identity.title,identicalProducerFields:true,identicalOtherStatistics:true,dossierProgressValidated:after.newDossier,identicalStatistics:after.statistics===before.statistics,beforeImageLoaded:before.imageLoaded,afterImageLoaded:after.imageLoaded});
     }
     fs.writeFileSync(path.join(out,'verification.json'),JSON.stringify({baselineSource:base,actualPayloadItems:payload.items.length,actualStatusAvailable:!!status,checks:evidence},null,2));
     console.log('PASS actual Chromium mobile and desktop, same canonical snapshot, navigation, actions, statistics, wishlist');
