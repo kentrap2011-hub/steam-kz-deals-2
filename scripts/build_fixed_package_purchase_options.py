@@ -404,7 +404,9 @@ def enrich_verified_included_content(packages, package_items):
     return content_request_count, route_request_count, len(content_appids)
 
 
-def main(*, shadow_dir=None):
+def main(*, shadow_dir=None, optimized_only=False):
+    if optimized_only and shadow_dir is None:
+        raise ValueError('optimized V3 mode requires isolated shadow output')
     if shadow_dir is not None:
         from purchase_v3_shared_collection import SharedFetch
         shadow_dir=Path(shadow_dir).resolve()
@@ -420,13 +422,13 @@ def main(*, shadow_dir=None):
         module.fetch_raw_batch=cache
         module.OUT=shadow_dir/'fixed_package_options.json'
         try:
-            return main_with_shared_collection(cache,shadow_dir)
+            return main_with_shared_collection(cache,shadow_dir,optimized_only=optimized_only)
         finally:
             module.fetch_raw_batch,module.OUT=original_fetch,original_out
     return main_with_shared_collection()
 
 
-def main_with_shared_collection(cache=None,shadow_dir=None):
+def main_with_shared_collection(cache=None,shadow_dir=None,*,optimized_only=False):
     started = time.monotonic()
     index, appids = load_current_appids()
     app_items, app_request_count = fetch_app_items(appids)
@@ -508,7 +510,8 @@ def main_with_shared_collection(cache=None,shadow_dir=None):
     )
     if cache is not None:
         from purchase_v3_shared_collection import extend_existing_collection
-        extend_existing_collection(appids,package_ids,cache,shadow_dir,out['source_mailing_updated_at_utc'])
+        extend_existing_collection(appids,package_ids,cache,shadow_dir,out['source_mailing_updated_at_utc'],
+                                   optimized_only=optimized_only)
     print(json.dumps({
         'status': out['status'],
         'apps': len(appids),
@@ -527,4 +530,6 @@ if __name__ == '__main__':
     import argparse
     parser=argparse.ArgumentParser()
     parser.add_argument('--v3-shadow-dir',help='isolated collection integration preview; no production writes')
-    main(shadow_dir=parser.parse_args().v3_shadow_dir)
+    parser.add_argument('--v3-optimized',action='store_true',help='skip provably over-budget bundles in isolated V3 collection')
+    args=parser.parse_args()
+    main(shadow_dir=args.v3_shadow_dir,optimized_only=args.v3_optimized)
