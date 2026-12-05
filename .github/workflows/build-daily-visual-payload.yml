@@ -16,6 +16,10 @@ on:
     branches: [main]
     paths:
       - "scripts/build_final_visual_payload.py"
+      - "scripts/purchase_v3_publication.py"
+      - "config/purchase_v3_publication.json"
+      - "web/purchase-v3-ui.js"
+      - "web/purchase-v3-ui.css"
       - "scripts/progressive_personalization.py"
       - "scripts/progressive_pass1.py"
       - "scripts/progressive_pass2.py"
@@ -267,6 +271,33 @@ jobs:
             giveaway_needed=false
             commercial_needed=false
             echo "VISUAL_SCOPE full_progressive_build=true reason=progressive_visual_incompatible"
+          fi
+
+          # A new bound V3 source needs the existing full pre-cap catalogue.
+          # Never override the failed-upstream gate or use a stale source.
+          if [ "$EVENT_NAME" != "workflow_run" ] || \
+             { [ "${UPSTREAM_CONCLUSION:-}" = "success" ] && [ "${UPSTREAM_BRANCH:-}" = "main" ]; }; then
+            v3_full_required=$(PYTHONPATH=scripts python - <<'PY'
+          from datetime import datetime, timezone
+          import progressive_visual_activation_routing as routing
+          import purchase_v3_publication as v3
+          try:
+              payload=routing._read(routing.PAYLOAD)
+              store=routing._read(routing.STORE)
+              family=routing._read(routing.FAMILY)
+              visual=routing._read(routing.VISUAL)
+              required=(routing.source_integrity_ok(payload,store,family)
+                        and v3.requires_full_build(payload,visual,datetime.now(timezone.utc)))
+          except (OSError,ValueError,TypeError,AttributeError):
+              required=False
+          print('true' if required else 'false')
+          PY
+            )
+            if [ "$v3_full_required" = "true" ]; then
+              giveaway_needed=false
+              commercial_needed=false
+              echo "VISUAL_SCOPE full_purchase_v3_build=true reason=bound_v3_source_or_rollback"
+            fi
           fi
 
           echo "giveaway_only=$giveaway_needed" >> "$GITHUB_OUTPUT"

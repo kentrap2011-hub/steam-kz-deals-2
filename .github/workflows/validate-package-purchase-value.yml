@@ -7,6 +7,24 @@ on:
   pull_request:
     paths:
       - "config/final_ranking_policy.json"
+      - "config/purchase_offer_model_v3_shadow.json"
+      - "config/purchase_v3_publication.json"
+      - "scripts/purchase_v3_publication.py"
+      - "scripts/test_purchase_v3_publication.py"
+      - "web/purchase-v3-ui.css"
+      - ".github/workflows/build-pre-ai-store-snapshot.yml"
+      - "config/steam_owned_library.json"
+      - "scripts/purchase_offer_model_v3_shadow.py"
+      - "scripts/replay_purchase_offer_model_v3_shadow.py"
+      - "scripts/project_purchase_model_v3_site_preview.py"
+      - "web/purchase-v3-ui.js"
+      - "scripts/render_purchase_v3_ui_preview.cjs"
+      - "scripts/purchase_v3_shared_collection.py"
+      - "scripts/collect_purchase_offer_v3_shadow.py"
+      - "scripts/collect_purchase_archive_history_v3.py"
+      - "scripts/purchase_ownership_evidence_v3.py"
+      - "scripts/test_purchase_offer_model_v3_shadow.py"
+      - "reviews/purchase_model_shadow_evidence_20261204.json"
       - "config/fixed_package_purchase_option_contract.json"
       - "config/purchase_equivalence_overrides.json"
       - "scripts/apply_fixed_package_purchase_options.py"
@@ -81,3 +99,134 @@ jobs:
           set -euo pipefail
           node --check web/app.js
           node --check web/package-deal-ui.js
+
+  shadow-v3:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install existing deterministic dependencies
+        run: pip install requests beautifulsoup4
+      - name: Run isolated shadow-model regressions
+        run: |
+          python scripts/test_purchase_offer_model_v3_shadow.py
+          python scripts/test_purchase_v3_publication.py
+      - name: Preserve accepted model audit on integration-only revisions
+        id: model_audit_scope
+        shell: bash
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          accepted=48b6c92faa277142a529d0c0302bf69b6cada3c2
+          run_live=true
+          if [ "$PR_NUMBER" = "891" ] && git merge-base --is-ancestor "$accepted" HEAD && git diff --quiet "$accepted" HEAD -- \
+              config/purchase_offer_model_v3_shadow.json config/steam_owned_library.json config/mailing_policy.json \
+              scripts/purchase_offer_model_v3_shadow.py scripts/purchase_ownership_evidence_v3.py \
+              scripts/collect_purchase_offer_v3_shadow.py scripts/collect_purchase_archive_history_v3.py \
+              scripts/purchase_v3_shared_collection.py scripts/build_fixed_package_purchase_options.py \
+              scripts/project_purchase_model_v3_site_preview.py scripts/replay_purchase_offer_model_v3_shadow.py \
+              scripts/test_purchase_offer_model_v3_shadow.py reviews/purchase_model_shadow_evidence_20261204.json; then
+            run_live=false
+            echo "ACCEPTED_MODEL_AUDIT=47499039920 unchanged_model_inputs=true"
+          fi
+          echo "run_live=$run_live" >> "$GITHUB_OUTPUT"
+
+      - name: Validate integrated read-only browser controls offline
+        run: node scripts/render_purchase_v3_ui_preview.cjs
+
+      - name: Probe three public KZ bundle package structures (no account data)
+        if: steps.model_audit_scope.outputs.run_live == 'true'
+        continue-on-error: true
+        run: python scripts/purchase_ownership_evidence_v3.py --public-bundle-probe --output "$RUNNER_TEMP/purchase-model-v3-public-package-evidence.json"
+      - name: Recover actual archived exact-offer price observations
+        if: steps.model_audit_scope.outputs.run_live == 'true'
+        run: python scripts/collect_purchase_archive_history_v3.py --output "$RUNNER_TEMP/purchase-model-v3-archive-history.json"
+      - name: Exercise actual optimized publication collection and durable history in isolation
+        if: steps.model_audit_scope.outputs.run_live == 'true'
+        env:
+          PYTHONPATH: scripts
+        run: |
+          python - <<'PY'
+          import json, os, subprocess, tempfile
+          from datetime import timedelta
+          from pathlib import Path
+          from unittest.mock import patch
+          import purchase_v3_publication as pub
+          import purchase_offer_model_v3_shadow as model
+          import build_fixed_package_purchase_options as fixed
+          import collect_purchase_archive_history_v3 as archive
+          out=Path(os.environ['RUNNER_TEMP'])
+          side=out/'purchase-model-v3-current-observations.json'
+          sale=out/'purchase-model-v3-bundle-sale-observations.json'
+          with patch.object(pub,'mode',return_value='collect'), patch.object(pub,'SIDE',side), patch.object(pub,'SALE',sale), patch.object(fixed,'OUT',out/'fixed_package_options.json'):
+              pub.collect_in_existing_step()
+          current=model.load(side)
+          assert current['status']=='complete',current
+          assert current['sale_sha256']==pub.digest(sale)
+          metrics=current['metrics']
+          assert metrics['optimization_audit']['mode']=='actual_optimized_collection'
+          assert metrics['regular_price_polling_added'] is False
+          for name,doc in [('public-bundles',current['public']),('personal-bundles',current['personal']),('collection-metrics',metrics)]:
+              pub.write(out/('purchase-model-v3-'+name+'.json'),doc)
+          sales=model.load(sale)
+          assert sales['entries'], 'no sale observations'
+          with tempfile.TemporaryDirectory(prefix='v3-durable-history-') as td:
+              root=Path(td)
+              def git(*args):
+                  return subprocess.check_output(['git',*args],cwd=root,text=True)
+              git('init','-q')
+              git('config','user.name','V3 isolated test')
+              git('config','user.email','v3-test@example.invalid')
+              target=root/archive.DYNAMIC_PATH
+              target.parent.mkdir(parents=True)
+              target.write_bytes(sale.read_bytes())
+              git('add',archive.DYNAMIC_PATH)
+              git('commit','-qm','Isolated actual sale observation')
+              sha=git('rev-parse','HEAD').strip()
+              as_of=model.timestamp(sales['observed_at_utc'])+timedelta(days=1)
+              with patch.object(archive,'git',side_effect=git):
+                  recovered=archive.collect_dynamic(as_of,180)
+              assert set(recovered)==set(sales['entries'])
+              assert all(x['daily_prices'][0]['source_commit']==sha for x in recovered.values())
+              assert all(x['observation_days']==1 for x in recovered.values())
+          print('V3_ACTUAL_OPTIMIZED_PERSISTENCE',json.dumps({'http_batches':sum(metrics['requests_by_phase'].values()),'requests_by_phase':metrics['requests_by_phase'],'pruned_bundles':metrics['optimization_audit']['pruned_bundles'],'durable_series_recovered':len(recovered),'sale_bytes':sale.stat().st_size,'current_bytes':side.stat().st_size,'isolated_git_commit':True,'production_write':False}))
+          PY
+      - name: Replay frozen baseline and joint live conditional ranking
+        if: steps.model_audit_scope.outputs.run_live == 'true'
+        run: python scripts/replay_purchase_offer_model_v3_shadow.py --owner-snapshot config/steam_owned_library.json --archive-history "$RUNNER_TEMP/purchase-model-v3-archive-history.json" --public-observations "$RUNNER_TEMP/purchase-model-v3-public-bundles.json" --current-bundles "$RUNNER_TEMP/purchase-model-v3-personal-bundles.json" --output "$RUNNER_TEMP/purchase-model-v3-replay.json"
+      - name: Validate read-only site preview from same joint ranking artifact
+        if: steps.model_audit_scope.outputs.run_live == 'true'
+        run: python scripts/project_purchase_model_v3_site_preview.py --report "$RUNNER_TEMP/purchase-model-v3-replay.json" --output "$RUNNER_TEMP/purchase-model-v3-site-preview.json"
+      - name: Render offline mobile-friendly V3 UI preview
+        if: steps.model_audit_scope.outputs.run_live == 'true'
+        run: node scripts/render_purchase_v3_ui_preview.cjs "$RUNNER_TEMP/purchase-model-v3-site-preview.json" "$RUNNER_TEMP/purchase-model-v3-site-preview.html"
+      - name: Check public library availability without exposing owned IDs
+        if: steps.model_audit_scope.outputs.run_live == 'true'
+        run: python scripts/purchase_ownership_evidence_v3.py --public-probe --output "$RUNNER_TEMP/purchase-model-v3-ownership-probe.json"
+      - name: Upload comparison report without production publication
+        if: always() && steps.model_audit_scope.outputs.run_live == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: purchase-model-v3-shadow-replay
+          path: |
+            ${{ runner.temp }}/purchase-model-v3-replay.json
+            ${{ runner.temp }}/purchase-model-v3-site-preview.json
+            ${{ runner.temp }}/purchase-model-v3-site-preview.html
+            ${{ runner.temp }}/purchase-model-v3-public-bundles.json
+            ${{ runner.temp }}/purchase-model-v3-archive-history.json
+            ${{ runner.temp }}/purchase-model-v3-ownership-probe.json
+            ${{ runner.temp }}/purchase-model-v3-public-package-evidence.json
+            ${{ runner.temp }}/purchase-model-v3-personal-bundles.json
+            ${{ runner.temp }}/purchase-model-v3-current-observations.json
+            ${{ runner.temp }}/purchase-model-v3-bundle-sale-observations.json
+            ${{ runner.temp }}/purchase-model-v3-collection-metrics.json
+          if-no-files-found: warn

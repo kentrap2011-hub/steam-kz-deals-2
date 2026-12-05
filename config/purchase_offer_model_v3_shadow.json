@@ -1,0 +1,55 @@
+{
+  "contract": "PURCHASE-OFFER-MODEL-V3-SHADOW",
+  "status": "inactive_shadow_only",
+  "activation_enabled": false,
+  "weights": {
+    "anchor": 45,
+    "additional_games": 12,
+    "playable_completeness": 8,
+    "library_novelty": 5,
+    "history_position": 10,
+    "rarity": 10,
+    "comparable_savings": 5,
+    "price": 5
+  },
+  "additional_game_slots": [
+    8,
+    3,
+    1
+  ],
+  "potential_extra_points": 0.75,
+  "potential_extra_cap": 3,
+  "history_points": {
+    "record": 10,
+    "near_record": 8,
+    "good_vs_history": 6,
+    "well_above_history": 0,
+    "previously_free": 2,
+    "unverified": 4
+  },
+  "rarity": {
+    "minimum_daily_observations": 90,
+    "near_price_fraction": 0,
+    "method": "Neutral 5 points, blended with exact observed-day share and observed equal-or-lower-price episode rate per rolling 90 days; complete coverage uses contiguous-day formula",
+    "full_frequency_episodes_per_90_days": 3,
+    "neutral_points": 5
+  },
+  "comparison": {
+    "near_score_delta": 3,
+    "savings_full_points_fraction": 0.5
+  },
+  "completeness": {
+    "substantial": 6,
+    "smaller": 3,
+    "minor_requested": 1,
+    "nonplayable": 0,
+    "optional_gear_not_requested": 0
+  },
+  "provenance": "reviews/worker_reports/steam-purchase-model-real-offer-replay-20261204.md",
+  "notes": [
+    "Thresholds are provisional engineering choices; weights approved, activation requires separate director acceptance.",
+    "Missing ownership, historical recurrence, DLC facts, and exact bundle checkout are unknown, not invented.",
+    "Uses existing canonical deal_selection and visible_paid_publication budget/gates. No active ranking or schedules changed.",
+    "Rarity: neutral prior 5/10 when no comparable observations; partial evidence blends by observed-day coverage, gaps remain unknown, no regular-price polling. Full contiguous coverage uses the observed recurrence formula."
+  ]
+}
