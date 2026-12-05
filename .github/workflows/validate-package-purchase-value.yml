@@ -120,7 +120,7 @@ jobs:
       - name: Exercise existing collector with shared V3 collection in isolation
         run: python scripts/build_fixed_package_purchase_options.py --v3-shadow-dir "$RUNNER_TEMP"
       - name: Replay frozen baseline and joint live conditional ranking
-        run: python scripts/replay_purchase_offer_model_v3_shadow.py --owner-snapshot config/steam_owned_library.json --archive-history "$RUNNER_TEMP/purchase-model-v3-archive-history.json" --public-observations "$RUNNER_TEMP/purchase-model-v3-public-bundles.json" --current-bundles "$RUNNER_TEMP/purchase-model-v3-personal-bundles.json" --output "$RUNNER_TEMP/purchase-model-v3-replay.json"
+        run: python scripts/replay_purchase_offer_model_v3_shadow.py --owner-snapshot config/steam_owned_library.json --archive-history "$RUNNER_TEMP/purchase-model-v3-archive-history.json" --public-observations "$RUNNER_TEMP/purchase-model-v3-public-bundles.json" --current-bundles "$RUNNER_TEMP/purchase-model-v3-personal-bundles.json" --optimized-bundles "$RUNNER_TEMP/purchase-model-v3-optimized-personal-bundles.json" --output "$RUNNER_TEMP/purchase-model-v3-replay.json"
       - name: Validate read-only site preview from same joint ranking artifact
         run: python scripts/project_purchase_model_v3_site_preview.py --report "$RUNNER_TEMP/purchase-model-v3-replay.json" --output "$RUNNER_TEMP/purchase-model-v3-site-preview.json"
       - name: Render offline mobile-friendly V3 UI preview
@@ -141,6 +141,7 @@ jobs:
             ${{ runner.temp }}/purchase-model-v3-ownership-probe.json
             ${{ runner.temp }}/purchase-model-v3-public-package-evidence.json
             ${{ runner.temp }}/purchase-model-v3-personal-bundles.json
+            ${{ runner.temp }}/purchase-model-v3-optimized-personal-bundles.json
             ${{ runner.temp }}/purchase-model-v3-bundle-sale-observations.json
             ${{ runner.temp }}/purchase-model-v3-collection-metrics.json
           if-no-files-found: warn
