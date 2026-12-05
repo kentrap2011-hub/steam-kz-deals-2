@@ -8,6 +8,7 @@ on:
     paths:
       - "config/final_ranking_policy.json"
       - "config/purchase_offer_model_v3_shadow.json"
+      - "config/steam_owned_library.json"
       - "scripts/purchase_offer_model_v3_shadow.py"
       - "scripts/replay_purchase_offer_model_v3_shadow.py"
       - "scripts/collect_purchase_offer_v3_shadow.py"
@@ -113,10 +114,15 @@ jobs:
       - name: Recover actual archived exact-offer price observations
         run: python scripts/collect_purchase_archive_history_v3.py --output "$RUNNER_TEMP/purchase-model-v3-archive-history.json"
       - name: Replay full pre-cap old catalogue against inactive model
-        run: python scripts/replay_purchase_offer_model_v3_shadow.py --archive-history "$RUNNER_TEMP/purchase-model-v3-archive-history.json" --output "$RUNNER_TEMP/purchase-model-v3-replay.json"
+        run: python scripts/replay_purchase_offer_model_v3_shadow.py --owner-snapshot config/steam_owned_library.json --archive-history "$RUNNER_TEMP/purchase-model-v3-archive-history.json" --output "$RUNNER_TEMP/purchase-model-v3-replay.json"
       - name: Full public offer discovery (separate later observation)
         continue-on-error: true
         run: python scripts/collect_purchase_offer_v3_shadow.py --output "$RUNNER_TEMP/purchase-model-v3-public-bundles.json"
+      - name: Compute current conditional personal bundle prices from approved snapshot
+        if: success()
+        run: |
+          test -f "$RUNNER_TEMP/purchase-model-v3-public-bundles.json"
+          python scripts/purchase_ownership_evidence_v3.py --repository-estimate --owner-export config/steam_owned_library.json --public-discovery "$RUNNER_TEMP/purchase-model-v3-public-bundles.json" --output "$RUNNER_TEMP/purchase-model-v3-personal-bundles.json"
       - name: Check public library availability without exposing owned IDs
         run: python scripts/purchase_ownership_evidence_v3.py --public-probe --output "$RUNNER_TEMP/purchase-model-v3-ownership-probe.json"
       - name: Upload comparison report without production publication
@@ -130,4 +136,5 @@ jobs:
             ${{ runner.temp }}/purchase-model-v3-archive-history.json
             ${{ runner.temp }}/purchase-model-v3-ownership-probe.json
             ${{ runner.temp }}/purchase-model-v3-public-package-evidence.json
+            ${{ runner.temp }}/purchase-model-v3-personal-bundles.json
           if-no-files-found: warn
