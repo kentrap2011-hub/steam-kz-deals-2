@@ -58,13 +58,217 @@ def owner_manifest(doc):
             'dlc_complete':doc.get('dlc_complete') is True}
 
 
+
+def import_store_userdata(doc, *, complete=False):
+    """Minimize owner export in memory. Do not copy wishlist, profile or credentials."""
+    def read_ids(key, allow_zero=False):
+        rows = doc.get(key)
+        if not isinstance(rows, list) or not rows:
+            raise ValueError('missing ownership array: '+key)
+        if any(type(x) is not int or x < (0 if allow_zero else 1) for x in rows):
+            raise ValueError('invalid ownership array: '+key)
+        if len(set(rows)) != len(rows):
+            raise ValueError('duplicate ownership ids')
+        return frozenset(x for x in rows if x)
+    return {'apps':read_ids('rgOwnedApps'), 'packages':read_ids('rgOwnedPackages',True),
+            'complete':complete is True}
+
+
+def package_state(row, owned):
+    members = row['appids']
+    if row['packageid'] in owned['packages'] or members <= owned['apps']:
+        return 'owned'
+    if not owned['complete']:
+        return 'unknown'
+    if members & owned['apps']:
+        return 'partial_package_unknown'
+    return 'unowned'
+
+
+def estimate_bundle(bundle, owned):
+    """Conservative KZ whole-tenge estimate, never an authenticated quote.
+
+    Exact purchased package rows, not cheapest stand-alone app offers.
+    Fully owned means no personal purchase, never zero-price giveaway.
+    Unknown ownership or a partially owned multi-app package stays blocked.
+    """
+    result = {'id':bundle.get('id'), 'account_quote_verified':False,
+              'eligible_for_frozen_replay':False, 'personal_price_kzt':None}
+    def finish(status, **kw):
+        return dict(result, status=status, **kw)
+    if (bundle.get('country_code') != 'KZ' or bundle.get('contents_complete') is not True
+            or bundle.get('pricing_mode') not in ('complete_the_set','must_purchase_together')):
+        return finish('unverified_bundle')
+    packages = bundle.get('packages')
+    if not isinstance(packages,list) or not packages:
+        return finish('unverified_package_membership')
+    seen=set()
+    rows=[]
+    for p in packages:
+        pid=p.get('packageid')
+        ids=p.get('appids')
+        if (type(pid) is not int or pid<=0 or pid in seen or not isinstance(ids,list)
+                or not ids or any(type(a) is not int or a<=0 for a in ids)
+                or len(set(ids))!=len(ids)):
+            return finish('unverified_package_membership')
+        seen.add(pid)
+        rows.append(dict(p,appids=frozenset(ids)))
+    states=[package_state(p,owned) for p in rows]
+    if all(s=='owned' for s in states):
+        return finish('fully_owned_exclude')
+    if bundle['pricing_mode']=='must_purchase_together' and any(
+            s=='owned' or p['appids'] & owned['apps'] for p,s in zip(rows,states)):
+        return finish('must_purchase_together_owned_exclude')
+    if any(s not in ('owned','unowned') for s in states):
+        return finish('ownership_or_partial_package_unknown')
+    pct=bundle.get('bundle_discount_pct')
+    if type(pct) is not int or not 0<=pct<100:
+        return finish('unverified_bundle_discount')
+    if any(type(p.get('final_price_in_cents')) is not int or p['final_price_in_cents']<=0 for p in rows):
+        return finish('unverified_package_price')
+    public=bundle.get('public_final_in_cents')
+    if type(public) is not int or public<=0:
+        return finish('unverified_public_total')
+    # Candidate rounding rules. Validate against anonymous full basket first.
+    # The observed 631/842 KZT case is consistent with aggregate truncation,
+    # but does not prove a universal rule. Keep every compatible hypothesis.
+    def amounts(ps):
+        vals=[p['final_price_in_cents']*(100-pct) for p in ps]
+        return {'aggregate_floor_kzt':sum(vals)//10000,
+                'per_package_floor_kzt':sum(v//10000 for v in vals),
+                'aggregate_half_up_kzt':(sum(vals)+5000)//10000,
+                'per_package_half_up_kzt':sum((v+5000)//10000 for v in vals)}
+    if public%100:
+        return finish('unverified_currency_precision')
+    full=amounts(rows)
+    compatible=[k for k,v in full.items() if v==public//100]
+    if not compatible:
+        return finish('public_total_mismatch')
+    missing=[p for p,s in zip(rows,states) if s=='unowned']
+    candidates=amounts(missing)
+    possible=sorted(set(candidates[k] for k in compatible))
+    if possible[0]<=0:
+        return finish('minimum_price_unverified')
+    return finish('estimated_not_checkout_verified', estimates_kzt=possible,
+                  estimate_kzt=possible[0] if len(possible)==1 else None,
+                  rounding_candidates=compatible, missing_package_count=len(missing),
+                  regional_checkout_verified=False)
+
+
+def observe_bundle(item, key, fetch):
+    """Fetch only public package facts, never transmit owner IDs to Steam."""
+    from collect_purchase_offer_v3_shadow import options
+    from build_fixed_package_purchase_options import all_included_appids
+    pid=int(key.split('_')[1])
+    out={'id':key,'country_code':'KZ','contents_complete':False}
+    if item.get('item_type')!=2 or item.get('id')!=pid:
+        return out
+    opts=[o for o in options(item) if str(o.get('bundleid'))==str(pid)]
+    fields=('final_price_in_cents','bundle_discount_pct','must_purchase_as_set')
+    if not opts or any(tuple(o.get(k) for k in fields)!=tuple(opts[0].get(k) for k in fields) for o in opts):
+        return out
+    opt=opts[0]
+    mode=opt.get('must_purchase_as_set')
+    out.update(pricing_mode=('must_purchase_together' if mode is True else
+                            'complete_the_set' if mode is False else 'unknown'),
+               bundle_discount_pct=opt.get('bundle_discount_pct'))
+    def integer(v):
+        return int(v) if type(v) is int or (isinstance(v,str) and v.isdigit()) else None
+    out['public_final_in_cents']=integer(opt.get('final_price_in_cents'))
+    nested=(item.get('included_items') or {}).get('included_packages') or []
+    if not nested or any(not isinstance(p,dict) for p in nested):
+        return out
+    pids=[integer(p.get('id') or p.get('packageid')) for p in nested]
+    if any(not x or x<=0 for x in pids) or len(set(pids))!=len(pids):
+        return out
+    explicit=item.get('included_packageids')
+    if explicit is not None and set(map(integer,explicit))!=set(pids):
+        return out
+    # Nested membership alone cannot establish completeness without a matching
+    # independently exposed bundle-wide app union.
+    top={int(a) for a in item.get('included_appids') or [] if str(a).isdigit()}
+    if not top:
+        return out
+    returned={}
+    from build_fixed_package_purchase_options import BATCH_SIZE
+    for start in range(0,len(pids),BATCH_SIZE):
+        for p in fetch([{'packageid':x} for x in pids[start:start+BATCH_SIZE]]):
+            sub=p.get('id')
+            if p.get('item_type')!=1 or sub not in pids or sub in returned:
+                return out
+            returned[sub]=p
+    if set(returned)!=set(pids):
+        return out
+    packages=[]
+    union=set()
+    for nested_row,pid in zip(nested,pids):
+        p=returned[pid]
+        members=set(all_included_appids(p))
+        if not members or set(all_included_appids(nested_row)) - members:
+            return out
+        prices={integer(o.get('final_price_in_cents')) for o in options(p)
+                if str(o.get('packageid'))==str(pid)}
+        if len(prices)!=1 or None in prices:
+            return out
+        union |= members
+        packages.append({'packageid':pid,'appids':sorted(members),
+                         'final_price_in_cents':next(iter(prices))})
+    if union!=top:
+        return out
+    out.update(contents_complete=True,packages=packages)
+    return out
+
+
+def private_estimate(export_path, discovery_path, output_path, complete=False):
+    """Explicit local diagnostic. No production writes, uploads or account secrets."""
+    import os
+    from build_fixed_package_purchase_options import fetch_raw_batch, BATCH_SIZE
+    root=Path(__file__).resolve().parents[1]
+    source=Path(export_path).resolve()
+    output=Path(output_path).resolve()
+    if source.is_relative_to(root) or output.is_relative_to(root):
+        raise SystemExit('personal input and output must be outside repository')
+    owned=import_store_userdata(json.loads(source.read_text(encoding='utf-8')),complete=complete)
+    discovery=json.loads(Path(discovery_path).read_text(encoding='utf-8'))
+    if discovery.get('country_code')!='KZ':
+        raise SystemExit('KZ discovery required')
+    keys=sorted({x['id'] for x in discovery.get('public_offer_observations',[])
+                 if isinstance(x.get('id'),str) and x['id'].startswith('Bundle_')
+                 and x['id'][7:].isdigit() and int(x['id'][7:])>0})
+    rows=[]
+    for start in range(0,len(keys),BATCH_SIZE):
+        batch=keys[start:start+BATCH_SIZE]
+        items=fetch_raw_batch([{'bundleid':int(k[7:])} for k in batch])
+        for key in batch:
+            matches=[x for x in items if x.get('item_type')==2 and x.get('id')==int(key[7:])]
+            evidence=(observe_bundle(matches[0],key,fetch_raw_batch) if len(matches)==1
+                      else {'id':key})
+            rows.append(estimate_bundle(evidence,owned))
+    report={'observed_at_utc':datetime.now(timezone.utc).isoformat(),
+            'status':'private_current_estimates_only','not_frozen_replay_evidence':True,
+            'rows':rows}
+    # Refuse overwrite, use private permissions, never print personalised rows.
+    fd=os.open(output,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600)
+    with os.fdopen(fd,'w',encoding='utf-8') as fp:
+        json.dump(report,fp,ensure_ascii=False,indent=2)
+    print('PRIVATE_ESTIMATE_COMPLETE')
+
+
 def main():
     parser=argparse.ArgumentParser()
-    parser.add_argument('--public-probe',action='store_true')
+    modes=parser.add_mutually_exclusive_group(required=True)
+    modes.add_argument('--public-probe',action='store_true')
+    modes.add_argument('--private-estimate',action='store_true')
+    parser.add_argument('--owner-export')
+    parser.add_argument('--public-discovery')
+    parser.add_argument('--confirm-complete-export',action='store_true')
     parser.add_argument('--output',required=True)
     args=parser.parse_args()
-    if not args.public_probe:
-        raise SystemExit('only explicit public availability probe supported on CLI')
+    if args.private_estimate:
+        if not args.owner_export or not args.public_discovery:
+            parser.error('private estimate requires owner export and public discovery')
+        private_estimate(args.owner_export,args.public_discovery,args.output,args.confirm_complete_export)
+        return
     # Fetch the already canonically pinned profile without account secrets.
     import refine_visual_ranking as refiner
     profile,error=refiner.fetch_bound_profile(model.load('data/production/pre_ai/chatgpt_payload.json'))
