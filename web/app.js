@@ -482,6 +482,7 @@ async function init(){
   try{
     const res=await fetch(DATA_URL,{cache:'no-store'});if(!res.ok)throw new Error('data');
     data=await res.json();
+    window.PurchaseV3UI?.mount(data);
     siteStatus=await statusPromise;
     // The deploy staging layer may omit a broken optional giveaway presentation.
     // Source data/current.json stays byte-identical to its signed canonical input.
