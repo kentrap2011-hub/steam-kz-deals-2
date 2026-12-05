@@ -78,6 +78,8 @@ def source_bindings():
     # Committed Git tree identities prevent a stale V3 count surviving a
     # store/receipt update. Neither directory may be read as a loose cache.
     if site_v3_statistics.v3.enabled('reader'):
+        queue = site_v3_statistics.MANUAL_WORK
+        result['dossier_v3_manual_work_blob_sha'] = working_blob_sha(queue) if queue.is_file() else None
         for key, path in (
             ('dossier_v3_store_tree_sha', 'data/cache/dossier_v3'),
             ('dossier_v3_receipt_tree_sha', 'data/control/dossier_v3/accepted'),
@@ -330,7 +332,7 @@ def build_processing_status(generated_at):
     status.update(dossier)
     # V3 is a distinct, immutable, snapshot-bound accepted store. Do not mix
     # its completions into the legacy V2 group-progress counter or Deep claims.
-    status.update(site_v3_statistics.build(ROOT.resolve()))
+    status.update(site_v3_statistics.build(ROOT.resolve(), now=datetime.fromisoformat(generated_at.replace('Z', '+00:00'))))
     status.update(build_deep_lite_metrics(pass2_work))
 
     status.update(_copy_scope(pass2_scope, DEEP_SCOPE_FIELDS, 'Deep'))
@@ -468,6 +470,18 @@ def validate_document(doc, *, require_current_bindings=False):
         raise RuntimeError('site current status quarantine category mismatch')
 
     if require_current_bindings:
+        if status.get('dossier_v3_observability') == 'available':
+            progress = status.get('dossier_v3_queue_progress')
+            if not isinstance(progress, dict):
+                raise RuntimeError('V3 queue progress missing')
+            manifest = load_json(progressive_pass2.DOSSIER_WORK)
+            expected = site_v3_statistics.read_manual_progress(
+                ROOT.resolve(), snapshot=manifest['snapshot_id'],
+                required_count=len(manifest['prepared_required_items']),
+                accepted_count=status['dossier_v3_current_accepted_count'],
+                accepted_today=progress.get('today', 0))
+            if progress != expected and progress != {'state': 'unavailable'}:
+                raise RuntimeError('V3 queue progress does not match bound queue')
         lite = build_deep_lite_metrics(load_json(progressive_pass2.WORK))
         if any(key not in status or status[key] != value for key, value in lite.items()):
             raise RuntimeError('Deep Lite statistics do not match exact current sources')
