@@ -352,7 +352,91 @@ def build_offers(store, fixed, metadata, extra, as_of):
     return offers, content, aliases, rejected
 
 
-def score_offers(items, offers, content, aliases, extra, history_snapshot, as_of, rate, policy, mailing):
+
+def library_novelty_for_offer(offer, accepted, owned, ownership, as_of, policy, *, current_scenario=False):
+    """Provisional acquisition-novelty proxy, not genre/mechanics diversity.
+
+    Count unique independently accepted base games in the payable purchase.
+    Do not reward filler/DLC counts, or penalize a dynamic completion for games
+    removed from its payable basket. An incomplete current owner export only
+    supports a conditional score; its absence is never certified nonownership.
+    """
+    if not offer.get('contents_complete') or not ownership.get('source') or not ownership.get('account_binding'):
+        return None
+    members=ids(offer.get('entitlement_ids'))
+    if offer.get('conditional_bundle_price'):
+        members &= ids(offer.get('paid_entitlement_ids'))
+    relevant=members & set(accepted)
+    if not relevant:
+        return None
+    known_owned=relevant & owned
+    missing=relevant-known_owned
+    complete=ownership.get('complete') is True
+    conditional=(current_scenario and ownership.get('source')=='owner_supplied_store_userdata_snapshot'
+                 and ownership.get('observed_date')==as_of.date().isoformat())
+    if not complete and not conditional:
+        return None
+    maximum=policy['weights']['library_novelty']*len(missing)/len(relevant)
+    return {'method':'accepted_payable_base_game_acquisition_fraction_v1',
+            'status':'verified_ownership_fraction' if complete else 'conditional_owner_snapshot_fraction',
+            'relevant_game_ids':sorted(relevant,key=int),
+            'known_owned_game_ids':sorted(known_owned,key=int),
+            'new_or_ownership_unknown_game_ids':sorted(missing,key=int),
+            'points':maximum,'points_lower_bound':maximum if complete else 0,
+            'points_upper_bound':maximum,
+            'absence_from_snapshot_is_not_verified':not complete}
+
+
+def link_overlapping_offers(winners):
+    """Link actual shared incremental content, not titles or transitive clusters.
+
+    Keep distinct routes visible. Never treat a cheaper subset as equivalent
+    to a richer offer, or declare an estimated checkout a confirmed bargain.
+    Inverted index avoids comparing disjoint pairs.
+    """
+    from collections import defaultdict
+    by_app=defaultdict(list)
+    member_sets={}
+    by_id={r['offer_id']:r for r in winners}
+    for r in winners:
+        r['overlapping_offer_ids']=[]
+        r['content_alternatives']=[]
+        if not r.get('entitlements_complete'):
+            continue
+        members=ids(r.get('new_or_ownership_unknown_appids'))
+        member_sets[r['offer_id']]=members
+        for aid in members:
+            by_app[aid].append(r['offer_id'])
+    pairs=set()
+    for keys in by_app.values():
+        keys=sorted(keys)
+        for i,k in enumerate(keys):
+            for other in keys[i+1:]:
+                pairs.add((k,other))
+    for a,b in sorted(pairs):
+        for left,right in ((a,b),(b,a)):
+            x,y=by_id[left],by_id[right]
+            lm,rm=member_sets[left],member_sets[right]
+            relation=('same_incremental_content' if lm==rm else
+                      'alternative_contains_this_content' if lm<rm else
+                      'alternative_is_subset' if rm<lm else 'partial_content_overlap')
+            price_status='conditional' if any(r.get('price_status')=='conditional_estimate' or
+                       'ownership_incomplete' in r.get('uncertainty',[]) for r in (x,y)) else 'observed'
+            x['content_alternatives'].append({'offer_id':right,'rank':y.get('new_rank'),
+                'relationship':relation,'shared_appids':sorted(lm&rm,key=int),
+                'this_only_appids':sorted(lm-rm,key=int),'alternative_only_appids':sorted(rm-lm,key=int),
+                'alternative_price_range_kzt':y.get('price_range_kzt',[y['price_kzt']]*2),
+                'comparison_status':price_status,
+                'same_entitlements_not_assumed':relation!='same_incremental_content'})
+        # The directed links are symmetric even when subset labels differ.
+    for r in winners:
+        r['content_alternatives'].sort(key=lambda x:(x['rank'] or 10**9,x['offer_id']))
+        r['overlapping_offer_ids']=[x['offer_id'] for x in r['content_alternatives']]
+    return len(pairs)
+
+
+
+def score_offers(items, offers, content, aliases, extra, history_snapshot, as_of, rate, policy, mailing, *, current_scenario=False):
     accepted = accepted_game_index(items)
     membership = {}
     for card in items:
@@ -363,6 +447,11 @@ def score_offers(items, offers, content, aliases, extra, history_snapshot, as_of
     owned_packages = ids(ownership.get('owned_packageids')) if ownership.get('source') else set()
     ownership_complete = bool(ownership.get('source') and ownership.get('complete') is True
                               and ownership.get('account_binding'))
+    # Exact ownership of a fixed package proves its included apps across
+    # alternate routes, but only when that package's membership is complete.
+    for key, row in offers.items():
+        if key.startswith('Sub_') and key[4:] in owned_packages and row.get('contents_complete') and not row.get('identity_conflict'):
+            owned |= ids(row.get('entitlement_ids'))
     exact_history = extra.get('offer_history') or {}
     archived_history = extra.get('archive_price_observations') or {}
     dlc_evidence = extra.get('content_evidence') or {}
@@ -443,6 +532,7 @@ def score_offers(items, offers, content, aliases, extra, history_snapshot, as_of
         unknown_games = sorted((set(games) - set(accepted)) | {aid for aid in unowned if aid not in accepted and (content.get(aid) or {}).get('app_type') in (None,'unknown')}, key=int)
         extra_games = []
         dlcs = []
+        novelty_result=None
         if anchor:
             anchor_ids = ids(anchor['base_appids'])
             comps['anchor'] = weights['anchor'] * anchor['personal_score']/60
@@ -498,7 +588,14 @@ def score_offers(items, offers, content, aliases, extra, history_snapshot, as_of
                     and ev.get('account_binding') == ownership.get('account_binding') and number(ev.get('fraction'))):
                 comps['library_novelty'] = weights['library_novelty'] * max(0,min(1,ev['fraction']))
             else:
-                reasons.append('novelty_unknown')
+                novelty_result=library_novelty_for_offer(offer,accepted,owned,ownership,as_of,policy,
+                                                         current_scenario=current_scenario)
+                if novelty_result:
+                    comps['library_novelty']=novelty_result['points']
+                    if novelty_result['absence_from_snapshot_is_not_verified']:
+                        reasons.extend(['novelty_unknown','novelty_conditional_on_owner_snapshot'])
+                else:
+                    reasons.append('novelty_unknown')
             # Savings vs independently desired, non-overlapping exact singleton
             # acquisition routes; unknown DLC/extras never priced at full MSRP.
             desired = {next(iter(ids(c['base_appids']))) for c in anchors}
@@ -543,6 +640,7 @@ def score_offers(items, offers, content, aliases, extra, history_snapshot, as_of
                        'owned_appids': sorted(offer_owned, key=int),
                        'new_or_ownership_unknown_appids': sorted(unowned,key=int),
                        'unknown_fit_game_appids': unknown_games, 'dlc': dlcs, 'history_quality':hist,
+                       'library_novelty_evidence':novelty_result,
                        'rarity': rare, 'observed_sale_recurrence':observed_sales, 'archive_observed_history':archive_summary, 'history_bound_applied':history_bound_applied, 'uncertainty': sorted(set(reasons)), 'blocked':blocked,
                        'entitlements_complete': offer.get('contents_complete') is True})
     return scores
@@ -661,7 +759,7 @@ def replay(old_items, store, fixed, metadata, history, extra, as_of, rate, polic
     offers, content, aliases, rejected = build_offers(store,fixed,metadata,extra,as_of)
     if current_inputs is not None:
         offers,content,rejected=combined_current_offers(*current_inputs,content,as_of,extra.get('ownership') or {})
-    scores = score_offers(old_items,offers,content,aliases,extra,history,as_of,rate,policy,mailing)
+    scores = score_offers(old_items,offers,content,aliases,extra,history,as_of,rate,policy,mailing,current_scenario=current_inputs is not None)
     eligible = [r for r in scores if r['score'] is not None and not r['blocked']]
     eligible.sort(key=lambda r: (r['stage_rank'],-r['score'],r['offer_id']))
     by_family = {}
@@ -703,6 +801,8 @@ def replay(old_items, store, fixed, metadata, history, extra, as_of, rate, polic
             or set(r['uncertainty']) != set(x['uncertainty'])]
         r['close_global_offer_ids'] = [x['offer_id'] for x in winners if x is not r
             and x['stage_rank']==r['stage_rank'] and abs(r['score']-x['score']) <= policy['comparison']['near_score_delta']]
+    overlap_pair_count=link_overlapping_offers(winners)
+    top100_overlap_pair_count=sum(1 for r in winners[:100] for x in r['content_alternatives'] if x['rank'] and r['new_rank']<x['rank']<=100)
     old = {r['id']: {'rank':r.get('priority_rank'), 'score':r.get('total_score'),
                      'title':r.get('title')} for r in old_items}
     # All old family rows kept in comparison incl unresolved and excluded; no
@@ -720,6 +820,10 @@ def replay(old_items, store, fixed, metadata, history, extra, as_of, rate, polic
             'comparison':comparisons,'offers':scores,'aliases':aliases,'rejected':rejected,
             'counts':{'offers':len(scores),'scored':sum(r['score'] is not None for r in scores),
               'eligible_conditional':len(eligible),'winners':len(winners),
+              'overlap_pair_count':overlap_pair_count,'top100_overlap_pair_count':top100_overlap_pair_count,
+              'novelty_evidence_available':sum(r.get('library_novelty_evidence') is not None for r in scores),
+              'novelty_conditional':sum('novelty_conditional_on_owner_snapshot' in r['uncertainty'] for r in scores),
+              'top100_novelty_conditional':sum('novelty_conditional_on_owner_snapshot' in r['uncertainty'] for r in winners[:100]),
               'exact_content':sum(r['entitlements_complete'] for r in scores),
               'rarity_known':sum(r['rarity'] is not None for r in scores),
               'observed_sale_recurrence_available':sum(r.get('observed_sale_recurrence') is not None for r in scores),
