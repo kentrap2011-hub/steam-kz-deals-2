@@ -105,5 +105,87 @@ class ModelTest(unittest.TestCase):
         self.assertIsNone(m.rarity_points(None,{},self.now,p))
 
 
+
+class PrivateBundleTest(unittest.TestCase):
+    def make(self,prices,pct,public,mode='complete_the_set'):
+        return {'id':'Bundle_999999','country_code':'KZ','contents_complete':True,
+                'pricing_mode':mode,'bundle_discount_pct':pct,
+                'public_final_in_cents':public*100,
+                'packages':[{'packageid':900+i,'appids':[100+i],
+                             'final_price_in_cents':p*100} for i,p in enumerate(prices)]}
+
+    def owner(self, apps, packages=(0,), complete=True):
+        return ownership.import_store_userdata(
+            {'rgOwnedApps':list(apps),'rgOwnedPackages':list(packages),
+             'rgWishlist':[999]},complete=complete)
+
+    def test_owner_export_minimization(self):
+        o=self.owner([100],[0,900])
+        self.assertEqual(o,{'apps':frozenset({100}),'packages':frozenset({900}),'complete':True})
+        with self.assertRaises(ValueError):
+            self.owner([100,100])
+        with self.assertRaises(ValueError):
+            self.owner([True])
+        self.assertFalse(ownership.import_store_userdata(
+            {'rgOwnedApps':[100],'rgOwnedPackages':[0]})['complete'])
+
+    def test_missing_one_game(self):
+        b=self.make([240,265,320,760,7600],20,7348)
+        o=self.owner([100,101,102,103])
+        result=ownership.estimate_bundle(b,o)
+        self.assertEqual(result['estimate_kzt'],6080)
+        self.assertEqual(result['missing_package_count'],1)
+        self.assertFalse(result['account_quote_verified'])
+        self.assertFalse(result['eligible_for_frozen_replay'])
+
+    def test_rounding_control(self):
+        # Anonymous full basket arithmetic control, no owner identifiers.
+        b=self.make([250,277,315],25,631)
+        result=ownership.estimate_bundle(b,self.owner([999]))
+        self.assertEqual(result['estimates_kzt'],[631])
+        self.assertEqual(result['rounding_candidates'],['aggregate_floor_kzt'])
+
+    def test_all_owned_and_gift_exclusion(self):
+        b=self.make([760,265,320,265,240],20,1480)
+        result=ownership.estimate_bundle(b,self.owner([100,101,102,103,104],complete=False))
+        self.assertEqual(result['status'],'fully_owned_exclude')
+        self.assertIsNone(result['personal_price_kzt'])
+
+    def test_package_id_and_partial_entitlements(self):
+        b=self.make([250,350],20,480)
+        b['packages'][0]['appids']=[100,500]
+        self.assertEqual(ownership.estimate_bundle(b,self.owner([100]))['status'],
+                         'ownership_or_partial_package_unknown')
+        result=ownership.estimate_bundle(b,self.owner([100],[0,900]))
+        self.assertEqual(result['estimate_kzt'],280)
+
+    def test_missing_evidence(self):
+        b=self.make([250,350],20,480)
+        self.assertEqual(ownership.estimate_bundle(b,self.owner([100],complete=False))['status'],
+                         'ownership_or_partial_package_unknown')
+        b['public_final_in_cents']=12300
+        self.assertEqual(ownership.estimate_bundle(b,self.owner([100]))['status'],'public_total_mismatch')
+        b['pricing_mode']='must_purchase_together'
+        self.assertEqual(ownership.estimate_bundle(b,self.owner([100]))['status'],
+                         'must_purchase_together_owned_exclude')
+
+    def test_public_package_transport(self):
+        item={'id':20,'item_type':2,'included_appids':[100,101],
+              'included_items':{'included_packages':[{'id':900},{'id':901}]},
+              'purchase_options':[{'bundleid':20,'must_purchase_as_set':False,
+                                   'bundle_discount_pct':20,'final_price_in_cents':'48000'}]}
+        def fetch(batch):
+            self.assertEqual(batch,[{'packageid':900},{'packageid':901}])
+            return [{'id':900,'item_type':1,'included_appids':[100],
+                     'purchase_options':[{'packageid':900,'final_price_in_cents':'25000'}]},
+                    {'id':901,'item_type':1,'included_appids':[101],
+                     'purchase_options':[{'packageid':901,'final_price_in_cents':'35000'}]}]
+        b=ownership.observe_bundle(item,'Bundle_20',fetch)
+        self.assertTrue(b['contents_complete'])
+        self.assertEqual(ownership.estimate_bundle(b,self.owner([100]))['estimate_kzt'],280)
+        item['included_appids'].append(102)
+        self.assertFalse(ownership.observe_bundle(item,'Bundle_20',fetch)['contents_complete'])
+
+
 if __name__=='__main__':
     unittest.main()
