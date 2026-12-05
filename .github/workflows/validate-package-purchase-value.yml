@@ -113,8 +113,6 @@ jobs:
         run: python scripts/purchase_ownership_evidence_v3.py --public-bundle-probe --output "$RUNNER_TEMP/purchase-model-v3-public-package-evidence.json"
       - name: Recover actual archived exact-offer price observations
         run: python scripts/collect_purchase_archive_history_v3.py --output "$RUNNER_TEMP/purchase-model-v3-archive-history.json"
-      - name: Replay full pre-cap old catalogue against inactive model
-        run: python scripts/replay_purchase_offer_model_v3_shadow.py --owner-snapshot config/steam_owned_library.json --archive-history "$RUNNER_TEMP/purchase-model-v3-archive-history.json" --output "$RUNNER_TEMP/purchase-model-v3-replay.json"
       - name: Full public offer discovery (separate later observation)
         continue-on-error: true
         run: python scripts/collect_purchase_offer_v3_shadow.py --output "$RUNNER_TEMP/purchase-model-v3-public-bundles.json"
@@ -123,6 +121,8 @@ jobs:
         run: |
           test -f "$RUNNER_TEMP/purchase-model-v3-public-bundles.json"
           python scripts/purchase_ownership_evidence_v3.py --repository-estimate --owner-export config/steam_owned_library.json --public-discovery "$RUNNER_TEMP/purchase-model-v3-public-bundles.json" --output "$RUNNER_TEMP/purchase-model-v3-personal-bundles.json"
+      - name: Replay frozen baseline and joint live conditional ranking
+        run: python scripts/replay_purchase_offer_model_v3_shadow.py --owner-snapshot config/steam_owned_library.json --archive-history "$RUNNER_TEMP/purchase-model-v3-archive-history.json" --public-observations "$RUNNER_TEMP/purchase-model-v3-public-bundles.json" --current-bundles "$RUNNER_TEMP/purchase-model-v3-personal-bundles.json" --output "$RUNNER_TEMP/purchase-model-v3-replay.json"
       - name: Check public library availability without exposing owned IDs
         run: python scripts/purchase_ownership_evidence_v3.py --public-probe --output "$RUNNER_TEMP/purchase-model-v3-ownership-probe.json"
       - name: Upload comparison report without production publication
