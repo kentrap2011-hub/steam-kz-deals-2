@@ -91,6 +91,54 @@ def rarity_points(entry, offer, as_of, policy):
             'equal_or_lower_episodes': episodes}
 
 
+
+def archive_evidence(entry, offer, as_of, policy):
+    """Exact past observations only: missing days never become no-sale days.
+
+    A cheaper verified past observation can disprove a current record claim,
+    but a sample minimum cannot establish a lifetime record. For incomplete
+    windows report frequency bounds, not a rarity score.
+    """
+    if (not isinstance(entry,dict) or entry.get('offer_id')!=offer['id']
+            or entry.get('country_code')!='KZ' or not entry.get('source')
+            or not offer.get('contents_complete') or offer.get('account_binding')
+            or entry.get('account_binding') is not None
+            or ids(entry.get('entitlement_ids'))!=ids(offer.get('entitlement_ids'))):
+        return None
+    by_day={}
+    for row in entry.get('daily_prices') or []:
+        try:
+            day=date.fromisoformat(row['date'])
+            observed=timestamp(row.get('observed_at_utc'))
+            price=row['final_kzt']
+        except (ValueError,TypeError,KeyError):
+            return None
+        if (not observed or observed>=as_of or observed.date()!=day
+                or day in by_day or not row.get('source_commit')
+                or not number(price) or price<=0):
+            return None
+        by_day[day]=price
+    if not by_day:
+        return None
+    window=policy['rarity']['minimum_daily_observations']
+    start=as_of.date()-timedelta(days=window)
+    recent={d:p for d,p in by_day.items() if start<=d<as_of.date()}
+    qualifying=sum(p<=offer['final_kzt'] for p in recent.values())
+    unknown=window-len(recent)
+    minimum=min(by_day.values())
+    delta=offer['final_kzt']/minimum-1
+    ceiling=('record' if delta<=0 else 'near_record' if delta<=.1000000001
+             else 'good_vs_history' if delta<=.2500000001 else 'well_above_history')
+    return {'source':entry['source'],'observed_days':len(by_day),
+            'equal_or_lower_observed_days':sum(p<=offer['final_kzt'] for p in by_day.values()),
+            'observed_period_min_kzt':minimum,'missing_days_are_unknown':True,
+            'historical_position_best_possible':ceiling,
+            'window_days':window,'window_observed_days':len(recent),
+            'window_unknown_days':unknown,'window_equal_or_lower_observed_days':qualifying,
+            'daily_observation_frequency_bounds':[qualifying/window,(qualifying+unknown)/window],
+            'sample_minimum_is_not_lifetime_minimum':True}
+
+
 def budget_reason(offer, fit, history, rub, mailing):
     d = mailing['deal_selection']
     v = mailing['visible_paid_publication']
@@ -293,16 +341,24 @@ def score_offers(items, offers, content, aliases, extra, history_snapshot, as_of
         hist = history_position(h, offer)
         rare = rarity_points(h, offer, as_of, policy)
         archived = archived_history.get(key+':'+','.join(sorted(member_ids,key=int))) if offer.get('contents_complete') else None
-        archive_summary = None
-        if archived and archived.get('country_code') == 'KZ' and archived.get('source') and not offer.get('account_binding'):
-            observations = [r for r in archived.get('daily_prices',[]) if number(r.get('final_kzt')) and r['final_kzt']>0]
-            archive_summary = {'source':archived['source'],'observed_days':len(observations),
-                'equal_or_lower_observed_days':sum(r['final_kzt']<=offer['final_kzt'] for r in observations),
-                'observed_period_min_kzt':archived.get('observed_period_min_kzt'), 'missing_days_are_unknown':True}
-            # A contiguous run of daily observations can support the daily proxy;
-            # absence in the sale shortlist never supplies a price observation.
-            if rare is None:
-                rare = rarity_points({**archived,'daily_coverage_complete':True},offer,as_of,policy)
+        archive_summary = archive_evidence(archived,offer,as_of,policy)
+        history_bound_applied=False
+        if archive_summary:
+            ceiling=archive_summary['historical_position_best_possible']
+            # Never upgrade unknown history from a sale-oriented sample.
+            # Only downgrade an optimistic cached tier contradicted by an
+            # exact earlier price, or prove a >25% premium even without a min.
+            if hist!='previously_free' and policy['history_points'][ceiling]<policy['history_points'][hist]:
+                hist=ceiling
+                history_bound_applied=True
+                reasons.append('history_position_bounded_by_observed_price')
+                # Do not use a bounded history for exceptional budget gates.
+                reasons.append('history_position_unknown')
+            if rare is None and archive_summary['window_unknown_days']==0:
+                recent=[r for r in archived['daily_prices'] if
+                        as_of.date()-timedelta(days=policy['rarity']['minimum_daily_observations'])
+                        <=date.fromisoformat(r['date'])<as_of.date()]
+                rare=rarity_points({**archived,'daily_prices':recent,'daily_coverage_complete':True},offer,as_of,policy)
         if hist == 'unverified':
             reasons.append('history_position_unknown')
         if rare is None:
@@ -393,7 +449,7 @@ def score_offers(items, offers, content, aliases, extra, history_snapshot, as_of
             else:
                 reasons.append('comparable_savings_unknown')
         fit = anchor.get('fit') if anchor else None
-        budget = budget_reason(offer, fit, hist, rub, mailing)
+        budget = budget_reason(offer, fit, 'unverified' if history_bound_applied else hist, rub, mailing)
         blocked = (('already_owned_package' if package_owned else None)
                    or budget or ('identity_conflict' if offer.get('identity_conflict') else None)
                    or ('already_owned' if not unowned and member_ids and offer.get('contents_complete') else None)
@@ -417,7 +473,7 @@ def score_offers(items, offers, content, aliases, extra, history_snapshot, as_of
                        'owned_appids': sorted(offer_owned, key=int),
                        'new_or_ownership_unknown_appids': sorted(unowned,key=int),
                        'unknown_fit_game_appids': unknown_games, 'dlc': dlcs, 'history_quality':hist,
-                       'rarity': rare, 'archive_observed_history':archive_summary, 'uncertainty': sorted(set(reasons)), 'blocked':blocked,
+                       'rarity': rare, 'archive_observed_history':archive_summary, 'history_bound_applied':history_bound_applied, 'uncertainty': sorted(set(reasons)), 'blocked':blocked,
                        'entitlements_complete': offer.get('contents_complete') is True})
     return scores
 
@@ -492,6 +548,7 @@ def replay(old_items, store, fixed, metadata, history, extra, as_of, rate, polic
               'exact_content':sum(r['entitlements_complete'] for r in scores),
               'rarity_known':sum(r['rarity'] is not None for r in scores),
               'archived_price_observations_available':sum(r.get('archive_observed_history') is not None for r in scores),
+              'history_downgraded_by_exact_observation':sum(r.get('history_bound_applied') is True for r in scores),
               'dynamic':sum(r['offer_id'].startswith('Bundle_') for r in scores),
               'blocked':sum(bool(r['blocked']) for r in scores),
               'unknown_ownership':sum('ownership_incomplete' in r['uncertainty'] for r in scores)},
