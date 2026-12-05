@@ -20,7 +20,10 @@ def main():
     parser.add_argument('--archive-history', help='optional verified archived price observations')
     parser.add_argument('--public-observations', help='optional later public discovery, used only for corroboration diagnostics')
     parser.add_argument('--owner-snapshot', help='owner-approved current ownership; separate scenario, not historical evidence')
+    parser.add_argument('--current-bundles',help='separate joint live comparison, requires public discovery and owner snapshot')
     args = parser.parse_args()
+    if args.current_bundles and (not args.public_observations or not args.owner_snapshot):
+        parser.error('joint comparison requires both current discovery and owner snapshot')
     output = Path(args.output).resolve()
     root = Path.cwd().resolve()
     if output.is_relative_to(root / 'data') or output.is_relative_to(root / 'web'):
@@ -135,6 +138,35 @@ def main():
             'offers':scenario['offers'],'comparison':scenario['comparison']}
         print('OWNER_SCENARIO',json.dumps({k:v for k,v in result['current_ownership_scenario'].items()
             if k not in ('offers','comparison')}))
+    if args.current_bundles:
+        from purchase_ownership_evidence_v3 import shadow_ownership
+        owner=shadow_ownership(model.load(args.owner_snapshot))
+        live=model.load(args.public_observations)
+        bundles=model.load(args.current_bundles)
+        current_as_of=model.timestamp(bundles.get('observed_at_utc'))
+        if not current_as_of or current_as_of<as_of:
+            raise SystemExit('invalid current commercial clock')
+        scenario=model.replay(items,model.load(pre/'store_snapshot.json'),
+            model.load(pre/'fixed_package_options.json'), model.load(pre/'content_metadata.json'),
+            model.load(pre/'history_snapshot.json'),{**extra,'ownership':owner},current_as_of,rate,
+            model.load(model.CONFIG),model.load('config/mailing_policy.json'),current_inputs=(live,bundles))
+        scenario['semantic_snapshot_at_utc']=as_of.isoformat()
+        scenario['fx_rate_from_frozen_payload']=rate
+        scenario['not_frozen_replay_evidence']=True
+        scenario['source_discovery_observed_at_utc']=live.get('observed_at_utc')
+        scenario['limitations'].extend(['current commercial observations, older accepted semantic evidence and bound FX',
+            'personal bundle prices estimated; upper endpoint used for ranking and budget',
+            'no assumed lifetime history for dynamic paid subset; no new semantic analyses'])
+        result['joint_current_scenario']=scenario
+        top=set(scenario['new_conditional_top100'])
+        print('JOINT_CURRENT_SCENARIO',json.dumps({'counts':scenario['counts'],
+            'top100_dynamic':sum(k.startswith('Bundle_') for k in top),
+            'top100_fixed':sum(k.startswith('Sub_') for k in top),
+            'rejected_count':len(scenario['rejected']),
+            'top15':[{'id':k,'title':r['title'],'price_rub':r['price_rub'],'score':r['score'],
+                     'price_range_kzt':r['price_range_kzt'],'price_status':r['price_status']}
+                    for k in scenario['new_conditional_top100'][:15]
+                    for r in scenario['offers'] if r['offer_id']==k]}))
     output.parent.mkdir(parents=True,exist_ok=True)
     output.write_text(json.dumps(result,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
     print(json.dumps({k:result[k] for k in ('full_scope_rebuilt','old_full_scope_count','published_old_internal_count',
