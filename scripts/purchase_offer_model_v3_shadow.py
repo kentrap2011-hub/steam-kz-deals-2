@@ -731,7 +731,7 @@ def score_offers(items, offers, content, aliases, extra, history_snapshot, as_of
         scores.append({'offer_id': key, 'title': offer.get('title'), 'price_kzt': offer['final_kzt'],
                        'price_rub': round(rub,2),'price_range_kzt':offer.get('price_range_kzt',[offer['final_kzt']]*2),
                        'price_status':'conditional_estimate' if offer.get('conditional_bundle_price') else 'public_fixed_observation',
-                       'offer_source':offer.get('source'),'observed_at_utc':offer.get('observed_at_utc'),
+                       'offer_source':offer.get('source'),'observed_at_utc':offer.get('observed_at_utc'),'end_utc':offer.get('end_utc'),
                        'anchor_family_id': anchor['id'] if anchor else None,
                        'stage_rank': stage, 'score': round(score, 4) if score is not None else None,
                        'local_score': round(local,4) if local is not None else None,
