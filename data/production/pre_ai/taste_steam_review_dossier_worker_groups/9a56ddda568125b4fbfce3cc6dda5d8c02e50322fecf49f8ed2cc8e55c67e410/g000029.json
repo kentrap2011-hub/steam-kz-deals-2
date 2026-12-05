@@ -1,0 +1,57 @@
+{
+  "schema": "TASTE-STEAM-REVIEW-DOSSIER-WORKER-GROUP-V1",
+  "schema_version": 1,
+  "snapshot_id": "9a56ddda568125b4fbfce3cc6dda5d8c02e50322fecf49f8ed2cc8e55c67e410",
+  "prepared_required_sha256": "dc970bbc7a3a04370f67528563037641cd2c3f89f3d2995d4fce10486ee180c8",
+  "group_plan_sha256": "0ea7922262d5832e12ef40029036de0803e03e9ea9a071b4beecab2d64c52a4b",
+  "group_count": 214,
+  "web_evidence_contract_binding": {
+    "evidence_contract_schema": "TASTE-STEAM-REVIEW-DOSSIER-WEB-EVIDENCE-CONTRACT-V2",
+    "evidence_contract_version": 2,
+    "evidence_contract_revision": "github-derived-temporal-classification-2026-09-27",
+    "evidence_contract_sha256": "81d3feabea2f84f1605e82cae3f0f7c0a0f268c40a104ab01d5163d36788faed",
+    "worker_schema": "TASTE-STEAM-REVIEW-DOSSIER-WORKER-SCHEMA-V2",
+    "worker_schema_version": 2,
+    "worker_schema_revision": "github-derived-temporal-classification-2026-09-27",
+    "worker_schema_sha256": "3bc3486627f7a5eed3ab4c00fef8ef563550a6fbd83232fdccb1ec59fa6a2986",
+    "dossier_schema": "TASTE-STEAM-REVIEW-DOSSIER-V2",
+    "dossier_schema_version": 2,
+    "worker_prompt_revision": "web-evidence-v2-github-derived-temporal-classification-v1",
+    "worker_prompt_sha256": "b30aed8bd8768c9f9b074a655f1f15e82023363803bca5a4372aa662ef8285fb"
+  },
+  "sequence": 29,
+  "start_index": 84,
+  "end_index_exclusive": 87,
+  "appids": [
+    "1261040",
+    "1266030",
+    "1267910"
+  ],
+  "items_sha256": "51dbd9409e1790e9b51ef814b6763b52a104d00d010917de54627121171336c4",
+  "scope_source": "daily_fixed_snapshot_of_full_current_canonical_taste_queue",
+  "source_queue_sha256": "ab1263c223cc57a9e31c7801e1e0352a9287e103d6e6017d09f9cdf82ba415cc",
+  "items": [
+    {
+      "key": "App_1261040",
+      "appid": "1261040",
+      "title": "Streamer Life Simulator",
+      "dossier_path": "data/cache/taste_steam_review_dossiers/App_1261040.json",
+      "reason": "refresh_required"
+    },
+    {
+      "key": "App_1266030",
+      "appid": "1266030",
+      "title": "The Pale Beyond",
+      "dossier_path": "data/cache/taste_steam_review_dossiers/App_1266030.json",
+      "reason": "refresh_required"
+    },
+    {
+      "key": "App_1267910",
+      "appid": "1267910",
+      "title": "Melvor Idle",
+      "dossier_path": "data/cache/taste_steam_review_dossiers/App_1267910.json",
+      "reason": "missing_dossier"
+    }
+  ],
+  "group_sha256": "858c5873ac92e2e0e4c65a27dde096617310924ff8b4727ba68fcc677e3daf1d"
+}

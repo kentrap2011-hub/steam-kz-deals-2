@@ -1,0 +1,57 @@
+{
+  "schema": "TASTE-STEAM-REVIEW-DOSSIER-WORKER-GROUP-V1",
+  "schema_version": 1,
+  "snapshot_id": "9a56ddda568125b4fbfce3cc6dda5d8c02e50322fecf49f8ed2cc8e55c67e410",
+  "prepared_required_sha256": "dc970bbc7a3a04370f67528563037641cd2c3f89f3d2995d4fce10486ee180c8",
+  "group_plan_sha256": "0ea7922262d5832e12ef40029036de0803e03e9ea9a071b4beecab2d64c52a4b",
+  "group_count": 214,
+  "web_evidence_contract_binding": {
+    "evidence_contract_schema": "TASTE-STEAM-REVIEW-DOSSIER-WEB-EVIDENCE-CONTRACT-V2",
+    "evidence_contract_version": 2,
+    "evidence_contract_revision": "github-derived-temporal-classification-2026-09-27",
+    "evidence_contract_sha256": "81d3feabea2f84f1605e82cae3f0f7c0a0f268c40a104ab01d5163d36788faed",
+    "worker_schema": "TASTE-STEAM-REVIEW-DOSSIER-WORKER-SCHEMA-V2",
+    "worker_schema_version": 2,
+    "worker_schema_revision": "github-derived-temporal-classification-2026-09-27",
+    "worker_schema_sha256": "3bc3486627f7a5eed3ab4c00fef8ef563550a6fbd83232fdccb1ec59fa6a2986",
+    "dossier_schema": "TASTE-STEAM-REVIEW-DOSSIER-V2",
+    "dossier_schema_version": 2,
+    "worker_prompt_revision": "web-evidence-v2-github-derived-temporal-classification-v1",
+    "worker_prompt_sha256": "b30aed8bd8768c9f9b074a655f1f15e82023363803bca5a4372aa662ef8285fb"
+  },
+  "sequence": 197,
+  "start_index": 588,
+  "end_index_exclusive": 591,
+  "appids": [
+    "795420",
+    "803050",
+    "805940"
+  ],
+  "items_sha256": "3df57fa887739f4da5857ec79147786918e56656b68a2332388f41060834d3df",
+  "scope_source": "daily_fixed_snapshot_of_full_current_canonical_taste_queue",
+  "source_queue_sha256": "ab1263c223cc57a9e31c7801e1e0352a9287e103d6e6017d09f9cdf82ba415cc",
+  "items": [
+    {
+      "key": "App_795420",
+      "appid": "795420",
+      "title": "The Darkside Detective: A Fumble in the Dark",
+      "dossier_path": "data/cache/taste_steam_review_dossiers/App_795420.json",
+      "reason": "missing_dossier"
+    },
+    {
+      "key": "App_803050",
+      "appid": "803050",
+      "title": "Per Aspera",
+      "dossier_path": "data/cache/taste_steam_review_dossiers/App_803050.json",
+      "reason": "missing_dossier"
+    },
+    {
+      "key": "App_805940",
+      "appid": "805940",
+      "title": "RUSSIA BATTLEGROUNDS",
+      "dossier_path": "data/cache/taste_steam_review_dossiers/App_805940.json",
+      "reason": "missing_dossier"
+    }
+  ],
+  "group_sha256": "838765b2ccf359da74e64ad96102e83ded286c0407292cb780b4e870af04dcfc"
+}
