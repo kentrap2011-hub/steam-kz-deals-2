@@ -139,6 +139,67 @@ def archive_evidence(entry, offer, as_of, policy):
             'sample_minimum_is_not_lifetime_minimum':True}
 
 
+
+def observed_sale_recurrence(entry,offer,as_of,policy):
+    """Report observed comparable sale groups, never infer missing regular prices."""
+    if (not isinstance(entry,dict) or entry.get('offer_id')!=offer['id']
+            or entry.get('country_code')!='KZ' or not entry.get('source')
+            or not offer.get('contents_complete') or offer.get('account_binding')
+            or entry.get('account_binding') is not None
+            or ids(entry.get('entitlement_ids'))!=ids(offer.get('entitlement_ids'))):
+        return None
+    groups=entry.get('sale_episodes')
+    if not isinstance(groups,list):
+        return None
+    if not groups:
+        return None
+    start=as_of.date()-timedelta(days=policy['rarity']['minimum_daily_observations'])
+    comparable=0
+    days=set()
+    latest=None
+    uncertain=0
+    observed_groups=0
+    for g in groups:
+        first=timestamp(g.get('first_observed_utc'))
+        last=timestamp(g.get('last_observed_utc'))
+        if not first or not last or first>last or last>=as_of:
+            return None
+        observed=set()
+        qualifying=set()
+        for seg in g.get('segments',[]):
+            price=seg.get('final_kzt')
+            pct=seg.get('discount_percent')
+            if not number(price) or price<=0 or not number(pct) or not 0<pct<=100 or not seg.get('first_source_commit'):
+                return None
+            try:
+                ds={date.fromisoformat(d) for d in seg['observed_dates']}
+            except (TypeError,KeyError,ValueError):
+                return None
+            if any(d<first.date() or d>last.date() for d in ds):
+                return None
+            recent={d for d in ds if start<=d<as_of.date()}
+            observed |= recent
+            if price<=offer['final_kzt']:
+                qualifying |= recent
+        if observed:
+            observed_groups+=1
+            uncertain+=int(g.get('gap_or_end_change_uncertain') is True)
+        if qualifying:
+            comparable+=1
+            days |= qualifying
+            latest=max(qualifying | ({latest} if latest else set()))
+    return {'window_days':policy['rarity']['minimum_daily_observations'],
+            'observed_sale_groups':observed_groups,
+            'observed_equal_or_lower_sale_groups':comparable,
+            'observed_equal_or_lower_discount_days':len(days),
+            'last_equal_or_lower_observed_date':latest.isoformat() if latest else None,
+            'groups_with_gap_or_end_change':uncertain,
+            'observed_groups_not_complete_frequency':True,
+            'missing_days_are_unknown':True,
+            'no_additional_price_requests':True}
+
+
+
 def budget_reason(offer, fit, history, rub, mailing):
     d = mailing['deal_selection']
     v = mailing['visible_paid_publication']
@@ -342,6 +403,7 @@ def score_offers(items, offers, content, aliases, extra, history_snapshot, as_of
         rare = rarity_points(h, offer, as_of, policy)
         archived = archived_history.get(key+':'+','.join(sorted(member_ids,key=int))) if offer.get('contents_complete') else None
         archive_summary = archive_evidence(archived,offer,as_of,policy)
+        observed_sales=observed_sale_recurrence(archived,offer,as_of,policy)
         history_bound_applied=False
         if archive_summary:
             ceiling=archive_summary['historical_position_best_possible']
@@ -473,7 +535,7 @@ def score_offers(items, offers, content, aliases, extra, history_snapshot, as_of
                        'owned_appids': sorted(offer_owned, key=int),
                        'new_or_ownership_unknown_appids': sorted(unowned,key=int),
                        'unknown_fit_game_appids': unknown_games, 'dlc': dlcs, 'history_quality':hist,
-                       'rarity': rare, 'archive_observed_history':archive_summary, 'history_bound_applied':history_bound_applied, 'uncertainty': sorted(set(reasons)), 'blocked':blocked,
+                       'rarity': rare, 'observed_sale_recurrence':observed_sales, 'archive_observed_history':archive_summary, 'history_bound_applied':history_bound_applied, 'uncertainty': sorted(set(reasons)), 'blocked':blocked,
                        'entitlements_complete': offer.get('contents_complete') is True})
     return scores
 
@@ -547,6 +609,7 @@ def replay(old_items, store, fixed, metadata, history, extra, as_of, rate, polic
               'eligible_conditional':len(eligible),'winners':len(winners),
               'exact_content':sum(r['entitlements_complete'] for r in scores),
               'rarity_known':sum(r['rarity'] is not None for r in scores),
+              'observed_sale_recurrence_available':sum(r.get('observed_sale_recurrence') is not None for r in scores),
               'archived_price_observations_available':sum(r.get('archive_observed_history') is not None for r in scores),
               'history_downgraded_by_exact_observation':sum(r.get('history_bound_applied') is True for r in scores),
               'dynamic':sum(r['offer_id'].startswith('Bundle_') for r in scores),
