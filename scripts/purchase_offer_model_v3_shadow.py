@@ -157,6 +157,7 @@ def observed_sale_recurrence(entry,offer,as_of,policy):
     comparable=0
     days=set()
     latest=None
+    comparable_first_dates=[]
     uncertain=0
     observed_groups=0
     for g in groups:
@@ -186,9 +187,12 @@ def observed_sale_recurrence(entry,offer,as_of,policy):
             uncertain+=int(g.get('gap_or_end_change_uncertain') is True)
         if qualifying:
             comparable+=1
+            comparable_first_dates.append(min(qualifying))
             days |= qualifying
             latest=max(qualifying | ({latest} if latest else set()))
+    comparable_first_dates.sort()
     return {'window_days':policy['rarity']['minimum_daily_observations'],
+            'observed_comparable_group_intervals_days':[(b-a).days for a,b in zip(comparable_first_dates,comparable_first_dates[1:])],
             'observed_sale_groups':observed_groups,
             'observed_equal_or_lower_sale_groups':comparable,
             'observed_equal_or_lower_discount_days':len(days),
@@ -197,6 +201,88 @@ def observed_sale_recurrence(entry,offer,as_of,policy):
             'observed_groups_not_complete_frequency':True,
             'missing_days_are_unknown':True,
             'no_additional_price_requests':True}
+
+
+
+
+def rarity_archive_view(entry, offer):
+    """Exact comparable price basis, even for a future personalized sale ledger.
+
+    A public bundle price or a different paid subset must never inform a
+    personal estimate. This view is ONLY for recurrence, not lifetime minima.
+    """
+    if not isinstance(entry,dict):
+        return None,None
+    if offer.get('account_binding') or offer.get('conditional_bundle_price'):
+        basis='conditional_estimate_upper_kzt' if offer.get('conditional_bundle_price') else 'verified_account_quote_kzt'
+        paid=ids(offer.get('paid_entitlement_ids'))
+        packages=ids(offer.get('paid_package_ids'))
+        if (not offer.get('account_binding') or entry.get('account_binding')!=offer['account_binding']
+                or entry.get('price_basis')!=basis or not paid
+                or ids(entry.get('paid_entitlement_ids'))!=paid
+                or (offer.get('conditional_bundle_price') and not packages)
+                or ids(entry.get('paid_package_ids'))!=packages):
+            return None,None
+        return {**entry,'account_binding':None},{**offer,'account_binding':None}
+    if entry.get('account_binding') is not None or entry.get('price_basis') not in (None,'public_fixed_kzt'):
+        return None,None
+    return entry,offer
+
+
+def adaptive_rarity(offer, as_of, policy, *, exact=None, archive=None):
+    """Automatically blend observed evidence with the neutral prior.
+
+    Coverage is an observed fraction of a rolling window, not a statistical
+    confidence probability. Missing dates do not become higher regular prices.
+    Partial sale-oriented observations are conditional and may be biased;
+    only actual higher-price observations can move the prior upwards.
+    """
+    rule=policy['rarity']
+    cap=policy['weights']['rarity']
+    prior=rule['neutral_points']
+    window=rule['minimum_daily_observations']
+    if not number(prior) or not 0<=prior<=cap or window<=0:
+        raise ValueError('invalid rarity policy')
+    if exact is not None:
+        return {'points':exact['points'],'status':'complete_observed_window',
+                'coverage_fraction':1.0,'observed_days':exact['observed_days'],
+                'window_days':window,'observed_equal_or_lower_days':exact['equal_or_lower_days'],
+                'observed_equal_or_lower_episodes':exact['equal_or_lower_episodes'],
+                'neutral_points':prior,'missing_days_are_unknown':True}
+    bound, comparable_offer=rarity_archive_view(archive,offer)
+    summary=archive_evidence(bound,comparable_offer,as_of,policy) if bound is not None else None
+    if not summary or summary['window_observed_days']==0:
+        return {'points':prior,'status':'neutral_insufficient_history','coverage_fraction':0.0,
+                'observed_days':0,'window_days':window,'neutral_points':prior,
+                'missing_days_are_unknown':True}
+    observed=summary['window_observed_days']
+    qualifying=summary['window_equal_or_lower_observed_days']
+    sales=observed_sale_recurrence(bound,comparable_offer,as_of,policy)
+    groups=sales['observed_equal_or_lower_sale_groups'] if sales else 0
+    intervals=sales['observed_comparable_group_intervals_days'] if sales else []
+    # Episode frequency and implied interval express the same rate. Do not
+    # double count them, and never turn gaps into proof of a long sale-free span.
+    rate=groups*90/window
+    frequency=max(0.0,1-rate/rule['full_frequency_episodes_per_90_days'])
+    raw=cap*(1-qualifying/observed)*frequency
+    coverage=min(1.0,observed/window)
+    # A complete verified fixed or personal-price series uses the existing
+    # contiguous-day formula. It does not need a new policy or code change.
+    if observed==window:
+        recent=[r for r in bound['daily_prices'] if as_of.date()-timedelta(days=window)
+                <=date.fromisoformat(r['date'])<as_of.date()]
+        complete=rarity_points({**bound,'daily_prices':recent,'daily_coverage_complete':True},
+                               comparable_offer,as_of,policy)
+        if complete:
+            return adaptive_rarity(offer,as_of,policy,exact=complete)
+    return {'points':max(0.0,min(cap,prior+(raw-prior)*coverage)),
+            'status':'partial_observed_history','coverage_fraction':coverage,
+            'observed_days':observed,'window_days':window,'neutral_points':prior,
+            'observed_equal_or_lower_days':qualifying,'observed_equal_or_lower_episodes':groups,
+            'observed_group_intervals_days':intervals,
+            'implied_observed_episode_interval_days':window/groups if groups else None,
+            'observed_only_raw_points':raw,'missing_days_are_unknown':True,
+            'not_complete_frequency':True}
 
 
 
@@ -494,7 +580,7 @@ def score_offers(items, offers, content, aliases, extra, history_snapshot, as_of
                      'historical_min_kzt': hr.get('historical_min_kzt'),
                      'previously_free': hr.get('history_quality') == 'previously_free'}
         hist = history_position(h, offer)
-        rare = rarity_points(h, offer, as_of, policy)
+        rare = rarity_points(h, offer, as_of, policy) if not offer.get('account_binding') else None
         archived = archived_history.get(key+':'+','.join(sorted(member_ids,key=int))) if offer.get('contents_complete') else None
         archive_summary = archive_evidence(archived,offer,as_of,policy)
         observed_sales=observed_sale_recurrence(archived,offer,as_of,policy)
@@ -517,8 +603,11 @@ def score_offers(items, offers, content, aliases, extra, history_snapshot, as_of
                 rare=rarity_points({**archived,'daily_prices':recent,'daily_coverage_complete':True},offer,as_of,policy)
         if hist == 'unverified':
             reasons.append('history_position_unknown')
-        if rare is None:
+        rarity_estimate=adaptive_rarity(offer,as_of,policy,exact=rare,archive=archived)
+        if rarity_estimate['status']!='complete_observed_window':
             reasons.append('recurrence_unknown')
+            if rarity_estimate['status']=='partial_observed_history':
+                reasons.append('recurrence_partial_observations')
         if not anchor:
             reasons.append('no_independent_accepted_anchor')
         if package_owned or (not unowned and member_ids and offer.get('contents_complete')):
@@ -527,7 +616,7 @@ def score_offers(items, offers, content, aliases, extra, history_snapshot, as_of
             reasons.append('bundle_account_eligibility_unknown')
         comps = dict.fromkeys(weights, 0.0)
         comps['history_position'] = policy['history_points'][hist]
-        comps['rarity'] = rare['points'] if rare else 0
+        comps['rarity'] = rarity_estimate['points']
         comps['price'] = weights['price'] * max(0, 1-rub/mailing['deal_selection']['strong_absolute_ceiling_rub'])
         unknown_games = sorted((set(games) - set(accepted)) | {aid for aid in unowned if aid not in accepted and (content.get(aid) or {}).get('app_type') in (None,'unknown')}, key=int)
         extra_games = []
@@ -641,7 +730,7 @@ def score_offers(items, offers, content, aliases, extra, history_snapshot, as_of
                        'new_or_ownership_unknown_appids': sorted(unowned,key=int),
                        'unknown_fit_game_appids': unknown_games, 'dlc': dlcs, 'history_quality':hist,
                        'library_novelty_evidence':novelty_result,
-                       'rarity': rare, 'observed_sale_recurrence':observed_sales, 'archive_observed_history':archive_summary, 'history_bound_applied':history_bound_applied, 'uncertainty': sorted(set(reasons)), 'blocked':blocked,
+                       'rarity': rare, 'rarity_estimate':rarity_estimate, 'observed_sale_recurrence':observed_sales, 'archive_observed_history':archive_summary, 'history_bound_applied':history_bound_applied, 'uncertainty': sorted(set(reasons)), 'blocked':blocked,
                        'entitlements_complete': offer.get('contents_complete') is True})
     return scores
 
@@ -735,7 +824,7 @@ def combined_current_offers(discovery,bundles,content,as_of,ownership):
                    'final_kzt':max(prices),'price_range_kzt':[min(prices),max(prices)],
                    'discount_percent':pct,'end_utc':evidence.get('end_utc'),
                    'entitlement_ids':sorted(members,key=int),
-                   'paid_entitlement_ids':sorted(paid,key=int),'contents_complete':True,
+                   'paid_entitlement_ids':sorted(paid,key=int),'paid_package_ids':sorted(ids(est.get('paid_package_ids')),key=int),'contents_complete':True,
                    'pricing_mode':evidence['pricing_mode'],'source':'current_conditional_bundle_estimate',
                    'account_binding':ownership.get('account_binding'),
                    'conditional_bundle_price':True,'account_quote_verified':False,
@@ -825,7 +914,10 @@ def replay(old_items, store, fixed, metadata, history, extra, as_of, rate, polic
               'novelty_conditional':sum('novelty_conditional_on_owner_snapshot' in r['uncertainty'] for r in scores),
               'top100_novelty_conditional':sum('novelty_conditional_on_owner_snapshot' in r['uncertainty'] for r in winners[:100]),
               'exact_content':sum(r['entitlements_complete'] for r in scores),
-              'rarity_known':sum(r['rarity'] is not None for r in scores),
+              'rarity_known':sum(r['rarity_estimate']['status']=='complete_observed_window' for r in scores),
+              'rarity_partial':sum(r['rarity_estimate']['status']=='partial_observed_history' for r in scores),
+              'rarity_neutral':sum(r['rarity_estimate']['status']=='neutral_insufficient_history' for r in scores),
+              'top100_rarity_partial':sum(r['rarity_estimate']['status']=='partial_observed_history' for r in winners[:100]),
               'observed_sale_recurrence_available':sum(r.get('observed_sale_recurrence') is not None for r in scores),
               'archived_price_observations_available':sum(r.get('archive_observed_history') is not None for r in scores),
               'history_downgraded_by_exact_observation':sum(r.get('history_bound_applied') is True for r in scores),
