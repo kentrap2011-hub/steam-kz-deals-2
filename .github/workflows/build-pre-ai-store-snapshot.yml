@@ -19,6 +19,9 @@ on:
       - "config/content_eligibility_contract.json"
       - "config/offer_family_contract.json"
       - "config/fixed_package_purchase_option_contract.json"
+      - "config/purchase_v3_publication.json"
+      - "config/steam_owned_library.json"
+      - "scripts/purchase_v3_publication.py"
       - "config/deal_quality_contract.json"
       - "config/mailing_policy.json"
       - "config/progressive_personalization_contract.json"
@@ -156,8 +159,8 @@ jobs:
       - name: Build current Store snapshot and content metadata
         run: python scripts/build_pre_ai_store_snapshot.py
 
-      - name: Build fixed package purchase-only snapshot
-        run: python scripts/build_fixed_package_purchase_options.py
+      - name: Build fixed package purchase-only snapshot and optional V3 observations
+        run: python scripts/purchase_v3_publication.py
 
       - name: Build deterministic FX snapshot
         run: python scripts/build_pre_ai_fx_snapshot.py
@@ -266,6 +269,11 @@ jobs:
             data/production/pre_ai/progressive_pass2_work.json \
             data/production/pre_ai/chatgpt_ru_description_queue.jsonl \
             data/production/pre_ai/chatgpt_ru_description_status.json
+          for v3_file in purchase_v3_current_observations.json purchase_v3_bundle_sale_observations.json; do
+            if [ -f "data/production/pre_ai/$v3_file" ]; then
+              git add -- "data/production/pre_ai/$v3_file"
+            fi
+          done
           if [ -f data/production/pre_ai/dossier_v3_manual_work.json ]; then
             git add -- data/production/pre_ai/dossier_v3_manual_work.json
           fi
