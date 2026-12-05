@@ -297,7 +297,57 @@ def shadow_ownership(doc):
             'complete':False}
 
 
-def repository_bundle_diagnostic(doc, discovery, fetch):
+
+def provably_over_budget_bundle(item, owned, cap_kzt):
+    """Early exclusion relative to the existing conditional estimate contract.
+
+    If a later full observation succeeded, its independently verified package
+    union would have to equal the explicit top-level app union. When neither
+    that union nor the complete nested package ID list intersects the owner
+    snapshot, the estimate equals the public total (all packages payable).
+    Otherwise do not prune. This is not authenticated ownership or checkout.
+    """
+    from collect_purchase_offer_v3_shadow import options
+    from build_fixed_package_purchase_options import all_included_appids
+    if not isinstance(item,dict) or item.get('item_type')!=2 or type(item.get('id')) is not int:
+        return False
+    bid=item['id']
+    def positive(v):
+        return int(v) if (type(v) is int or isinstance(v,str) and v.isdigit()) and int(v)>0 else None
+    opts=[o for o in options(item) if str(o.get('bundleid'))==str(bid)]
+    fields=('final_price_in_cents','bundle_discount_pct','must_purchase_as_set')
+    if not opts or any(tuple(o.get(k) for k in fields)!=tuple(opts[0].get(k) for k in fields) for o in opts):
+        return False
+    opt=opts[0]
+    public=positive(opt.get('final_price_in_cents'))
+    if (public is None or public%100 or public<=cap_kzt*100
+            or type(opt.get('must_purchase_as_set')) is not bool):
+        return False
+    top_raw=item.get('included_appids')
+    nested=(item.get('included_items') or {}).get('included_packages')
+    if not isinstance(top_raw,list) or not top_raw or not isinstance(nested,list) or not nested:
+        return False
+    top={positive(x) for x in top_raw}
+    if None in top or top & owned['apps'] or any(not isinstance(p,dict) for p in nested):
+        return False
+    pids=[positive(p.get('id') or p.get('packageid')) for p in nested]
+    if None in pids or len(set(pids))!=len(pids) or set(pids)&owned['packages']:
+        return False
+    explicit=item.get('included_packageids')
+    if explicit is not None and (not isinstance(explicit,list) or {positive(x) for x in explicit}!=set(pids)):
+        return False
+    # Extra conservatism: independently exposed nested app membership must
+    # cover exactly the top union. Unknown or contradictory contents stay.
+    union=set()
+    for p in nested:
+        members=set(all_included_appids(p))
+        if not members:
+            return False
+        union |= members
+    return union==top
+
+
+def repository_bundle_diagnostic(doc, discovery, fetch, *, budget_cap_kzt=None):
     """Current public prices + approved ownership, separate from historical replay.
 
     One batched fetch per unique public package, no owner IDs sent to Steam.
@@ -325,14 +375,21 @@ def repository_bundle_diagnostic(doc, discovery, fetch):
             if bid in items:
                 duplicate_bundles.add(bid)
             items[bid]=item
-            for p in (item.get('included_items') or {}).get('included_packages') or []:
-                if isinstance(p,dict):
-                    raw=p.get('id') or p.get('packageid')
-                    if str(raw).isdigit() and int(raw)>0:
-                        pids.add(int(raw))
+    pruned={bid for bid,item in items.items() if bid not in duplicate_bundles
+            and budget_cap_kzt is not None and provably_over_budget_bundle(item,owned,budget_cap_kzt)}
+    for bid,item in items.items():
+        if bid in pruned:
+            continue
+        for p in (item.get('included_items') or {}).get('included_packages') or []:
+            if isinstance(p,dict):
+                raw=p.get('id') or p.get('packageid')
+                if str(raw).isdigit() and int(raw)>0:
+                    pids.add(int(raw))
     packages={}
     duplicate_packages=set()
     pids=sorted(pids)
+    if hasattr(fetch,'prefetch'):
+        fetch.prefetch([{'packageid':pid} for pid in pids])
     for start in range(0,len(pids),BATCH_SIZE):
         batch=pids[start:start+BATCH_SIZE]
         for p in fetch([{'packageid':x} for x in batch]):
@@ -347,6 +404,13 @@ def repository_bundle_diagnostic(doc, discovery, fetch):
                 if x['packageid'] in packages and x['packageid'] not in duplicate_packages]
     rows=[]
     for key,bid in zip(keys,bundle_ids):
+        if bid in pruned:
+            rows.append({'id':key,'positive_evidence_status':'not_evaluated_over_budget',
+                'conditional_estimate':{'id':key,'status':'provably_over_budget_no_owned_component',
+                    'account_quote_verified':False,'personal_price_kzt':None,'eligible_for_frozen_replay':False},
+                'public_package_evidence':{'id':key,'contents_complete':False},
+                'early_gate':{'budget_cap_kzt':budget_cap_kzt,'basis':'public_total_and_disjoint_exact_membership'}})
+            continue
         evidence=(observe_bundle(items[bid],key,cached_fetch)
                   if bid in items and bid not in duplicate_bundles else {'id':key})
         confirmed=estimate_bundle(evidence,owned)
@@ -359,7 +423,7 @@ def repository_bundle_diagnostic(doc, discovery, fetch):
             'observed_at_utc':datetime.now(timezone.utc).isoformat(),
             'assumption':'absence from owner export treated as unowned for scenario only',
             'not_frozen_replay_evidence':True,'bundle_count':len(keys),
-            'public_package_count':len(pids),'counts':dict(counts),'rows':rows}
+            'public_package_count':len(pids),'early_budget_pruned_count':len(pruned),'counts':dict(counts),'rows':rows}
 
 
 
