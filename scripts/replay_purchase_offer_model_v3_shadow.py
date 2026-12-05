@@ -19,6 +19,7 @@ def main():
     parser.add_argument('--evidence', default='reviews/purchase_model_shadow_evidence_20261204.json')
     parser.add_argument('--archive-history', help='optional verified archived price observations')
     parser.add_argument('--public-observations', help='optional later public discovery, used only for corroboration diagnostics')
+    parser.add_argument('--owner-snapshot', help='owner-approved current ownership; separate scenario, not historical evidence')
     args = parser.parse_args()
     output = Path(args.output).resolve()
     root = Path.cwd().resolve()
@@ -114,6 +115,26 @@ def main():
             'observed_offer_count':len(later),'matching_frozen_prices':sum(x['offer_id'] in later and later[x['offer_id']].get('public_final_kzt')==x['price_kzt'] for x in result['offers']),
             'new_public_dynamic_count':sum(k.startswith('Bundle_') for k in later),
             'not_used_as_frozen_evidence':True}
+    if args.owner_snapshot:
+        from purchase_ownership_evidence_v3 import shadow_ownership
+        owner_path=Path(args.owner_snapshot).resolve()
+        if owner_path != root/'config/steam_owned_library.json':
+            raise SystemExit('expected approved minimized owner snapshot')
+        current=shadow_ownership(model.load(owner_path))
+        scenario=model.replay(items,model.load(pre/'store_snapshot.json'),
+            model.load(pre/'fixed_package_options.json'), model.load(pre/'content_metadata.json'),
+            model.load(pre/'history_snapshot.json'),{**extra,'ownership':current},as_of,rate,
+            model.load(model.CONFIG),model.load('config/mailing_policy.json'))
+        result['current_ownership_scenario']={
+            'status':'current_owner_positive_evidence_against_frozen_catalogue',
+            'ownership_observed_date':current['observed_date'],
+            'not_historical_ownership':True,'ownership_complete':False,
+            'owned_app_count':len(current['owned_appids']),
+            'owned_package_count':len(current['owned_packageids']),
+            'counts':scenario['counts'],'conditional_top100':scenario['new_conditional_top100'],
+            'offers':scenario['offers'],'comparison':scenario['comparison']}
+        print('OWNER_SCENARIO',json.dumps({k:v for k,v in result['current_ownership_scenario'].items()
+            if k not in ('offers','comparison')}))
     output.parent.mkdir(parents=True,exist_ok=True)
     output.write_text(json.dumps(result,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
     print(json.dumps({k:result[k] for k in ('full_scope_rebuilt','old_full_scope_count','published_old_internal_count',
