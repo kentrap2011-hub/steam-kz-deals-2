@@ -50,6 +50,7 @@ def manual_progress(queue, *, snapshot, manifest_blob, required_count,
             or any(type(n) is not int or n < 0 for n in counts.values())
             or sum(counts.values()) != required_count
             or counts.get("accepted_current_snapshot", 0) != accepted_count
+            or type(accepted_today) is not int
             or not 0 <= accepted_today <= accepted_count):
         return unavailable
     refresh = counts.get("refresh_required", 0)
