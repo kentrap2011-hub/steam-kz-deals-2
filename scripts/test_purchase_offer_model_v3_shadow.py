@@ -519,5 +519,50 @@ class AdaptiveRarityTest(unittest.TestCase):
         self.assertIn('recurrence_unknown',row['uncertainty'])
 
 
+
+class SharedCollectionIntegrationTest(unittest.TestCase):
+    def test_exact_cache_reuses_ids_and_omissions(self):
+        from purchase_v3_shared_collection import SharedFetch
+        calls=[]
+        def fetch(batch):
+            calls.append(batch)
+            kinds={'appid':0,'packageid':1,'bundleid':2}
+            return [{'id':v,'item_type':kinds[k]} for r in batch for k,v in r.items() if v!=99]
+        cache=SharedFetch(fetch)
+        cache([{'appid':1},{'packageid':10},{'packageid':99}])
+        cache.phase='incremental_bundle_collection'
+        rows=cache([{'packageid':10},{'packageid':99},{'bundleid':20}])
+        self.assertEqual(calls[-1],[{'bundleid':20}])
+        self.assertEqual(rows,[{'id':10,'item_type':1},{'id':20,'item_type':2}])
+        self.assertEqual(cache.reused,2)
+        self.assertEqual(cache.ids['incremental_bundle_collection'],1)
+        self.assertEqual(cache.requests['existing_fixed_collection'],1)
+
+    def test_dynamic_snapshot_exact_price_basis_and_future_rejection(self):
+        now=datetime(2026,12,5,tzinfo=timezone.utc)
+        offer={'id':'Bundle_20','entitlement_ids':['1','2'],'paid_entitlement_ids':['2'],
+               'paid_package_ids':['10'],'account_binding':'project_owner','conditional_bundle_price':True}
+        key=m.rarity_archive_key(offer)
+        entry={'offer_id':'Bundle_20','entitlement_ids':['1','2'],'paid_entitlement_ids':['2'],
+               'paid_package_ids':['10'],'account_binding':'project_owner',
+               'price_basis':'conditional_estimate_upper_kzt','final_kzt':100,'discount_percent':80}
+        doc={'status':'complete','classification_complete':True,'country_code':'KZ',
+             'price_status':'conditional_estimate','absence_is_unknown':True,
+             'source_mailing_updated_at_utc':'2026-12-03T00:00:00Z',
+             'observed_at_utc':'2026-12-04T00:00:00Z','entries':{key:entry}}
+        rows=archive.dynamic_sale_rows(doc,now,180,'fixture')
+        self.assertEqual(len(rows),1)
+        self.assertEqual(rows[0][0],key)
+        self.assertEqual(rows[0][2]['final_kzt'],100)
+        self.assertEqual(archive.dynamic_sale_rows(dict(doc,observed_at_utc=now.isoformat()),now,180,'fixture'),[])
+        self.assertEqual(archive.dynamic_sale_rows(dict(doc,entries={key:dict(entry,paid_package_ids=['11'])}),now,180,'fixture'),[])
+        self.assertEqual(archive.dynamic_sale_rows(dict(doc,entries={key:dict(entry,discount_percent=0)}),now,180,'fixture'),[])
+
+    def test_shadow_output_cannot_target_repository(self):
+        import build_fixed_package_purchase_options as fixed
+        with self.assertRaises(ValueError):
+            fixed.main(shadow_dir=m.ROOT.resolve()/'data')
+
+
 if __name__=='__main__':
     unittest.main()
