@@ -81,26 +81,30 @@ def collect_in_existing_step():
         print('PURCHASE_V3_COLLECTION=FALLBACK_MISSING_BINDING')
         return
     now=datetime.now(timezone.utc)
+    reuse=False
     try:
         existing=model.load(SIDE)
-        if fresh(existing,source,now,expected) and SALE.exists() and digest(SALE)==existing.get('sale_sha256'):
-            fixed.main()
-            print('PURCHASE_V3_COLLECTION=REUSED')
-            return
-    except (OSError,ValueError,TypeError):
+        reuse=fresh(existing,source,now,expected) and SALE.exists() and digest(SALE)==existing.get('sale_sha256')
+    except (OSError,ValueError,TypeError,AttributeError):
         pass
+    if reuse:
+        fixed.main()
+        print('PURCHASE_V3_COLLECTION=REUSED')
+        return
     # A same-day re-run (including first installation or changed ownership)
     # must not start another V3 price collection. Wait for a new mailing source.
     # The normal V2 step still runs exactly as it did before this integration.
+    same_cycle=False
     for path in (fixed.OUT,SIDE):
         try:
             previous=model.load(path)
-            if previous.get('source_mailing_updated_at_utc')==source:
-                fixed.main()
-                print('PURCHASE_V3_COLLECTION=WAIT_NEXT_COMMERCIAL_CYCLE')
-                return
+            same_cycle |= bool(source and previous.get('source_mailing_updated_at_utc')==source)
         except (OSError,ValueError,TypeError,AttributeError):
             pass
+    if same_cycle:
+        fixed.main()
+        print('PURCHASE_V3_COLLECTION=WAIT_NEXT_COMMERCIAL_CYCLE')
+        return
     with tempfile.TemporaryDirectory(prefix='purchase-v3-') as td:
         tmp=Path(td)
         fixed_path=tmp/'fixed_package_options.json'
@@ -202,7 +206,8 @@ def requires_full_build(payload, visual, now):
     it is not a valid input for V3. No new schedule, producer or retry loop.
     """
     if mode()!='visible':
-        return False
+        # The next ordinary publication must remove the optional view on rollback.
+        return VIEW in visual
     try:
         source=payload.get('source_mailing_updated_at_utc')
         current=model.load(SIDE)

@@ -72,5 +72,60 @@ class PublicationTest(unittest.TestCase):
                 self.assertEqual(sale.read_bytes(),before)
                 self.assertEqual(m.load(out),{'v2':True})
 
+    def test_same_cycle_installation_and_changed_binding_do_not_refetch_v3(self):
+        with TemporaryDirectory() as td:
+            root=Path(td)
+            index=root/'index.json'
+            out=root/'fixed.json'
+            side=root/'side.json'
+            p.write(index,{'source_updated_at_utc':self.source})
+            p.write(out,{'source_mailing_updated_at_utc':self.source})
+            with patch.object(p,'mode',return_value='visible'),patch.object(p,'SIDE',side),patch.object(p,'SALE',root/'sale.json'),patch.object(fixed,'MAILING_INDEX',index),patch.object(fixed,'OUT',out),patch.object(p,'bindings',return_value={'new':'binding'}),patch.object(fixed,'main') as run:
+                p.collect_in_existing_step()
+                run.assert_called_once_with()
+                self.assertFalse(side.exists())
+                p.write(side,{'status':'unavailable','source_mailing_updated_at_utc':self.source})
+                out.unlink()
+                run.reset_mock()
+                p.collect_in_existing_step()
+                run.assert_called_once_with()
+
+    def test_visibility_mode_does_not_change_collection_binding(self):
+        with TemporaryDirectory() as td:
+            config=Path(td)/'config.json'
+            current=m.load(p.CONFIG)
+            current['mode']='collect'
+            p.write(config,current)
+            with patch.object(p,'CONFIG',config):
+                before=p.bindings()
+                current['mode']='visible'
+                p.write(config,current)
+                self.assertEqual(p.bindings(),before)
+
+    def test_full_scope_route_and_rollback(self):
+        with TemporaryDirectory() as td:
+            root=Path(td)
+            side=root/'side.json'
+            sale=root/'sale.json'
+            p.write(sale,{'entries':{}})
+            bind={'x':'y'}
+            payload={'source_mailing_updated_at_utc':self.source}
+            p.write(side,{'status':'complete','source_mailing_updated_at_utc':self.source,
+                'observed_at_utc':self.now.isoformat(),'bindings':bind,'sale_sha256':p.digest(sale)})
+            view={'source_mailing_updated_at_utc':self.source,'bindings':bind,
+                'source_observation_sha256':p.digest(side),'source_sale_sha256':p.digest(sale)}
+            visual={p.VIEW:view,'purchase_v3_status':{'status':'available'}}
+            with patch.object(p,'mode',return_value='visible'),patch.object(p,'SIDE',side),patch.object(p,'SALE',sale),patch.object(p,'bindings',return_value=bind):
+                self.assertTrue(p.requires_full_build(payload,{},self.now))
+                self.assertFalse(p.requires_full_build(payload,visual,self.now))
+                self.assertFalse(p.requires_full_build(payload,{},self.now+timedelta(hours=19)))
+                self.assertFalse(p.requires_full_build({'source_mailing_updated_at_utc':'other'},{},self.now))
+                p.write(sale,{'entries':{'changed':True}})
+                self.assertFalse(p.requires_full_build(payload,{},self.now))
+            with patch.object(p,'mode',return_value='disabled'):
+                self.assertTrue(p.requires_full_build(payload,visual,self.now))
+                self.assertFalse(p.requires_full_build(payload,{},self.now))
+
+
 if __name__=='__main__':
     unittest.main()

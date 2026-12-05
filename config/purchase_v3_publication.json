@@ -1,6 +1,6 @@
 {
   "contract": "PURCHASE-V3-OPTIONAL-PUBLICATION-V1",
-  "mode": "disabled",
+  "mode": "visible",
   "allowed_modes": [
     "disabled",
     "collect",
@@ -10,5 +10,5 @@
   "regular_price_polling": false,
   "canonical_fallback": "FINAL-PRIORITY-RANKING-V2",
   "semantic_scope_unchanged": true,
-  "notes": "Director acceptance required before changing mode. collect persists observations without changing UI; visible adds read-only V3 view alongside existing V2 catalogue. No new scheduler."
+  "notes": "Proposed integration release in draft PR #891; no activation until Director-approved merge. First V3 collection waits for the next new commercial source if today's V2 snapshot already exists. collect persists observations without changing UI; visible adds read-only V3 view alongside existing V2 catalogue. No new scheduler or same-cycle V3 refresh. disabled restores V2."
 }

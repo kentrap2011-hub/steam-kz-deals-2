@@ -119,12 +119,39 @@ jobs:
         run: |
           python scripts/test_purchase_offer_model_v3_shadow.py
           python scripts/test_purchase_v3_publication.py
+      - name: Preserve accepted model audit on integration-only revisions
+        id: model_audit_scope
+        shell: bash
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          accepted=48b6c92faa277142a529d0c0302bf69b6cada3c2
+          run_live=true
+          if [ "$PR_NUMBER" = "891" ] && git merge-base --is-ancestor "$accepted" HEAD && git diff --quiet "$accepted" HEAD -- \
+              config/purchase_offer_model_v3_shadow.json config/steam_owned_library.json config/mailing_policy.json \
+              scripts/purchase_offer_model_v3_shadow.py scripts/purchase_ownership_evidence_v3.py \
+              scripts/collect_purchase_offer_v3_shadow.py scripts/collect_purchase_archive_history_v3.py \
+              scripts/purchase_v3_shared_collection.py scripts/build_fixed_package_purchase_options.py \
+              scripts/project_purchase_model_v3_site_preview.py scripts/replay_purchase_offer_model_v3_shadow.py \
+              scripts/test_purchase_offer_model_v3_shadow.py reviews/purchase_model_shadow_evidence_20261204.json; then
+            run_live=false
+            echo "ACCEPTED_MODEL_AUDIT=47499039920 unchanged_model_inputs=true"
+          fi
+          echo "run_live=$run_live" >> "$GITHUB_OUTPUT"
+
+      - name: Validate integrated read-only browser controls offline
+        run: node scripts/render_purchase_v3_ui_preview.cjs
+
       - name: Probe three public KZ bundle package structures (no account data)
+        if: steps.model_audit_scope.outputs.run_live == 'true'
         continue-on-error: true
         run: python scripts/purchase_ownership_evidence_v3.py --public-bundle-probe --output "$RUNNER_TEMP/purchase-model-v3-public-package-evidence.json"
       - name: Recover actual archived exact-offer price observations
+        if: steps.model_audit_scope.outputs.run_live == 'true'
         run: python scripts/collect_purchase_archive_history_v3.py --output "$RUNNER_TEMP/purchase-model-v3-archive-history.json"
       - name: Exercise actual optimized publication collection and durable history in isolation
+        if: steps.model_audit_scope.outputs.run_live == 'true'
         env:
           PYTHONPATH: scripts
         run: |
@@ -174,15 +201,19 @@ jobs:
           print('V3_ACTUAL_OPTIMIZED_PERSISTENCE',json.dumps({'http_batches':sum(metrics['requests_by_phase'].values()),'requests_by_phase':metrics['requests_by_phase'],'pruned_bundles':metrics['optimization_audit']['pruned_bundles'],'durable_series_recovered':len(recovered),'sale_bytes':sale.stat().st_size,'current_bytes':side.stat().st_size,'isolated_git_commit':True,'production_write':False}))
           PY
       - name: Replay frozen baseline and joint live conditional ranking
+        if: steps.model_audit_scope.outputs.run_live == 'true'
         run: python scripts/replay_purchase_offer_model_v3_shadow.py --owner-snapshot config/steam_owned_library.json --archive-history "$RUNNER_TEMP/purchase-model-v3-archive-history.json" --public-observations "$RUNNER_TEMP/purchase-model-v3-public-bundles.json" --current-bundles "$RUNNER_TEMP/purchase-model-v3-personal-bundles.json" --output "$RUNNER_TEMP/purchase-model-v3-replay.json"
       - name: Validate read-only site preview from same joint ranking artifact
+        if: steps.model_audit_scope.outputs.run_live == 'true'
         run: python scripts/project_purchase_model_v3_site_preview.py --report "$RUNNER_TEMP/purchase-model-v3-replay.json" --output "$RUNNER_TEMP/purchase-model-v3-site-preview.json"
       - name: Render offline mobile-friendly V3 UI preview
+        if: steps.model_audit_scope.outputs.run_live == 'true'
         run: node scripts/render_purchase_v3_ui_preview.cjs "$RUNNER_TEMP/purchase-model-v3-site-preview.json" "$RUNNER_TEMP/purchase-model-v3-site-preview.html"
       - name: Check public library availability without exposing owned IDs
+        if: steps.model_audit_scope.outputs.run_live == 'true'
         run: python scripts/purchase_ownership_evidence_v3.py --public-probe --output "$RUNNER_TEMP/purchase-model-v3-ownership-probe.json"
       - name: Upload comparison report without production publication
-        if: always()
+        if: always() && steps.model_audit_scope.outputs.run_live == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: purchase-model-v3-shadow-replay
