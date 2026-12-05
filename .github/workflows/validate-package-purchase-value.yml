@@ -11,6 +11,7 @@ on:
       - "config/steam_owned_library.json"
       - "scripts/purchase_offer_model_v3_shadow.py"
       - "scripts/replay_purchase_offer_model_v3_shadow.py"
+      - "scripts/project_purchase_model_v3_site_preview.py"
       - "scripts/collect_purchase_offer_v3_shadow.py"
       - "scripts/collect_purchase_archive_history_v3.py"
       - "scripts/purchase_ownership_evidence_v3.py"
@@ -123,6 +124,8 @@ jobs:
           python scripts/purchase_ownership_evidence_v3.py --repository-estimate --owner-export config/steam_owned_library.json --public-discovery "$RUNNER_TEMP/purchase-model-v3-public-bundles.json" --output "$RUNNER_TEMP/purchase-model-v3-personal-bundles.json"
       - name: Replay frozen baseline and joint live conditional ranking
         run: python scripts/replay_purchase_offer_model_v3_shadow.py --owner-snapshot config/steam_owned_library.json --archive-history "$RUNNER_TEMP/purchase-model-v3-archive-history.json" --public-observations "$RUNNER_TEMP/purchase-model-v3-public-bundles.json" --current-bundles "$RUNNER_TEMP/purchase-model-v3-personal-bundles.json" --output "$RUNNER_TEMP/purchase-model-v3-replay.json"
+      - name: Validate read-only site preview from same joint ranking artifact
+        run: python scripts/project_purchase_model_v3_site_preview.py --report "$RUNNER_TEMP/purchase-model-v3-replay.json" --output "$RUNNER_TEMP/purchase-model-v3-site-preview.json"
       - name: Check public library availability without exposing owned IDs
         run: python scripts/purchase_ownership_evidence_v3.py --public-probe --output "$RUNNER_TEMP/purchase-model-v3-ownership-probe.json"
       - name: Upload comparison report without production publication
@@ -132,6 +135,7 @@ jobs:
           name: purchase-model-v3-shadow-replay
           path: |
             ${{ runner.temp }}/purchase-model-v3-replay.json
+            ${{ runner.temp }}/purchase-model-v3-site-preview.json
             ${{ runner.temp }}/purchase-model-v3-public-bundles.json
             ${{ runner.temp }}/purchase-model-v3-archive-history.json
             ${{ runner.temp }}/purchase-model-v3-ownership-probe.json
