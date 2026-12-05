@@ -30,6 +30,20 @@ function test(){
   assert.throws(()=>render({...doc,items:[{...item,offer_id:'javascript:alert(1)'}]}));
   assert.throws(()=>render({...doc,items:[{...item,rank:2}]}));
   assert.throws(()=>render({...doc,item_count:2,items:[item,{...item,rank:2}]}));
+  const source='2026-12-05T00:00:00Z';
+  const now=Date.parse('2026-12-05T01:00:00Z');
+  const elements={purchaseV3Open:{hidden:true},purchaseV3Dialog:{open:false,close(){this.open=false;},showModal(){this.open=true;}},purchaseV3Content:{}};
+  const fake={getElementById:id=>elements[id]};
+  const payload={source_mailing_updated_at_utc:source,purchase_v3_status:{status:'available'},
+    purchase_v3_view:{...doc,mode:'optional_purchase_ranking_v3',publication_allowed:true,
+      canonical_v2_retained:true,source_mailing_updated_at_utc:source}};
+  assert.equal(ui.mount(payload,fake,now),true);
+  assert.equal(elements.purchaseV3Open.hidden,false);
+  assert.equal(ui.mount(payload,fake,now+19*3600000),false);
+  assert.equal(elements.purchaseV3Open.hidden,true);
+  assert.equal(ui.mount({...payload,source_mailing_updated_at_utc:'other'},fake,now),false);
+  assert.equal(ui.mount({...payload,purchase_v3_status:{status:'fallback_v2'}},fake,now),false);
+  assert.equal(ui.mount({},fake,now),false);
   console.log('V3 UI preview tests passed');
 }
 if(require.main===module){
