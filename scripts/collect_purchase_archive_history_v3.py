@@ -119,6 +119,77 @@ def sale_episodes(rows):
 
 
 
+
+# Future canonical sidecar. The opt-in PR collector writes only a temporary
+# preview of this shape. No production path is created or activated here.
+DYNAMIC_PATH='data/production/pre_ai/purchase_v3_bundle_sale_observations.json'
+
+
+def dynamic_sale_rows(doc, as_of, days, sha):
+    observed=model.timestamp(doc.get('observed_at_utc'))
+    if (doc.get('status')!='complete' or doc.get('classification_complete') is not True
+            or doc.get('country_code')!='KZ' or doc.get('price_status')!='conditional_estimate'
+            or doc.get('absence_is_unknown') is not True or not model.timestamp(doc.get('source_mailing_updated_at_utc'))
+            or not observed or observed>=as_of or observed.date()<as_of.date()-timedelta(days=days)):
+        return []
+    rows=[]
+    for key,entry in (doc.get('entries') or {}).items():
+        if not isinstance(entry,dict):
+            continue
+        oid=entry.get('offer_id')
+        paid=model.ids(entry.get('paid_entitlement_ids'))
+        members=model.ids(entry.get('entitlement_ids'))
+        packages=model.ids(entry.get('paid_package_ids'))
+        price=entry.get('final_kzt')
+        pct=entry.get('discount_percent')
+        if (not model.canonical_key(oid) or not oid.startswith('Bundle_') or not paid or not paid<=members
+                or not packages or entry.get('account_binding')!='project_owner'
+                or entry.get('price_basis')!='conditional_estimate_upper_kzt'
+                or not model.number(price) or price<=0 or not model.number(pct) or not 0<pct<=100):
+            continue
+        offer={**entry,'id':oid,'conditional_bundle_price':True}
+        if key!=model.rarity_archive_key(offer):
+            continue
+        binding={k:entry[k] for k in ('offer_id','entitlement_ids','paid_entitlement_ids',
+                                       'paid_package_ids','account_binding','price_basis')}
+        fact={'final_kzt':price,'discount_percent':pct,'discount_end_utc':entry.get('discount_end_utc'),
+              'observed_at_utc':observed.isoformat(),'source_commit':sha}
+        rows.append((key,binding,fact))
+    return rows
+
+
+def collect_dynamic(as_of, days):
+    since=(as_of-timedelta(days=days+3)).date().isoformat()
+    commits=git('log','--first-parent','--format=%H','--since='+since,'HEAD','--',DYNAMIC_PATH).splitlines()
+    by_key=defaultdict(list)
+    bindings={}
+    seen=set()
+    for sha in commits:
+        try:
+            doc=json.loads(git('show',sha+':'+DYNAMIC_PATH))
+        except (subprocess.CalledProcessError,ValueError):
+            continue
+        marker=(doc.get('source_mailing_updated_at_utc'),doc.get('observed_at_utc'))
+        if marker in seen:
+            continue
+        seen.add(marker)
+        for key,binding,fact in dynamic_sale_rows(doc,as_of,days,sha):
+            bindings[key]=binding
+            by_key[key].append(fact)
+    result={}
+    for key,rows in by_key.items():
+        by_day={}
+        for row in sorted(rows,key=lambda x:x['observed_at_utc']):
+            day=model.timestamp(row['observed_at_utc']).date().isoformat()
+            by_day[day]={'date':day,**row}
+        result[key]={**bindings[key],'country_code':'KZ','source':'GitHub exact payable bundle estimate observations',
+                     'daily_prices':list(by_day.values()),'daily_coverage_complete':False,
+                     'sale_episodes':sale_episodes(rows),'observation_days':len(by_day),
+                     'observed_period_min_kzt':min(r['final_kzt'] for r in rows)}
+    return result
+
+
+
 def collect(as_of, days=180):
     # First-parent main history; retain actual observed timestamps and immutable
     # commit provenance. No data invented for absent snapshots.
@@ -157,7 +228,12 @@ def collect(as_of, days=180):
             'source':'GitHub exact fixed-package daily observations','daily_prices':rows,
             'daily_coverage_complete':False,'observed_period_min_kzt':min(r['final_kzt'] for r in rows),
             'observation_days':len(rows),'sale_episodes':sale_episodes(sales.get((key,members),[]))}
+    dynamic=collect_dynamic(as_of,days)
+    if set(entries)&set(dynamic):
+        raise ValueError('fixed/dynamic archive key collision')
+    entries.update(dynamic)
     return {'as_of':as_of.isoformat(),'requested_lookback_days':days,'snapshot_count':snapshot_count,
+            'dynamic_series_count':len(dynamic),
             'entries':entries,'absence_is_unknown':True,'lifetime_minimum_not_asserted':True,
             'sale_episode_semantics':'observed conservative groups; missing dates unknown',
             'additional_network_requests':0}
@@ -180,6 +256,7 @@ def main():
         'max_observed_days':max(counts,default=0),'at_least_90_observed_days':sum(x>=90 for x in counts),
         'series_with_sale_groups':sum(bool(x['sale_episodes']) for x in result['entries'].values()),
         'observed_sale_groups':sum(len(x['sale_episodes']) for x in result['entries'].values()),
+        'dynamic_series_count':result['dynamic_series_count'],
         'additional_network_requests':0}))
 
 
