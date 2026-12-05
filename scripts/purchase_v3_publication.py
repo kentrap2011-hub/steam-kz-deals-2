@@ -45,7 +45,7 @@ def fresh(doc, source, now, expected):
     start=model.timestamp(doc.get('source_mailing_updated_at_utc'))
     return (doc.get('status')=='complete' and doc.get('source_mailing_updated_at_utc')==source
             and doc.get('bindings')==expected and end is not None and start is not None
-            and start<=end<=now and now-end<=timedelta(hours=18))
+            and start<=end<=now and now-start<=timedelta(hours=18))
 
 
 def write(path,doc):
@@ -110,9 +110,11 @@ def clear_view(ready,reason):
 
 def attach_view(ready,items,payload,now):
     """Only at the full pre-cap scope. All canonical V2 fields stay intact."""
-    clear_view(ready,'disabled_or_collect_only')
     if mode()!='visible':
+        ready.pop(VIEW,None)
+        ready.pop('purchase_v3_status',None)
         return
+    clear_view(ready,'full_scope_rebuild_required')
     try:
         from purchase_ownership_evidence_v3 import shadow_ownership
         from collect_purchase_archive_history_v3 import collect
@@ -166,15 +168,20 @@ def attach_view(ready,items,payload,now):
 def retain_or_clear_view(ready,now):
     """Partial refresh cannot rebuild a full-scope ranking."""
     view=ready.get(VIEW)
-    if mode()!='visible' or not isinstance(view,dict):
-        clear_view(ready,'disabled_or_no_full_scope_view')
+    if mode()!='visible':
+        ready.pop(VIEW,None)
+        ready.pop('purchase_v3_status',None)
+        return
+    if not isinstance(view,dict):
+        clear_view(ready,'no_full_scope_view')
         return
     try:
         source=ready.get('commercial_source_mailing_updated_at_utc') or ready.get('source_mailing_updated_at_utc')
         doc=model.load(SIDE)
         if (not fresh(doc,source,now,bindings()) or view.get('source_mailing_updated_at_utc')!=source
                 or view.get('source_observation_sha256')!=digest(SIDE)
-                or view.get('source_sale_sha256')!=digest(SALE)):
+                or view.get('source_sale_sha256')!=digest(SALE)
+                or any((model.timestamp(c.get('end_utc')) or now+timedelta(seconds=1))<=now for c in view.get('items',[]))):
             clear_view(ready,'full_scope_rebuild_required')
     except (OSError,ValueError,TypeError):
         clear_view(ready,'full_scope_rebuild_required')
