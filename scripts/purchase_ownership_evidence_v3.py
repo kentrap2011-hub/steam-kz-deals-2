@@ -259,11 +259,37 @@ def main():
     modes=parser.add_mutually_exclusive_group(required=True)
     modes.add_argument('--public-probe',action='store_true')
     modes.add_argument('--private-estimate',action='store_true')
+    modes.add_argument('--public-bundle-probe',action='store_true')
+    parser.add_argument('--bundle-ids',default='12292,12293,12294')
     parser.add_argument('--owner-export')
     parser.add_argument('--public-discovery')
     parser.add_argument('--confirm-complete-export',action='store_true')
     parser.add_argument('--output',required=True)
     args=parser.parse_args()
+    if args.public_bundle_probe:
+        # Bounded anonymous diagnostics; no ownership input is ever used.
+        from build_fixed_package_purchase_options import fetch_raw_batch
+        ids=[int(x) for x in args.bundle_ids.split(',')]
+        if not ids or len(ids)>10 or any(x<=0 for x in ids) or len(set(ids))!=len(ids):
+            parser.error('provide 1-10 unique positive bundle ids')
+        out=Path(args.output).resolve()
+        root=Path(__file__).resolve().parents[1]
+        if out.is_relative_to(root/'data') or out.is_relative_to(root/'web'):
+            raise SystemExit('diagnostic output cannot overwrite production')
+        items=fetch_raw_batch([{'bundleid':x} for x in ids])
+        results=[]
+        for pid in ids:
+            key='Bundle_'+str(pid)
+            matches=[x for x in items if x.get('item_type')==2 and x.get('id')==pid]
+            evidence=(observe_bundle(matches[0],key,fetch_raw_batch) if len(matches)==1
+                      else {'id':key,'contents_complete':False})
+            results.append(evidence)
+        result={'country_code':'KZ','observed_at_utc':datetime.now(timezone.utc).isoformat(),
+                'status':'public_package_evidence_only','rows':results}
+        out.parent.mkdir(parents=True,exist_ok=True)
+        out.write_text(json.dumps(result,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
+        print('PUBLIC_PACKAGE_EVIDENCE',json.dumps(result,ensure_ascii=False))
+        return
     if args.private_estimate:
         if not args.owner_export or not args.public_discovery:
             parser.error('private estimate requires owner export and public discovery')
