@@ -29,7 +29,13 @@ def digest(path):
 
 
 def bindings():
-    return {p:digest(ROOT/p) for p in FILES}
+    # Visibility changes do not invalidate already collected commercial facts.
+    result={p:digest(ROOT/p) for p in FILES if p!='config/purchase_v3_publication.json'}
+    cfg=model.load(CONFIG)
+    cfg.pop('mode',None)
+    result['config/purchase_v3_publication.json']=hashlib.sha256(
+        json.dumps(cfg,sort_keys=True,separators=(',',':')).encode()).hexdigest()
+    return result
 
 
 def mode():
@@ -83,6 +89,18 @@ def collect_in_existing_step():
             return
     except (OSError,ValueError,TypeError):
         pass
+    # A same-day re-run (including first installation or changed ownership)
+    # must not start another V3 price collection. Wait for a new mailing source.
+    # The normal V2 step still runs exactly as it did before this integration.
+    for path in (fixed.OUT,SIDE):
+        try:
+            previous=model.load(path)
+            if previous.get('source_mailing_updated_at_utc')==source:
+                fixed.main()
+                print('PURCHASE_V3_COLLECTION=WAIT_NEXT_COMMERCIAL_CYCLE')
+                return
+        except (OSError,ValueError,TypeError,AttributeError):
+            pass
     with tempfile.TemporaryDirectory(prefix='purchase-v3-') as td:
         tmp=Path(td)
         fixed_path=tmp/'fixed_package_options.json'
@@ -174,6 +192,31 @@ def attach_view(ready,items,payload,now):
         ready['purchase_v3_status']={'status':'available','source_mailing_updated_at_utc':source}
     except Exception as exc:
         clear_view(ready,'v3_validation_'+type(exc).__name__)
+
+
+
+def requires_full_build(payload, visual, now):
+    """Route only a fresh, bound V3 source through the existing full producer.
+
+    A commercial-only refresh has at most the prior visible 100 V2 families;
+    it is not a valid input for V3. No new schedule, producer or retry loop.
+    """
+    if mode()!='visible':
+        return False
+    try:
+        source=payload.get('source_mailing_updated_at_utc')
+        current=model.load(SIDE)
+        expected=bindings()
+        if not fresh(current,source,now,expected) or digest(SALE)!=current.get('sale_sha256'):
+            return False
+        view=visual.get(VIEW)
+        return not (isinstance(view,dict) and visual.get('purchase_v3_status',{}).get('status')=='available'
+                    and view.get('source_mailing_updated_at_utc')==source
+                    and view.get('source_observation_sha256')==digest(SIDE)
+                    and view.get('source_sale_sha256')==digest(SALE)
+                    and view.get('bindings')==expected)
+    except (OSError,ValueError,TypeError,AttributeError):
+        return False
 
 
 def retain_or_clear_view(ready,now):
