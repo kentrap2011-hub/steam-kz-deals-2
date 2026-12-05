@@ -14,3 +14,22 @@
 .deferred-controls .small-btn{margin-left:auto;max-width:100%;min-height:44px}
 .actions .deferred-action{grid-column:1/-1;padding:8px;overflow-wrap:anywhere}
 @media(max-width:430px){.position-actions{width:100%;justify-content:flex-start}.position-actions #seenInfo{flex:1 0 100%}.deferred-controls .small-btn{margin-left:0}}
+
+/* Dossier V3: display-only progress, with unconfirmed slots left unfilled. */
+.dossier-progress h3{font-size:15px;line-height:1.2;margin:2px 0 0}
+.dossier-progress-total{display:flex;flex-direction:column;align-items:flex-start;margin:12px 0 9px;gap:3px}
+.dossier-progress-total span{font-size:11px;color:var(--muted)}
+.dossier-progress-total b{font-size:34px;line-height:1;font-variant-numeric:tabular-nums}
+.dossier-progress-bar{display:flex;height:13px;border-radius:7px;overflow:hidden;background:repeating-linear-gradient(135deg,var(--card2),var(--card2) 4px,var(--border) 4px,var(--border) 6px)}
+.dossier-progress-bar span{flex:none;height:100%}
+.dossier-tone-today{background:#368457}.dossier-tone-fresh{background:#92cba0}.dossier-tone-refresh{background:#c2aa67}.dossier-tone-missing{background:#727b89}
+.dossier-progress-rows{display:grid;gap:9px;margin:12px 0}
+.dossier-progress-row{display:grid;grid-template-columns:10px minmax(0,1fr) auto;align-items:center;gap:8px;font-size:12px;line-height:1.25}
+.dossier-progress-row b{font-size:14px;font-variant-numeric:tabular-nums}
+.dossier-progress-dot{width:9px;height:9px;border-radius:50%}
+.dossier-progress-summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.dossier-progress-summary>div{min-width:0;background:var(--card2);border-radius:9px;padding:9px;display:flex;flex-direction:column;gap:4px}
+.dossier-progress-summary span{font-size:11px;line-height:1.2;color:var(--muted);overflow-wrap:anywhere}
+.dossier-progress-summary b{font-size:26px;line-height:1.1;font-variant-numeric:tabular-nums}
+.dossier-progress-summary small{font-size:13px;font-weight:700;color:var(--muted)}
+@media(max-width:430px){.dossier-progress-row{font-size:11px}.dossier-progress-summary>div{padding:8px}}

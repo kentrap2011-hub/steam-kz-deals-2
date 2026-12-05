@@ -86,5 +86,56 @@ class V3CurrentStatsTests(unittest.TestCase):
             self.assertEqual(stats.build(self.root), {"dossier_v3_observability": "disabled"})
 
 
+class ManualProgressTests(unittest.TestCase):
+    def projection(self, counts):
+        rows = [{"appid": str(n), "reason": reason}
+                for reason in ("refresh_required", "missing_dossier")
+                for n in range(sum(counts.get(k, 0) for k in ("refresh_required", "missing_dossier")
+                                   if k < reason),
+                               sum(counts.get(k, 0) for k in ("refresh_required", "missing_dossier")
+                                   if k <= reason))]
+        return {"schema": "DOSSIER-V3-MANUAL-WORK-V1", "owner": "github_control_plane",
+                "snapshot_id": CURRENT, "source_manifest_blob_sha": "blob",
+                "source_required_count": sum(counts.values()), "counts": counts,
+                "status": "work_required" if rows else "scope_exhausted",
+                "work_count": len(rows), "ordered_items": rows}
+
+    def summarize(self, queue, accepted=0, today=0):
+        return stats.manual_progress(queue, snapshot=CURRENT, manifest_blob="blob",
+                                     required_count=queue["source_required_count"],
+                                     accepted_count=accepted, accepted_today=today)
+
+    def test_owner_example(self):
+        q = self.projection({"accepted_current_snapshot": 12, "fresh_v3": 260,
+                             "refresh_required": 155, "missing_dossier": 214})
+        self.assertEqual(self.summarize(q, 12, 12), {
+            "state": "available", "total": 641, "today": 12, "fresh": 260,
+            "refresh": 155, "missing": 214, "unconfirmed": 0,
+            "ready": 272, "remaining": 369})
+
+    def test_pending_and_legacy_and_previous_day(self):
+        q = self.projection({"accepted_current_snapshot": 3, "fresh_legacy": 2,
+                             "fresh_v3": 4, "already_submitted": 1, "blocked_receipt": 2})
+        self.assertEqual(self.summarize(q, 3, 1), {
+            "state": "partial", "total": 12, "today": 1, "fresh": 8,
+            "refresh": 0, "missing": 0, "unconfirmed": 3,
+            "ready": 9, "remaining": 3})
+
+    def test_zero_and_unavailable(self):
+        q = self.projection({})
+        self.assertEqual(self.summarize(q)["total"], 0)
+        self.assertEqual(self.summarize(q)["ready"], 0)
+        q["source_manifest_blob_sha"] = "stale"
+        self.assertEqual(self.summarize(q), {"state": "unavailable"})
+
+    def test_invalid_or_unconfirmed_never_invented(self):
+        q = self.projection({"accepted_current_snapshot": 1, "missing_dossier": 1})
+        self.assertEqual(self.summarize(q), {"state": "unavailable"})
+        q["ordered_items"] = []
+        self.assertEqual(self.summarize(q, 1, 1), {"state": "unavailable"})
+        q = self.projection({"unknown": 1})
+        self.assertEqual(self.summarize(q), {"state": "unavailable"})
+
+
 if __name__ == "__main__":
     unittest.main()

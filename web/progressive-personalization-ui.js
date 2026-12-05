@@ -392,6 +392,36 @@
     }
     return visualStatus;
   }
+  function dossierV3Section(status){
+    const p=status.dossier_v3_queue_progress;
+    const keys=['total','today','fresh','refresh','missing','unconfirmed','ready','remaining'];
+    const valid=p&&['available','partial'].includes(p.state)&&
+      keys.every(k=>Number.isSafeInteger(p[k])&&p[k]>=0)&&
+      p.today+p.fresh===p.ready&&p.ready+p.remaining===p.total&&
+      p.refresh+p.missing+p.unconfirmed===p.remaining&&
+      (p.state==='partial')===(p.unconfirmed>0);
+    const rows=[
+      ['Исследованы сегодня','today'],
+      ['Актуальные досье прошлых дней','fresh'],
+      ['Требуют актуализации','refresh'],
+      ['Требуют первого исследования','missing'],
+    ].map(([label,key])=>({label,key,value:valid?p[key]:null,
+      percent:valid&&p.total>0?p[key]/p.total*100:0}));
+    return {
+      key:'dossier',title:'Подготовка досье V3',scopeLabel:'Общее количество игр',
+      denominator:valid?p.total:null,rows,
+      lastWriteAtUtc:status.dossier_v3_last_current_accept_at_utc??status.dossier_v3_last_any_accept_at_utc??null,
+      showLastWrite:status.dossier_v3_observability==='available',
+      dossierProgress:true,
+      totals:valid?[
+        {label:'Фактически готово',value:p.ready,percent:p.total?p.ready/p.total*100:0},
+        {label:'Осталось исследовать',value:p.remaining,percent:p.total?p.remaining/p.total*100:0},
+      ]:[],
+      note:!valid?'Актуальная подтверждённая статистика ещё не опубликована.':
+        p.unconfirmed?'Ожидают подтверждения или проверки: '+p.unconfirmed+'. В готовые не включены.':
+        p.total===0?'В текущей области нет игр.':null,
+    };
+  }
   function statisticsSections(status){
     status=status||{};
     if(status.deep_lite_active===true){
@@ -420,12 +450,7 @@
             status.deep_lite_last_intake_stale_batch===true?'Последний пакет отклонён как устаревший или некорректный. Его оценки не попали в ленту.':'',
           ].filter(Boolean).join(' '),
       };
-      const dossier=sections.find(section=>section.key==='dossier');
-      const currentDossier=status.dossier_v3_observability==='available'?dossier:{
-        key:'dossier',title:'Подготовка досье V3',showLastWrite:false,
-        scopeLabel:'Игр в текущем задании V3',denominator:null,rows:[],
-        note:'Актуальная статистика Dossier V3 ещё не опубликована; старые счётчики V2 не используются.',
-      };
+      const currentDossier=dossierV3Section(status);
       return [currentDossier,lite,
         ...sections.filter(section=>['translation','publication','offers'].includes(section.key))];
     }
@@ -451,34 +476,18 @@
         ].map(([label,key])=>({label,key,value:field(status,key)})),
         note:'«Обработано» — быстрый разбор запускался для этого числа игр. Это сумма завершённых «подходит» и «не подходит», случаев «не удалось сделать вывод» и ошибок. «Не удалось сделать вывод» означает, что надёжных данных для итога не хватило; «Ошибка» — технический или некорректный результат.',
       },
-      {
-        key:'dossier',
-        title:status.dossier_v3_observability==='available'
-          ?'Подготовка досье V3':'Подготовка досье (V2)',
-        lastWriteAtUtc:status.dossier_v3_observability==='available'
-          ?(status.dossier_v3_last_current_accept_at_utc??null)
-          :(status.dossier_last_write_at_utc??null),
-        scopeLabel:status.dossier_v3_observability==='available'
-          ?'Игр в текущем задании V3':'Всего игр для подготовки досье',
-        denominatorKey:status.dossier_v3_observability==='available'
-          ?'dossier_v3_current_total':'dossier_total_current_scope',
-        denominator:field(status,status.dossier_v3_observability==='available'
-          ?'dossier_v3_current_total':'dossier_total_current_scope'),
-        rows:(status.dossier_v3_observability==='available'
-          ?[
-            ['Готово в текущем задании','dossier_v3_current_accepted_count'],
-            ['Ожидает в текущем задании','dossier_v3_current_pending_count'],
-            ['Готово для других снимков','dossier_v3_other_snapshots_accepted_count'],
-            ['Всего принято в V3','dossier_v3_all_snapshots_accepted_count'],
-          ]
-          :[
-            ['Готово','dossier_accepted_count'],
-            ['Ожидает','dossier_pending_count'],
-            ['Требует восстановления','dossier_failed_or_recovery_count'],
-          ]).map(([label,key])=>({label,key,value:field(status,key)})),
-        note:status.dossier_v3_observability==='available'
-          ?'Готово — только подтверждённые GitHub результаты для текущего задания. Досье из других снимков учитываются отдельно и не объявляются готовыми для нового задания. Старый механизм V2 не смешивается с V3.'
-          :'Здесь показаны показатели старого механизма V2; они не описывают принятые результаты Dossier V3.',
+      status.dossier_v3_observability==='available'?dossierV3Section(status):{
+        key:'dossier',title:'Подготовка досье (V2)',
+        lastWriteAtUtc:status.dossier_last_write_at_utc??null,
+        scopeLabel:'Всего игр для подготовки досье',
+        denominatorKey:'dossier_total_current_scope',
+        denominator:field(status,'dossier_total_current_scope'),
+        rows:[
+          ['Готово','dossier_accepted_count'],
+          ['Ожидает','dossier_pending_count'],
+          ['Требует восстановления','dossier_failed_or_recovery_count'],
+        ].map(([label,key])=>({label,key,value:field(status,key)})),
+        note:'Здесь показаны показатели старого механизма V2; они не описывают принятые результаты Dossier V3.',
       },
       {
         key:'deep',
