@@ -187,5 +187,53 @@ class PrivateBundleTest(unittest.TestCase):
         self.assertFalse(ownership.observe_bundle(item,'Bundle_20',fetch)['contents_complete'])
 
 
+
+    def test_repository_snapshot_minimized_and_positive_only(self):
+        doc={'observed_date':'2026-12-05','rgOwnedApps':[100],'rgOwnedPackages':[900]}
+        result=ownership.shadow_ownership(doc)
+        self.assertEqual(result['owned_appids'],[100])
+        self.assertEqual(result['owned_packageids'],[900])
+        self.assertFalse(result['complete'])
+        with self.assertRaises(ValueError):
+            ownership.repository_snapshot(dict(doc,rgWishlist=[200]))
+        with self.assertRaises(ValueError):
+            ownership.repository_snapshot(dict(doc,rgOwnedPackages=[0,900]))
+
+    def test_repository_bundle_scenario_is_not_quote(self):
+        doc={'observed_date':'2026-12-05','rgOwnedApps':[100],'rgOwnedPackages':[900]}
+        discovery={'country_code':'KZ','public_offer_observations':[{'id':'Bundle_20'},{'id':'Bundle_21'}]}
+        def fetch(batch):
+            if 'bundleid' in batch[0]:
+                return [{'id':x['bundleid'],'item_type':2,'included_appids':[100,101],
+                         'included_items':{'included_packages':[{'id':900},{'id':901}]},
+                         'purchase_options':[{'bundleid':x['bundleid'],'must_purchase_as_set':False,
+                             'bundle_discount_pct':20,'final_price_in_cents':'48000'}]}
+                        for x in batch]
+            self.assertEqual(batch,[{'packageid':900},{'packageid':901}])
+            return [{'id':900,'item_type':1,'included_appids':[100],
+                     'purchase_options':[{'packageid':900,'final_price_in_cents':'25000'}]},
+                    {'id':901,'item_type':1,'included_appids':[101],
+                     'purchase_options':[{'packageid':901,'final_price_in_cents':'35000'}]}]
+        out=ownership.repository_bundle_diagnostic(doc,discovery,fetch)
+        self.assertTrue(out['not_frozen_replay_evidence'])
+        self.assertEqual(out['bundle_count'],2)
+        self.assertEqual(out['public_package_count'],2)
+        for row in out['rows']:
+            self.assertEqual(row['positive_evidence_status'],'ownership_or_partial_package_unknown')
+            self.assertEqual(row['conditional_estimate']['estimate_kzt'],280)
+            self.assertFalse(row['conditional_estimate']['account_quote_verified'])
+
+    def test_owned_fixed_package_excluded(self):
+        policy=m.load(m.CONFIG)
+        mailing=m.load('config/mailing_policy.json')
+        now=datetime(2026,12,5,tzinfo=timezone.utc)
+        offers={'Sub_900':{'id':'Sub_900','final_kzt':100,'discount_percent':90,
+                 'entitlement_ids':['100'],'contents_complete':False}}
+        e={'ownership':{'owned_appids':[],'owned_packageids':[900],
+                        'source':'fixture','complete':False}}
+        row=m.score_offers([],offers,{}, {},e,{},now,5,policy,mailing)[0]
+        self.assertEqual(row['blocked'],'already_owned_package')
+
+
 if __name__=='__main__':
     unittest.main()
