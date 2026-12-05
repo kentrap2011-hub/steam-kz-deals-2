@@ -564,5 +564,52 @@ class SharedCollectionIntegrationTest(unittest.TestCase):
             fixed.main(shadow_dir=m.ROOT.resolve()/'data')
 
 
+
+class BudgetOptimizationTest(unittest.TestCase):
+    def item(self):
+        return {'id':20,'item_type':2,'included_appids':[1,2],
+                'included_items':{'included_packages':[{'id':10,'included_appids':[1]},
+                                                      {'id':11,'included_appids':[2]}]},
+                'purchase_options':[{'bundleid':20,'final_price_in_cents':500000,
+                    'bundle_discount_pct':20,'must_purchase_as_set':False}]}
+
+    def owned(self,apps=(),packages=()):
+        return {'apps':frozenset(apps),'packages':frozenset(packages),'complete':False}
+
+    def test_expensive_disjoint_exact_bundle(self):
+        self.assertTrue(ownership.provably_over_budget_bundle(self.item(),self.owned(),4500))
+        self.assertFalse(ownership.provably_over_budget_bundle(self.item(),self.owned(),5000))
+        self.assertFalse(ownership.provably_over_budget_bundle(self.item(),self.owned(apps=[2]),4500))
+        self.assertFalse(ownership.provably_over_budget_bundle(self.item(),self.owned(packages=[11]),4500))
+
+    def test_incomplete_or_conflicting_membership_never_pruned(self):
+        item=self.item()
+        item['included_appids']=[1]
+        self.assertFalse(ownership.provably_over_budget_bundle(item,self.owned(),4500))
+        item=self.item()
+        item['included_items']['included_packages'][1].pop('included_appids')
+        self.assertFalse(ownership.provably_over_budget_bundle(item,self.owned(),4500))
+        item=self.item()
+        item['included_packageids']=[10,99]
+        self.assertFalse(ownership.provably_over_budget_bundle(item,self.owned(),4500))
+        item=self.item()
+        item['best_purchase_option']=dict(item['purchase_options'][0],final_price_in_cents=400000)
+        self.assertFalse(ownership.provably_over_budget_bundle(item,self.owned(),4500))
+
+    def test_packed_cache_fetch_only_missing_ids(self):
+        from purchase_v3_shared_collection import SharedFetch
+        calls=[]
+        def fetch(batch):
+            calls.append(batch)
+            return [{'id':r['packageid'],'item_type':1} for r in batch]
+        cache=SharedFetch(fetch)
+        cache.prefetch([{'packageid':i} for i in range(1,151)])
+        self.assertEqual(list(map(len,calls)),[100,50])
+        cache.prefetch([{'packageid':i} for i in range(51,251)])
+        self.assertEqual(list(map(len,calls)),[100,50,100])
+        self.assertEqual(len(cache([{'packageid':1},{'packageid':250}])),2)
+        self.assertEqual(len(calls),3)
+
+
 if __name__=='__main__':
     unittest.main()
