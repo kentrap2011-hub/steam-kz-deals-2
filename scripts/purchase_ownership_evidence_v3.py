@@ -149,7 +149,18 @@ def estimate_bundle(bundle, owned):
     possible=sorted(set(candidates[k] for k in compatible))
     if possible[0]<=0:
         return finish('minimum_price_unverified')
+    # Use only the cost of the missing packages. The original component price
+    # must be verified to award the full effective discount; otherwise the
+    # current undiscounted-bundle subtotal supplies only a conservative bound.
+    baseline=sum(max(p['final_price_in_cents'],p.get('original_price_in_cents') or 0)
+                 for p in missing)
+    original_known=all(type(p.get('original_price_in_cents')) is int
+                       and p['original_price_in_cents']>=p['final_price_in_cents'] for p in missing)
     return finish('estimated_not_checkout_verified', estimates_kzt=possible,
+                  paid_entitlement_ids=sorted(set().union(*(p['appids'] for p in missing))),
+                  paid_package_ids=sorted(p['packageid'] for p in missing),
+                  personal_discount_lower_bound=max(0,(baseline-possible[-1]*100)*100//baseline),
+                  original_component_prices_verified=original_known,
                   estimate_kzt=possible[0] if len(possible)==1 else None,
                   rounding_candidates=compatible, missing_package_count=len(missing),
                   regional_checkout_verified=False)
@@ -175,6 +186,10 @@ def observe_bundle(item, key, fetch):
     def integer(v):
         return int(v) if type(v) is int or (isinstance(v,str) and v.isdigit()) else None
     out['public_final_in_cents']=integer(opt.get('final_price_in_cents'))
+    ends=[integer(d.get('discount_end_date')) for d in opt.get('active_discounts') or []]
+    ends=[e for e in ends if e and e>0]
+    out['end_utc']=datetime.fromtimestamp(min(ends),tz=timezone.utc).isoformat() if ends else None
+    out['title']=item.get('name') or opt.get('purchase_option_name')
     nested=(item.get('included_items') or {}).get('included_packages') or []
     if not nested or any(not isinstance(p,dict) for p in nested):
         return out
@@ -211,8 +226,13 @@ def observe_bundle(item, key, fetch):
         if len(prices)!=1 or None in prices:
             return out
         union |= members
+        originals={integer(o.get('original_price_in_cents')) for o in options(p)
+                   if str(o.get('packageid'))==str(pid)}
+        original=next(iter(originals)) if len(originals)==1 else None
+        current=next(iter(prices))
         packages.append({'packageid':pid,'appids':sorted(members),
-                         'final_price_in_cents':next(iter(prices))})
+                         'final_price_in_cents':current,
+                         'original_price_in_cents':original if original is not None and original>=current else None})
     if union!=top:
         return out
     out.update(contents_complete=True,packages=packages)
@@ -332,7 +352,7 @@ def repository_bundle_diagnostic(doc, discovery, fetch):
         confirmed=estimate_bundle(evidence,owned)
         conditional=estimate_bundle(evidence,scenario)
         rows.append({'id':key,'positive_evidence_status':confirmed['status'],
-                     'conditional_estimate':conditional})
+                     'conditional_estimate':conditional,'public_package_evidence':evidence})
     counts=Counter(r['conditional_estimate']['status'] for r in rows)
     return {'status':'current_conditional_ownership_scenario_only',
             'country_code':'KZ','ownership_observed_date':doc['observed_date'],
