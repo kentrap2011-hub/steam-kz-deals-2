@@ -124,10 +124,57 @@ jobs:
         run: python scripts/purchase_ownership_evidence_v3.py --public-bundle-probe --output "$RUNNER_TEMP/purchase-model-v3-public-package-evidence.json"
       - name: Recover actual archived exact-offer price observations
         run: python scripts/collect_purchase_archive_history_v3.py --output "$RUNNER_TEMP/purchase-model-v3-archive-history.json"
-      - name: Exercise existing collector with shared V3 collection in isolation
-        run: python scripts/build_fixed_package_purchase_options.py --v3-shadow-dir "$RUNNER_TEMP"
+      - name: Exercise actual optimized publication collection and durable history in isolation
+        env:
+          PYTHONPATH: scripts
+        run: |
+          python - <<'PY'
+          import json, os, subprocess, tempfile
+          from datetime import timedelta
+          from pathlib import Path
+          from unittest.mock import patch
+          import purchase_v3_publication as pub
+          import purchase_offer_model_v3_shadow as model
+          import build_fixed_package_purchase_options as fixed
+          import collect_purchase_archive_history_v3 as archive
+          out=Path(os.environ['RUNNER_TEMP'])
+          side=out/'purchase-model-v3-current-observations.json'
+          sale=out/'purchase-model-v3-bundle-sale-observations.json'
+          with patch.object(pub,'mode',return_value='collect'), patch.object(pub,'SIDE',side), patch.object(pub,'SALE',sale), patch.object(fixed,'OUT',out/'fixed_package_options.json'):
+              pub.collect_in_existing_step()
+          current=model.load(side)
+          assert current['status']=='complete',current
+          assert current['sale_sha256']==pub.digest(sale)
+          metrics=current['metrics']
+          assert metrics['optimization_audit']['mode']=='actual_optimized_collection'
+          assert metrics['regular_price_polling_added'] is False
+          for name,doc in [('public-bundles',current['public']),('personal-bundles',current['personal']),('collection-metrics',metrics)]:
+              pub.write(out/('purchase-model-v3-'+name+'.json'),doc)
+          sales=model.load(sale)
+          assert sales['entries'], 'no sale observations'
+          with tempfile.TemporaryDirectory(prefix='v3-durable-history-') as td:
+              root=Path(td)
+              def git(*args):
+                  return subprocess.check_output(['git',*args],cwd=root,text=True)
+              git('init','-q')
+              git('config','user.name','V3 isolated test')
+              git('config','user.email','v3-test@example.invalid')
+              target=root/archive.DYNAMIC_PATH
+              target.parent.mkdir(parents=True)
+              target.write_bytes(sale.read_bytes())
+              git('add',archive.DYNAMIC_PATH)
+              git('commit','-qm','Isolated actual sale observation')
+              sha=git('rev-parse','HEAD').strip()
+              as_of=model.timestamp(sales['observed_at_utc'])+timedelta(days=1)
+              with patch.object(archive,'git',side_effect=git):
+                  recovered=archive.collect_dynamic(as_of,180)
+              assert set(recovered)==set(sales['entries'])
+              assert all(x['daily_prices'][0]['source_commit']==sha for x in recovered.values())
+              assert all(x['observation_days']==1 for x in recovered.values())
+          print('V3_ACTUAL_OPTIMIZED_PERSISTENCE',json.dumps({'http_batches':sum(metrics['requests_by_phase'].values()),'requests_by_phase':metrics['requests_by_phase'],'pruned_bundles':metrics['optimization_audit']['pruned_bundles'],'durable_series_recovered':len(recovered),'sale_bytes':sale.stat().st_size,'current_bytes':side.stat().st_size,'isolated_git_commit':True,'production_write':False}))
+          PY
       - name: Replay frozen baseline and joint live conditional ranking
-        run: python scripts/replay_purchase_offer_model_v3_shadow.py --owner-snapshot config/steam_owned_library.json --archive-history "$RUNNER_TEMP/purchase-model-v3-archive-history.json" --public-observations "$RUNNER_TEMP/purchase-model-v3-public-bundles.json" --current-bundles "$RUNNER_TEMP/purchase-model-v3-personal-bundles.json" --optimized-bundles "$RUNNER_TEMP/purchase-model-v3-optimized-personal-bundles.json" --output "$RUNNER_TEMP/purchase-model-v3-replay.json"
+        run: python scripts/replay_purchase_offer_model_v3_shadow.py --owner-snapshot config/steam_owned_library.json --archive-history "$RUNNER_TEMP/purchase-model-v3-archive-history.json" --public-observations "$RUNNER_TEMP/purchase-model-v3-public-bundles.json" --current-bundles "$RUNNER_TEMP/purchase-model-v3-personal-bundles.json" --output "$RUNNER_TEMP/purchase-model-v3-replay.json"
       - name: Validate read-only site preview from same joint ranking artifact
         run: python scripts/project_purchase_model_v3_site_preview.py --report "$RUNNER_TEMP/purchase-model-v3-replay.json" --output "$RUNNER_TEMP/purchase-model-v3-site-preview.json"
       - name: Render offline mobile-friendly V3 UI preview
@@ -148,7 +195,7 @@ jobs:
             ${{ runner.temp }}/purchase-model-v3-ownership-probe.json
             ${{ runner.temp }}/purchase-model-v3-public-package-evidence.json
             ${{ runner.temp }}/purchase-model-v3-personal-bundles.json
-            ${{ runner.temp }}/purchase-model-v3-optimized-personal-bundles.json
+            ${{ runner.temp }}/purchase-model-v3-current-observations.json
             ${{ runner.temp }}/purchase-model-v3-bundle-sale-observations.json
             ${{ runner.temp }}/purchase-model-v3-collection-metrics.json
           if-no-files-found: warn
