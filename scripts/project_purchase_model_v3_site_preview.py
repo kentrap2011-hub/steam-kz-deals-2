@@ -68,6 +68,15 @@ def project(report, policy, mailing):
             if key not in target.get('overlapping_offer_ids',[]):
                 raise ValueError('asymmetric alternative')
             links.append({**link,'title':target.get('title'),'visible':target['offer_id'] in top})
+        purchase_alternatives=[]
+        for alternative_id in row.get('close_alternative_ids') or []:
+            target=by_id.get(alternative_id)
+            if (not target or target is row or target.get('blocked') or target.get('anchor_family_id')!=row['anchor_family_id']
+                    or not model.canonical_key(alternative_id)):
+                raise ValueError('invalid same-family purchase alternative')
+            purchase_alternatives.append({'offer_id':alternative_id,'title':target.get('title'),
+                'price_range_kzt':target.get('price_range_kzt'),'price_status':target.get('price_status'),
+                'score':target.get('score'),'entitlements_complete':target.get('entitlements_complete')})
         cards.append({'offer_id':key,'rank':rank,'title':row.get('title'),
                       'anchor_family_id':row['anchor_family_id'],
                       'store_url':'https://store.steampowered.com/'+('bundle/' if key.startswith('Bundle_') else 'sub/')+key.split('_')[1]+'/',
@@ -78,7 +87,7 @@ def project(report, policy, mailing):
                       'history_quality':row.get('history_quality'),'rarity':row.get('rarity'),
                       'rarity_estimate':rarity,
                       'observed_sale_recurrence':row.get('observed_sale_recurrence'),
-                      'content_alternatives':links,'close_alternative_ids':row.get('close_alternative_ids',[]),
+                      'content_alternatives':links,'purchase_alternatives':purchase_alternatives,'close_alternative_ids':row.get('close_alternative_ids',[]),
                       'close_global_offer_ids':row.get('close_global_offer_ids',[]),
                       'automatic_purchase_authorized':False})
     if len({c['anchor_family_id'] for c in cards})!=len(cards):
