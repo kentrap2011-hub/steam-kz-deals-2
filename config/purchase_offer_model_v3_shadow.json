@@ -30,8 +30,9 @@
   "rarity": {
     "minimum_daily_observations": 90,
     "near_price_fraction": 0,
-    "method": "joint observed availability-day share and number of equal-or-lower-price episodes per 90 complete days",
-    "full_frequency_episodes_per_90_days": 3
+    "method": "Neutral 5 points, blended with exact observed-day share and observed equal-or-lower-price episode rate per rolling 90 days; complete coverage uses contiguous-day formula",
+    "full_frequency_episodes_per_90_days": 3,
+    "neutral_points": 5
   },
   "comparison": {
     "near_score_delta": 3,
@@ -49,6 +50,6 @@
     "Thresholds are provisional engineering choices; weights approved, activation requires separate director acceptance.",
     "Missing ownership, historical recurrence, DLC facts, and exact bundle checkout are unknown, not invented.",
     "Uses existing canonical deal_selection and visible_paid_publication budget/gates. No active ranking or schedules changed.",
-    "Rarity thresholds provisional; 90 consecutive past days, score combines days share and episode frequency; missing history earns no rarity points."
+    "Rarity: neutral prior 5/10 when no comparable observations; partial evidence blends by observed-day coverage, gaps remain unknown, no regular-price polling. Full contiguous coverage uses the observed recurrence formula."
   ]
 }
