@@ -404,7 +404,29 @@ def enrich_verified_included_content(packages, package_items):
     return content_request_count, route_request_count, len(content_appids)
 
 
-def main():
+def main(*, shadow_dir=None):
+    if shadow_dir is not None:
+        from purchase_v3_shared_collection import SharedFetch
+        shadow_dir=Path(shadow_dir).resolve()
+        if shadow_dir.is_relative_to(Path(__file__).resolve().parents[1]):
+            raise ValueError('shadow output must remain outside repository')
+        shadow_dir.mkdir(parents=True,exist_ok=True)
+        # Reuse the normal producer with a temporary output and a shared
+        # exact item cache. Restore module globals even if collection fails.
+        import sys
+        module=sys.modules[__name__]
+        original_fetch,original_out=module.fetch_raw_batch,module.OUT
+        cache=SharedFetch(original_fetch)
+        module.fetch_raw_batch=cache
+        module.OUT=shadow_dir/'fixed_package_options.json'
+        try:
+            return main_with_shared_collection(cache,shadow_dir)
+        finally:
+            module.fetch_raw_batch,module.OUT=original_fetch,original_out
+    return main_with_shared_collection()
+
+
+def main_with_shared_collection(cache=None,shadow_dir=None):
     started = time.monotonic()
     index, appids = load_current_appids()
     app_items, app_request_count = fetch_app_items(appids)
@@ -484,6 +506,9 @@ def main():
         json.dumps(out, ensure_ascii=False, separators=(',', ':')) + '\n',
         encoding='utf-8',
     )
+    if cache is not None:
+        from purchase_v3_shared_collection import extend_existing_collection
+        extend_existing_collection(appids,package_ids,cache,shadow_dir,out['source_mailing_updated_at_utc'])
     print(json.dumps({
         'status': out['status'],
         'apps': len(appids),
@@ -499,4 +524,7 @@ def main():
 
 
 if __name__ == '__main__':
-    main()
+    import argparse
+    parser=argparse.ArgumentParser()
+    parser.add_argument('--v3-shadow-dir',help='isolated collection integration preview; no production writes')
+    main(shadow_dir=parser.parse_args().v3_shadow_dir)
