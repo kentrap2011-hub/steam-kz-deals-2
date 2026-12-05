@@ -12,6 +12,7 @@ on:
       - "scripts/purchase_offer_model_v3_shadow.py"
       - "scripts/replay_purchase_offer_model_v3_shadow.py"
       - "scripts/project_purchase_model_v3_site_preview.py"
+      - "scripts/purchase_v3_shared_collection.py"
       - "scripts/collect_purchase_offer_v3_shadow.py"
       - "scripts/collect_purchase_archive_history_v3.py"
       - "scripts/purchase_ownership_evidence_v3.py"
@@ -114,14 +115,8 @@ jobs:
         run: python scripts/purchase_ownership_evidence_v3.py --public-bundle-probe --output "$RUNNER_TEMP/purchase-model-v3-public-package-evidence.json"
       - name: Recover actual archived exact-offer price observations
         run: python scripts/collect_purchase_archive_history_v3.py --output "$RUNNER_TEMP/purchase-model-v3-archive-history.json"
-      - name: Full public offer discovery (separate later observation)
-        continue-on-error: true
-        run: python scripts/collect_purchase_offer_v3_shadow.py --output "$RUNNER_TEMP/purchase-model-v3-public-bundles.json"
-      - name: Compute current conditional personal bundle prices from approved snapshot
-        if: success()
-        run: |
-          test -f "$RUNNER_TEMP/purchase-model-v3-public-bundles.json"
-          python scripts/purchase_ownership_evidence_v3.py --repository-estimate --owner-export config/steam_owned_library.json --public-discovery "$RUNNER_TEMP/purchase-model-v3-public-bundles.json" --output "$RUNNER_TEMP/purchase-model-v3-personal-bundles.json"
+      - name: Exercise existing collector with shared V3 collection in isolation
+        run: python scripts/build_fixed_package_purchase_options.py --v3-shadow-dir "$RUNNER_TEMP"
       - name: Replay frozen baseline and joint live conditional ranking
         run: python scripts/replay_purchase_offer_model_v3_shadow.py --owner-snapshot config/steam_owned_library.json --archive-history "$RUNNER_TEMP/purchase-model-v3-archive-history.json" --public-observations "$RUNNER_TEMP/purchase-model-v3-public-bundles.json" --current-bundles "$RUNNER_TEMP/purchase-model-v3-personal-bundles.json" --output "$RUNNER_TEMP/purchase-model-v3-replay.json"
       - name: Validate read-only site preview from same joint ranking artifact
@@ -141,4 +136,6 @@ jobs:
             ${{ runner.temp }}/purchase-model-v3-ownership-probe.json
             ${{ runner.temp }}/purchase-model-v3-public-package-evidence.json
             ${{ runner.temp }}/purchase-model-v3-personal-bundles.json
+            ${{ runner.temp }}/purchase-model-v3-bundle-sale-observations.json
+            ${{ runner.temp }}/purchase-model-v3-collection-metrics.json
           if-no-files-found: warn
