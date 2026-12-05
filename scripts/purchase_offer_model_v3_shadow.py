@@ -251,6 +251,7 @@ def score_offers(items, offers, content, aliases, extra, history_snapshot, as_of
             membership.setdefault(aid, []).append(card)
     ownership = extra.get('ownership') or {}
     owned = ids(ownership.get('owned_appids')) if ownership.get('source') else set()
+    owned_packages = ids(ownership.get('owned_packageids')) if ownership.get('source') else set()
     ownership_complete = bool(ownership.get('source') and ownership.get('complete') is True
                               and ownership.get('account_binding'))
     exact_history = extra.get('offer_history') or {}
@@ -261,7 +262,9 @@ def score_offers(items, offers, content, aliases, extra, history_snapshot, as_of
     scores = []
     for key, offer in sorted(offers.items()):
         member_ids = ids(offer['entitlement_ids'])
-        unowned = member_ids - owned
+        package_owned = key.startswith('Sub_') and key[4:] in owned_packages
+        unowned = set() if package_owned else member_ids - owned
+        offer_owned = member_ids if package_owned else member_ids & owned
         rub = offer['final_kzt'] / rate
         games = [aid for aid in unowned if (content.get(aid) or {}).get('app_type') == 'game' or aid in accepted]
         anchors = [accepted[aid] for aid in games if aid in accepted]
@@ -306,7 +309,7 @@ def score_offers(items, offers, content, aliases, extra, history_snapshot, as_of
             reasons.append('recurrence_unknown')
         if not anchor:
             reasons.append('no_independent_accepted_anchor')
-        if not unowned and member_ids and offer.get('contents_complete'):
+        if package_owned or (not unowned and member_ids and offer.get('contents_complete')):
             reasons.append('all_entitlements_owned')
         if offer.get('pricing_mode') == 'must_purchase_together' and not ownership_complete:
             reasons.append('bundle_account_eligibility_unknown')
@@ -391,7 +394,8 @@ def score_offers(items, offers, content, aliases, extra, history_snapshot, as_of
                 reasons.append('comparable_savings_unknown')
         fit = anchor.get('fit') if anchor else None
         budget = budget_reason(offer, fit, hist, rub, mailing)
-        blocked = (budget or ('identity_conflict' if offer.get('identity_conflict') else None)
+        blocked = (('already_owned_package' if package_owned else None)
+                   or budget or ('identity_conflict' if offer.get('identity_conflict') else None)
                    or ('already_owned' if not unowned and member_ids and offer.get('contents_complete') else None)
                    or ('must_purchase_together_owned_member' if offer.get('pricing_mode') == 'must_purchase_together' and member_ids & owned else None))
         stage = anchor.get('ranking_stage_rank') if anchor else min(
@@ -401,7 +405,7 @@ def score_offers(items, offers, content, aliases, extra, history_snapshot, as_of
         inventory = [{'appid':aid,'title':(content.get(aid) or {}).get('title'),
                       'app_type':(content.get(aid) or {}).get('app_type') or 'unknown',
                       'parent_appid':(content.get(aid) or {}).get('parent_appid'),
-                      'ownership':'owned' if aid in owned else 'unowned' if ownership_complete else 'unknown',
+                      'ownership':'owned' if aid in offer_owned else 'unowned' if ownership_complete else 'unknown',
                       'accepted_personal_score':accepted[aid]['personal_score'] if aid in accepted else None}
                      for aid in sorted(member_ids,key=int)]
         scores.append({'offer_id': key, 'title': offer.get('title'), 'price_kzt': offer['final_kzt'],
@@ -410,7 +414,7 @@ def score_offers(items, offers, content, aliases, extra, history_snapshot, as_of
                        'local_score': round(local,4) if local is not None else None,
                        'components': {k:round(v,4) for k,v in comps.items()},
                        'content_inventory': inventory,
-                       'owned_appids': sorted(member_ids & owned, key=int),
+                       'owned_appids': sorted(offer_owned, key=int),
                        'new_or_ownership_unknown_appids': sorted(unowned,key=int),
                        'unknown_fit_game_appids': unknown_games, 'dlc': dlcs, 'history_quality':hist,
                        'rarity': rare, 'archive_observed_history':archive_summary, 'uncertainty': sorted(set(reasons)), 'blocked':blocked,
