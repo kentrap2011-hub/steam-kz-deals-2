@@ -81,7 +81,7 @@ def project(report, policy, mailing):
                       'anchor_family_id':row['anchor_family_id'],
                       'store_url':'https://store.steampowered.com/'+('bundle/' if key.startswith('Bundle_') else 'sub/')+key.split('_')[1]+'/',
                       'price_kzt':price,'price_rub':row['price_rub'],'price_range_kzt':interval,
-                      'price_status':row.get('price_status'),'score':row['score'],'components':components,
+                      'price_status':row.get('price_status'),'end_utc':row.get('end_utc'),'score':row['score'],'components':components,
                       'uncertainty':row.get('uncertainty',[]),'content_inventory':row.get('content_inventory',[]),
                       'library_novelty_evidence':row.get('library_novelty_evidence'),
                       'history_quality':row.get('history_quality'),'rarity':row.get('rarity'),
