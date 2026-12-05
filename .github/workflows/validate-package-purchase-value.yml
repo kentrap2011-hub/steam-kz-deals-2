@@ -107,6 +107,9 @@ jobs:
         run: pip install requests beautifulsoup4
       - name: Run isolated shadow-model regressions
         run: python scripts/test_purchase_offer_model_v3_shadow.py
+      - name: Probe three public KZ bundle package structures (no account data)
+        continue-on-error: true
+        run: python scripts/purchase_ownership_evidence_v3.py --public-bundle-probe --output "$RUNNER_TEMP/purchase-model-v3-public-package-evidence.json"
       - name: Recover actual archived exact-offer price observations
         run: python scripts/collect_purchase_archive_history_v3.py --output "$RUNNER_TEMP/purchase-model-v3-archive-history.json"
       - name: Replay full pre-cap old catalogue against inactive model
@@ -126,4 +129,5 @@ jobs:
             ${{ runner.temp }}/purchase-model-v3-public-bundles.json
             ${{ runner.temp }}/purchase-model-v3-archive-history.json
             ${{ runner.temp }}/purchase-model-v3-ownership-probe.json
+            ${{ runner.temp }}/purchase-model-v3-public-package-evidence.json
           if-no-files-found: warn
