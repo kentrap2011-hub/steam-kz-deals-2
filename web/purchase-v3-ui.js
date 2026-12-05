@@ -64,7 +64,35 @@
       throw Error('unbound or invalid preview');
     return '<main class="v3-list"><h1>Новый рейтинг покупок</h1><p class="v3-muted">Тестовый снимок · '+e(doc.commercial_observed_at_utc)+' · '+doc.item_count+' предложений. Действующая лента и сохранённая очередь не изменены.</p>'+doc.items.map(cardHtml).join('')+'</main>';
   }
-  const api={cardHtml,previewHtml,rarityText};
+  function mount(payload,doc=document,now=Date.now()){
+    const button=doc.getElementById('purchaseV3Open');
+    const dialog=doc.getElementById('purchaseV3Dialog');
+    const body=doc.getElementById('purchaseV3Content');
+    if(!button||!dialog||!body)return false;
+    button.hidden=true;button.onclick=null;body.textContent='';
+    if(dialog.open)dialog.close();
+    try{
+      const view=payload?.purchase_v3_view;
+      const source=payload?.commercial_source_mailing_updated_at_utc||payload?.source_mailing_updated_at_utc;
+      const stamp=Date.parse(view?.source_mailing_updated_at_utc);
+      if(payload?.purchase_v3_status?.status!=='available'||view?.mode!=='optional_purchase_ranking_v3'||
+        view.publication_allowed!==true||view.canonical_v2_retained!==true||view.source_mailing_updated_at_utc!==source||
+        !Number.isFinite(stamp)||stamp>now||now-stamp>18*3600000||
+        !view.items?.length||view.items.some(c=>c.end_utc&&(!Number.isFinite(Date.parse(c.end_utc))||Date.parse(c.end_utc)<=now)))return false;
+      const html=previewHtml({...view,mode:'inactive_purchase_ranking_preview',publication_allowed:false});
+      body.innerHTML=html.replace('Тестовый снимок ·','Рейтинг покупок V3 ·');
+      button.onclick=()=>{
+        // Recheck local expiry only. Never fetch or recompute prices in browser.
+        if(Date.now()-stamp>18*3600000||view.items.some(c=>c.end_utc&&Date.parse(c.end_utc)<=Date.now())){
+          button.hidden=true;return;
+        }
+        dialog.showModal();
+      };
+      button.hidden=false;
+      return true;
+    }catch{button.hidden=true;body.textContent='';return false;}
+  }
+  const api={cardHtml,previewHtml,rarityText,mount};
   if(typeof module==='object'&&module.exports)module.exports=api;
   else root.PurchaseV3UI=api;
 })(typeof window==='undefined'?globalThis:window);
