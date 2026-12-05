@@ -21,7 +21,10 @@ def main():
     parser.add_argument('--public-observations', help='optional later public discovery, used only for corroboration diagnostics')
     parser.add_argument('--owner-snapshot', help='owner-approved current ownership; separate scenario, not historical evidence')
     parser.add_argument('--current-bundles',help='separate joint live comparison, requires public discovery and owner snapshot')
+    parser.add_argument('--optimized-bundles',help='same-response optimized counterfactual, no extra network')
     args = parser.parse_args()
+    if args.optimized_bundles and not args.current_bundles:
+        parser.error('optimized comparison requires full current baseline')
     if args.current_bundles and (not args.public_observations or not args.owner_snapshot):
         parser.error('joint comparison requires both current discovery and owner snapshot')
     output = Path(args.output).resolve()
@@ -157,6 +160,22 @@ def main():
         scenario['limitations'].extend(['current commercial observations, older accepted semantic evidence and bound FX',
             'personal bundle prices estimated; upper endpoint used for ranking and budget',
             'no assumed lifetime history for dynamic paid subset; no new semantic analyses'])
+        if args.optimized_bundles:
+            opt_bundles=model.load(args.optimized_bundles)
+            if opt_bundles.get('observed_at_utc')!=bundles.get('observed_at_utc'):
+                raise ValueError('optimized comparison clock mismatch')
+            optimized=model.replay(items,model.load(pre/'store_snapshot.json'),
+                model.load(pre/'fixed_package_options.json'),model.load(pre/'content_metadata.json'),
+                model.load(pre/'history_snapshot.json'),{**extra,'ownership':owner},current_as_of,rate,
+                model.load(model.CONFIG),model.load('config/mailing_policy.json'),current_inputs=(live,opt_bundles))
+            full_eligible={r['offer_id']:r for r in scenario['offers'] if r['score'] is not None and not r['blocked']}
+            opt_eligible={r['offer_id']:r for r in optimized['offers'] if r['score'] is not None and not r['blocked']}
+            if full_eligible!=opt_eligible or scenario['new_conditional_top100']!=optimized['new_conditional_top100']:
+                raise ValueError('optimized collection changed eligible scores, alternatives or top100')
+            result['optimization_ranking_audit']={'eligible_offers':len(full_eligible),
+                'eligible_scores_and_alternatives_identical':True,'top100_identical':True,
+                'full_offers':scenario['counts']['offers'],'optimized_offers':optimized['counts']['offers']}
+            print('OPTIMIZATION_RANKING_AUDIT',json.dumps(result['optimization_ranking_audit']))
         result['joint_current_scenario']=scenario
         top=set(scenario['new_conditional_top100'])
         print('JOINT_CURRENT_SCENARIO',json.dumps({'counts':scenario['counts'],
