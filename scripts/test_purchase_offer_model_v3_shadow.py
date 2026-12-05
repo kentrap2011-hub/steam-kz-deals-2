@@ -235,5 +235,49 @@ class PrivateBundleTest(unittest.TestCase):
         self.assertEqual(row['blocked'],'already_owned_package')
 
 
+
+class SparseHistoryTest(unittest.TestCase):
+    def setUp(self):
+        self.now=datetime(2026,12,5,tzinfo=timezone.utc)
+        self.policy=m.load(m.CONFIG)
+        self.offer={'id':'Sub_10','entitlement_ids':['1'],'contents_complete':True,
+                    'final_kzt':200,'discount_percent':80}
+        self.entry={'offer_id':'Sub_10','country_code':'KZ','source':'test archive',
+                    'entitlement_ids':['1'],'daily_prices':[
+                        {'date':'2026-12-01','observed_at_utc':'2026-12-01T12:00:00Z',
+                         'final_kzt':100,'source_commit':'fixture'},
+                        {'date':'2026-12-03','observed_at_utc':'2026-12-03T12:00:00Z',
+                         'final_kzt':300,'source_commit':'fixture'}]}
+
+    def test_sparse_bounds_and_no_rarity(self):
+        ev=m.archive_evidence(self.entry,self.offer,self.now,self.policy)
+        self.assertEqual(ev['window_unknown_days'],88)
+        self.assertEqual(ev['daily_observation_frequency_bounds'],[1/90,89/90])
+        self.assertEqual(ev['historical_position_best_possible'],'well_above_history')
+        self.assertTrue(ev['sample_minimum_is_not_lifetime_minimum'])
+        self.assertIsNone(m.rarity_points(self.entry,self.offer,self.now,self.policy))
+
+    def test_archive_binding_and_future_observation(self):
+        self.assertIsNone(m.archive_evidence(dict(self.entry,country_code='US'),self.offer,self.now,self.policy))
+        self.assertIsNone(m.archive_evidence(dict(self.entry,entitlement_ids=['2']),self.offer,self.now,self.policy))
+        self.assertIsNone(m.archive_evidence(self.entry,dict(self.offer,account_binding='x'),self.now,self.policy))
+        self.entry['daily_prices'][0]['observed_at_utc']='2026-12-06T12:00:00Z'
+        self.assertIsNone(m.archive_evidence(self.entry,self.offer,self.now,self.policy))
+
+    def test_sparse_history_never_upgrades_and_can_disprove_record(self):
+        mailing=m.load('config/mailing_policy.json')
+        extra={'archive_price_observations':{'Sub_10:1':self.entry}}
+        row=m.score_offers([],{'Sub_10':self.offer},{},{},extra,{},self.now,5,self.policy,mailing)[0]
+        self.assertEqual(row['components']['history_position'],0)
+        self.assertTrue(row['history_bound_applied'])
+        self.assertIn('history_position_unknown',row['uncertainty'])
+        self.assertIsNone(row['rarity'])
+        # A lower current price does not prove a record from sparse history.
+        row=m.score_offers([],{'Sub_10':dict(self.offer,final_kzt=50)},{},{},extra,{},self.now,5,self.policy,mailing)[0]
+        self.assertEqual(row['history_quality'],'unverified')
+        self.assertEqual(row['components']['history_position'],4)
+        self.assertFalse(row['history_bound_applied'])
+
+
 if __name__=='__main__':
     unittest.main()
