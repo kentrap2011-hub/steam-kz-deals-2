@@ -323,5 +323,65 @@ class ObservedSaleEpisodeTest(unittest.TestCase):
         self.assertIsNone(m.rarity_points(entry,offer,now,policy))
 
 
+
+class JointCurrentRankingTest(unittest.TestCase):
+    def setUp(self):
+        self.now=datetime(2026,12,5,12,10,tzinfo=timezone.utc)
+        self.owner={'source':'fixture','observed_date':'2026-12-05','account_binding':'owner',
+                    'owned_appids':[1],'complete':False}
+        self.discovery={'country_code':'KZ','status':'public_discovery_only',
+            'observed_at_utc':'2026-12-05T12:00:00+00:00','public_offer_observations':[
+                {'id':'Sub_10','status':'public_observation_only','pricing_mode':'fixed_sub',
+                 'membership_requires_review':False,'entitlement_ids':['2'],'public_final_kzt':100,
+                 'discount_percent':80,'title':'Base'},
+                {'id':'Bundle_20','title':'Bundle'}]}
+        self.bundles={'country_code':'KZ','status':'current_conditional_ownership_scenario_only',
+            'ownership_observed_date':'2026-12-05','observed_at_utc':self.now.isoformat(),
+            'rows':[{'id':'Bundle_20','conditional_estimate':{'id':'Bundle_20',
+                'status':'estimated_not_checkout_verified','account_quote_verified':False,
+                'estimates_kzt':[90,91],'paid_entitlement_ids':[2],
+                'personal_discount_lower_bound':75},
+                'public_package_evidence':{'id':'Bundle_20','country_code':'KZ',
+                'contents_complete':True,'pricing_mode':'complete_the_set',
+                'packages':[{'appids':[1]},{'appids':[2]}]}}]}
+
+    def test_joint_uses_upper_price_and_paid_entitlements(self):
+        offers,content,rejected=m.combined_current_offers(self.discovery,self.bundles,
+            {'2':{'app_type':'game','current_standalone_kzt':999}},self.now,self.owner)
+        self.assertEqual(set(offers),{'Sub_10','Bundle_20'})
+        self.assertEqual(offers['Bundle_20']['final_kzt'],91)
+        self.assertEqual(content['2']['current_standalone_kzt'],100)
+        self.assertFalse(offers['Bundle_20']['account_quote_verified'])
+        items=[{'id':'game:2','family_type':'base_game','base_appids':['2'],
+                'analysis_state':'analyzed_fit','personal_score':40,'fit':'strong','ranking_stage_rank':1}]
+        result=m.score_offers(items,offers,content,{}, {'ownership':self.owner},{},self.now,5,
+            m.load(m.CONFIG),m.load('config/mailing_policy.json'))
+        bundle=next(x for x in result if x['offer_id']=='Bundle_20')
+        self.assertEqual(bundle['anchor_family_id'],'game:2')
+        self.assertEqual(bundle['price_range_kzt'],[90,91])
+        self.assertEqual(bundle['new_or_ownership_unknown_appids'],['2'])
+        self.assertIn('estimated_bundle_price_not_checkout_verified',bundle['uncertainty'])
+        self.assertEqual(bundle['history_quality'],'unverified')
+        self.assertIsNone(bundle['rarity'])
+
+    def test_joint_rejects_stale_or_incomplete_scope(self):
+        with self.assertRaises(ValueError):
+            m.combined_current_offers(dict(self.discovery,observed_at_utc='2026-12-04T12:00:00Z'),
+                self.bundles,{},self.now,self.owner)
+        with self.assertRaises(ValueError):
+            m.combined_current_offers(self.discovery,dict(self.bundles,rows=[]),{},self.now,self.owner)
+
+    def test_owned_or_expired_bundle_not_ranked(self):
+        row=self.bundles['rows'][0]
+        row['public_package_evidence']['end_utc']='2026-12-05T12:05:00Z'
+        offers,_,rejected=m.combined_current_offers(self.discovery,self.bundles,{},self.now,self.owner)
+        self.assertNotIn('Bundle_20',offers)
+        self.assertEqual(rejected[0]['reason'],'expired_at_current_comparison')
+        row['conditional_estimate']['status']='fully_owned_exclude'
+        offers,_,rejected=m.combined_current_offers(self.discovery,self.bundles,{},self.now,self.owner)
+        self.assertNotIn('Bundle_20',offers)
+        self.assertEqual(rejected[0]['reason'],'fully_owned_exclude')
+
+
 if __name__=='__main__':
     unittest.main()
