@@ -88,7 +88,7 @@ def compact_sale_snapshot(public,personal,owner_doc,source):
             'entries':entries,'absence_is_unknown':True,'price_status':'conditional_estimate'}
 
 
-def extend_existing_collection(appids, package_ids, cache, out_dir, source):
+def extend_existing_collection(appids, package_ids, cache, out_dir, source, *, optimized_only=False):
     """Called after the original fixed collector has completed its own fetches."""
     out_dir=Path(out_dir).resolve()
     root=Path(__file__).resolve().parents[1]
@@ -99,6 +99,13 @@ def extend_existing_collection(appids, package_ids, cache, out_dir, source):
     owner_doc=model.load(root/'config/steam_owned_library.json')
     cache.phase='incremental_bundle_collection'
     public=discovery.collect(appids,fetch=cache,direct_keys=['Sub_'+str(x) for x in package_ids])
+    cap=model.load(root/'config/mailing_policy.json')['visible_paid_publication']['maximum_current_paid_price_kzt']
+    if optimized_only:
+        personal=ownership.repository_bundle_diagnostic(owner_doc,public,cache,budget_cap_kzt=cap)
+        return write_collection_outputs(public,personal,owner_doc,source,cache,out_dir,
+            {'mode':'actual_optimized_collection','budget_cap_kzt':cap,
+             'pruned_bundles':personal['early_budget_pruned_count'],
+             'pruned_observations_not_retained_in_future_optimized_mode':True})
     # Full audit collects the baseline once. Re-run the optimized selection
     # against those exact same bytes, counting simulated misses without HTTP.
     initial_cache=dict(cache.cache)
@@ -113,7 +120,6 @@ def extend_existing_collection(appids, package_ids, cache, out_dir, source):
     simulated=SharedFetch(offline_fetch)
     simulated.cache.update(initial_cache)
     simulated.phase=cache.phase
-    cap=model.load(root/'config/mailing_policy.json')['visible_paid_publication']['maximum_current_paid_price_kzt']
     optimized=ownership.repository_bundle_diagnostic(owner_doc,public,simulated,budget_cap_kzt=cap)
     full_by_id={r['id']:r for r in personal['rows']}
     opt_by_id={r['id']:r for r in optimized['rows']}
@@ -137,6 +143,14 @@ def extend_existing_collection(appids, package_ids, cache, out_dir, source):
              'optimized_component_stage_unique_ids':simulated.ids[cache.phase],
              'lost_within_budget_offers':0,'retained_evidence_exact_match':True,
              'pruned_observations_not_retained_in_future_optimized_mode':True}
+    # Use the same comparison clock; do not make a synthetic second live quote.
+    optimized['observed_at_utc']=personal['observed_at_utc']
+    with (out_dir/'purchase-model-v3-optimized-personal-bundles.json').open('x',encoding='utf-8') as fp:
+        json.dump(optimized,fp,ensure_ascii=False,separators=(',',':'))
+    return write_collection_outputs(public,personal,owner_doc,source,cache,out_dir,savings)
+
+
+def write_collection_outputs(public,personal,owner_doc,source,cache,out_dir,savings):
     sales=compact_sale_snapshot(public,personal,owner_doc,source)
     metrics={'source_mailing_updated_at_utc':source,'requests_by_phase':dict(cache.requests),
              'unique_requested_ids_by_phase':dict(cache.ids),'reused_item_reads':cache.reused,
