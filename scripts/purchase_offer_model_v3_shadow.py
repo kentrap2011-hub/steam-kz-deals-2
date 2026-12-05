@@ -373,6 +373,8 @@ def score_offers(items, offers, content, aliases, extra, history_snapshot, as_of
         member_ids = ids(offer['entitlement_ids'])
         package_owned = key.startswith('Sub_') and key[4:] in owned_packages
         unowned = set() if package_owned else member_ids - owned
+        if offer.get('conditional_bundle_price'):
+            unowned &= ids(offer.get('paid_entitlement_ids'))
         offer_owned = member_ids if package_owned else member_ids & owned
         rub = offer['final_kzt'] / rate
         games = [aid for aid in unowned if (content.get(aid) or {}).get('app_type') == 'game' or aid in accepted]
@@ -380,6 +382,9 @@ def score_offers(items, offers, content, aliases, extra, history_snapshot, as_of
         anchors.sort(key=lambda c: (c['ranking_stage_rank'], -c['personal_score'], c['id']))
         anchor = anchors[0] if anchors else None
         reasons = []
+        if offer.get('conditional_bundle_price'):
+            reasons.extend(['estimated_bundle_price_not_checkout_verified',
+                            'bundle_account_eligibility_unknown','personal_discount_lower_bound'])
         if not offer.get('contents_complete'):
             reasons.append('entitlements_incomplete')
         if not ownership_complete:
@@ -435,7 +440,7 @@ def score_offers(items, offers, content, aliases, extra, history_snapshot, as_of
         comps['history_position'] = policy['history_points'][hist]
         comps['rarity'] = rare['points'] if rare else 0
         comps['price'] = weights['price'] * max(0, 1-rub/mailing['deal_selection']['strong_absolute_ceiling_rub'])
-        unknown_games = sorted(set(games) - set(accepted), key=int)
+        unknown_games = sorted((set(games) - set(accepted)) | {aid for aid in unowned if aid not in accepted and (content.get(aid) or {}).get('app_type') in (None,'unknown')}, key=int)
         extra_games = []
         dlcs = []
         if anchor:
@@ -527,7 +532,10 @@ def score_offers(items, offers, content, aliases, extra, history_snapshot, as_of
                       'accepted_personal_score':accepted[aid]['personal_score'] if aid in accepted else None}
                      for aid in sorted(member_ids,key=int)]
         scores.append({'offer_id': key, 'title': offer.get('title'), 'price_kzt': offer['final_kzt'],
-                       'price_rub': round(rub,2), 'anchor_family_id': anchor['id'] if anchor else None,
+                       'price_rub': round(rub,2),'price_range_kzt':offer.get('price_range_kzt',[offer['final_kzt']]*2),
+                       'price_status':'conditional_estimate' if offer.get('conditional_bundle_price') else 'public_fixed_observation',
+                       'offer_source':offer.get('source'),'observed_at_utc':offer.get('observed_at_utc'),
+                       'anchor_family_id': anchor['id'] if anchor else None,
                        'stage_rank': stage, 'score': round(score, 4) if score is not None else None,
                        'local_score': round(local,4) if local is not None else None,
                        'components': {k:round(v,4) for k,v in comps.items()},
@@ -540,7 +548,109 @@ def score_offers(items, offers, content, aliases, extra, history_snapshot, as_of
     return scores
 
 
-def replay(old_items, store, fixed, metadata, history, extra, as_of, rate, policy, mailing):
+
+def combined_current_offers(discovery,bundles,content,as_of,ownership):
+    """Use only the already fetched current KZ evidence. No network or frozen prices."""
+    if (discovery.get('country_code')!='KZ' or discovery.get('status')!='public_discovery_only'
+            or bundles.get('country_code')!='KZ'
+            or bundles.get('status')!='current_conditional_ownership_scenario_only'
+            or bundles.get('ownership_observed_date')!=ownership.get('observed_date')):
+        raise ValueError('current scenario source mismatch')
+    start=timestamp(discovery.get('observed_at_utc'))
+    end=timestamp(bundles.get('observed_at_utc'))
+    if not start or not end or start>end or end!=as_of or (end-start).total_seconds()>900:
+        raise ValueError('current observations not from one bounded collection cycle')
+    content={k:{a:b for a,b in v.items() if a not in
+                ('current_standalone_kzt','standalone_purchase_packageid','valuation_status')}
+             for k,v in content.items()}
+    offers={}
+    rejected=[]
+    seen=set()
+    public={}
+    def reject(k,reason):
+        rejected.append({'id':k,'reason':reason})
+    for row in discovery.get('public_offer_observations',[]):
+        k=row.get('id')
+        if not canonical_key(k) or k in seen:
+            raise ValueError('invalid or duplicate current offer')
+        seen.add(k)
+        public[k]=row
+        if not k.startswith('Sub_'):
+            continue
+        if (row.get('status')!='public_observation_only' or row.get('pricing_mode')!='fixed_sub'
+                or row.get('membership_requires_review') is not False
+                or not ids(row.get('entitlement_ids'))
+                or not number(row.get('public_final_kzt')) or row['public_final_kzt']<=0
+                or not number(row.get('discount_percent')) or not 0<=row['discount_percent']<=100):
+            reject(k,'current_fixed_evidence_incomplete')
+            continue
+        exp=timestamp(row.get('end_utc'))
+        if exp and exp<=as_of:
+            reject(k,'expired_at_current_comparison')
+            continue
+        members=sorted(ids(row['entitlement_ids']),key=int)
+        offers[k]={'id':k,'title':row.get('title'),'final_kzt':row['public_final_kzt'],
+                   'discount_percent':row['discount_percent'],'end_utc':row.get('end_utc'),
+                   'entitlement_ids':members,'contents_complete':True,
+                   'source':'current_public_fixed_sub','account_binding':None,
+                   'observed_at_utc':row.get('observed_at_utc')}
+        # The same exact one-app package can be a current price comparator.
+        if len(members)==1:
+            meta=content.setdefault(members[0],{})
+            old=meta.get('current_standalone_kzt')
+            if old is None or row['public_final_kzt']<old:
+                meta.update(current_standalone_kzt=row['public_final_kzt'],
+                            standalone_purchase_packageid=int(k[4:]),
+                            valuation_status='verified_single_app_purchase_route')
+    bundle_seen=set()
+    for row in bundles.get('rows',[]):
+        k=row.get('id')
+        if k in bundle_seen or k not in public or not k.startswith('Bundle_'):
+            raise ValueError('bundle diagnostic scope mismatch')
+        bundle_seen.add(k)
+        est=row.get('conditional_estimate') or {}
+        evidence=row.get('public_package_evidence') or {}
+        if est.get('status')!='estimated_not_checkout_verified':
+            reject(k,est.get('status') or 'no_conditional_price')
+            continue
+        prices=est.get('estimates_kzt')
+        paid=ids(est.get('paid_entitlement_ids'))
+        members=ids([a for p in evidence.get('packages',[]) for a in p.get('appids',[])])
+        pct=est.get('personal_discount_lower_bound')
+        if (est.get('id')!=k or evidence.get('id')!=k or evidence.get('country_code')!='KZ'
+                or evidence.get('contents_complete') is not True
+                or est.get('account_quote_verified') is not False
+                or not isinstance(prices,list) or not prices
+                or any(not number(x) or x<=0 for x in prices)
+                or not paid or not paid<=members
+                or not number(pct) or not 0<=pct<=100
+                or evidence.get('pricing_mode') not in ('complete_the_set','must_purchase_together')):
+            reject(k,'current_bundle_evidence_incomplete')
+            continue
+        exp=timestamp(evidence.get('end_utc'))
+        # The first and second live observations may straddle a price change;
+        # use only the second evidence, not the earlier public bundle total.
+        if exp and exp<=as_of:
+            reject(k,'expired_at_current_comparison')
+            continue
+        offers[k]={'id':k,'title':evidence.get('title') or public[k].get('title'),
+                   'final_kzt':max(prices),'price_range_kzt':[min(prices),max(prices)],
+                   'discount_percent':pct,'end_utc':evidence.get('end_utc'),
+                   'entitlement_ids':sorted(members,key=int),
+                   'paid_entitlement_ids':sorted(paid,key=int),'contents_complete':True,
+                   'pricing_mode':evidence['pricing_mode'],'source':'current_conditional_bundle_estimate',
+                   'account_binding':ownership.get('account_binding'),
+                   'conditional_bundle_price':True,'account_quote_verified':False,
+                   'observed_at_utc':end.isoformat()}
+    if bundle_seen!={k for k in public if k.startswith('Bundle_')}:
+        raise ValueError('incomplete bundle diagnostic coverage')
+    for k in discovery.get('missing_offer_ids',[]):
+        reject(k,'not_returned_by_current_discovery')
+    return offers,content,rejected
+
+
+
+def replay(old_items, store, fixed, metadata, history, extra, as_of, rate, policy, mailing, current_inputs=None):
     if policy.get('activation_enabled') is not False or sum(policy['weights'].values()) != 100:
         raise ValueError('shadow policy must remain inactive and sum to 100')
     if not number(rate) or rate <= 0:
@@ -549,6 +659,8 @@ def replay(old_items, store, fixed, metadata, history, extra, as_of, rate, polic
     if not source or fixed.get('source_mailing_updated_at_utc') != source or metadata.get('source_updated_at_utc') != source:
         raise ValueError('commercial source mismatch')
     offers, content, aliases, rejected = build_offers(store,fixed,metadata,extra,as_of)
+    if current_inputs is not None:
+        offers,content,rejected=combined_current_offers(*current_inputs,content,as_of,extra.get('ownership') or {})
     scores = score_offers(old_items,offers,content,aliases,extra,history,as_of,rate,policy,mailing)
     eligible = [r for r in scores if r['score'] is not None and not r['blocked']]
     eligible.sort(key=lambda r: (r['stage_rank'],-r['score'],r['offer_id']))
@@ -601,6 +713,7 @@ def replay(old_items, store, fixed, metadata, history, extra, as_of, rate, polic
                    for k,v in old.items()]
     return {'schema_version':1,'mode':'inactive_shadow_only','as_of':as_of.isoformat(),
             'source_mailing_updated_at_utc':source,'old_full_scope_count':len(old_items),
+            'commercial_scenario':'current_live_conditional' if current_inputs is not None else 'frozen',
             'old_top100': [r['id'] for r in old_items[:100]],
             'unresolved_or_unmatched_old_families':[k for k in old if k not in by_family],
             'new_conditional_top100':[r['offer_id'] for r in winners[:100]],
