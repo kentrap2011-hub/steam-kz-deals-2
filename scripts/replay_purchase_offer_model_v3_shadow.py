@@ -176,6 +176,44 @@ def main():
                 'eligible_scores_and_alternatives_identical':True,'top100_identical':True,
                 'full_offers':scenario['counts']['offers'],'optimized_offers':optimized['counts']['offers']}
             print('OPTIMIZATION_RANKING_AUDIT',json.dumps(result['optimization_ranking_audit']))
+        # Exercise the actual optional publication adapter using the same real
+        # commercial response and complete pre-cap catalogue, no extra HTTP.
+        if args.optimized_bundles:
+            import copy
+            from unittest.mock import patch
+            import purchase_v3_publication as publication
+            from purchase_v3_shared_collection import compact_sale_snapshot
+            owner_doc=model.load(args.owner_snapshot)
+            with tempfile.TemporaryDirectory(prefix='purchase-v3-publication-') as td:
+                side=Path(td)/'current.json'
+                sale=Path(td)/'sale.json'
+                source=payload['source_mailing_updated_at_utc']
+                publication.write(sale,compact_sale_snapshot(live,opt_bundles,owner_doc,source))
+                publication.write(side,{'status':'complete','source_mailing_updated_at_utc':source,
+                    'observed_at_utc':current_as_of.isoformat(),'bindings':publication.bindings(),
+                    'public':live,'personal':opt_bundles,'sale_sha256':publication.digest(sale)})
+                ready={'items':copy.deepcopy(items),'source_mailing_updated_at_utc':source,'giveaways':[]}
+                original=copy.deepcopy(ready)
+                with patch.object(publication,'mode',return_value='visible'),patch.object(publication,'SIDE',side),patch.object(publication,'SALE',sale),patch('collect_purchase_archive_history_v3.collect',return_value={'entries':extra.get('archive_price_observations',{})}):
+                    publication.attach_view(ready,ready['items'],payload,current_as_of)
+                    if ready.get('purchase_v3_status',{}).get('status')!='available':
+                        raise ValueError('publication integration failed: '+str(ready.get('purchase_v3_status')))
+                    view=ready[publication.VIEW]
+                    if ready['items']!=original['items'] or ready['giveaways']!=original['giveaways']:
+                        raise ValueError('V3 mutated canonical V2 or giveaway scope')
+                    result['publication_integration_audit']={'visible_offers':view['item_count'],
+                        'full_family_count':view['full_family_count'],'v2_unchanged':True,
+                        'history_series':len(model.load(sale)['entries']),
+                        'source_bound':True,'mode':'isolated_no_production_write'}
+                    publication.retain_or_clear_view(ready,current_as_of+__import__('datetime').timedelta(hours=19))
+                    if publication.VIEW in ready:
+                        raise ValueError('stale V3 view not removed')
+                with patch.object(publication,'mode',return_value='disabled'):
+                    publication.retain_or_clear_view(ready,current_as_of)
+                if ready!=original:
+                    raise ValueError('rollback mutated canonical V2')
+                result['publication_integration_audit']['rollback_exact']=True
+                print('V3_PUBLICATION_INTEGRATION',json.dumps(result['publication_integration_audit']))
         result['joint_current_scenario']=scenario
         top=set(scenario['new_conditional_top100'])
         print('JOINT_CURRENT_SCENARIO',json.dumps({'counts':scenario['counts'],
