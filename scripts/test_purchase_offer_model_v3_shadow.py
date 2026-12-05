@@ -446,5 +446,78 @@ class NoveltyAndOverlapTest(unittest.TestCase):
         self.assertIn('novelty_conditional_on_owner_snapshot',rows[1]['uncertainty'])
 
 
+
+class AdaptiveRarityTest(unittest.TestCase):
+    def setUp(self):
+        self.now=datetime(2026,12,5,tzinfo=timezone.utc)
+        self.policy=m.load(m.CONFIG)
+        self.offer={'id':'Sub_10','entitlement_ids':['2'],'contents_complete':True,'final_kzt':100}
+
+    def entry(self,prices):
+        return {'offer_id':'Sub_10','country_code':'KZ','source':'fixture','entitlement_ids':['2'],
+                'daily_prices':[{'date':(self.now.date()-timedelta(days=i+1)).isoformat(),
+                   'observed_at_utc':(self.now-timedelta(days=i+1)).isoformat(),
+                   'final_kzt':p,'source_commit':'fixture'} for i,p in enumerate(prices)]}
+
+    def test_neutral_without_usable_observations(self):
+        for entry in (None,self.entry([]),dict(self.entry([100]),entitlement_ids=['3'])):
+            result=m.adaptive_rarity(self.offer,self.now,self.policy,archive=entry)
+            self.assertEqual(result['points'],5)
+            self.assertEqual(result['coverage_fraction'],0)
+            self.assertEqual(result['status'],'neutral_insufficient_history')
+
+    def test_partial_coverage_moves_both_ways_not_using_missing_dates(self):
+        low=m.adaptive_rarity(self.offer,self.now,self.policy,archive=self.entry([100]*30))
+        high=m.adaptive_rarity(self.offer,self.now,self.policy,archive=self.entry([200]*30))
+        self.assertAlmostEqual(low['points'],5-5/3)
+        self.assertAlmostEqual(high['points'],5+5/3)
+        self.assertAlmostEqual(low['coverage_fraction'],1/3)
+        self.assertTrue(high['missing_days_are_unknown'])
+        self.assertEqual(low['status'],'partial_observed_history')
+
+    def test_full_coverage_auto_transition(self):
+        entry=self.entry([100]+[200]*89)
+        result=m.adaptive_rarity(self.offer,self.now,self.policy,archive=entry)
+        self.assertEqual(result['status'],'complete_observed_window')
+        self.assertEqual(result['coverage_fraction'],1)
+        self.assertAlmostEqual(result['points'],10*89/90*(1-1/3))
+
+    def test_observed_repetition_and_intervals(self):
+        from datetime import date
+        entry=self.entry([100,200,100,200,200,100,200,200,200,200])
+        def group(i):
+            d=self.now-timedelta(days=i)
+            return {'first_observed_utc':d.isoformat(),'last_observed_utc':d.isoformat(),
+                'segments':[{'final_kzt':100,'discount_percent':80,'first_source_commit':'fixture',
+                             'observed_dates':[d.date().isoformat()]}]}
+        entry['sale_episodes']=[group(6),group(3),group(1)]
+        result=m.adaptive_rarity(self.offer,self.now,self.policy,archive=entry)
+        self.assertEqual(result['observed_equal_or_lower_episodes'],3)
+        self.assertEqual(result['observed_group_intervals_days'],[3,2])
+        self.assertEqual(result['observed_only_raw_points'],0)
+
+    def test_dynamic_history_exact_payable_subset_and_basis(self):
+        offer=dict(self.offer,id='Bundle_20',entitlement_ids=['1','2'],account_binding='owner',
+                   conditional_bundle_price=True,paid_entitlement_ids=['2'],paid_package_ids=['10'])
+        entry=dict(self.entry([200]*30),offer_id='Bundle_20',entitlement_ids=['1','2'],
+                   account_binding='owner',paid_entitlement_ids=['2'],paid_package_ids=['10'],
+                   price_basis='conditional_estimate_upper_kzt')
+        self.assertGreater(m.adaptive_rarity(offer,self.now,self.policy,archive=entry)['points'],5)
+        for invalid in (dict(entry,paid_entitlement_ids=['1']),dict(entry,paid_package_ids=['11']),
+                        dict(entry,price_basis='verified_account_quote_kzt'),dict(entry,account_binding=None)):
+            self.assertEqual(m.adaptive_rarity(offer,self.now,self.policy,archive=invalid)['points'],5)
+        self.assertNotEqual(m.rarity_archive_key(offer),m.rarity_archive_key(dict(offer,paid_package_ids=['11'])))
+
+    def test_neutral_points_applied_to_score(self):
+        items=[{'id':'game:2','family_type':'base_game','base_appids':['2'],
+                'analysis_state':'analyzed_fit','personal_score':40,'fit':'strong','ranking_stage_rank':1}]
+        offer=dict(self.offer,discount_percent=80)
+        row=m.score_offers(items,{'Sub_10':offer},{}, {},{}, {},self.now,5,self.policy,
+                          m.load('config/mailing_policy.json'))[0]
+        self.assertEqual(row['components']['rarity'],5)
+        self.assertIsNone(row['rarity'])
+        self.assertIn('recurrence_unknown',row['uncertainty'])
+
+
 if __name__=='__main__':
     unittest.main()
