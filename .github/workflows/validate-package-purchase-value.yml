@@ -8,6 +8,11 @@ on:
     paths:
       - "config/final_ranking_policy.json"
       - "config/purchase_offer_model_v3_shadow.json"
+      - "config/purchase_v3_publication.json"
+      - "scripts/purchase_v3_publication.py"
+      - "scripts/test_purchase_v3_publication.py"
+      - "web/purchase-v3-ui.css"
+      - ".github/workflows/build-pre-ai-store-snapshot.yml"
       - "config/steam_owned_library.json"
       - "scripts/purchase_offer_model_v3_shadow.py"
       - "scripts/replay_purchase_offer_model_v3_shadow.py"
@@ -111,7 +116,9 @@ jobs:
       - name: Install existing deterministic dependencies
         run: pip install requests beautifulsoup4
       - name: Run isolated shadow-model regressions
-        run: python scripts/test_purchase_offer_model_v3_shadow.py
+        run: |
+          python scripts/test_purchase_offer_model_v3_shadow.py
+          python scripts/test_purchase_v3_publication.py
       - name: Probe three public KZ bundle package structures (no account data)
         continue-on-error: true
         run: python scripts/purchase_ownership_evidence_v3.py --public-bundle-probe --output "$RUNNER_TEMP/purchase-model-v3-public-package-evidence.json"
