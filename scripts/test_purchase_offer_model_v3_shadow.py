@@ -383,5 +383,68 @@ class JointCurrentRankingTest(unittest.TestCase):
         self.assertEqual(rejected[0]['reason'],'fully_owned_exclude')
 
 
+
+class NoveltyAndOverlapTest(unittest.TestCase):
+    def setUp(self):
+        self.now=datetime(2026,12,5,tzinfo=timezone.utc)
+        self.policy=m.load(m.CONFIG)
+        self.accepted={'1':{},'2':{}}
+        self.owner={'source':'owner_supplied_store_userdata_snapshot','account_binding':'owner',
+                    'observed_date':'2026-12-05','complete':False}
+
+    def test_conditional_novelty_ignores_filler_and_excludes_owned(self):
+        offer={'id':'Sub_10','entitlement_ids':['1','2','3','3','4'],'contents_complete':True}
+        ev=m.library_novelty_for_offer(offer,self.accepted,{'1'},self.owner,self.now,self.policy,current_scenario=True)
+        self.assertEqual(ev['points'],2.5)
+        self.assertEqual(ev['points_lower_bound'],0)
+        self.assertTrue(ev['absence_from_snapshot_is_not_verified'])
+        self.assertEqual(ev['relevant_game_ids'],['1','2'])
+        self.assertIsNone(m.library_novelty_for_offer(offer,self.accepted,{'1'},self.owner,self.now,self.policy))
+        self.assertIsNone(m.library_novelty_for_offer(offer,self.accepted,{'1'},self.owner,
+            self.now+timedelta(days=1),self.policy,current_scenario=True))
+
+    def test_complete_the_set_only_payable_games(self):
+        offer={'id':'Bundle_20','entitlement_ids':['1','2','3'],'contents_complete':True,
+               'conditional_bundle_price':True,'paid_entitlement_ids':['2','3']}
+        ev=m.library_novelty_for_offer(offer,self.accepted,{'1'},self.owner,self.now,self.policy,current_scenario=True)
+        self.assertEqual(ev['points'],5)
+        self.assertEqual(ev['relevant_game_ids'],['2'])
+        self.assertIsNone(m.library_novelty_for_offer(dict(offer,contents_complete=False),
+            self.accepted,{'1'},self.owner,self.now,self.policy,current_scenario=True))
+
+    def test_overlap_links_not_transitive_and_ignore_unknown_membership(self):
+        def row(i,apps,complete=True,conditional=False):
+            return {'offer_id':'Sub_'+str(i),'new_rank':i,'price_kzt':100+i,
+                    'new_or_ownership_unknown_appids':apps,'entitlements_complete':complete,
+                    'price_status':'conditional_estimate' if conditional else 'public_fixed_observation',
+                    'uncertainty':[]}
+        rows=[row(1,['1']),row(2,['1','2'],conditional=True),row(3,['2','3']),
+              row(4,['1','2'],complete=False),row(5,['1'])]
+        self.assertEqual(m.link_overlapping_offers(rows),4)
+        self.assertEqual(rows[0]['overlapping_offer_ids'],['Sub_2','Sub_5'])
+        self.assertEqual(rows[0]['content_alternatives'][0]['relationship'],'alternative_contains_this_content')
+        self.assertEqual(rows[0]['content_alternatives'][0]['comparison_status'],'conditional')
+        self.assertEqual(rows[0]['content_alternatives'][1]['relationship'],'same_incremental_content')
+        self.assertEqual(rows[1]['content_alternatives'][1]['relationship'],'partial_content_overlap')
+        self.assertEqual(rows[3]['content_alternatives'],[])
+
+    def test_novelty_score_is_conditional_and_owned_package_cross_route(self):
+        items=[{'id':'game:'+a,'family_type':'base_game','base_appids':[a],
+                'analysis_state':'analyzed_fit','personal_score':40,'fit':'strong','ranking_stage_rank':1}
+               for a in ('1','2')]
+        offers={'Sub_10':{'id':'Sub_10','final_kzt':100,'discount_percent':80,
+                         'entitlement_ids':['1'],'contents_complete':True},
+                'Sub_11':{'id':'Sub_11','final_kzt':100,'discount_percent':80,
+                         'entitlement_ids':['1','2'],'contents_complete':True}}
+        owner=dict(self.owner,owned_appids=[],owned_packageids=[10])
+        rows=m.score_offers(items,offers,{}, {},{'ownership':owner},{},self.now,5,self.policy,
+                            m.load('config/mailing_policy.json'),current_scenario=True)
+        self.assertEqual(rows[0]['blocked'],'already_owned_package')
+        self.assertEqual(rows[1]['owned_appids'],['1'])
+        self.assertEqual(rows[1]['anchor_family_id'],'game:2')
+        self.assertEqual(rows[1]['components']['library_novelty'],2.5)
+        self.assertIn('novelty_conditional_on_owner_snapshot',rows[1]['uncertainty'])
+
+
 if __name__=='__main__':
     unittest.main()
