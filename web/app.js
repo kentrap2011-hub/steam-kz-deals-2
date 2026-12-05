@@ -162,6 +162,13 @@ function stageIndicatorsHtml(g){
     return `<span class="stage-indicator ${stateClass}" title="${escapeHtml(ind.title)}" aria-label="${escapeHtml(ind.title)}">${escapeHtml(ind.symbol)}</span>`;
   }).join('');
 }
+function dossierProgressHtml(section){
+  const percent=value=>value.toLocaleString('ru-RU',{minimumFractionDigits:1,maximumFractionDigits:1})+'%';
+  const rows=section.rows.map(row=>`<div class="dossier-progress-row" data-stat-field="${escapeHtml(row.key)}"><span class="dossier-progress-dot dossier-tone-${escapeHtml(row.key)}" aria-hidden="true"></span><span>${escapeHtml(row.label)}</span><b>${escapeHtml(statisticsValue(row.value))}</b></div>`).join('');
+  const segments=section.rows.filter(row=>row.percent>0).map(row=>`<span class="dossier-tone-${escapeHtml(row.key)}" style="width:${row.percent}%"></span>`).join('');
+  const totals=section.totals.length?section.totals:[{label:'Фактически готово',value:null,percent:null},{label:'Осталось исследовать',value:null,percent:null}];
+  return `<section class="statistics-stage statistics-stage-dossier dossier-progress"><h3>${escapeHtml(section.title)}</h3><div class="dossier-progress-total"><span>${escapeHtml(section.scopeLabel)}</span><b>${escapeHtml(statisticsValue(section.denominator))}</b></div><div class="dossier-progress-bar" aria-hidden="true">${segments}</div><div class="dossier-progress-rows">${rows}</div><div class="dossier-progress-summary">${totals.map(t=>`<div><span>${escapeHtml(t.label)}</span><b>${escapeHtml(statisticsValue(t.value))}</b><small>${t.percent===null?'—':escapeHtml(percent(t.percent))}</small></div>`).join('')}</div>${section.showLastWrite===false?'':`<div class="statistics-last-write">Последняя запись: <b>${escapeHtml(progressiveUi().formatLastWriteAt(section.lastWriteAtUtc))}</b></div>`}${section.note?`<p class="statistics-note">${escapeHtml(section.note)}</p>`:''}</section>`;
+}
 function renderStatisticsView(){
   const root=$('stageStatistics');if(!root)return;
   // Prefer one coherent GitHub-owned current status for all stage/history
@@ -172,7 +179,7 @@ function renderStatisticsView(){
     (data.items||[]).some(game=>['deep_lite','deep_lite_pending'].includes(game.analysis_semantic_source))
   );
   const sections=progressiveUi().statisticsSections(status);
-  root.innerHTML=sections.map(section=>`<section class="statistics-stage statistics-stage-${escapeHtml(section.key)}"><div class="statistics-stage-head"><h3>${escapeHtml(section.title)}</h3><div class="statistics-scope"><span>${escapeHtml(section.scopeLabel)}</span><b>${escapeHtml(statisticsValue(section.denominator))}</b></div></div>${section.showLastWrite===false?'':`<div class="statistics-last-write">Последняя запись: <b>${escapeHtml(progressiveUi().formatLastWriteAt(section.lastWriteAtUtc))}</b></div>`}<div class="statistics-metrics">${section.rows.map(row=>`<div class="statistics-metric" data-stat-field="${escapeHtml(row.key)}"><span>${escapeHtml(row.label)}</span><b>${escapeHtml(statisticsValue(row.value))}</b></div>`).join('')}</div>${section.lastSuccessAtUtc===undefined?'':`<div class="statistics-last-write">Последний успешный результат: <b>${escapeHtml(progressiveUi().formatLastWriteAt(section.lastSuccessAtUtc))}</b></div>`}${section.note?`<p class="statistics-note">${escapeHtml(section.note)}</p>`:''}</section>`).join('');
+  root.innerHTML=sections.map(section=>section.dossierProgress?dossierProgressHtml(section):`<section class="statistics-stage statistics-stage-${escapeHtml(section.key)}"><div class="statistics-stage-head"><h3>${escapeHtml(section.title)}</h3><div class="statistics-scope"><span>${escapeHtml(section.scopeLabel)}</span><b>${escapeHtml(statisticsValue(section.denominator))}</b></div></div>${section.showLastWrite===false?'':`<div class="statistics-last-write">Последняя запись: <b>${escapeHtml(progressiveUi().formatLastWriteAt(section.lastWriteAtUtc))}</b></div>`}<div class="statistics-metrics">${section.rows.map(row=>`<div class="statistics-metric" data-stat-field="${escapeHtml(row.key)}"><span>${escapeHtml(row.label)}</span><b>${escapeHtml(statisticsValue(row.value))}</b></div>`).join('')}</div>${section.lastSuccessAtUtc===undefined?'':`<div class="statistics-last-write">Последний успешный результат: <b>${escapeHtml(progressiveUi().formatLastWriteAt(section.lastSuccessAtUtc))}</b></div>`}${section.note?`<p class="statistics-note">${escapeHtml(section.note)}</p>`:''}</section>`).join('');
 }
 function renderRisk(g){
   const status=g.risk_status;
