@@ -27,6 +27,18 @@ class SharedFetch:
         self.reused=0
         self.phase='existing_fixed_collection'
 
+    def prefetch(self, requests):
+        """Pack only missing identities into full batches; preserve cached omissions."""
+        missing=[]
+        seen=set()
+        for row in requests:
+            key=next(iter(row.items()))
+            if key not in self.cache and key not in seen:
+                missing.append(row)
+                seen.add(key)
+        for start in range(0,len(missing),store.BATCH_SIZE):
+            self(missing[start:start+store.BATCH_SIZE])
+
     def __call__(self,batch):
         keys=[]
         for row in batch:
@@ -87,16 +99,54 @@ def extend_existing_collection(appids, package_ids, cache, out_dir, source):
     owner_doc=model.load(root/'config/steam_owned_library.json')
     cache.phase='incremental_bundle_collection'
     public=discovery.collect(appids,fetch=cache,direct_keys=['Sub_'+str(x) for x in package_ids])
+    # Full audit collects the baseline once. Re-run the optimized selection
+    # against those exact same bytes, counting simulated misses without HTTP.
+    initial_cache=dict(cache.cache)
+    before_requests=cache.requests.copy()
+    before_ids=cache.ids.copy()
     personal=ownership.repository_bundle_diagnostic(owner_doc,public,cache)
+    def offline_fetch(batch):
+        keys=[next(iter(row.items())) for row in batch]
+        if any(key not in cache.cache for key in keys):
+            raise ValueError('counterfactual tried unobserved request')
+        return [cache.cache[k] for k in keys if cache.cache[k] is not None]
+    simulated=SharedFetch(offline_fetch)
+    simulated.cache.update(initial_cache)
+    simulated.phase=cache.phase
+    cap=model.load(root/'config/mailing_policy.json')['visible_paid_publication']['maximum_current_paid_price_kzt']
+    optimized=ownership.repository_bundle_diagnostic(owner_doc,public,simulated,budget_cap_kzt=cap)
+    full_by_id={r['id']:r for r in personal['rows']}
+    opt_by_id={r['id']:r for r in optimized['rows']}
+    if set(full_by_id)!=set(opt_by_id):
+        raise ValueError('optimization changed candidate accounting')
+    excluded=[]
+    for key,row in opt_by_id.items():
+        original=full_by_id[key]
+        if row['conditional_estimate']['status']=='provably_over_budget_no_owned_component':
+            estimate=original['conditional_estimate']
+            if estimate['status']=='estimated_not_checkout_verified' and max(estimate['estimates_kzt'])<=cap:
+                raise ValueError('optimization lost within-budget offer '+key)
+            excluded.append(key)
+        elif row!=original:
+            raise ValueError('optimization altered retained bundle evidence '+key)
+    savings={'mode':'same_response_counterfactual_no_extra_network',
+             'budget_cap_kzt':cap,'pruned_bundles':len(excluded),
+             'full_component_stage_http_batches':cache.requests[cache.phase]-before_requests[cache.phase],
+             'optimized_component_stage_http_batches':simulated.requests[cache.phase],
+             'full_component_stage_unique_ids':cache.ids[cache.phase]-before_ids[cache.phase],
+             'optimized_component_stage_unique_ids':simulated.ids[cache.phase],
+             'lost_within_budget_offers':0,'retained_evidence_exact_match':True,
+             'pruned_observations_not_retained_in_future_optimized_mode':True}
     sales=compact_sale_snapshot(public,personal,owner_doc,source)
     metrics={'source_mailing_updated_at_utc':source,'requests_by_phase':dict(cache.requests),
              'unique_requested_ids_by_phase':dict(cache.ids),'reused_item_reads':cache.reused,
-             'sale_bundle_series':len(sales['entries']),'regular_price_polling_added':False,
+             'sale_bundle_series':len(sales['entries']),'optimization_audit':savings,'regular_price_polling_added':False,
              'production_publication_allowed':False}
     for name,value in [('public-bundles',public),('personal-bundles',personal),
                        ('bundle-sale-observations',sales),('collection-metrics',metrics)]:
         path=out_dir/('purchase-model-v3-'+name+'.json')
         with path.open('x',encoding='utf-8') as fp:
             json.dump(value,fp,ensure_ascii=False,separators=(',',':'))
+    print('BUDGET_OPTIMIZATION_AUDIT',json.dumps(savings))
     print('SHARED_COLLECTION',json.dumps(metrics))
     return metrics
