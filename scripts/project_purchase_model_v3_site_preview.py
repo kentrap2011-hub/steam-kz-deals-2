@@ -51,6 +51,11 @@ def project(report, policy, mailing):
                 not model.number(v) or not 0<=v<=policy['weights'][k]+.0001 for k,v in components.items()
                 ) or abs(sum(components.values())-row['score'])>.001:
             raise ValueError('component score mismatch')
+        rarity=row.get('rarity_estimate') or {}
+        if (rarity.get('status') not in ('neutral_insufficient_history','partial_observed_history','complete_observed_window')
+                or not model.number(rarity.get('coverage_fraction')) or not 0<=rarity['coverage_fraction']<=1
+                or not model.number(rarity.get('points')) or abs(rarity['points']-components['rarity'])>.0001):
+            raise ValueError('missing or inconsistent adaptive rarity evidence')
         links=[]
         for link in row.get('content_alternatives') or []:
             target=by_id.get(link.get('offer_id'))
@@ -71,6 +76,7 @@ def project(report, policy, mailing):
                       'uncertainty':row.get('uncertainty',[]),'content_inventory':row.get('content_inventory',[]),
                       'library_novelty_evidence':row.get('library_novelty_evidence'),
                       'history_quality':row.get('history_quality'),'rarity':row.get('rarity'),
+                      'rarity_estimate':rarity,
                       'observed_sale_recurrence':row.get('observed_sale_recurrence'),
                       'content_alternatives':links,'close_alternative_ids':row.get('close_alternative_ids',[]),
                       'close_global_offer_ids':row.get('close_global_offer_ids',[]),
