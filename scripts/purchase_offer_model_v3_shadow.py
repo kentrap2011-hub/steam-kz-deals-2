@@ -205,6 +205,16 @@ def observed_sale_recurrence(entry,offer,as_of,policy):
 
 
 
+def rarity_archive_key(offer):
+    """Stable history key: a changed payable subset starts its own series."""
+    key=offer['id']+':'+','.join(sorted(ids(offer.get('entitlement_ids')),key=int))
+    if offer.get('account_binding'):
+        basis='conditional_estimate_upper_kzt' if offer.get('conditional_bundle_price') else 'verified_account_quote_kzt'
+        key+=':'+basis+':'+str(offer['account_binding'])+':'+','.join(sorted(ids(offer.get('paid_entitlement_ids')),key=int))
+        key+=':'+','.join(sorted(ids(offer.get('paid_package_ids')),key=int))
+    return key
+
+
 def rarity_archive_view(entry, offer):
     """Exact comparable price basis, even for a future personalized sale ledger.
 
@@ -580,8 +590,9 @@ def score_offers(items, offers, content, aliases, extra, history_snapshot, as_of
                      'historical_min_kzt': hr.get('historical_min_kzt'),
                      'previously_free': hr.get('history_quality') == 'previously_free'}
         hist = history_position(h, offer)
-        rare = rarity_points(h, offer, as_of, policy) if not offer.get('account_binding') else None
-        archived = archived_history.get(key+':'+','.join(sorted(member_ids,key=int))) if offer.get('contents_complete') else None
+        h_view,h_offer=rarity_archive_view(h,offer)
+        rare = rarity_points(h_view,h_offer,as_of,policy) if h_view is not None else None
+        archived = archived_history.get(rarity_archive_key(offer)) if offer.get('contents_complete') else None
         archive_summary = archive_evidence(archived,offer,as_of,policy)
         observed_sales=observed_sale_recurrence(archived,offer,as_of,policy)
         history_bound_applied=False
