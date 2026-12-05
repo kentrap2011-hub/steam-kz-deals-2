@@ -279,5 +279,49 @@ class SparseHistoryTest(unittest.TestCase):
         self.assertFalse(row['history_bound_applied'])
 
 
+
+class ObservedSaleEpisodeTest(unittest.TestCase):
+    def row(self,day,price=100,pct=80,end=None):
+        return {'observed_at_utc':f'2026-11-{day:02d}T12:00:00+00:00',
+                'final_kzt':price,'discount_percent':pct,'discount_end_utc':end,
+                'source_commit':'fixture'}
+
+    def test_fourteen_days_is_one_sale(self):
+        rows=[self.row(i,end='2026-11-15T18:00:00Z') for i in range(1,15)]
+        groups=archive.sale_episodes(rows)
+        self.assertEqual(len(groups),1)
+        self.assertEqual(len(groups[0]['segments']),1)
+        self.assertEqual(len(groups[0]['segments'][0]['observed_dates']),14)
+
+    def test_expiry_or_observed_no_sale_separates_groups(self):
+        rows=[self.row(1,end='2026-11-03T18:00:00Z'),self.row(4),
+              self.row(5,pct=0),self.row(6)]
+        self.assertEqual(len(archive.sale_episodes(rows)),3)
+
+    def test_missing_days_and_price_changes_are_not_new_sales(self):
+        rows=[self.row(1),self.row(4,price=90),self.row(5,price=90)]
+        groups=archive.sale_episodes(rows)
+        self.assertEqual(len(groups),1)
+        self.assertTrue(groups[0]['gap_or_end_change_uncertain'])
+        self.assertEqual(len(groups[0]['segments']),2)
+
+    def test_recurrence_observed_not_exact_rarity(self):
+        groups=archive.sale_episodes([self.row(1,price=100),self.row(2,price=90),
+            self.row(3,pct=0),self.row(4,price=200)])
+        entry={'offer_id':'Sub_10','country_code':'KZ','source':'fixture',
+               'entitlement_ids':['1'],'sale_episodes':groups}
+        offer={'id':'Sub_10','entitlement_ids':['1'],'contents_complete':True,'final_kzt':100}
+        now=datetime(2026,12,5,tzinfo=timezone.utc)
+        policy=m.load(m.CONFIG)
+        result=m.observed_sale_recurrence(entry,offer,now,policy)
+        self.assertEqual(result['observed_sale_groups'],2)
+        self.assertEqual(result['observed_equal_or_lower_sale_groups'],1)
+        self.assertEqual(result['observed_equal_or_lower_discount_days'],2)
+        self.assertEqual(result['last_equal_or_lower_observed_date'],'2026-11-02')
+        self.assertTrue(result['missing_days_are_unknown'])
+        self.assertIsNone(m.observed_sale_recurrence(entry,dict(offer,entitlement_ids=['2']),now,policy))
+        self.assertIsNone(m.rarity_points(entry,offer,now,policy))
+
+
 if __name__=='__main__':
     unittest.main()
