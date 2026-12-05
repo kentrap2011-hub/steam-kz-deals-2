@@ -254,18 +254,126 @@ def private_estimate(export_path, discovery_path, output_path, complete=False):
     print('PRIVATE_ESTIMATE_COMPLETE')
 
 
+
+def repository_snapshot(doc):
+    """Owner-approved public snapshot: exactly two arrays and observation date."""
+    from datetime import date
+    if set(doc) != {'observed_date','rgOwnedApps','rgOwnedPackages'}:
+        raise ValueError('unexpected public snapshot fields')
+    if not isinstance(doc['observed_date'],str) or date.fromisoformat(doc['observed_date']).isoformat()!=doc['observed_date']:
+        raise ValueError('invalid observation date')
+    owned=import_store_userdata(doc)
+    if 0 in doc['rgOwnedPackages']:
+        raise ValueError('sentinel package 0 is not an entitlement')
+    return owned
+
+
+def shadow_ownership(doc):
+    """Positive evidence only; an export does not certify every DLC or license."""
+    owned=repository_snapshot(doc)
+    return {'source':'owner_supplied_store_userdata_snapshot',
+            'observed_date':doc['observed_date'],'account_binding':'project_owner',
+            'owned_appids':sorted(owned['apps']), 'owned_packageids':sorted(owned['packages']),
+            'complete':False}
+
+
+def repository_bundle_diagnostic(doc, discovery, fetch):
+    """Current public prices + approved ownership, separate from historical replay.
+
+    One batched fetch per unique public package, no owner IDs sent to Steam.
+    Missing IDs are conditional assumptions, not certified account absence.
+    """
+    from collections import Counter
+    from build_fixed_package_purchase_options import BATCH_SIZE
+    if discovery.get('country_code')!='KZ':
+        raise ValueError('KZ discovery required')
+    owned=repository_snapshot(doc)
+    scenario={**owned,'complete':True}
+    keys=sorted({x['id'] for x in discovery.get('public_offer_observations',[])
+                 if isinstance(x.get('id'),str) and x['id'].startswith('Bundle_')
+                 and x['id'][7:].isdigit() and int(x['id'][7:])>0})
+    bundle_ids=[int(k[7:]) for k in keys]
+    items={}
+    duplicate_bundles=set()
+    pids=set()
+    for start in range(0,len(bundle_ids),BATCH_SIZE):
+        batch=bundle_ids[start:start+BATCH_SIZE]
+        for item in fetch([{'bundleid':x} for x in batch]):
+            bid=item.get('id')
+            if item.get('item_type')!=2 or bid not in batch:
+                continue
+            if bid in items:
+                duplicate_bundles.add(bid)
+            items[bid]=item
+            for p in (item.get('included_items') or {}).get('included_packages') or []:
+                if isinstance(p,dict):
+                    raw=p.get('id') or p.get('packageid')
+                    if str(raw).isdigit() and int(raw)>0:
+                        pids.add(int(raw))
+    packages={}
+    duplicate_packages=set()
+    pids=sorted(pids)
+    for start in range(0,len(pids),BATCH_SIZE):
+        batch=pids[start:start+BATCH_SIZE]
+        for p in fetch([{'packageid':x} for x in batch]):
+            pid=p.get('id')
+            if p.get('item_type')!=1 or pid not in batch:
+                continue
+            if pid in packages:
+                duplicate_packages.add(pid)
+            packages[pid]=p
+    def cached_fetch(batch):
+        return [packages[x['packageid']] for x in batch
+                if x['packageid'] in packages and x['packageid'] not in duplicate_packages]
+    rows=[]
+    for key,bid in zip(keys,bundle_ids):
+        evidence=(observe_bundle(items[bid],key,cached_fetch)
+                  if bid in items and bid not in duplicate_bundles else {'id':key})
+        confirmed=estimate_bundle(evidence,owned)
+        conditional=estimate_bundle(evidence,scenario)
+        rows.append({'id':key,'positive_evidence_status':confirmed['status'],
+                     'conditional_estimate':conditional})
+    counts=Counter(r['conditional_estimate']['status'] for r in rows)
+    return {'status':'current_conditional_ownership_scenario_only',
+            'country_code':'KZ','ownership_observed_date':doc['observed_date'],
+            'observed_at_utc':datetime.now(timezone.utc).isoformat(),
+            'assumption':'absence from owner export treated as unowned for scenario only',
+            'not_frozen_replay_evidence':True,'bundle_count':len(keys),
+            'public_package_count':len(pids),'counts':dict(counts),'rows':rows}
+
+
+
 def main():
     parser=argparse.ArgumentParser()
     modes=parser.add_mutually_exclusive_group(required=True)
     modes.add_argument('--public-probe',action='store_true')
     modes.add_argument('--private-estimate',action='store_true')
     modes.add_argument('--public-bundle-probe',action='store_true')
+    modes.add_argument('--repository-estimate',action='store_true')
     parser.add_argument('--bundle-ids',default='12292,12293,12294')
     parser.add_argument('--owner-export')
     parser.add_argument('--public-discovery')
     parser.add_argument('--confirm-complete-export',action='store_true')
     parser.add_argument('--output',required=True)
     args=parser.parse_args()
+    if args.repository_estimate:
+        if not args.owner_export or not args.public_discovery:
+            parser.error('repository estimate requires approved snapshot and public discovery')
+        from build_fixed_package_purchase_options import fetch_raw_batch
+        root=Path(__file__).resolve().parents[1]
+        source=Path(args.owner_export).resolve()
+        output=Path(args.output).resolve()
+        if source != root/'config/steam_owned_library.json':
+            raise SystemExit('repository mode accepts only approved minimized snapshot')
+        if output.is_relative_to(root):
+            raise SystemExit('diagnostic output must be outside repository')
+        report=repository_bundle_diagnostic(model.load(source),model.load(args.public_discovery),fetch_raw_batch)
+        with output.open('x',encoding='utf-8') as fp:
+            json.dump(report,fp,ensure_ascii=False,indent=2)
+        print('REPOSITORY_BUNDLE_ESTIMATES',json.dumps({k:v for k,v in report.items() if k!='rows'}))
+        print('CONTROL_BUNDLE_ESTIMATES',json.dumps([r for r in report['rows']
+            if r['id'] in ('Bundle_12292','Bundle_12293','Bundle_12294')]))
+        return
     if args.public_bundle_probe:
         # Bounded anonymous diagnostics; no ownership input is ever used.
         from build_fixed_package_purchase_options import fetch_raw_batch
