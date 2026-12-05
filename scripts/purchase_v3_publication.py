@@ -33,17 +33,23 @@ def bindings():
 
 
 def mode():
-    cfg=model.load(CONFIG)
-    value=cfg.get('mode')
-    if cfg.get('contract')!='PURCHASE-V3-OPTIONAL-PUBLICATION-V1' or value not in ('disabled','collect','visible'):
-        raise ValueError('invalid V3 publication contract')
-    return value
+    try:
+        cfg=model.load(CONFIG)
+        value=cfg.get('mode')
+        if cfg.get('contract')!='PURCHASE-V3-OPTIONAL-PUBLICATION-V1' or value not in ('disabled','collect','visible'):
+            raise ValueError('invalid V3 publication contract')
+        return value
+    except (OSError,ValueError,TypeError,AttributeError):
+        print('PURCHASE_V3_MODE=FALLBACK_INVALID_CONFIG')
+        return 'disabled'
 
 
 def fresh(doc, source, now, expected):
+    if not isinstance(doc,dict):
+        return False
     end=model.timestamp(doc.get('observed_at_utc'))
     start=model.timestamp(doc.get('source_mailing_updated_at_utc'))
-    return (doc.get('status')=='complete' and doc.get('source_mailing_updated_at_utc')==source
+    return (isinstance(doc,dict) and doc.get('status')=='complete' and doc.get('source_mailing_updated_at_utc')==source
             and doc.get('bindings')==expected and end is not None and start is not None
             and start<=end<=now and now-start<=timedelta(hours=18))
 
@@ -62,7 +68,12 @@ def collect_in_existing_step():
     if mode()=='disabled':
         fixed.main()
         return
-    expected=bindings()
+    try:
+        expected=bindings()
+    except OSError:
+        fixed.main()
+        print('PURCHASE_V3_COLLECTION=FALLBACK_MISSING_BINDING')
+        return
     now=datetime.now(timezone.utc)
     try:
         existing=model.load(SIDE)
