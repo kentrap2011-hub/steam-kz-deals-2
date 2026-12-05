@@ -1,0 +1,184 @@
+"""Optional V3 integration into existing pre-AI and full visual transactions.
+
+V2 remains canonical; disabled is the default. No independent scheduler.
+"""
+import hashlib
+import json
+import tempfile
+from pathlib import Path
+from datetime import datetime, timezone, timedelta
+import purchase_offer_model_v3_shadow as model
+
+ROOT=Path(__file__).resolve().parents[1]
+PRE=ROOT/'data/production/pre_ai'
+CONFIG=ROOT/'config/purchase_v3_publication.json'
+OWNER=ROOT/'config/steam_owned_library.json'
+SIDE=PRE/'purchase_v3_current_observations.json'
+SALE=PRE/'purchase_v3_bundle_sale_observations.json'
+VIEW='purchase_v3_view'
+FILES=('config/purchase_v3_publication.json','config/purchase_offer_model_v3_shadow.json',
+       'config/steam_owned_library.json','config/mailing_policy.json',
+       'scripts/purchase_v3_shared_collection.py','scripts/purchase_ownership_evidence_v3.py',
+       'scripts/purchase_offer_model_v3_shadow.py','scripts/collect_purchase_offer_v3_shadow.py',
+       'scripts/build_fixed_package_purchase_options.py','scripts/purchase_v3_publication.py',
+       'scripts/collect_purchase_archive_history_v3.py','scripts/project_purchase_model_v3_site_preview.py')
+
+
+def digest(path):
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+
+def bindings():
+    return {p:digest(ROOT/p) for p in FILES}
+
+
+def mode():
+    cfg=model.load(CONFIG)
+    value=cfg.get('mode')
+    if cfg.get('contract')!='PURCHASE-V3-OPTIONAL-PUBLICATION-V1' or value not in ('disabled','collect','visible'):
+        raise ValueError('invalid V3 publication contract')
+    return value
+
+
+def fresh(doc, source, now, expected):
+    end=model.timestamp(doc.get('observed_at_utc'))
+    start=model.timestamp(doc.get('source_mailing_updated_at_utc'))
+    return (doc.get('status')=='complete' and doc.get('source_mailing_updated_at_utc')==source
+            and doc.get('bindings')==expected and end is not None and start is not None
+            and start<=end<=now and now-end<=timedelta(hours=18))
+
+
+def write(path,doc):
+    tmp=path.with_suffix(path.suffix+'.tmp')
+    tmp.write_text(json.dumps(doc,ensure_ascii=False,separators=(',',':'))+'\n',encoding='utf-8')
+    tmp.replace(path)
+
+
+def collect_in_existing_step():
+    """Only invoked by existing pre-AI workflow; preserve V2 on optional failure."""
+    import build_fixed_package_purchase_options as fixed
+    from purchase_v3_shared_collection import compact_sale_snapshot
+    source=model.load(fixed.MAILING_INDEX).get('source_updated_at_utc')
+    if mode()=='disabled':
+        fixed.main()
+        return
+    expected=bindings()
+    now=datetime.now(timezone.utc)
+    try:
+        existing=model.load(SIDE)
+        if fresh(existing,source,now,expected) and SALE.exists() and digest(SALE)==existing.get('sale_sha256'):
+            fixed.main()
+            print('PURCHASE_V3_COLLECTION=REUSED')
+            return
+    except (OSError,ValueError,TypeError):
+        pass
+    with tempfile.TemporaryDirectory(prefix='purchase-v3-') as td:
+        tmp=Path(td)
+        fixed_path=tmp/'fixed_package_options.json'
+        try:
+            fixed.main(shadow_dir=tmp,optimized_only=True)
+            public=model.load(tmp/'purchase-model-v3-public-bundles.json')
+            personal=model.load(tmp/'purchase-model-v3-personal-bundles.json')
+            sale=compact_sale_snapshot(public,personal,model.load(OWNER),source)
+            metrics=model.load(tmp/'purchase-model-v3-collection-metrics.json')
+            if metrics.get('source_mailing_updated_at_utc')!=source or metrics.get('optimization_audit',{}).get('mode')!='actual_optimized_collection':
+                raise ValueError('unbound optimized collection')
+            doc={'status':'complete','schema_version':1,'source_mailing_updated_at_utc':source,
+                 'observed_at_utc':personal['observed_at_utc'],'bindings':expected,
+                 'public':public,'personal':personal,'metrics':metrics}
+            if not fresh(doc,source,datetime.now(timezone.utc),expected):
+                raise ValueError('invalid collection clock')
+            write(SALE,sale)
+            doc['sale_sha256']=digest(SALE)
+            write(SIDE,doc)
+            print('PURCHASE_V3_COLLECTION=COMPLETE')
+        except Exception as exc:
+            # Existing fixed stage must succeed. Optional collection failure
+            # never replaces its prior sale history with fabricated observations.
+            if not fixed_path.exists():
+                raise
+            write(SIDE,{'status':'unavailable','source_mailing_updated_at_utc':source,
+                        'reason':type(exc).__name__})
+            print('PURCHASE_V3_COLLECTION=FALLBACK '+type(exc).__name__)
+        fixed.OUT.write_bytes(fixed_path.read_bytes())
+
+
+def clear_view(ready,reason):
+    ready.pop(VIEW,None)
+    ready['purchase_v3_status']={'status':'fallback_v2','reason':reason}
+
+
+def attach_view(ready,items,payload,now):
+    """Only at the full pre-cap scope. All canonical V2 fields stay intact."""
+    clear_view(ready,'disabled_or_collect_only')
+    if mode()!='visible':
+        return
+    try:
+        from purchase_ownership_evidence_v3 import shadow_ownership
+        from collect_purchase_archive_history_v3 import collect
+        from project_purchase_model_v3_site_preview import project
+        source=payload.get('source_mailing_updated_at_utc')
+        current=model.load(SIDE)
+        expected=bindings()
+        if not fresh(current,source,now,expected) or digest(SALE)!=current.get('sale_sha256'):
+            clear_view(ready,'missing_or_stale_collection')
+            return
+        clock=model.timestamp(current['observed_at_utc'])
+        public=current['public']
+        personal=current['personal']
+        # Never score an offer already expired at actual build time.
+        for row in public['public_offer_observations']:
+            end=model.timestamp(row.get('end_utc'))
+            if end and end<=now:
+                row['status']='expired_before_visual_build'
+        for row in personal['rows']:
+            end=model.timestamp(row.get('public_package_evidence',{}).get('end_utc'))
+            if end and end<=now:
+                row['conditional_estimate']['status']='expired_before_visual_build'
+        rate=payload['fx_binding']['kzt_per_rub']
+        policy=model.load(model.CONFIG)
+        mailing=model.load(ROOT/'config/mailing_policy.json')
+        archive=collect(clock)
+        scenario=model.replay(items,model.load(PRE/'store_snapshot.json'),
+            model.load(PRE/'fixed_package_options.json'),model.load(PRE/'content_metadata.json'),
+            model.load(PRE/'history_snapshot.json'),{'ownership':shadow_ownership(model.load(OWNER)),
+            'archive_price_observations':archive['entries']},clock,rate,policy,mailing,
+            current_inputs=(public,personal))
+        if scenario['old_full_scope_count']!=len(items) or scenario['source_mailing_updated_at_utc']!=source:
+            raise ValueError('scope mismatch')
+        scenario.update(semantic_snapshot_at_utc=now.isoformat(),fx_rate_from_frozen_payload=rate,
+                        not_frozen_replay_evidence=True)
+        view=project({'joint_current_scenario':scenario,'published_scope_exact':True},policy,mailing)
+        if not view['items']:
+            clear_view(ready,'no_eligible_v3_offers')
+            return
+        view.update(mode='optional_purchase_ranking_v3',publication_allowed=True,
+                    source_observation_sha256=digest(SIDE),source_sale_sha256=digest(SALE),
+                    bindings=expected,full_family_count=len(items),
+                    unmatched_family_count=len(scenario['unresolved_or_unmatched_old_families']),
+                    canonical_v2_retained=True)
+        ready[VIEW]=view
+        ready['purchase_v3_status']={'status':'available','source_mailing_updated_at_utc':source}
+    except Exception as exc:
+        clear_view(ready,'v3_validation_'+type(exc).__name__)
+
+
+def retain_or_clear_view(ready,now):
+    """Partial refresh cannot rebuild a full-scope ranking."""
+    view=ready.get(VIEW)
+    if mode()!='visible' or not isinstance(view,dict):
+        clear_view(ready,'disabled_or_no_full_scope_view')
+        return
+    try:
+        source=ready.get('commercial_source_mailing_updated_at_utc') or ready.get('source_mailing_updated_at_utc')
+        doc=model.load(SIDE)
+        if (not fresh(doc,source,now,bindings()) or view.get('source_mailing_updated_at_utc')!=source
+                or view.get('source_observation_sha256')!=digest(SIDE)
+                or view.get('source_sale_sha256')!=digest(SALE)):
+            clear_view(ready,'full_scope_rebuild_required')
+    except (OSError,ValueError,TypeError):
+        clear_view(ready,'full_scope_rebuild_required')
+
+
+if __name__=='__main__':
+    collect_in_existing_step()
