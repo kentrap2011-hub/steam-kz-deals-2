@@ -17,6 +17,7 @@ import priority_ranking
 import progressive_personalization
 import refine_visual_ranking as refiner
 import refresh_visual_commercial_fields as commercial_refresh
+import purchase_v3_publication
 from semantic_runtime_completion import apply_visual_semantic_status
 
 ROOT = Path('.')
@@ -718,6 +719,7 @@ def refresh_existing_commercial_only():
         include_commercial_helper=True,
     )
 
+    purchase_v3_publication.retain_or_clear_view(ready, datetime.now(timezone.utc))
     stamp_catalog_added_dates(ready, json.loads(before))
     semantic_after = semantic_preservation_snapshot(ready.get('items') or [])
     for family_id, fields in semantic_after.items():
@@ -868,6 +870,7 @@ def refresh_existing_media():
     contract['source_giveaway_snapshot_blob_sha'] = base_builder.git_sha('data/production/giveaways/v1/current.json')
     contract['giveaway_visual_schema_version'] = 1
 
+    purchase_v3_publication.retain_or_clear_view(ready, datetime.now(timezone.utc))
     stamp_catalog_added_dates(ready, json.loads(before))
     after = json.dumps(ready, ensure_ascii=False, separators=(',', ':'))
     if after == before:
@@ -1031,6 +1034,7 @@ def main():
     ready['item_count'] = len(refined)
     processing_status = progressive_personalization.stamp_processing_status(ready)
     processing_status['deep_lite_active'] = deep_lite.contract()['active']
+    purchase_v3_publication.attach_view(ready, list(ready['items']), payload, datetime.now(timezone.utc))
     cap_visible_paid_offers(ready, full_ranked_scope=True)
     refined = ready.get('items') or []
     with_screenshots = sum(bool(game.get('screenshots')) for game in refined)
