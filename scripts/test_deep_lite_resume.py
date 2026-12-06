@@ -108,6 +108,40 @@ class ResumeTest(unittest.TestCase):
         self.assertEqual(resume.view(other, sha2)["ranked"][0]["row"]["positives"], row(1)["positives"])
         self.assertEqual(resume.view(self.folder, self.sha)["ranked"][0]["row"], row(1))
 
+    def test_plan_repin_is_idempotent_and_saved_batch_is_verified(self):
+        repin = copy.deepcopy(self.p)
+        repin["pin"] = "9"*40
+        result = resume.add_plan(self.folder, repin)
+        self.assertEqual(result["sha256"], self.sha)
+        self.assertFalse(result["created"])
+        self.assertEqual(len(list(self.folder.glob("plan-*.json"))), 1)
+        for i in range(1,5):
+            resume.append(self.folder,self.sha,row(i))
+        result = resume.batch(self.folder,self.sha)
+        recovered = resume.inspect_submission(self.folder)
+        self.assertEqual(recovered["batch"]["sha256"], result["sha256"])
+        self.assertIsNone(recovered["sent"])
+        marker = {"schema":"DEEP-LITE-RESUME-SENT-V1","path":result["submission_path"],
+                  "manifest_id":result["manifest_id"],"commit":"a"*40,"sha256":result["sha256"],
+                  "file_id":"file_exact","rows":4}
+        (self.folder/"sent.json").write_bytes(resume.encode(marker))
+        self.assertEqual(resume.inspect_submission(self.folder)["sent"],marker)
+        Path(result["path"]).write_bytes(b"{}")
+        with self.assertRaises(ValueError):
+            resume.inspect_submission(self.folder)
+
+    def test_same_calibration_archive_reuse_preserves_pairwise_order(self):
+        resume.append(self.folder,self.sha,row(1))
+        resume.append(self.folder,self.sha,row(2),self.key(1))
+        other = self.folder/"new"
+        p2 = plan((1,2),"b")
+        sha2 = resume.add_plan(other,p2)["sha256"]
+        resume.append(other,sha2,row(1),reuse_from=self.folder)
+        with self.assertRaises(ValueError):
+            resume.append(other,sha2,row(2),reuse_from=self.folder)
+        resume.append(other,sha2,row(2),self.key(1),reuse_from=self.folder)
+        self.assertEqual([x["row"]["appid"] for x in resume.view(other,sha2)["ranked"]],["2","1"])
+
     def test_bad_neighbor_and_tamper_fail_closed(self):
         resume.append(self.folder, self.sha, row(1))
         with self.assertRaises(ValueError):

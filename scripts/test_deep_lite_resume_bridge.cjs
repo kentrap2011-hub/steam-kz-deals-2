@@ -1,6 +1,6 @@
 const assert=require("node:assert/strict");
 const crypto=require("node:crypto");
-const {buildResumePlan,publishResumeBatch,batchSha256,utf8Bytes}=require("./deep_lite_resume_bridge.js");
+const {buildResumePlan,exportResumePlan,publishResumeBatch,inspectResumeSubmission,batchSha256,utf8Bytes}=require("./deep_lite_resume_bridge.js");
 const pin="1".repeat(40), p="2".repeat(64), m="3".repeat(64);
 const anchors=[{anchor_id:"high",fit_points:45,title:"A"},{anchor_id:"low",fit_points:35,title:"B"}];
 const item={appid:"1",item_id:"4".repeat(64),title:"game",profile_pin_sha256:p,
@@ -11,6 +11,9 @@ const work={contract:"DEEP-LITE-WORK-V1",schema_version:1,active:true,mode:"prod
  profile_identity:{repository:"owner/profile",path:"p.json",blob_sha:pin,content_sha256:p,bytes:12}},
  semantic_bindings:{profile_semantic_sha256:p},reference_anchors:anchors,items:[item]};
 const plan=buildResumePlan(work,pin);
+let chunks=[],offset=0,proof;do{proof=exportResumePlan(work,pin,offset,17);chunks.push(proof.chunk);offset=proof.next;}while(offset!==null);
+assert.equal(crypto.createHash("sha256").update(chunks.join("")).digest("hex"),proof.sha256);
+assert.deepEqual(JSON.parse(chunks.join("")),JSON.parse(JSON.stringify(plan)));
 const clone=x=>JSON.parse(JSON.stringify(x));
 const repin=clone(work);
 repin.profile_pin.pin_sha256="6".repeat(64);repin.items[0].profile_pin_sha256=repin.profile_pin.pin_sha256;
@@ -39,6 +42,28 @@ async function test(){
  await assert.rejects(publishResumeBatch(read,create,{...args,expectedSha:"0".repeat(64)}));
  assert.equal(writes,0);
  const result=await publishResumeBatch(read,create,args);assert.equal(writes,1);assert.equal(result.fileReadCalls,3);
- console.log("RESUME bridge: exact profile/Dossier/anchor drift, lossless paged one-write transport PASS");
+ const recover={...args,pin,originalPlan:plan,currentPlan:plan,sent:null};
+ const none=async()=>({result:{content:"[]"}});
+ const history=async()=>({result:{content:JSON.stringify([{sha:"8".repeat(40),parents:[{sha:"9".repeat(40)}]}])}});
+ const present=async()=>({result:{content:payload}});
+ const notFound=()=>{throw "NOT_FOUND: Error 404";};
+ assert.equal((await inspectResumeSubmission(read,none,present,recover)).status,"not_submitted");
+ assert.equal((await inspectResumeSubmission(read,history,present,recover)).status,"pending");
+ const accepted={...row,item_id:item.item_id,source_path:work.manual_submission_path,anchor_span:["high","low"]};
+ const file=async q=>{
+   if(q.path===work.manual_submission_path){
+     if(q.ref===pin)return notFound();
+     return present();
+   }
+   return {result:{content:JSON.stringify({contract:"DEEP-LITE-STATE-V1",schema_version:1,entries:{[item.item_id]:accepted}})}};
+ };
+ assert.equal((await inspectResumeSubmission(read,history,file,recover)).outcomes[0].status,"accepted");
+ const noentry=async q=>q.path===work.manual_submission_path?file(q):({result:{content:JSON.stringify({contract:"DEEP-LITE-STATE-V1",schema_version:1,entries:{}})}});
+ assert.equal((await inspectResumeSubmission(read,history,noentry,recover)).status,"blocked_unaccepted");
+ assert.equal((await inspectResumeSubmission(read,history,noentry,{...recover,currentPlan:null})).outcomes[0].status,"excluded_or_changed");
+ await assert.rejects(inspectResumeSubmission(read,none,present,{...recover,sent:{path:work.manual_submission_path,sha256:args.expectedSha,commit:pin}}));
+ await assert.rejects(inspectResumeSubmission(read,history,async()=>({result:{content:"wrong"}}),recover));
+ assert.equal(writes,1);
+ console.log("RESUME bridge: exact plan, profile/Dossier/anchor drift, lossless paged one-write transport and recovery history PASS");
 }
 test().catch(e=>{console.error(e);process.exitCode=1;});

@@ -109,9 +109,22 @@ function buildResumePlan(work,pin) {
     anchor_levels:levels,items};
 }
 
+// Transfer the exact compact plan to the local helper with a whole-file proof.
+function exportResumePlan(work,pin,offset=0,size=8000){
+  const plan=buildResumePlan(work,pin);
+  if(plan===null)return {status:"scope_exhausted"};
+  need(Number.isSafeInteger(offset)&&offset>=0&&Number.isSafeInteger(size)&&size>0,"invalid plan page");
+  const raw=stable(plan)+"\n", chars=Array.from(raw), bytes=utf8Bytes(raw);
+  need(offset<chars.length,"plan page outside exact data");
+  const end=Math.min(offset+size,chars.length);
+  return {status:"ready",manifest_id:plan.manifest_id,rows:plan.items.length,
+    sha256:batchSha256(bytes),bytes:bytes.length,characters:chars.length,offset,
+    next:end===chars.length?null:end,chunk:chars.slice(offset,end).join("")};
+}
+
 // Exact local-file bridge adapted from the reviewed Dossier R06 transport.
 // No worker reserialization, no game limit, one create-only GitHub write.
-async function publishResumeBatch(read,createFile,{fileId,manifest_id,expectedSha,expectedBytes,rows}){
+async function readResumeBatch(read,{fileId,manifest_id,expectedSha,expectedBytes,rows}){
   need(typeof fileId==="string"&&fileId&&h64(manifest_id)&&h64(expectedSha)&&
     Number.isSafeInteger(expectedBytes)&&expectedBytes>0&&Number.isSafeInteger(rows)&&rows>0,
     "invalid exact batch handoff");
@@ -138,6 +151,11 @@ async function publishResumeBatch(read,createFile,{fileId,manifest_id,expectedSh
     batch.ranked_games.every(x=>x&&Object.keys(x).length===fields.length&&fields.every(k=>Object.hasOwn(x,k))&&
       typeof x.appid==="string"&&/^[1-9][0-9]*$/.test(x.appid))&&
     new Set(batch.ranked_games.map(x=>x.appid)).size===rows,"invalid manual batch");
+  return {payload,batch,pages};
+}
+async function publishResumeBatch(read,createFile,args){
+  const {manifest_id,rows,expectedSha}=args;
+  const {payload,pages}=await readResumeBatch(read,args);
   const path="data/ai_inbox/deep_lite/results/batch_"+manifest_id+".json";
   const result=await createFile({repository_full_name:REPO,branch:"main",path,content:payload,
     message:"data(deep-lite): submit complete resumed comparative batch"});
@@ -145,4 +163,67 @@ async function publishResumeBatch(read,createFile,{fileId,manifest_id,expectedSh
   return {status:"submitted_not_accepted",path,commit:result.result.commit_sha,rows,sha256:expectedSha,
     fileReadCalls:pages,githubWriteCalls:1};
 }
-if(typeof module!=="undefined")module.exports={buildResumePlan,publishResumeBatch,hash,batchSha256,utf8Bytes};
+
+// Recovery only, at START of a fresh explicit owner launch. Exact path history
+// disambiguates a missing inbox file from a never-submitted one. No writes.
+async function inspectResumeSubmission(read,fetch,fetchFile,args){
+  const {pin,originalPlan,currentPlan,sent}=args;
+  need(h40(pin)&&originalPlan?.manifest_id===args.manifest_id&&
+    (currentPlan===null||currentPlan?.pin===pin),"invalid recovery plan binding");
+  const {batch}=await readResumeBatch(read,args);
+  const path="data/ai_inbox/deep_lite/results/batch_"+args.manifest_id+".json";
+  need(originalPlan.submission_path===path&&(!sent||(sent.path===path&&sent.sha256===args.expectedSha&&h40(sent.commit))),
+    "invalid recovery sent binding");
+  const history=await fetch({url:"https://api.github.com/repos/"+REPO+"/commits?sha="+pin+
+    "&path="+encodeURIComponent(path)+"&per_page=1"});
+  const commits=JSON.parse(history?.result?.content);
+  need(Array.isArray(commits)&&commits.length<=1,"unproved path history");
+  if(!commits.length){
+    need(!sent,"confirmed sent marker conflicts with committed history");
+    return {status:"not_submitted",path};
+  }
+  need(h40(commits[0].sha),"invalid history commit");
+  async function exact(ref){
+    const res=await fetchFile({repository_full_name:REPO,path,ref});
+    need(typeof res?.result?.content==="string"&&
+      batchSha256(utf8Bytes(res.result.content))===args.expectedSha,"committed bytes differ from saved batch");
+  }
+  try{
+    await exact(pin);
+    return {status:"pending",path};
+  }catch(e){
+    // Permission/transport/hash errors are not an absent path.
+    if(!/^NOT_FOUND:.*404/.test(String(e)))throw e;
+  }
+  const parents=commits[0].parents;
+  need(Array.isArray(parents)&&h40(parents[0]?.sha),"no exact deletion-parent evidence");
+  await exact(parents[0].sha);
+  const res=await fetchFile({repository_full_name:REPO,path:"data/cache/deep_lite_state.json",ref:pin});
+  const state=JSON.parse(res?.result?.content);
+  need(state.contract==="DEEP-LITE-STATE-V1"&&state.schema_version===1&&state.entries&&
+    typeof state.entries==="object"&&!Array.isArray(state.entries),"invalid canonical state");
+  const original=new Map(originalPlan.items.map(x=>[x.appid,x]));
+  const current=new Set((currentPlan?.items||[]).map(x=>x.input_key));
+  const outcomes=[];
+  for(const row of batch.ranked_games){
+    const item=original.get(row.appid);
+    need(item&&h64(item.item_id)&&h64(item.input_key),"saved row outside original plan");
+    const entry=state.entries[item.item_id];
+    let status;
+    if(entry){
+      need(entry.appid===row.appid&&entry.item_id===item.item_id,"canonical entry identity conflict");
+      if(entry.source_path===path){
+        need(["positives","negatives","nuances","placement_reason","fit_status"].every(k=>
+          stable(entry[k])===stable(row[k]))&&
+          stable(entry.anchor_span)===stable(row.fit_status==="fit"?
+            [row.higher_anchor_id,row.lower_anchor_id]:null),"accepted row content conflict");
+        status="accepted";
+      }else status="already_accepted_other_source";
+    }else status=current.has(item.input_key)?"unchanged_unaccepted":"excluded_or_changed";
+    outcomes.push({appid:row.appid,item_id:item.item_id,status});
+  }
+  return {status:outcomes.some(x=>x.status==="unchanged_unaccepted")?"blocked_unaccepted":"terminal",
+    path,outcomes};
+}
+if(typeof module!=="undefined")module.exports={buildResumePlan,exportResumePlan,publishResumeBatch,
+  inspectResumeSubmission,hash,batchSha256,utf8Bytes};
