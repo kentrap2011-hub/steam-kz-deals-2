@@ -3,12 +3,14 @@ name: Validate Deep Lite one-pass pilot
 on:
   # PR #606 recovery of missing pull_request delivery; identical read-only jobs.
   push:
-    branches: ['fix/dossier-v3-current-priority-work-20261202', 'fix/site-deep-lite-statistics-20261202-chat4', 'fix/deep-lite-inflight-manifest-drift-01', 'fix/site-lite-live-publication-20261202-chat4', 'fix/dossier-v3-inflight-snapshot-drift-20261202', 'fix/visual-status-persist-race-20261202-chat4', 'fix/deep-lite-compatible-legacy-dossiers-20261202-chat1', 'fix/site-deferred-feed-controls-20261202']
+    branches: ['fix/dossier-v3-current-priority-work-20261202', 'fix/site-deep-lite-statistics-20261202-chat4', 'fix/deep-lite-inflight-manifest-drift-01', 'fix/site-lite-live-publication-20261202-chat4', 'fix/dossier-v3-inflight-snapshot-drift-20261202', 'fix/visual-status-persist-race-20261202-chat4', 'fix/deep-lite-compatible-legacy-dossiers-20261202-chat1', 'fix/site-deferred-feed-controls-20261202', 'fix/deep-lite-retain-last-accepted-ranking-20261206']
   pull_request:
     paths:
       - "config/deep_lite_contract.json"
       - "config/deep_lite_worker_prompt.md"
       - "scripts/deep_lite.py"
+      - "scripts/deep_lite_last_accepted.py"
+      - "scripts/test_deep_lite_last_accepted.py"
       - "scripts/deep_lite_resume.py"
       - "scripts/deep_lite_resume_bridge.js"
       - "scripts/test_deep_lite_resume.py"
@@ -58,6 +60,8 @@ jobs:
           python-version: "3.12"
       - name: Compile GitHub-owned Deep Lite producer and site integrations
         run: python -m py_compile scripts/deep_lite.py scripts/ingest_deep_lite.py scripts/progressive_personalization.py scripts/priority_ranking.py scripts/build_final_visual_payload.py
+      - name: Last accepted publication regressions (offline)
+        run: python scripts/test_deep_lite_last_accepted.py
       - name: Deep Lite RESUME journal, drift, ordinal and exact transport regressions
         run: |
           python scripts/test_deep_lite_resume.py

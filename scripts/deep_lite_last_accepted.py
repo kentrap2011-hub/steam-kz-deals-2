@@ -139,6 +139,8 @@ def _accepted_receipts(head, state_digest):
         message = None
         try:
             message = _git("show", "-s", "--format=%s", commit).decode().strip()
+            if _git("show", "-s", "--format=%ae", commit).decode().strip() != "steam-kz-bot@users.noreply.github.com":
+                continue
             if message != "data(deep-lite): ingest independent exact-bound one-pass results":
                 continue
             doc = _committed_json(commit, STATE_PATH)

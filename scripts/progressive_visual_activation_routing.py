@@ -96,10 +96,16 @@ def processing_status_valid(status, visible_count):
         values['analyzed_fit_count'] + values['analyzed_not_fit_count']
     ):
         return False
+    prior_fit = status.get('publication_provisional_fit_count', 0)
+    prior_not_fit = status.get('publication_provisional_not_fit_count', 0)
+    if (type(prior_fit) is not int or type(prior_not_fit) is not int
+            or min(prior_fit, prior_not_fit) < 0
+            or prior_fit + prior_not_fit > values['analysis_incomplete_count'] + values['not_analyzed_count']):
+        return False
     if values['normal_visible_count'] != (
         values['analyzed_fit_count']
         + values['analysis_incomplete_count']
-        + values['not_analyzed_count']
+        + values['not_analyzed_count'] - prior_not_fit
     ):
         return False
     if values['pass1_total_scope'] != (

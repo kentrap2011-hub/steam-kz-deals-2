@@ -50,6 +50,7 @@ def check_payloads(staged, fetch):
     rows = visual.get("items") or []
     lite = [r for r in rows if r.get("analysis_semantic_source") == "deep_lite"]
     summary = {"visible": len(rows), "visible_lite": len(lite),
+               "visible_provisional_lite": sum(r.get("analysis_semantic_source") == "deep_lite_last_accepted" for r in rows),
                "top": [{"title": r.get("title"), "priority_rank": r.get("priority_rank"),
                         "analysis_source": r.get("analysis_semantic_source"),
                         "total_score": r.get("total_score")} for r in rows[:8]]}
