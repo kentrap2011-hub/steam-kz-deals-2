@@ -15,6 +15,8 @@ on:
       - "scripts/test_deep_lite_legacy_compatibility.py"
       - "scripts/ingest_deep_lite.py"
       - "scripts/test_deep_lite.py"
+      - "scripts/test_purchase_v3_historical_fit.py"
+      - "web/purchase-v3-ui.js"
       - "scripts/test_deep_lite_archived_replay.py"
       - "scripts/persist_deep_lite.sh"
       - "scripts/test_deep_lite_persistence.py"
@@ -110,6 +112,20 @@ jobs:
           python -m pip install requests beautifulsoup4
           python scripts/test_purchase_offer_model_v3_shadow.py
           python scripts/test_purchase_v3_publication.py
+          python scripts/test_purchase_v3_historical_fit.py
+          node --check web/purchase-v3-ui.js
+          node - <<'JS'
+          const assert = require('node:assert/strict');
+          const ui = require('./web/purchase-v3-ui.js');
+          const card = {offer_id:'Sub_1', rank:1, automatic_purchase_authorized:false,
+            historical_personal_ratings:[{title:'History & game', anchor:true,
+            accepted_at_utc:'2026-12-05T00:00:00Z',profile_semantic_sha256:'a'.repeat(64)}]};
+          const html = ui.cardHtml(card);
+          assert(html.includes('прежняя персональная оценка'));
+          assert(html.includes('History &amp; game'));
+          assert(html.includes('2026-12-05'));
+          assert(!ui.cardHtml({...card,historical_personal_ratings:[]}).includes('прежняя персональная оценка'));
+          JS
           node scripts/render_purchase_v3_ui_preview.cjs
       - name: Collect exact historical sandbox ingest artifacts (never production)
         run: |
