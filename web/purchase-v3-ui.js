@@ -39,6 +39,10 @@
       if(!target)throw Error('invalid alternative identity');
       return '<li><a href="'+target+'" target="_blank" rel="noopener noreferrer">'+e(x.title||x.offer_id)+'</a> · '+range(x.alternative_price_range_kzt)+' · '+e(relation[x.relationship]||'Пересечение')+(x.visible?' · №'+e(x.rank):' · вне топ-100')+(x.comparison_status==='conditional'?' · условное сравнение':'')+'</li>';
     }).join('');
+    const historical=(c.historical_personal_ratings||[]).map(x=>
+      '<li>'+e(x.title||('AppID '+x.appid))+(x.anchor?' · основная игра':'')+
+      ' · '+e(x.accepted_at_utc?.slice(0,10))+' · профиль '+e(x.profile_semantic_sha256?.slice(0,12))+'</li>'
+    ).join('');
     const nearby=(c.purchase_alternatives||[]).map(x=>{
       const target=url(x.offer_id);
       if(!target)throw Error('invalid purchase alternative');
@@ -49,6 +53,7 @@
       '<p class="v3-muted">'+(conditional?'Расчётная персональная цена, не подтверждена в корзине Steam.':'Цена наблюдалась в Steam KZ.')+'</p>'+
       '<p>'+e(quality[c.history_quality]||'История не подтверждена')+' · '+e(rarityText(c.rarity_estimate))+'</p>'+
       '<a class="v3-store" href="'+link+'" target="_blank" rel="noopener noreferrer">Открыть предложение в Steam</a>'+
+      (historical?'<details><summary>Предварительный балл · прежняя персональная оценка</summary><p class="v3-muted">Использована последняя завершённая оценка. Повторный анализ ещё не завершён.</p><ul>'+historical+'</ul></details>':'')+
       '<details><summary>Из чего складывается балл</summary>'+components+
       (c.library_novelty_evidence?.absence_from_snapshot_is_not_verified?'<p class="v3-muted">Новизна рассчитана условно по снимку библиотеки.</p>':'')+'</details>'+
       '<details><summary>Состав ('+known.length+')</summary><ul>'+inventory+'</ul></details>'+
