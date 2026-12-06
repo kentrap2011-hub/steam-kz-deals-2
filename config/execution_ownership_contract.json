@@ -641,14 +641,30 @@
       "worker_may": [
         "read prepared snapshot and profile/Dossier",
         "analyze and compare games once",
-        "submit one ordered create-only batch"
+        "submit one ordered create-only batch",
+        "on explicit owner-authorized RESUME launch only: save immutable per-game comparison checkpoints in /Deep-Lite-RESUME and recover/reuse exact unchanged inputs"
       ],
       "forbidden": [
         "self QA",
         "manual control-plane checks",
         "automatic semantic schedule",
         "direct canonical state writes"
-      ]
+      ],
+      "conditional_persistent_resume": {
+        "allowed": true,
+        "authorization_source": "Owner CHAT 4 task 2026-12-06: Deep Lite RESUME development and integration",
+        "requires_reviewed_merged_source_on_main": true,
+        "canonical_launcher_prompt": "config/deep_lite_resume_worker_prompt.md",
+        "library_root": "/Deep-Lite-RESUME",
+        "requires_fresh_explicit_user_launch_every_run": true,
+        "explicit_owner_launch_phrase": "Ручной запуск Deep Lite RESUME",
+        "library_permission": "explicit permission to save and archive within root; no deletion",
+        "exclusive_one_active_worker": true,
+        "github_owns": "existing exact work, current eligibility, identity binding, validation, ordinal scoring, acceptance, publication",
+        "worker_may": "recover exact checkpoint journal, compare each new game once by insertion, persist per-game immutable delta, submit complete ordered batch via existing transport; no repeated full analysis of identical inputs",
+        "no_new_scheduler_or_semantic_retry": true,
+        "no_artificial_game_limit": true
+      }
     }
   },
   "site_publication_resilience": {
