@@ -216,15 +216,22 @@ def build_state_index(context_rows=None, projection_doc=None, taste_entries=None
     dossier_work_doc = progressive_pass2.load_json(progressive_pass2.DOSSIER_WORK)
     deep_work_doc = progressive_pass2.load_json(progressive_pass2.WORK)
     lite_active = deep_lite.contract()['active']
-    lite_matches = deep_lite.accepted_current_index(deep_work_doc)
+    lite_matches = deep_lite.accepted_current_index(
+        deep_work_doc, current_generation=generation,
+    )
+    # A previous-generation manifest may legitimately still exist while PASS 1
+    # prepares the current commercial snapshot. Do not report its old assignments
+    # as current ready work; exact current bindings remain the authority.
+    current_work_ids = {binding['work_id'] for binding in pass1_bindings.values()}
     deep_ready_families = {
         row.get('family_id') for row in deep_work_doc.get('items') or []
         if row.get('family_id')
+        and (not lite_active or row.get('work_id') in current_work_ids)
     }
     lite_work_doc = deep_lite.load(deep_lite.WORK) if lite_active else {}
     lite_ready_families = {
         row.get('family_id') for row in lite_work_doc.get('items') or []
-        if row.get('family_id')
+        if row.get('family_id') and row.get('work_id') in current_work_ids
     }
     current_pin_identity = ((generation.get('profile_pin') or {}).get('profile_identity') or {})
     current_profile_version_date = progressive_profile_content_dates.profile_version_date(
