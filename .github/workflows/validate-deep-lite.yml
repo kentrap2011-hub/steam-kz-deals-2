@@ -13,6 +13,7 @@ on:
       - "scripts/deep_lite_resume_bridge.js"
       - "scripts/test_deep_lite_resume.py"
       - "scripts/test_deep_lite_resume_bridge.cjs"
+      - "scripts/test_deep_lite_resume_direct.cjs"
       - "config/deep_lite_resume_worker_prompt.md"
       - "scripts/taste_steam_review_dossier_strict.py"
       - "scripts/build_dossier_v3_manual_work.py"
@@ -61,6 +62,7 @@ jobs:
         run: |
           python scripts/test_deep_lite_resume.py
           node scripts/test_deep_lite_resume_bridge.cjs
+          node scripts/test_deep_lite_resume_direct.cjs
       - name: Exercise canonical persistence against concurrent Git main updates
         run: |
           bash -n scripts/persist_deep_lite.sh

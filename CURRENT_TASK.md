@@ -1,3 +1,6 @@
+## ЧАТ 4 — Deep Lite RESUME direct transport repair (2026-12-06)
+- Owner-authorized repair following merged PR #895 and live 7999/8000 plan transfer blocker. Branch `fix/deep-lite-resume-no-plan-transfer-20261206`: direct JS Code Mode, immutable per-game Library delta, small sealed intent, no live Python or full plan transfer. Exact HEAD CI and Director review/merge required; no semantic production launch, state writes or scheduler changes. Report `reviews/worker_reports/deep-lite-resume-direct-transport-20261206.md`. Other concurrent tasks unchanged.
+
 ## ЧАТ 4 — Deep Lite RESUME (2026-12-06)
 - Owner-authorized source implementation on `implement/deep-lite-resume-chat4-20261206`, base `main@9b029c31d3cfb3afdaf45801d0257b802ca77aec`. Source draft PR #895; exact final HEAD CI and Director review/merge required; no production launch, state writes or scheduler changes. Report `reviews/worker_reports/deep-lite-resume-chat4-20261206.md`. Other concurrent tasks unchanged.
 

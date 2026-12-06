@@ -141,11 +141,11 @@
       "library_root": "/Deep-Lite-RESUME",
       "library_permission": "explicit owner authorization to save and archive, no deletion",
       "canonical_launcher_prompt": "config/deep_lite_resume_worker_prompt.md",
-      "journal": "immutable per-game delta, exact input identity and calibration-bound ordered insertion",
+      "journal": "immutable per-game V2 delta, exact GitHub pin and input identity, calibration-bound ordered insertion; direct JavaScript Code Mode, V1 restore compatible; no live Python or full plan transfer",
       "profile_and_dossier_changes": "new exact input key; retain prior history",
       "queue_drift": "same calibration: reuse exact checkpoints and rebind current plan; filter stale only at final batch",
       "anchor_drift": "reuse unchanged qualitative evidence and fit status; compare placement in current anchors without repeat full analysis",
-      "transport": "existing complete DEEP-LITE-MANUAL-BATCH-V1; one create-only write; no partial production",
+      "transport": "immutable small submission intent and exact in-memory reconstruction from durable journal; existing complete DEEP-LITE-MANUAL-BATCH-V1; one create-only write; no partial production",
       "exclusive_manual_worker": true,
       "no_new_schedule_or_scoring": true
     }
