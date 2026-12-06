@@ -397,11 +397,12 @@ class DeepLiteTest(unittest.TestCase):
         before_source = copy.deepcopy(source)
         generation = progressive_pass1.semantic_generation()
         self.assertEqual(source["semantic_generation_id"], generation["semantic_generation_id"])
-        next_generation = copy.deepcopy(generation)
-        next_generation["bindings"]["profile_blob_sha"] = "e" * 40
-        next_generation["bindings"]["profile_content_sha256"] = "e" * 64
-        next_generation["bindings"]["profile_semantic_sha256"] = "f" * 64
-        next_generation["semantic_generation_id"] = deep_lite.sha256(next_generation["bindings"])
+        next_projection = copy.deepcopy(progressive_pass1.load_json(progressive_pass1.TASTE_PROJECTION))
+        next_projection["current_profile"].update(
+            blob_sha="e" * 40, content_sha256="e" * 64,
+            resolved_commit_sha="f" * 40,
+        )
+        next_generation = progressive_pass1.semantic_generation(next_projection)
         cfg = dict(deep_lite.contract(), active=True, status="production_active")
         with patch.object(deep_lite, "contract", return_value=cfg):
             # Same semantic generation (including commercial-only refresh) still
@@ -418,6 +419,22 @@ class DeepLiteTest(unittest.TestCase):
                 backfill.assert_not_called()
             self.assertEqual(accepted, before_state)
             self.assertEqual(source, before_source)
+            # Exercise the actual state-index caller that failed in the daily
+            # PASS 1 build, using the new profile and the previous PASS 2 work.
+            from progressive_personalization import build_state_index
+            import progressive_profile_content_dates
+            family = self.by_appid[IDS[0]]["family_id"]
+            sample = next(row for row in progressive_pass1.load_jsonl(
+                progressive_pass1.PROGRESSIVE_CONTEXT
+            ) if row["family_id"] == family)
+            with patch.object(deep_lite, "state", return_value=accepted), patch.object(
+                progressive_profile_content_dates, "profile_version_date", return_value=None,
+            ):
+                indexed = build_state_index([sample], next_projection, {})
+            self.assertEqual(indexed[family]["analysis_semantic_source"], "deep_lite_pending")
+            self.assertEqual(indexed[family]["analysis_state"], "not_analyzed")
+            self.assertEqual(indexed[family]["effective_analysis_source"], "none")
+            self.assertEqual(accepted, before_state)
             # A corrupt generation is NOT the expected handoff.
             corrupt = copy.deepcopy(source)
             corrupt["semantic_generation_id"] = "0" * 64
