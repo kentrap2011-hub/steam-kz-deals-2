@@ -385,6 +385,88 @@ class DeepLiteTest(unittest.TestCase):
                 ["taste", "wishlist"],
             )
 
+    def test_generation_handoff_is_pending_read_only_but_strict_for_work(self):
+        import progressive_pass1
+
+        accepted, report = deep_lite.ingest_results(
+            self.pilot_work, self.results, starting_state=self.empty_state()
+        )
+        self.assertEqual(len(report["accepted"]), 6)
+        before_state = copy.deepcopy(accepted)
+        source = deep_lite.load(deep_lite.SOURCE_WORK)
+        before_source = copy.deepcopy(source)
+        generation = progressive_pass1.semantic_generation()
+        self.assertEqual(source["semantic_generation_id"], generation["semantic_generation_id"])
+        next_projection = copy.deepcopy(progressive_pass1.load_json(progressive_pass1.TASTE_PROJECTION))
+        next_projection["current_profile"].update(
+            blob_sha="e" * 40, content_sha256="e" * 64,
+            resolved_commit_sha="f" * 40,
+        )
+        next_generation = progressive_pass1.semantic_generation(next_projection)
+        cfg = dict(deep_lite.contract(), active=True, status="production_active")
+        with patch.object(deep_lite, "contract", return_value=cfg):
+            # Same semantic generation (including commercial-only refresh) still
+            # reads every exact accepted result.
+            self.assertEqual(len(deep_lite.accepted_current_index(
+                source, accepted, current_generation=generation,
+            )), 6)
+            # New projection arrives before canonical PASS 2 work: the read path
+            # must neither backfill stale authority nor mutate historical results.
+            with patch.object(deep_lite, "_current_v3_backfill") as backfill:
+                self.assertEqual(deep_lite.accepted_current_index(
+                    source, accepted, current_generation=next_generation,
+                ), {})
+                backfill.assert_not_called()
+            self.assertEqual(accepted, before_state)
+            self.assertEqual(source, before_source)
+            # Exercise the actual state-index caller that failed in the daily
+            # PASS 1 build, using the new profile and the previous PASS 2 work.
+            from progressive_personalization import build_state_index
+            import progressive_profile_content_dates
+            family = self.by_appid[IDS[0]]["family_id"]
+            sample = next(row for row in progressive_pass1.load_jsonl(
+                progressive_pass1.PROGRESSIVE_CONTEXT
+            ) if row["family_id"] == family)
+            with patch.object(deep_lite, "state", return_value=accepted), patch.object(
+                progressive_profile_content_dates, "profile_version_date", return_value=None,
+            ):
+                indexed = build_state_index([sample], next_projection, {})
+            self.assertEqual(indexed[family]["analysis_semantic_source"], "deep_lite_pending")
+            self.assertEqual(indexed[family]["analysis_state"], "not_analyzed")
+            self.assertEqual(indexed[family]["effective_analysis_source"], "none")
+            self.assertEqual(accepted, before_state)
+            # A corrupt generation is NOT the expected handoff.
+            corrupt = copy.deepcopy(source)
+            corrupt["semantic_generation_id"] = "0" * 64
+            with self.assertRaisesRegex(ValueError, "invalid semantic generation binding"):
+                deep_lite.accepted_current_index(
+                    corrupt, accepted, current_generation=next_generation,
+                )
+            # Work construction retains the original strict mismatch guard.
+            # Isolate the cache so a prior matching-generation test cannot
+            # accidentally bypass the real current-bindings comparison.
+            with patch.object(deep_lite, "_BACKFILL_CACHE", {}), patch.object(
+                progressive_pass1, "current_bindings",
+                return_value=(next_generation, {}, {}),
+            ):
+                with self.assertRaisesRegex(ValueError, "differs from canonical work"):
+                    deep_lite._current_v3_backfill(source, set(), None)
+            # Subsequent canonical work for the new generation cannot inherit
+            # old-generation accepted scores even when the archived state exists.
+            refreshed = copy.deepcopy(source)
+            refreshed["semantic_generation_id"] = next_generation["semantic_generation_id"]
+            refreshed["semantic_bindings"] = next_generation["bindings"]
+            refreshed["items"] = []
+            with patch.object(deep_lite, "_current_v3_backfill", return_value=[]):
+                self.assertEqual(deep_lite.accepted_current_index(
+                    refreshed, accepted, current_generation=next_generation,
+                ), {})
+            self.assertEqual(accepted, before_state)
+            # The earlier snapshot remains independently readable and unchanged.
+            self.assertEqual(len(deep_lite.accepted_current_index(
+                source, accepted, current_generation=generation,
+            )), 6)
+
     def test_stale_dossier_cannot_reenter_canonical_site(self):
         accepted, report = deep_lite.ingest_results(
             self.pilot_work, self.results, starting_state=self.empty_state()

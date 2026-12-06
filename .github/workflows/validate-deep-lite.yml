@@ -105,6 +105,12 @@ jobs:
           python scripts/test_progressive_personalization.py
           python scripts/validate_priority_ranking.py
           python scripts/test_card_explanation_policy.py
+      - name: V3 purchase model compatibility (offline, no Steam collection)
+        run: |
+          python -m pip install requests beautifulsoup4
+          python scripts/test_purchase_offer_model_v3_shadow.py
+          python scripts/test_purchase_v3_publication.py
+          node scripts/render_purchase_v3_ui_preview.cjs
       - name: Collect exact historical sandbox ingest artifacts (never production)
         run: |
           for f in work.json accepted_state.json ingest_report.json; do
