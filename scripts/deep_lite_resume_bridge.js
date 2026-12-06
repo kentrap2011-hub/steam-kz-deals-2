@@ -258,9 +258,10 @@ const directResume = (() => {
     return layers;
   }
   function descriptor(plan,layers=tree(plan.items)){
-    return {pin:plan.pin,manifest_id:plan.manifest_id,profile_key:plan.profile_key,
+    const core={pin:plan.pin,manifest_id:plan.manifest_id,profile_key:plan.profile_key,
       calibration_key:plan.calibration_key,anchor_levels:plan.anchor_levels,
       plan_sha:planSha(plan),rows:plan.items.length,root:layers.at(-1)[0]};
+    return {...core,descriptor_sha:hash(core)};
   }
   function describe(work,pin){
     const plan=buildResumePlan(work,pin);
@@ -287,6 +288,8 @@ const directResume = (() => {
       exactKeys(capsule.item,["appid","item_id","input_key","title"])&&
       h64(capsule.item.input_key)&&h64(capsule.item.item_id)&&
       /^[1-9][0-9]*$/.test(capsule.item.appid)&&Array.isArray(capsule.proof),"invalid item capsule");
+    const {descriptor_sha,...core}=desc;
+    need(h64(descriptor_sha)&&hash(core)===descriptor_sha,"descriptor transfer mismatch");
     let i=capsule.index,n=desc.rows,value=leaf(i,capsule.item),p=0;
     while(n>1){
       const sibling=capsule.proof[p++];
@@ -332,7 +335,7 @@ const directResume = (() => {
   }
   async function listAll(list,folder,recursive=false){
     let cursor,all=[];
-    const seen=new Set();
+    const seen=new Set(),cursors=new Set();
     do{
       const res=await list({surface:"library",library_path:folder,recursive,limit:100,...(cursor?{cursor}:{})});
       need(Array.isArray(res?.items)&&Array.isArray(res.warnings)&&res.warnings.length===0,"incomplete Library listing");
@@ -340,28 +343,45 @@ const directResume = (() => {
         need(typeof item.path==="string"&&item.path.startsWith(folder+"/")&&!seen.has(item.path),"duplicate/outside Library listing");
         seen.add(item.path);all.push(item);
       }
-      need(!res.next_cursor||res.next_cursor!==cursor,"repeated Library cursor");
-      cursor=res.next_cursor;
+      need(!res.next_cursor||!cursors.has(res.next_cursor),"repeated Library cursor");
+      cursor=res.next_cursor;if(cursor)cursors.add(cursor);
     }while(cursor);
     return all;
   }
-  async function readText(read,fileId){
-    need(typeof fileId==="string"&&fileId,"missing exact Library file ID");
-    let next=1,total=null,lines=[];
-    do{
-      const res=await read({read:[{ref_id:fileId,mode:"full",start_line:next,max_lines:64,include_images:false}]});
-      const x=res?.results?.[0];
-      need(x&&x.start_line===next&&Number.isSafeInteger(x.end_line)&&x.end_line>=next&&
-        Number.isSafeInteger(x.total_lines)&&x.total_lines>=x.end_line&&
-        (total===null||total===x.total_lines)&&Array.isArray(x.content)&&x.content.every(y=>typeof y==="string"),"incomplete journal file read");
-      total=x.total_lines;
-      let part=x.content.join("\n").split("\n");
-      if(part.at(-1)==="")part.pop();
-      need(part.length===x.end_line-next+1&&part.every(y=>y.length>0),"journal line count mismatch");
-      lines.push(...part);next=x.end_line+1;
-    }while(next<=total);
-    return lines.join("\n")+"\n";
+  // Files accepts at most five ranges per call. Batch exact pages to avoid
+  // a separate remote request for every previously completed game.
+  async function readMany(read,ids){
+    const states=ids.map(id=>{
+      need(typeof id==="string"&&id,"missing exact Library file ID");
+      return {id,next:1,total:null,lines:[]};
+    });
+    async function readGroup(group){
+      const res=await read({read:group.map(q=>({ref_id:q.id,mode:"full",start_line:q.next,max_lines:64,include_images:false}))});
+      need(Array.isArray(res?.results)&&res.results.length===group.length,"missing exact journal file");
+      for(let i=0;i<group.length;i++){
+        const q=group[i],x=res.results[i];
+        need(x&&x.start_line===q.next&&Number.isSafeInteger(x.end_line)&&x.end_line>=q.next&&
+          Number.isSafeInteger(x.total_lines)&&x.total_lines>=x.end_line&&
+          (q.total===null||q.total===x.total_lines)&&Array.isArray(x.content)&&x.content.every(y=>typeof y==="string"),"incomplete journal file read");
+        q.total=x.total_lines;
+        let part=x.content.join("\n").split("\n");
+        if(part.at(-1)==="")part.pop();
+        need(part.length===x.end_line-q.next+1&&part.every(y=>y.length>0),"journal line count mismatch");
+        q.lines.push(...part);q.next=x.end_line+1;
+      }
+    }
+    while(true){
+      const pending=states.filter(q=>q.total===null||q.next<=q.total);
+      if(!pending.length)break;
+      for(let i=0;i<pending.length;i+=20){
+        const groups=[];
+        for(let j=i;j<Math.min(i+20,pending.length);j+=5)groups.push(pending.slice(j,j+5));
+        await Promise.all(groups.map(readGroup));
+      }
+    }
+    return states.map(q=>q.lines.join("\n")+"\n");
   }
+  async function readText(read,fileId){return (await readMany(read,[fileId]))[0];}
   function namedFile(doc,prefix){
     const payload=pretty(doc),sha256=shaOf(payload);
     return {name:prefix+sha256+".json",sha256,bytes:bytesOf(payload),payload};
@@ -371,7 +391,8 @@ const directResume = (() => {
     const checkpoints=[],plans=[],intents=[],batches=[],sent=[];
     for(const f of items){
       need(f.kind==="file","nested/unknown journal folder");
-      const n=f.name??f.path.split("/").at(-1);
+      const n=f.path.split("/").at(-1);
+      need(f.name===undefined||f.name===n,"journal filename/path mismatch");
       const e=eventName.exec(n),p=planName.exec(n),i=intentName.exec(n),b=batchName.exec(n);
       const item={...f,name:n};
       if(e)checkpoints.push({...item,seq:Number(e[1]),key:e[2],sha:e[3]});
@@ -391,11 +412,13 @@ const directResume = (() => {
     need(intents.length+batches.length<=1&&sent.length<=1&&(!sent.length||batches.length),"ambiguous saved submission");
     return {checkpoints,plans,intents,batches,sent};
   }
-  async function checked(read,f){
-    const raw=await readText(read,fileId(f));
+  function checkedRaw(f,raw){
+    if(f.size_bytes!==undefined&&f.size_bytes!==null)
+      need(bytesOf(raw)===f.size_bytes,"immutable file byte count mismatch");
     if(f.sha)need(shaOf(raw)===f.sha,"immutable file digest mismatch");
     return {raw,doc:JSON.parse(raw)};
   }
+  async function checked(read,f){return checkedRaw(f,await readText(read,fileId(f)));}
   function validateEvent(e,f){
     const v2=e?.schema===EVENT,v1=e?.schema==="DEEP-LITE-RESUME-CHECKPOINT-V1";
     need((v1||v2)&&exactKeys(e,["schema","seq","previous_sha","plan_sha","input_key","before_key","row",
@@ -422,18 +445,22 @@ const directResume = (() => {
     let order=[],previous=null,calibration=null,first_plan_sha=null;
     const plans=new Map(),eventFiles=new Map();
     function register(p,sha){
+      if(plans.has(sha)){need(plans.get(sha).pin===p.pin,"plan pin collision");return;}
       need(planSha(p)===sha,"canonical plan digest mismatch");
       need(calibration===null||calibration===p.calibration_key,"mixed calibration journal");
       calibration=p.calibration_key;
       if(first_plan_sha===null)first_plan_sha=sha;
       plans.set(sha,p);
     }
+    const all=[...files.plans,...files.checkpoints];
+    const rawFiles=await readMany(read,all.map(fileId));
+    let offset=0;
     for(const f of files.plans){
-      const {doc}=await checked(read,f),p=await resolve(doc.pin);
+      const {doc}=checkedRaw(f,rawFiles[offset++]),p=await resolve(doc.pin);
       need(eq(doc,p),"legacy plan differs from pinned GitHub work");register(p,f.sha);
     }
     for(const f of files.checkpoints){
-      const e=validateEvent((await checked(read,f)).doc,f);
+      const e=validateEvent(checkedRaw(f,rawFiles[offset++]).doc,f);
       if(e.schema===EVENT)register(await resolve(e.plan_pin),e.plan_sha);
       const p=plans.get(e.plan_sha);
       need(p&&e.previous_sha===previous,"missing plan or broken checkpoint chain");
@@ -534,7 +561,7 @@ const directResume = (() => {
       source=j.files.intents[0];
       const {doc}=await checked(read,source);
       need(doc.schema===INTENT,"invalid submission intent");
-      plan=await resolver(fetchFile,currentPlan)(doc.pin);
+      plan=j.plans.get(doc.plan_sha)??await resolver(fetchFile,currentPlan)(doc.pin);
       batch=render(j,plan);
       need(eq(doc,intentDoc(j,plan,batch)),"sealed batch cannot be reconstructed exactly");
     }else if(j.files.batches.length){
@@ -546,7 +573,7 @@ const directResume = (() => {
       need(raw===batch.payload,"legacy saved batch differs from recovered order");
       if(j.files.sent.length){
         sent=(await checked(read,j.files.sent[0])).doc;
-        need(sent.schema==="DEEP-LITE-RESUME-SENT-V1"&&sent.manifest_id===plan.manifest_id&&
+        need(exactKeys(sent,["schema","path","manifest_id","commit","sha256","file_id","rows"])&&sent.schema==="DEEP-LITE-RESUME-SENT-V1"&&sent.manifest_id===plan.manifest_id&&
           sent.path===plan.submission_path&&sent.sha256===batch.sha256&&sent.rows===batch.rows&&
           h40(sent.commit)&&typeof sent.file_id==="string"&&sent.file_id,"invalid legacy sent marker");
       }
@@ -560,6 +587,6 @@ const directResume = (() => {
     // payload. No model reserialization and no extra data-plane write.
     return await publishResumeBatch(reader,createFile,args);
   }
-  return {describe,page,verifyCapsule,interval,insert,listAll,readText,restore,view,prepare,confirm,render,seal,reconcile,planSha};
+  return {describe,page,verifyCapsule,interval,insert,listAll,readText,readMany,restore,view,prepare,confirm,render,seal,reconcile,planSha};
 })();
 if(typeof module!=="undefined")module.exports.directResume=directResume;
