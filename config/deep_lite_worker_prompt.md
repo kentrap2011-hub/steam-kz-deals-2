@@ -20,6 +20,8 @@
 
 ## Передача результата (только явно запущенный рабочий ручной разбор, не пилот)
 
+**RESUME:** для production ручной запуск должен выполнять `config/deep_lite_resume_worker_prompt.md` с явным разрешением владельца на Library. Смысловые правила выше обязательны; вместо накопления результата в контексте — полная последовательная сравнительная вставка и подтверждённый immutable checkpoint после каждой игры. Формат и GitHub-owned scoring ниже неизменны. Не запускать старый неустойчивый transport параллельно с RESUME.
+
 После единственного анализа передай его тем же порядком одним JSON-файлом по готовому `manual_submission_path` из задания, create-only. Скопируй `manual_manifest_id` как есть. Формат:
 ```json
 {"contract":"DEEP-LITE-MANUAL-BATCH-V1","manifest_id":"из задания","ranked_games":[{"appid":"из задания","positives":[],"negatives":[],"nuances":[],"placement_reason":"почему здесь","fit_status":"fit","higher_anchor_id":"ближайший более высокий эталон","lower_anchor_id":"ближайший более низкий эталон"}]}

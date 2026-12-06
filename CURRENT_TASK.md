@@ -1,3 +1,6 @@
+## ЧАТ 4 — Deep Lite RESUME (2026-12-06)
+- Owner-authorized source implementation on `implement/deep-lite-resume-chat4-20261206`, base `main@9b029c31d3cfb3afdaf45801d0257b802ca77aec`. Exact final HEAD CI and Director review/merge required; no production launch, state writes or scheduler changes. Report `reviews/worker_reports/deep-lite-resume-chat4-20261206.md`. Other concurrent tasks unchanged.
+
 ## ЧАТ 4 — управление отложенными играми (2026-12-02)
 
 - Source PR [#691](https://github.com/kentrap2011-hub/steam-kz-deals-2/pull/691), branch `fix/site-deferred-feed-controls-20261202`; UI only, preserves local records and canonical ranking/history. Source report: `reviews/worker_reports/site-deferred-feed-controls-01.md`.

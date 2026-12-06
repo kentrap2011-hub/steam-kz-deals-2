@@ -9,6 +9,11 @@ on:
       - "config/deep_lite_contract.json"
       - "config/deep_lite_worker_prompt.md"
       - "scripts/deep_lite.py"
+      - "scripts/deep_lite_resume.py"
+      - "scripts/deep_lite_resume_bridge.js"
+      - "scripts/test_deep_lite_resume.py"
+      - "scripts/test_deep_lite_resume_bridge.cjs"
+      - "config/deep_lite_resume_worker_prompt.md"
       - "scripts/taste_steam_review_dossier_strict.py"
       - "scripts/build_dossier_v3_manual_work.py"
       - "scripts/test_dossier_v3_manual_work.py"
@@ -52,6 +57,10 @@ jobs:
           python-version: "3.12"
       - name: Compile GitHub-owned Deep Lite producer and site integrations
         run: python -m py_compile scripts/deep_lite.py scripts/ingest_deep_lite.py scripts/progressive_personalization.py scripts/priority_ranking.py scripts/build_final_visual_payload.py
+      - name: Deep Lite RESUME journal, drift, ordinal and exact transport regressions
+        run: |
+          python scripts/test_deep_lite_resume.py
+          node scripts/test_deep_lite_resume_bridge.cjs
       - name: Exercise canonical persistence against concurrent Git main updates
         run: |
           bash -n scripts/persist_deep_lite.sh
