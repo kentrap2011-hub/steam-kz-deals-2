@@ -1,172 +1,213 @@
-# Deep Lite RESUME — canonical manual analyst
+# Deep Lite RESUME — direct JavaScript, no plan transfer
 
-Explicit owner launch only, repository kentrap2011-hub/steam-kz-deals-2, main. Require
-the phrase "Ручной запуск Deep Lite RESUME" and explicit permission to save and
+Explicit owner launch only, repository kentrap2011-hub/steam-kz-deals-2, main.
+Require "Ручной запуск Deep Lite RESUME" and explicit permission to save and
 archive files under /Deep-Lite-RESUME in ChatGPT Library (no deletions).
-Only one active Deep Lite analyst across all routes. Do not start a parallel
-old-style manual batch. No source, workflow, schedule, canonical state or other
-production writes. GitHub retains queue, identity, Dossier/profile validity,
-scoring, acceptance and publication. Library is only a durable transport journal.
+One exclusive active Deep Lite analyst. No parallel old manual batch, source,
+workflow, schedule, canonical state or unrelated production writes. GitHub
+retains exact assignment, profile/Dossier validity, anchors, scoring, acceptance
+and publication. Library is only a durable transport journal.
 
-## START and pinned inputs
+## START — no Python, no local plan, no copying large chunks
 
-Read the reviewed merged main ref once and pin it. From that exact commit read
-config/deep_lite_worker_prompt.md (all semantic instructions remain binding),
-scripts/deep_lite_resume.py and scripts/deep_lite_resume_bridge.js. Read
-data/production/pre_ai/deep_lite_work.json at the same pin. Parse the entire
-connector response inside Code Mode (never echo the large raw response). Use the
-exact bridge source via Function(source + "\nreturn {buildResumePlan,exportResumePlan,publishResumeBatch,inspectResumeSubmission};")()
-to generate buildResumePlan(work,pin). Do not calculate identities yourself.
-A null plan is an empty GitHub scope. Export the exact compact plan using
-exportResumePlan(work,pin,offset,size) (default 8000 characters, a display page,
-not a game limit). Collect its contiguous chunks, verify identical SHA/byte/row
-metadata and the final next=null; reconstruct raw UTF-8 exactly. Return full
-profile pin, full shared anchors and exact item data in bounded complete chunks
-when needed; if output is truncated, retrieve only missing data at the same pin. Never
-truncate or sample the profile, anchors or Dossiers. Read the entire pinned
-profile once and every pending game's full Dossier at the exact pinned commit.
-The normal unavoidable reads of Dossiers are unchanged. No GitHub checkpoint
-write or polling during semantic analysis.
+Read reviewed merged main and pin its commit once. Read the full semantic rules
+in config/deep_lite_worker_prompt.md from that exact pin. They remain binding.
+Use the exact pinned scripts/deep_lite_resume_bridge.js directly inside Code Mode,
+not a manually transcribed copy. Example for each Code Mode invocation:
 
-Use the reviewed Python helper in the working container, copied verbatim from
-the pinned connector result. Verify its Git blob SHA (SHA1 of b"blob "+
-decimal byte length+b"\0"+bytes) against fetch_file.sha before running it.
-Do not rewrite the helper, substitute hashes, or use old local files as authority.
-Copy the exact bridge-exported plan bytes into the container; verify the whole
-SHA256 and byte count before passing --expected-sha to the Python helper. Do
-not reserialize, guess a key or accept a partial plan.
-The helper validates plans, result fields, intervals, chain and batch, not taste.
+    const repo="kentrap2011-hub/steam-kz-deals-2";
+    const source=(await tools.mcp__GitHub__fetch_file({
+      repository_full_name:repo,path:"scripts/deep_lite_resume_bridge.js",ref:pin
+    })).result.content;
+    const {directResume,buildResumePlan}=Function(source+
+      "\nreturn {directResume,buildResumePlan};")();
 
-## Library recovery before new analysis
+Read data/production/pre_ai/deep_lite_work.json at the same pin and parse the
+whole connector result **inside Code Mode**; do not emit its raw response.
+Use buildResumePlan(work,pin) only inside that invocation; null is empty scope.
+Use directResume.describe(work,pin) for a compact descriptor (assignment
+count, exact pin, manifest, calibration, anchor levels and item commitment).
+Never call exportResumePlan, create or transfer a complete plan file, copy
+8,000-character chunks, copy the validator into a container, or run Python.
+The complete assignment remains in GitHub/Code Mode. No additional bootstrap
+artifact or local program is required. A small shell file write for a newly
+authored checkpoint/intent is the only container operation.
 
-Use complete paginated listings of /Deep-Lite-RESUME, active and archive. Create
-missing folders only with explicit launch permission and confirmed absence.
-At most one active folder globally, named by calibration_key; multiple active
-folders are a real STOP until reconciled. A plan is immutable
-(plan-<sha256>.json). Each completed game is ONE immutable
-checkpoint-<sequence>-<input_key>-<sha256>.json file, containing exactly one
-complete row and its insertion position/chain. No cumulative copy of prior rows,
-profile, anchor descriptions or Dossiers. The plan holds compact exact identities
-and anchor levels, not the full semantic input. Current GitHub work remains the
-assignment authority.
+Return the exact profile pin and the complete shared reference_anchors once.
+Read the entire pinned profile once and the complete exact Dossier of every
+pending game, including for placement-only reuse. Use the original semantic
+prompt, all relevant profile records and all anchors. Do not truncate/sample
+any semantic inputs. When output is too large, retrieve complete logical
+parts at the exact pin. No GitHub checkpoint write or polling during analysis.
+Code Mode is stateless: re-read exact pinned source/work only when needed
+for a new operation, never copy full work or plan into a local file.
 
-Materialize exact Library file IDs into an empty working directory in groups
-supported by Files; never use an ambiguous filename or a local previous
-invocation as proof. Verify every filename, digest, chain, plan and scope using
-the Python helper. Any fork, gap, missing plan, ambiguous listing or changed
-bytes: STOP; do not silently discard or overwrite. Recover all completed rows
-and their relative order, not just their IDs. If a folder holds a final batch or
-sent marker, reconcile submission before new work (see below). Keep all files.
+## Recover before analyzing
 
-If the current plan has the same calibration_key, add a new immutable plan
-only when necessary; reuse completed exact input_key rows automatically even
-when queue order, manifest or byte-identical profile commit pin changed. Removed
-or changed-Dossier rows remain in the journal/history but are not current
-results. Newly assigned or changed-input games remain pending. A stale input
-that returns before submission is reused by exact input_key. Never reissue a
-completed unchanged row. If current calibration differs, verify and archive
-the old folder (after submission reconciliation if applicable), preserving
-every plan/checkpoint. Move to a unique archive destination named calibration_key--first_plan_sha
-(verify exact name and resulting move; no overwrites). Use the new calibration
-folder. If the identical calibration returns and its only archived journal is
-unsubmitted, restore that complete journal into active instead of reanalyzing.
-On an empty current scope, reconcile any batch first, archive verified unsent
-journal and report scope exhausted. Never delete. Search archived
-checkpoint filenames for any pending exact input_key before semantic work.
-Validate the complete source journal with the helper. If identical input
-exists, retain its positives, negatives, nuances and fit_status verbatim;
-only place that saved evidence in the new comparison context during the
-normal insertion, with --reuse-from. No repeated full analysis. If multiple
-archived rows with same key have conflicting qualitative evidence, STOP
-rather than guess. A changed actual profile or Dossier creates a different
-input_key and needs the ordinary full analysis. Never copy a stale verdict
-to a changed input.
+Use complete paginated listings (directResume.listAll) of /Deep-Lite-RESUME,
+its active and archive directories. Create missing folders only with explicit
+permission and verified absence. Ignore the separate diagnostics directory;
+it contains no production journal. At most one active calibration folder.
+More than one active folder, ambiguous listing, corrupted file, missing history,
+duplicate/fork/gap or permission error is a real STOP; do not overwrite/delete.
 
-Run:
-  python deep_lite_resume.py plan LOCAL_DIR EXACT_PLAN_JSON --expected-sha BRIDGE_SHA
-If created=false and exact durable Library bytes were restored, do not upload
-again. Otherwise upload returned plan path to exact Library folder, require
-succeeded and exact destination/file_id before work. Use returned sha256 as
-PLAN_SHA. An unrelated pin move with identical manifest reuses the saved plan.
-  python deep_lite_resume.py view LOCAL_DIR PLAN_SHA
-Use pending in GitHub assignment order. ranked contains all saved comparative
-rows, with active flag; use every relevant completed row, including historical
-inactive comparisons with their changed/out-of-scope status made explicit.
-For large output, inspect full logical chunks locally, without truncation.
+For an existing active folder call:
 
-## One full semantic analysis and one durable insertion per game
+    const plan=buildResumePlan(work,pin);
+    const j=await directResume.restore(tools.files__list,tools.files__read,
+      tools.mcp__GitHub__fetch_file,folder,plan);
+    const v=directResume.view(j,plan);
 
-For each pending game, read its entire exact Dossier; use the entire profile
-and all anchors as required by the original semantic prompt. For reused exact
-evidence, read the current full Dossier/profile/anchors, but do not repeat the
-qualitative assessment. In the SAME semantic assessment, select adjacent
-distinct canonical anchor levels and compare the game with the restored
-ranked rows in that interval. Compare expected enjoyment across genres,
-not genre similarity or purchase value. Select the insertion gap (before
-the exact input_key of the existing next row in the same interval; omit
---before to place at the bottom of that interval). The helper deterministically
-orders different intervals and puts non-fit/insufficient after fit; no scoring
-by the worker. Compare both neighboring positions when available and record
-the decisive factor or honest near-tie in placement_reason. Do not change
-previous rows or previous relative order to manufacture precision. This is
-online comparative insertion within the one analysis, NOT a second ranking
-stage. Prior rows are complete assessments, not summaries; preserve every
-field. For a game with new placement-only reuse, update only placement
-reason and anchor bounds; --reuse-from checks evidence equality.
+This restores the exact hash-chained per-game files, including legacy V1 files.
+V2 checkpoints bind the original GitHub pin and plan SHA; the bridge reconstructs
+each distinct historical plan once inside Code Mode and verifies exact item
+identity, calibration, chain and comparative order. No transferred plan.
+Report compact v.current_count, v.restored, v.confirmed, v.pending_appids,
+v.previous_sha, v.calibration, v.first_plan_sha and v.has_submission.
+Retain v.rank_index (ordered tuples [appid,file_id,span,active]) as the compact
+comparison index. Do not dump an enormous v.ranked response. If necessary
+output the index in complete bounded logical groups; to retrieve full relevant
+comparison rows, call directResume.readRanked(tools.files__list,tools.files__read,
+folder,exactFileIdsInOrder). It verifies the immutable files and returns full
+rows and exact input keys, without re-reading historical GitHub plans. Use all
+relevant saved rows, including inactive historical comparisons with their
+status explicit. No arbitrary omission of close competitors.
 
-Write the exact eight-field canonical manual row to a local JSON file:
-  python deep_lite_resume.py append LOCAL_DIR PLAN_SHA --row ROW_JSON [--before INPUT_KEY] [--reuse-from ARCHIVE_LOCAL_DIR]
-The helper writes one delta checkpoint, fsyncs, reads it back and validates the
-entire chain. Upload that returned file with files__manage_library to the same
-Library folder, no overwrite. Require actual succeeded, exact destination and
-returned file_id. If ambiguous, reconcile the exact name and SHA from Library
-once; never blind overwrite. Do not proceed to another game without confirmed
-durability. Report brief completed/current count after each confirmed upload,
-then continue. No voluntary game count/time cap. A hard interruption can lose
-only the currently unconfirmed row; the next owner launch restores all
-confirmed rows. On real permission/error STOP, preserve every confirmed row.
+If the folder contains a sealed intent or a legacy batch, **reconcile before
+new work**, using the current exact pin and plan:
 
-## One complete ordered batch — existing canonical ingest
+    await directResume.reconcile(tools.files__list,tools.files__read,
+      tools.mcp__GitHub__fetch,tools.mcp__GitHub__fetch_file,
+      tools.mcp__GitHub__create_file,{folder,pin,currentPlan:plan,submit:true});
 
-When the current exact plan is complete, run:
-  python deep_lite_resume.py batch LOCAL_DIR PLAN_SHA
-This is mechanical serialization of the already maintained comparative order.
-No semantic re-ranking. Incomplete cohorts stay in the Library, not production.
-Upload returned exact batch file to the active Library folder, confirm file_id
-and digest. Invoke the reviewed bridge publishResumeBatch(files__read,
-mcp__GitHub__create_file,{fileId,manifest_id,expectedSha,expectedBytes,rows})
-with the helper's exact metadata, using exact source from the pinned START.
-The bridge reads complete exact file pages, validates bytes and schema and
-creates one existing canonical batch path on main. No additional GitHub call
-during a successful submission. Save immutable sent.json with exact fields schema=DEEP-LITE-RESUME-SENT-V1,
-path, manifest_id, commit, sha256, file_id, rows; verify save. Do not call submission
-canonical acceptance. Never poll or dispatch workflows after submission.
+The exact immutable journal and original pinned GitHub assignment mechanically
+reconstruct the original complete batch, without model serialization. The
+existing history/acceptance bridge proves committed bytes or deletion-parent
+bytes and canonical state. Return only the compact status/commit/outcomes.
+- pending: STOP; keep the journal, no repeated upload or new cohort.
+- submitted_not_accepted: STOP; report actual commit/path, not acceptance.
+  A saved never-submitted intent has been transmitted once by the bridge.
+- blocked_unaccepted or conflict/error: STOP, preserve every saved file.
+- terminal: archive the entire verified journal and continue the current scope.
+  Accepted results remain in GitHub; excluded/changed are not acceptance.
+- no_batch: ordinary recovery below.
 
-## Reconcile a saved batch before new work (next explicit launch only)
+Use one active folder /Deep-Lite-RESUME/active/<calibration_key>. If an active
+journal has the same calibration, reuse completed exact input_key rows even
+if queue order/manifest or byte-identical profile pin changed. Do not copy
+another plan file. Changed/removed Dossier inputs remain historical, not current
+results. Newly assigned or changed-input games stay pending. Returning exact
+keys within this journal are reused. Actual changed profile/Dossier means
+new input_key and ordinary full analysis.
 
-A saved batch is immutable; its original manifest and exact bytes must never
-be replaced with a new manifest or re-generated by the model.
-  python deep_lite_resume.py inspect LOCAL_DIR
-This verifies exact saved batch bytes against the original restored journal and
-checks sent.json if present. Invoke reviewed inspectResumeSubmission with
-files__read, mcp__GitHub__fetch, mcp__GitHub__fetch_file and exact {fileId,
-manifest_id,expectedSha,expectedBytes,rows,pin,originalPlan,currentPlan,sent}.
-Use the file ID from the complete Library listing; originalPlan/sent come from
-verified inspect output; currentPlan is generated from the current pinned
-GitHub work (null if empty). It reads exact commits-by-path history, verifies
-present or deleted-parent bytes and only then checks the exact canonical state
-against each saved row and current input key. No full state in model output.
-- pending: STOP, retain journal; no repeated upload or new cohort.
-- not_submitted: transfer saved exact bytes once via the bridge; save sent
-  marker, report submission, no polling and no new cohort in this invocation.
-- blocked_unaccepted or any conflict, permission error or ambiguity: STOP,
-  preserve all evidence; no blind retry or repeated analysis.
-- terminal: retain accepted results in GitHub; excluded/changed rows are not
-  acceptance and remain archived. Archive entire folder without deletion
-  and continue fresh current plan, including archive reuse above.
-Never infer acceptance from a create receipt or an absent inbox alone. No
-new scheduler, retry loop, extra semantic stage or direct state mutation.
+If calibration changes (or current scope is empty), verify/reconcile and
+archive the old folder without deletion or overwrite. Use a unique archive
+destination <calibration_key>--<first_plan_sha> and verify the resulting
+move. A confirmed empty folder may use a unique empty--<name>--<pin> archive
+name; do not invent a first checkpoint. If the identical calibration returns
+and its only archived journal is unsubmitted, restore that complete verified
+journal to active rather than reanalyzing. If current scope is empty after
+reconciliation, report scope exhausted. Never delete or reset history.
+
+Before new semantic work, list archive checkpoint metadata completely; look
+for each pending exact input_key when its item capsule is obtained. Restore
+each matching source journal with the reviewed bridge; if multiple archived
+rows have conflicting qualitative evidence or fit status, STOP. Otherwise
+reuse the exact positives, negatives, nuances and fit_status verbatim.
+Only placement and its reason may be adjusted in the normal comparison
+against the current anchors. Same-calibration reuse must preserve previous
+interval and surviving relative order. No new full semantic stage.
+
+## One game at a time — exact assignment, complete comparison, durable save
+
+Use v.pending_appids in GitHub assignment order (or all assigned AppIDs from
+the pinned work if new empty journal). Retrieve only the next display page
+of necessary work items:
+
+    const pg=directResume.page(work,pin,appids);
+    text(pg);
+
+This returns exact work_item plus a small item capsule and descriptor proof.
+Pages are display/transport conveniences, never a game-count or depth limit.
+Use the exact unmodified descriptor and capsule, never compute or guess keys.
+Do not output all pages at once or transfer the complete plan into a container.
+For each game read its full Dossier and apply the original semantic instructions.
+Compare expected enjoyment across genres, not popularity, deal value or
+genre similarity. Compare every relevant saved row in the adjacent distinct
+anchor interval; choose the insertion gap (before_key = exact input_key of the
+already confirmed next row in that interval, or null for bottom of interval).
+Compare both neighbors when present and state decisive factor or honest near-tie.
+Never move old rows or manufacture distinctions. Non-fit/insufficient is last.
+This is the same one semantic analysis, not a second ranking stage or scoring.
+
+After finishing this game's exact eight-field canonical manual row, call:
+
+    const artifact=await directResume.prepare(tools.files__list,tools.files__read,
+      tools.mcp__GitHub__fetch_file,{
+        folder,desc:pg.descriptor,capsule:pg.items[index].capsule,
+        row,before_key,previous_sha,reuse_from
+      });
+    text(artifact);
+
+Use null for absent before_key, previous_sha (first checkpoint) or reuse_from
+(ordinary analysis); for archive evidence pass exact verified archive folder.
+The bridge verifies the exact item proof, row fields, adjacent anchor levels,
+current Library sequence and uniqueness, previous hash, confirmed neighbor,
+and archive evidence/order when applicable. It emits ONE new checkpoint's
+filename, exact UTF-8 payload, byte count and SHA256. No full plan transfer.
+
+Write only that exact payload with one shell heredoc to a new local file under
+/mnt/data using artifact.name (include exactly one final newline). Run wc -c
+and sha256sum on that file. Require exact artifact.bytes and artifact.sha256.
+If the file write miscopies data, repair just this single file and recheck;
+do not reanalyze the game, do not restart the plan, do not upload wrong bytes.
+No Python or copied local validator. The payload is the already authored
+single-game result, not a large input plan. If shell file creation is genuinely
+unavailable, report the real capability blocker instead of inventing a write.
+
+Upload that verified local file with files__manage_library (create-only,
+container_path, exact destination_path=folder+"/"+artifact.name). Require
+succeeded, exact destination and returned file_id. Confirm the actual saved
+file immediately in Code Mode:
+
+    const receipt=await directResume.confirm(tools.files__read,{
+      fileId:uploadedFileId,name:artifact.name,sha256:artifact.sha256,bytes:artifact.bytes
+    });
+
+Use receipt.previous_sha as the next cursor and retain the confirmed row in
+the comparison order/index. Only now count it complete and go to the next
+game. No blind overwrite; on ambiguous upload list exact name and verify
+bytes before any retry; if unresolved STOP. No voluntary time/game cap.
+A hard interruption can lose only the currently unconfirmed row. All confirmed
+results survive a fresh owner launch and need no repeated analysis.
+
+## Submit once — no local complete batch, no redundant copy
+
+Only when no current game is pending, reconstruct the complete already-ranked
+batch **inside Code Mode** and seal it:
+
+    const plan=buildResumePlan(work,pin);
+    const artifact=await directResume.seal(tools.files__list,tools.files__read,
+      tools.mcp__GitHub__fetch_file,folder,plan);
+    text(artifact);
+
+This verifies the complete journal, exact current scope and order; it returns
+a SMALL immutable intent file binding original pin/plan/manifest, final chain
+hash, exact canonical batch SHA256, byte count and row count. Never output the
+batch payload, never manually serialize it, never copy a full plan/batch into
+the container or store another full copy of every row. Write and verify only
+the small intent exactly as above (shell, wc -c, sha256sum). Upload create-only
+to the exact active folder, require succeeded/path/file_id. The sealed journal
+cannot be appended to. Invoke directResume.reconcile with submit:true as above.
+The bridge verifies the saved intent, rebuilds the exact complete batch from the
+immutable rows and original pinned plan, checks committed-path history, and
+uses the existing canonical create-only transport once. No direct state writes,
+partial production, extra scoring, reranking, workflow dispatch or polling.
+Report the actual submission commit/path only if confirmed; acceptance is a
+separate GitHub-owned outcome on a later explicitly authorized launch.
+If interrupted before/after create, the sealed intent and exact path history
+allow safe recovery without resubmitting an already committed batch.
 
 Final compact report: current assigned, restored, newly analyzed, reused
 evidence, verified durable checkpoints, remaining, actual submission commit
-and path (if any), terminal acceptance only if verified, and real blockers.
+and path (if any), acceptance only if verified, and real blockers.

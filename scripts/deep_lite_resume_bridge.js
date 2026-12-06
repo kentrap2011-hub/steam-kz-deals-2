@@ -227,3 +227,383 @@ async function inspectResumeSubmission(read,fetch,fetchFile,args){
 }
 if(typeof module!=="undefined")module.exports={buildResumePlan,exportResumePlan,publishResumeBatch,
   inspectResumeSubmission,hash,batchSha256,utf8Bytes};
+
+
+// Direct RESUME V2: the complete plan never leaves Code Mode. The Library holds
+// only completed comparison deltas and a small immutable submission intent.
+// Python/V1 artifacts remain readable; no new V1 plan or batch transfer.
+const directResume = (() => {
+  const EVENT="DEEP-LITE-RESUME-CHECKPOINT-V2", INTENT="DEEP-LITE-RESUME-INTENT-V2";
+  const eventName=/^checkpoint-([1-9][0-9]*)-([a-f0-9]{64})-([a-f0-9]{64})\.json$/;
+  const planName=/^plan-([a-f0-9]{64})\.json$/;
+  const intentName=/^intent-([a-f0-9]{64})\.json$/;
+  const batchName=/^batch_([a-f0-9]{64})\.json$/;
+  const fields=["appid","positives","negatives","nuances","placement_reason","fit_status","higher_anchor_id","lower_anchor_id"];
+  const exactKeys=(x,keys)=>x&&typeof x==="object"&&!Array.isArray(x)&&
+    Object.keys(x).length===keys.length&&keys.every(k=>Object.hasOwn(x,k));
+  const eq=(a,b)=>stable(a)===stable(b);
+  const bytesOf=s=>utf8Bytes(s).length;
+  const shaOf=s=>batchSha256(utf8Bytes(s));
+  const planSha=p=>shaOf(stable(p)+"\n");
+  const pretty=x=>JSON.stringify(JSON.parse(stable(x)),null,2)+"\n";
+  const leaf=(index,item)=>hash({index,item});
+  const node=(a,b)=>hash([a,b]);
+  function tree(items){
+    const layers=[items.map((item,index)=>leaf(index,item))];
+    while(layers.at(-1).length>1){
+      const last=layers.at(-1), next=[];
+      for(let i=0;i<last.length;i+=2)next.push(node(last[i],last[i+1]??last[i]));
+      layers.push(next);
+    }
+    return layers;
+  }
+  function descriptor(plan,layers=tree(plan.items)){
+    const core={pin:plan.pin,manifest_id:plan.manifest_id,profile_key:plan.profile_key,
+      calibration_key:plan.calibration_key,anchor_levels:plan.anchor_levels,
+      plan_sha:planSha(plan),rows:plan.items.length,root:layers.at(-1)[0]};
+    return {...core,descriptor_sha:hash(core)};
+  }
+  function describe(work,pin){
+    const plan=buildResumePlan(work,pin);
+    return plan===null?null:descriptor(plan);
+  }
+  function page(work,pin,appids){
+    const plan=buildResumePlan(work,pin);
+    need(plan&&Array.isArray(appids)&&new Set(appids).size===appids.length,"invalid work page");
+    const layers=tree(plan.items), desc=descriptor(plan,layers), byId=new Map(plan.items.map((x,i)=>[x.appid,i]));
+    return {descriptor:desc,items:appids.map(appid=>{
+      const index=byId.get(appid);
+      need(Number.isInteger(index),"requested game outside pinned work");
+      let i=index;
+      const proof=[];
+      for(const layer of layers.slice(0,-1)){proof.push(layer[i^1]??layer[i]);i=Math.floor(i/2);}
+      return {capsule:{index,item:plan.items[index],proof},work_item:work.items[index]};
+    })};
+  }
+  function verifyCapsule(desc,capsule){
+    need(desc&&h40(desc.pin)&&h64(desc.manifest_id)&&h64(desc.profile_key)&&
+      h64(desc.calibration_key)&&h64(desc.plan_sha)&&h64(desc.root)&&
+      Number.isSafeInteger(desc.rows)&&desc.rows>0&&capsule&&
+      Number.isSafeInteger(capsule.index)&&capsule.index>=0&&capsule.index<desc.rows&&
+      exactKeys(capsule.item,["appid","item_id","input_key","title"])&&
+      h64(capsule.item.input_key)&&h64(capsule.item.item_id)&&
+      /^[1-9][0-9]*$/.test(capsule.item.appid)&&Array.isArray(capsule.proof),"invalid item capsule");
+    const {descriptor_sha,...core}=desc;
+    need(h64(descriptor_sha)&&hash(core)===descriptor_sha,"descriptor transfer mismatch");
+    let i=capsule.index,n=desc.rows,value=leaf(i,capsule.item),p=0;
+    while(n>1){
+      const sibling=capsule.proof[p++];
+      need(h64(sibling)&&(!(i%2===0&&i===n-1)||sibling===value),"invalid item proof");
+      value=i%2?node(sibling,value):node(value,sibling);
+      i=Math.floor(i/2);n=Math.ceil(n/2);
+    }
+    need(p===capsule.proof.length&&value===desc.root,"item not in exact plan commitment");
+    return capsule.item;
+  }
+  function interval(row,levels){
+    need(exactKeys(row,fields)&&typeof row.appid==="string"&&/^[1-9][0-9]*$/.test(row.appid),"wrong manual row fields");
+    need(levels&&Object.keys(levels).length&&Object.values(levels).every(v=>typeof v==="number"&&Number.isFinite(v)&&v>=0&&v<=56),"invalid anchors");
+    for(const k of ["positives","negatives","nuances"]){
+      need(Array.isArray(row[k])&&row[k].length<=8&&row[k].every(s=>typeof s==="string"&&s.trim()&&Array.from(s).length<=600),"invalid qualitative section");
+    }
+    need(typeof row.placement_reason==="string"&&row.placement_reason.trim()&&Array.from(row.placement_reason).length<=1200&&
+      ["fit","not_fit","insufficient"].includes(row.fit_status),"invalid placement or fit status");
+    const high=row.higher_anchor_id,low=row.lower_anchor_id;
+    if(row.fit_status!=="fit"){need(high===null&&low===null,"non-fit has fabricated placement");return null;}
+    need(row.positives.length>0&&(high!==null||low!==null)&&
+      (high===null||typeof high==="string"&&Object.hasOwn(levels,high))&&
+      (low===null||typeof low==="string"&&Object.hasOwn(levels,low)),"unknown anchor");
+    const hi=high===null?56:levels[high],lo=low===null?0:levels[low];
+    need(hi>lo&&!Object.values(levels).some(v=>lo<v&&v<hi),"non-adjacent or reversed anchor levels");
+    return [hi,lo];
+  }
+  function insert(order,event,levels){
+    const span=interval(event.row,levels), before=event.before_key;
+    if(span===null){need(before===null,"non-fit has ranked neighbor");return [...order,event];}
+    const same=order.map((e,i)=>eq(interval(e.row,levels),span)?i:-1).filter(i=>i>=0);
+    let at;
+    if(before!==null){
+      need(h64(before),"bad neighbor key");
+      const matches=same.filter(i=>order[i].input_key===before);
+      need(matches.length===1,"neighbor must belong to same interval");at=matches[0];
+    }else if(same.length)at=same.at(-1)+1;
+    else {
+      at=order.findIndex(e=>{const s=interval(e.row,levels);return s===null||s[0]<span[0];});
+      if(at<0)at=order.length;
+    }
+    return [...order.slice(0,at),event,...order.slice(at)];
+  }
+  async function listAll(list,folder,recursive=false){
+    let cursor,all=[];
+    const seen=new Set(),cursors=new Set();
+    do{
+      const res=await list({surface:"library",library_path:folder,recursive,limit:100,...(cursor?{cursor}:{})});
+      need(Array.isArray(res?.items)&&Array.isArray(res.warnings)&&res.warnings.length===0,"incomplete Library listing");
+      for(const item of res.items){
+        need(typeof item.path==="string"&&item.path.startsWith(folder+"/")&&!seen.has(item.path),"duplicate/outside Library listing");
+        seen.add(item.path);all.push(item);
+      }
+      need(!res.next_cursor||!cursors.has(res.next_cursor),"repeated Library cursor");
+      cursor=res.next_cursor;if(cursor)cursors.add(cursor);
+    }while(cursor);
+    return all;
+  }
+  // Files accepts at most five ranges per call. Batch exact pages to avoid
+  // a separate remote request for every previously completed game.
+  async function readMany(read,ids){
+    const states=ids.map(id=>{
+      need(typeof id==="string"&&id,"missing exact Library file ID");
+      return {id,next:1,total:null,lines:[]};
+    });
+    async function readGroup(group){
+      const res=await read({read:group.map(q=>({ref_id:q.id,mode:"full",start_line:q.next,max_lines:64,include_images:false}))});
+      need(Array.isArray(res?.results)&&res.results.length===group.length,"missing exact journal file");
+      for(let i=0;i<group.length;i++){
+        const q=group[i],x=res.results[i];
+        need(x&&x.start_line===q.next&&Number.isSafeInteger(x.end_line)&&x.end_line>=q.next&&
+          Number.isSafeInteger(x.total_lines)&&x.total_lines>=x.end_line&&
+          (q.total===null||q.total===x.total_lines)&&Array.isArray(x.content)&&x.content.every(y=>typeof y==="string"),"incomplete journal file read");
+        q.total=x.total_lines;
+        let part=x.content.join("\n").split("\n");
+        if(part.at(-1)==="")part.pop();
+        need(part.length===x.end_line-q.next+1&&part.every(y=>y.length>0),"journal line count mismatch");
+        q.lines.push(...part);q.next=x.end_line+1;
+      }
+    }
+    while(true){
+      const pending=states.filter(q=>q.total===null||q.next<=q.total);
+      if(!pending.length)break;
+      for(let i=0;i<pending.length;i+=20){
+        const groups=[];
+        for(let j=i;j<Math.min(i+20,pending.length);j+=5)groups.push(pending.slice(j,j+5));
+        await Promise.all(groups.map(readGroup));
+      }
+    }
+    return states.map(q=>q.lines.join("\n")+"\n");
+  }
+  async function readText(read,fileId){return (await readMany(read,[fileId]))[0];}
+  function namedFile(doc,prefix){
+    const payload=pretty(doc),sha256=shaOf(payload);
+    return {name:prefix+sha256+".json",sha256,bytes:bytesOf(payload),payload};
+  }
+  function fileId(f){need(f&&typeof f.file_id==="string"&&f.file_id,"missing exact file ID");return f.file_id;}
+  function classify(items){
+    const checkpoints=[],plans=[],intents=[],batches=[],sent=[];
+    for(const f of items){
+      need(f.kind==="file","nested/unknown journal folder");
+      const n=f.path.split("/").at(-1);
+      need(f.name===undefined||f.name===n,"journal filename/path mismatch");
+      const e=eventName.exec(n),p=planName.exec(n),i=intentName.exec(n),b=batchName.exec(n);
+      const item={...f,name:n};
+      if(e)checkpoints.push({...item,seq:Number(e[1]),key:e[2],sha:e[3]});
+      else if(p)plans.push({...item,sha:p[1]});
+      else if(i)intents.push({...item,sha:i[1]});
+      else if(b)batches.push({...item,manifest_id:b[1]});
+      else if(n==="sent.json")sent.push(item);
+      else throw Error("unknown journal file "+n);
+    }
+    checkpoints.sort((a,b)=>a.seq-b.seq);
+    const keys=new Set();
+    for(let i=0;i<checkpoints.length;i++){
+      const e=checkpoints[i];
+      need(e.seq===i+1&&!keys.has(e.key),"checkpoint fork, gap or duplicate");
+      keys.add(e.key);
+    }
+    need(intents.length+batches.length<=1&&sent.length<=1&&(!sent.length||batches.length),"ambiguous saved submission");
+    return {checkpoints,plans,intents,batches,sent};
+  }
+  function checkedRaw(f,raw){
+    if(f.size_bytes!==undefined&&f.size_bytes!==null)
+      need(bytesOf(raw)===f.size_bytes,"immutable file byte count mismatch");
+    if(f.sha)need(shaOf(raw)===f.sha,"immutable file digest mismatch");
+    return {raw,doc:JSON.parse(raw)};
+  }
+  async function checked(read,f){return checkedRaw(f,await readText(read,fileId(f)));}
+  function validateEvent(e,f){
+    const v2=e?.schema===EVENT,v1=e?.schema==="DEEP-LITE-RESUME-CHECKPOINT-V1";
+    need((v1||v2)&&exactKeys(e,["schema","seq","previous_sha","plan_sha","input_key","before_key","row",
+      ...(v2?["plan_pin","item_id"]:[])])&&e.seq===f.seq&&e.input_key===f.key&&h64(e.plan_sha)&&
+      (e.previous_sha===null||h64(e.previous_sha))&&(e.before_key===null||h64(e.before_key))&&
+      (!v2||h40(e.plan_pin)&&h64(e.item_id)),"checkpoint identity mismatch");
+    return e;
+  }
+  function resolver(fetchFile,currentPlan=null){
+    const cache=new Map();
+    if(currentPlan)cache.set(currentPlan.pin,currentPlan);
+    return async pin=>{
+      need(h40(pin),"bad historical plan pin");
+      if(!cache.has(pin)){
+        const res=await fetchFile({repository_full_name:REPO,path:"data/production/pre_ai/deep_lite_work.json",ref:pin});
+        const p=buildResumePlan(JSON.parse(res.result.content),pin);
+        need(p,"historical plan is empty");cache.set(pin,p);
+      }
+      return cache.get(pin);
+    };
+  }
+  async function restore(list,read,fetchFile,folder,currentPlan=null){
+    const files=classify(await listAll(list,folder)),resolve=resolver(fetchFile,currentPlan);
+    let order=[],previous=null,calibration=null,first_plan_sha=null;
+    const plans=new Map(),eventFiles=new Map();
+    function register(p,sha){
+      if(plans.has(sha)){need(plans.get(sha).pin===p.pin,"plan pin collision");return;}
+      need(planSha(p)===sha,"canonical plan digest mismatch");
+      need(calibration===null||calibration===p.calibration_key,"mixed calibration journal");
+      calibration=p.calibration_key;
+      if(first_plan_sha===null)first_plan_sha=sha;
+      plans.set(sha,p);
+    }
+    const all=[...files.plans,...files.checkpoints];
+    const rawFiles=await readMany(read,all.map(fileId));
+    let offset=0;
+    for(const f of files.plans){
+      const {doc}=checkedRaw(f,rawFiles[offset++]),p=await resolve(doc.pin);
+      need(eq(doc,p),"legacy plan differs from pinned GitHub work");register(p,f.sha);
+    }
+    for(const f of files.checkpoints){
+      const e=validateEvent(checkedRaw(f,rawFiles[offset++]).doc,f);
+      if(e.schema===EVENT)register(await resolve(e.plan_pin),e.plan_sha);
+      const p=plans.get(e.plan_sha);
+      need(p&&e.previous_sha===previous,"missing plan or broken checkpoint chain");
+      const item=p.items.find(x=>x.input_key===e.input_key);
+      need(item&&item.appid===e.row?.appid&&(e.schema!==EVENT||item.item_id===e.item_id),"checkpoint outside exact pinned plan");
+      order=insert(order,e,p.anchor_levels);eventFiles.set(e.input_key,f);previous=f.sha;
+    }
+    if(calibration!==null){
+      const name=folder.split("/").at(-1);
+      need(name===calibration||name.startsWith(calibration+"--"),"journal folder calibration mismatch");
+    }
+    return {folder,files,plans,order,eventFiles,previous,calibration,first_plan_sha};
+  }
+  function view(journal,plan){
+    const active=new Set((plan?.items||[]).map(x=>x.input_key)),done=new Set(journal.order.map(x=>x.input_key));
+    return {calibration:journal.calibration,first_plan_sha:journal.first_plan_sha,previous_sha:journal.previous,
+      confirmed:journal.order.length,current_count:plan?.items.length??0,
+      restored:journal.order.filter(e=>active.has(e.input_key)).length,
+      pending_appids:(plan?.items||[]).filter(x=>!done.has(x.input_key)).map(x=>x.appid),
+      has_submission:journal.files.intents.length+journal.files.batches.length>0,
+      rank_index:journal.order.map(e=>{
+        const span=interval(e.row,journal.plans.get(e.plan_sha).anchor_levels);
+        return [e.row.appid,fileId(journal.eventFiles.get(e.input_key)),span,active.has(e.input_key)];
+      }),
+      ranked:journal.order.map(e=>({input_key:e.input_key,row:e.row,active:active.has(e.input_key)}))};
+  }
+  // The initial restore validates the whole journal once. Later the worker can
+  // retrieve only the full comparison rows in the relevant interval by their
+  // exact immutable file IDs, without rereading historical GitHub plans.
+  async function readRanked(list,read,folder,ids){
+    need(Array.isArray(ids)&&new Set(ids).size===ids.length,"duplicate ranked file reference");
+    const files=classify(await listAll(list,folder)),byId=new Map(files.checkpoints.map(f=>[fileId(f),f]));
+    const selected=ids.map(id=>{const f=byId.get(id);need(f,"ranked file missing from journal");return f;});
+    const raws=await readMany(read,ids);
+    return selected.map((f,i)=>{
+      const e=validateEvent(checkedRaw(f,raws[i]).doc,f);
+      return {file_id:ids[i],input_key:e.input_key,row:e.row};
+    });
+  }
+  async function prepare(list,read,fetchFile,{folder,desc,capsule,row,before_key=null,previous_sha=null,reuse_from=null}){
+    const item=verifyCapsule(desc,capsule);
+    need(folder==="/Deep-Lite-RESUME/active/"+desc.calibration_key,"wrong active folder");
+    need(item.appid===row?.appid,"row does not match assigned game");
+    const span=interval(row,desc.anchor_levels);
+    const files=classify(await listAll(list,folder));
+    need(!files.intents.length&&!files.batches.length&&!files.sent.length,"submission already sealed");
+    need((files.checkpoints.at(-1)?.sha??null)===previous_sha&&!files.checkpoints.some(x=>x.key===item.input_key),"stale cursor or already completed game");
+    if(before_key!==null){
+      const f=files.checkpoints.find(x=>x.key===before_key);
+      need(f&&span!==null,"unconfirmed ranked neighbor");
+      const e=validateEvent((await checked(read,f)).doc,f);
+      need(eq(interval(e.row,desc.anchor_levels),span),"neighbor outside same interval");
+    }
+    const event={schema:EVENT,seq:files.checkpoints.length+1,previous_sha,plan_sha:desc.plan_sha,
+      plan_pin:desc.pin,input_key:item.input_key,item_id:item.item_id,before_key,row};
+    if(reuse_from!==null){
+      need(typeof reuse_from==="string"&&reuse_from.startsWith("/Deep-Lite-RESUME/archive/"),"invalid archive source");
+      const old=await restore(list,read,fetchFile,reuse_from),existing=old.order.find(e=>e.input_key===item.input_key);
+      need(existing&&["appid","positives","negatives","nuances","fit_status"].every(k=>eq(existing.row[k],row[k])),"archive evidence changed");
+      if(old.calibration===desc.calibration_key){
+        const current=await restore(list,read,fetchFile,folder);
+        need(eq(interval(existing.row,desc.anchor_levels),span),"restored interval changed");
+        const next=insert(current.order,event,desc.anchor_levels).map(x=>x.input_key), prior=old.order.map(x=>x.input_key);
+        const common=new Set(prior.filter(k=>next.includes(k)));
+        need(eq(prior.filter(k=>common.has(k)),next.filter(k=>common.has(k))),"restored relative order changed");
+      }
+    }
+    return namedFile(event,"checkpoint-"+event.seq+"-"+item.input_key+"-");
+  }
+  async function confirm(read,{fileId:id,name,sha256,bytes}){
+    const f=eventName.exec(name);
+    need(f&&f[3]===sha256&&Number.isSafeInteger(bytes)&&bytes>0,"invalid checkpoint receipt");
+    const raw=await readText(read,id);
+    need(bytesOf(raw)===bytes&&shaOf(raw)===sha256,"durable checkpoint bytes mismatch");
+    const e=validateEvent(JSON.parse(raw),{seq:Number(f[1]),key:f[2]});
+    return {seq:e.seq,input_key:e.input_key,previous_sha:sha256,file_id:id};
+  }
+  function render(journal,plan){
+    need(plan&&journal.calibration===plan.calibration_key,"wrong batch calibration");
+    const active=new Map(plan.items.map(x=>[x.input_key,x])),rows=[];
+    for(const e of journal.order){
+      if(active.has(e.input_key)){
+        need(e.row.appid===active.get(e.input_key).appid,"batch item mismatch");
+        interval(e.row,plan.anchor_levels);rows.push(e.row);active.delete(e.input_key);
+      }
+    }
+    need(active.size===0&&rows.length===plan.items.length,"incomplete current cohort; keep checkpoints");
+    const payload='{"contract":"DEEP-LITE-MANUAL-BATCH-V1","manifest_id":"'+plan.manifest_id+'","ranked_games":[\n'+
+      rows.map(stable).join(",\n")+"\n]}\n";
+    return {payload,sha256:shaOf(payload),bytes:bytesOf(payload),rows:rows.length};
+  }
+  function intentDoc(journal,plan,batch){
+    return {schema:INTENT,pin:plan.pin,plan_sha:planSha(plan),manifest_id:plan.manifest_id,
+      last_checkpoint_sha:journal.previous,batch_sha256:batch.sha256,bytes:batch.bytes,rows:batch.rows};
+  }
+  async function seal(list,read,fetchFile,folder,plan){
+    const j=await restore(list,read,fetchFile,folder,plan);
+    need(!j.files.intents.length&&!j.files.batches.length&&!j.files.sent.length,"submission already sealed");
+    return namedFile(intentDoc(j,plan,render(j,plan)),"intent-");
+  }
+  function payloadRead(payload){
+    const lines=payload.slice(0,-1).split("\n");
+    return async({read:[q]})=>{
+      const end=Math.min(lines.length,q.start_line+q.max_lines-1);
+      return {results:[{start_line:q.start_line,end_line:end,total_lines:lines.length,content:lines.slice(q.start_line-1,end)}]};
+    };
+  }
+  // Recover the exact sealed batch in Code Mode, without copying it through the model.
+  // An immutable intent replaces the redundant large saved batch file. The journal
+  // plus original GitHub pin is the exact reproducible source; history detects prior writes.
+  async function reconcile(list,read,fetch,fetchFile,createFile,{folder,pin,currentPlan,submit=false}){
+    const j=await restore(list,read,fetchFile,folder,currentPlan);
+    let plan,batch,source,sent=null;
+    if(j.files.intents.length){
+      source=j.files.intents[0];
+      const {doc}=await checked(read,source);
+      need(doc.schema===INTENT,"invalid submission intent");
+      plan=j.plans.get(doc.plan_sha)??await resolver(fetchFile,currentPlan)(doc.pin);
+      batch=render(j,plan);
+      need(eq(doc,intentDoc(j,plan,batch)),"sealed batch cannot be reconstructed exactly");
+    }else if(j.files.batches.length){
+      source=j.files.batches[0];
+      const plans=[...j.plans.values()].filter(p=>p.manifest_id===source.manifest_id);
+      need(plans.length===1,"legacy batch lacks unique exact plan");
+      plan=plans[0];batch=render(j,plan);
+      const raw=await readText(read,fileId(source));
+      need(raw===batch.payload,"legacy saved batch differs from recovered order");
+      if(j.files.sent.length){
+        sent=(await checked(read,j.files.sent[0])).doc;
+        need(exactKeys(sent,["schema","path","manifest_id","commit","sha256","file_id","rows"])&&sent.schema==="DEEP-LITE-RESUME-SENT-V1"&&sent.manifest_id===plan.manifest_id&&
+          sent.path===plan.submission_path&&sent.sha256===batch.sha256&&sent.rows===batch.rows&&
+          h40(sent.commit)&&typeof sent.file_id==="string"&&sent.file_id,"invalid legacy sent marker");
+      }
+    }else return {status:"no_batch"};
+    const args={fileId:fileId(source),manifest_id:plan.manifest_id,expectedSha:batch.sha256,
+      expectedBytes:batch.bytes,rows:batch.rows,pin,originalPlan:plan,currentPlan,sent};
+    const reader=payloadRead(batch.payload);
+    const state=await inspectResumeSubmission(reader,fetch,fetchFile,args);
+    if(state.status!=="not_submitted"||!submit)return state;
+    // The existing one-write bridge consumes the exact in-memory reconstructed
+    // payload. No model reserialization and no extra data-plane write.
+    return await publishResumeBatch(reader,createFile,args);
+  }
+  return {describe,page,verifyCapsule,interval,insert,listAll,readText,readMany,restore,view,readRanked,prepare,confirm,render,seal,reconcile,planSha};
+})();
+if(typeof module!=="undefined")module.exports.directResume=directResume;
