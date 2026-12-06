@@ -632,19 +632,47 @@ def ingest_manual_batch(work, path, batch, starting_state=None, accepted_at=None
     return current, report
 
 
-def accepted_current_index(source_work=None, current_state=None, at=None):
+def _current_projection_source(source_work, generation):
+    """Validate identities before classifying a read-only projection as pending.
+
+    PASS 1 and the commercial persistence boundary precede the PASS 2 rebuild.
+    A valid prior semantic generation is expected during this interval; it has
+    no current authority, but is not a corrupt current work manifest.
+    """
+    old_id = source_work.get("semantic_generation_id")
+    old_material = source_work.get("semantic_bindings")
+    current_id = generation.get("semantic_generation_id")
+    current_material = generation.get("bindings")
+    for identity, material in ((old_id, old_material), (current_id, current_material)):
+        if (
+            not isinstance(material, dict) or not material
+            or any(not isinstance(value, str) or not value for value in material.values())
+            or sha256(material) != identity
+        ):
+            raise ValueError("Deep Lite projection has invalid semantic generation binding")
+    return old_id == current_id
+
+
+def accepted_current_index(source_work=None, current_state=None, at=None, *, current_generation=None):
     """Only exactly current, receipt-accepted Lite results may override Fast/legacy Deep.
 
-    The legacy source manifest still owns every eligible semantic identity. A Lite
-    result cannot manufacture a new work identity or survive changed Dossier bytes.
+    This is a read-only consumer, not a work producer or an ingest authority.
+    During the daily generation handoff, publish no old-generation authority;
+    retain every historical result unchanged. Work preparation still calls the
+    strict _current_v3_backfill guard, and ingest still requires exact bindings.
     """
     if not contract()["active"]:
         return {}
     source_work = source_work if source_work is not None else load(SOURCE_WORK)
-    current_state = current_state if current_state is not None else state()
-    items = list(source_work.get("items") or [])
     if source_work.get("contract") != "PROGRESSIVE-PASS2-WORK-V1":
         return {}
+    if current_generation is None:
+        import progressive_pass1
+        current_generation = progressive_pass1.semantic_generation()
+    if not _current_projection_source(source_work, current_generation):
+        return {}
+    current_state = current_state if current_state is not None else state()
+    items = list(source_work.get("items") or [])
     known_ids = {row["work_id"] for row in items if row.get("work_mode") == "normal_first_pass"}
     items.extend(_current_v3_backfill(source_work, known_ids, at))
     out = {}
