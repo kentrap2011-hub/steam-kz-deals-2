@@ -28,6 +28,20 @@
     "preserve_batch_relative_order": true,
     "no_automatic_pilot_promotion": true
   },
+  "publication_authority": {
+    "enabled": true,
+    "owner": "github_control_plane",
+    "current_assessment": "strict_exact_profile_dossier_work_and_receipt_unchanged",
+    "provisional": "last_definitive_accepted_deep_lite_exact_product_only",
+    "replacement": "new_current_definitive_fit_or_not_fit_supersedes",
+    "insufficient_does_not_replace": true,
+    "historical_score_seeds_current_anchors": false,
+    "historical_score_counts_as_current_completion": false,
+    "prices": "current_commercial_snapshot_only",
+    "invalid_or_ambiguous_evidence": "fail_closed",
+    "provenance": "original_profile_dossier_acceptance_and_refresh_pending",
+    "authorization": "WORKER_TASK_DEEP_LITE_LAST_ACCEPTED_PUBLICATION_01.md"
+  },
   "sources": {
     "work": "data/production/pre_ai/progressive_pass2_work.json",
     "dossier": "accepted_current_v3_or_compatible_legacy",

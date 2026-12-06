@@ -136,6 +136,7 @@ def _accepted_receipts(head, state_digest):
     verified = {}
     commits = _git("log", "--first-parent", "--format=%H", head, "--", STATE_PATH)
     for commit in commits.decode().splitlines():
+        message = None
         try:
             message = _git("show", "-s", "--format=%s", commit).decode().strip()
             if message != "data(deep-lite): ingest independent exact-bound one-pass results":

@@ -6,6 +6,7 @@ from pathlib import Path
 
 import priority_ranking
 import deep_lite
+import deep_lite_last_accepted
 import progressive_pass1
 import progressive_pass2
 import progressive_deep_history
@@ -219,6 +220,13 @@ def build_state_index(context_rows=None, projection_doc=None, taste_entries=None
     lite_matches = deep_lite.accepted_current_index(
         deep_work_doc, current_generation=generation,
     )
+    # Publication history is a separate read-only authority. Never pass it to
+    # work preparation, ingest, current calibration or completion counters.
+    historical_lite = (
+        deep_lite_last_accepted.accepted_publication_index()
+        if lite_active and (deep_lite.contract().get('publication_authority') or {}).get('enabled') is True
+        else {}
+    )
     # A previous-generation manifest may legitimately still exist while PASS 1
     # prepares the current commercial snapshot. Do not report its old assignments
     # as current ready work; exact current bindings remain the authority.
@@ -358,6 +366,15 @@ def build_state_index(context_rows=None, projection_doc=None, taste_entries=None
         fast_stage_state, fast_stage_outcome = _fast_stage(pass1_entry)
         queue_row = queue_by_family.get(family_id) or {}
         semantic_input = progressive_pass2._semantic_input(queue_row)
+        last_accepted = None
+        if lite_active and binding and not lite_complete and row.get('family_type') == 'base_game':
+            appid = binding.get('appid')
+            base_appids = (row.get('semantic_condition') or {}).get('base_appids')
+            if base_appids == [appid] and taste_key == 'App_' + str(appid):
+                last_accepted = deep_lite_last_accepted.publication_entry(
+                    historical_lite, appid=appid,
+                    title=semantic_input.get('title'), current_entry=lite_entry,
+                )
         if binding and current_dossier_binding:
             try:
                 dossier_stage = progressive_pass2.dossier_stage_state(
@@ -489,6 +506,7 @@ def build_state_index(context_rows=None, projection_doc=None, taste_entries=None
             **state,
             'taste_subject_key': taste_key,
             'taste_entry': semantic_entry,
+            'last_accepted_publication': last_accepted,
             'projection': projection,
             'context': row,
             'pass1_scope_eligible': state['fast_scope_eligible'],
@@ -496,6 +514,74 @@ def build_state_index(context_rows=None, projection_doc=None, taste_entries=None
             'pass1_current_generation_id': generation['semantic_generation_id'] if binding else None,
         }
     return index
+
+def publication_state(state):
+    """Project a card, without mutating strict current-generation state."""
+    prior = state.get('last_accepted_publication')
+    if not prior:
+        return state
+    if state.get('deep_authoritative_completed'):
+        raise ValueError('historical publication cannot override current definitive result')
+    fit = prior['fit_status'] == 'fit'
+    analysis = 'analyzed_fit' if fit else 'analyzed_not_fit'
+    result = dict(state)
+    result.update({
+        'current_analysis_state': state['analysis_state'],
+        'current_effective_analysis_source': state['effective_analysis_source'],
+        'analysis_state': analysis,
+        'analysis_tier': STATE_TIER[analysis],
+        'analysis_semantic_source': 'deep_lite_last_accepted',
+        'effective_analysis_source': 'deep',
+        'fit': ('strong' if prior['fit_points'] >= 42 else 'moderate') if fit else None,
+        'semantic_generation_id': None,
+        'analysis_resolution_pass': None,
+        'deep_lite_publication': {
+            'status': 'provisional_last_accepted',
+            'refresh_pending': True,
+            'accepted_at_utc': prior['accepted_at_utc'],
+            'profile_semantic_sha256': prior['profile_semantic_sha256'],
+            'profile_pin_sha256': prior['profile_pin_sha256'],
+            'dossier_path': prior['dossier_path'],
+            'dossier_content_sha256': prior['dossier_content_sha256'],
+            'item_id': prior['item_id'],
+            'acceptance_commit': prior['acceptance_commit'],
+            'fit_status': prior['fit_status'],
+        },
+        'deep_lite': {k: deepcopy(prior[k]) for k in (
+            'positives', 'negatives', 'nuances', 'placement_reason',
+            'fit_status', 'fit_points', 'item_id', 'dossier_content_sha256',
+        )},
+        'deep_lite_fit_points': prior['fit_points'],
+    })
+    result['taste_entry'] = publication_taste_entry(result)
+    return result
+
+
+def publication_taste_entry(game):
+    """Only original evidence; do not bind it to a new profile or generation."""
+    if game.get('analysis_semantic_source') != 'deep_lite_last_accepted':
+        return {}
+    proof = game.get('deep_lite_publication') or {}
+    lite = game.get('deep_lite') or {}
+    if proof.get('status') != 'provisional_last_accepted' or lite.get('fit_status') != 'fit':
+        return {}
+    return {
+        'semantic_source': 'deep_lite_last_accepted',
+        'verdict': 'INCLUDE',
+        'fit_level': game.get('fit'),
+        'positive_evidence': deepcopy(lite['positives']),
+        'negative_evidence': deepcopy(lite['negatives']),
+        'deep_lite_positives': deepcopy(lite['positives']),
+        'deep_lite_negatives': deepcopy(lite['negatives']),
+        'deep_lite_nuances': deepcopy(lite['nuances']),
+        'deep_lite_placement_reason': lite['placement_reason'],
+        'deep_lite_item_id': proof['item_id'],
+        'deep_lite_fit_points': lite['fit_points'],
+        'dossier_content_sha256': proof['dossier_content_sha256'],
+        'evaluated_at_utc': proof['accepted_at_utc'],
+        'publication_provenance': deepcopy(proof),
+    }
+
 
 def selected_scenario(context, fit):
     if fit == 'strong':
@@ -571,6 +657,11 @@ def apply_state_fields(game, state):
         game.pop('analysis_resolution_pass', None)
 
     game['deep_history'] = deepcopy(state.get('deep_history') or {})
+    for field in ('current_analysis_state', 'current_effective_analysis_source', 'deep_lite_publication'):
+        if state.get(field) is not None:
+            game[field] = deepcopy(state[field])
+        else:
+            game.pop(field, None)
     if state.get('deep_lite') is not None:
         game['deep_lite'] = deepcopy(state['deep_lite'])
     else:
@@ -605,7 +696,7 @@ def apply_state_fields(game, state):
 def _ranking_stage_score(game):
     stage = game.get('ranking_stage')
     if stage in {'deep_fit', 'fast_fit'}:
-        if stage == 'deep_fit' and game.get('analysis_semantic_source') == 'deep_lite' and game.get('deep_lite_fit_points') is not None:
+        if stage == 'deep_fit' and game.get('analysis_semantic_source') in {'deep_lite', 'deep_lite_last_accepted'} and game.get('deep_lite_fit_points') is not None:
             # Use underlying ordinal fit for ordering; displayed totals stay at
             # one decimal. Purchase and wishlist contributions remain unchanged.
             components = (game.get('score_breakdown') or {}).get('personal_components') or []
@@ -955,6 +1046,7 @@ def build_processing_status(state_index, visible_items, business_excluded_family
         'not_analyzed': 0,
     }
     accepted_times = []
+    provisional_fit = provisional_not_fit = 0
 
     fast_total = fast_attempted = fast_fit = fast_not_fit = 0
     fast_incomplete = fast_error = fast_skipped_deep = fast_remaining = 0
@@ -974,6 +1066,12 @@ def build_processing_status(state_index, visible_items, business_excluded_family
         if key not in counts:
             raise ValueError(f'unknown analysis state: {key}')
         counts[key] += 1
+        prior = state.get('last_accepted_publication')
+        if prior:
+            if prior['fit_status'] == 'fit':
+                provisional_fit += 1
+            else:
+                provisional_not_fit += 1
         if state.get('evaluated_at_utc'):
             accepted_times.append(str(state['evaluated_at_utc']))
 
@@ -1056,7 +1154,7 @@ def build_processing_status(state_index, visible_items, business_excluded_family
 
     total = sum(counts.values())
     analyzed_success = counts['analyzed_fit'] + counts['analyzed_not_fit']
-    normal_visible = counts['analyzed_fit'] + counts['analysis_incomplete'] + counts['not_analyzed']
+    normal_visible = counts['analyzed_fit'] + counts['analysis_incomplete'] + counts['not_analyzed'] - provisional_not_fit
     # A standalone current-status projection has no rendered-card list by design.
     # In that mode the canonical state itself is the denominator. Visual builders
     # still pass a concrete list and keep the existing strict visible-count check.
@@ -1115,6 +1213,8 @@ def build_processing_status(state_index, visible_items, business_excluded_family
         'analysis_incomplete_count': counts['analysis_incomplete'],
         'not_analyzed_count': counts['not_analyzed'],
         'normal_visible_count': normal_visible,
+        'publication_provisional_fit_count': provisional_fit,
+        'publication_provisional_not_fit_count': provisional_not_fit,
         'last_accepted_analysis_at_utc': max(accepted_times) if accepted_times else None,
         'pass1_active': True,
         'pass1_total_scope': fast_attempted + fast_remaining,
@@ -1223,7 +1323,8 @@ def build_processing_status(state_index, visible_items, business_excluded_family
 
 def business_excluded_family_ids(state_index):
     excluded = set()
-    for family_id, state in state_index.items():
+    for family_id, strict_state in state_index.items():
+        state = publication_state(strict_state)
         if state.get('analysis_state') != 'analyzed_fit':
             continue
         scenario = selected_scenario(state.get('context') or {}, state.get('fit'))
@@ -1238,7 +1339,8 @@ def stamp_processing_status(visual, state_index=None):
     visible_ids = {str(game.get('id') or '') for game in visible_items}
     hard_excluded = business_excluded_family_ids(state_index)
     for family_id, state in state_index.items():
-        if state.get('analysis_state') in VISIBLE_STATES and str(family_id) not in visible_ids:
+        if (publication_state(state).get('analysis_state') in VISIBLE_STATES
+                and str(family_id) not in visible_ids):
             hard_excluded.add(str(family_id))
 
     status = build_processing_status(
@@ -1318,7 +1420,11 @@ def validate_processing_status(status):
         raise ValueError('total_current_candidates invariant failed')
     if analyzed != fit + not_fit:
         raise ValueError('analyzed_success_count invariant failed')
-    if visible != fit + incomplete + untouched:
+    provisional_not_fit = int(status.get('publication_provisional_not_fit_count') or 0)
+    provisional_fit = int(status.get('publication_provisional_fit_count') or 0)
+    if min(provisional_fit, provisional_not_fit) < 0 or provisional_fit + provisional_not_fit > incomplete + untouched:
+        raise ValueError('provisional publication must remain in pending current scope')
+    if visible != fit + incomplete + untouched - provisional_not_fit:
         raise ValueError('normal_visible_count invariant failed')
 
     pass1_total = int(status['pass1_total_scope'])
