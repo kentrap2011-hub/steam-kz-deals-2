@@ -36,7 +36,7 @@ def capture_canonical_sources(canonical_items, semantic_binding):
         return {"schema_version": 1, "semantic_binding": None, "cards": []}
     cards = []
     for card in canonical_items:
-        if isinstance(card, dict) and isinstance(card.get("base_appids"), list):
+        if isinstance(card, dict) and not card.get("deep_lite_publication") and isinstance(card.get("base_appids"), list):
             cards.append({key: card.get(key) for key in SOURCE_FIELDS})
     return {"schema_version": 1, "semantic_binding": dict(semantic_binding), "cards": cards}
 
@@ -72,7 +72,7 @@ def attach(giveaways, canonical_items):
         return giveaways
     by_appid = {}
     for card in canonical_items:
-        if not isinstance(card, dict):
+        if not isinstance(card, dict) or card.get("deep_lite_publication"):
             continue
         appids = card.get("base_appids") or []
         if not isinstance(appids, list):
