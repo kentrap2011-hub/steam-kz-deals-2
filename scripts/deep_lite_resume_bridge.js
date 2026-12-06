@@ -481,7 +481,24 @@ const directResume = (() => {
       restored:journal.order.filter(e=>active.has(e.input_key)).length,
       pending_appids:(plan?.items||[]).filter(x=>!done.has(x.input_key)).map(x=>x.appid),
       has_submission:journal.files.intents.length+journal.files.batches.length>0,
+      rank_index:journal.order.map(e=>{
+        const span=interval(e.row,journal.plans.get(e.plan_sha).anchor_levels);
+        return [e.row.appid,fileId(journal.eventFiles.get(e.input_key)),span,active.has(e.input_key)];
+      }),
       ranked:journal.order.map(e=>({input_key:e.input_key,row:e.row,active:active.has(e.input_key)}))};
+  }
+  // The initial restore validates the whole journal once. Later the worker can
+  // retrieve only the full comparison rows in the relevant interval by their
+  // exact immutable file IDs, without rereading historical GitHub plans.
+  async function readRanked(list,read,folder,ids){
+    need(Array.isArray(ids)&&new Set(ids).size===ids.length,"duplicate ranked file reference");
+    const files=classify(await listAll(list,folder)),byId=new Map(files.checkpoints.map(f=>[fileId(f),f]));
+    const selected=ids.map(id=>{const f=byId.get(id);need(f,"ranked file missing from journal");return f;});
+    const raws=await readMany(read,ids);
+    return selected.map((f,i)=>{
+      const e=validateEvent(checkedRaw(f,raws[i]).doc,f);
+      return {file_id:ids[i],input_key:e.input_key,row:e.row};
+    });
   }
   async function prepare(list,read,fetchFile,{folder,desc,capsule,row,before_key=null,previous_sha=null,reuse_from=null}){
     const item=verifyCapsule(desc,capsule);
@@ -587,6 +604,6 @@ const directResume = (() => {
     // payload. No model reserialization and no extra data-plane write.
     return await publishResumeBatch(reader,createFile,args);
   }
-  return {describe,page,verifyCapsule,interval,insert,listAll,readText,readMany,restore,view,prepare,confirm,render,seal,reconcile,planSha};
+  return {describe,page,verifyCapsule,interval,insert,listAll,readText,readMany,restore,view,readRanked,prepare,confirm,render,seal,reconcile,planSha};
 })();
 if(typeof module!=="undefined")module.exports.directResume=directResume;
