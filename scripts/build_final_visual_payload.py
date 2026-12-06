@@ -880,6 +880,100 @@ def refresh_existing_media():
     return True, touched, len(media), package_stats
 
 
+def historical_purchase_inputs(items, accepted_state):
+    """V3-only provisional ranking input; never confer current Deep authority.
+
+    Latest completed accepted result for the exact base AppID wins. An
+    insufficient attempt does not erase the last completed result, while a
+    later completed not-fit does. Current verdicts and commercial eligibility
+    remain authoritative. Do not copy stale explanations into the V2 catalogue.
+    """
+    latest = {}
+    ambiguous = set()
+    for key, entry in (accepted_state.get('entries') or {}).items():
+        if not isinstance(entry, dict) or entry.get('fit_status') not in {'fit', 'not_fit'}:
+            continue
+        try:
+            if key != entry.get('item_id') or key != deep_lite.item_id(entry):
+                continue
+        except (KeyError, TypeError, ValueError):
+            continue
+        aid = entry.get('appid')
+        stamp = priority_ranking.parse_utc(entry.get('accepted_at_utc'))
+        profile = entry.get('profile_semantic_sha256')
+        if not isinstance(aid, str) or not aid.isdigit() or not stamp:
+            continue
+        if not isinstance(profile, str) or len(profile) != 64:
+            continue
+        points = entry.get('fit_points')
+        if entry['fit_status'] == 'fit' and (type(points) not in {int, float} or not 0 <= points <= 56):
+            continue
+        previous = latest.get(aid)
+        if previous is None or stamp > previous[0]:
+            latest[aid] = (stamp, entry)
+            ambiguous.discard(aid)
+        elif stamp == previous[0] and entry['item_id'] != previous[1]['item_id']:
+            ambiguous.add(aid)
+
+    projected = []
+    provenance = {}
+    for card in items:
+        appids = card.get('base_appids') or []
+        aid = str(appids[0]) if len(appids) == 1 else None
+        match = latest.get(aid)
+        if (card.get('family_type') != 'base_game'
+                or card.get('id') != 'game:' + str(aid)
+                or card.get('analysis_state') != 'not_analyzed'
+                or card.get('analysis_semantic_source') != 'deep_lite_pending'
+                or aid in ambiguous or not match or match[1]['fit_status'] != 'fit'):
+            projected.append(card)
+            continue
+        entry = match[1]
+        points = entry['fit_points']
+        # Existing Deep Lite personal scale: 56 taste + 4 current wishlist.
+        # Keep the pending stage rank; current fit wins anchor/ranking ties
+        # and the canonical card remains pending with no personal score.
+        projected.append({
+            **card, 'analysis_state': 'analyzed_fit',
+            'personal_score': round(points + (4 if card.get('wishlist') else 0), 1),
+            'fit': 'strong' if points >= 42 else 'moderate',
+        })
+        provenance[aid] = {
+            'status': 'historical_pending_reanalysis',
+            'appid': aid,
+            'item_id': entry['item_id'],
+            'accepted_at_utc': entry['accepted_at_utc'],
+            'profile_semantic_sha256': entry['profile_semantic_sha256'],
+            'dossier_content_sha256': entry['dossier_content_sha256'],
+        }
+    return projected, provenance
+
+
+def attach_purchase_view_with_history(ready, items, payload, now):
+    # Collection bindings are intentionally unchanged: the existing exact
+    # commercial observations remain usable without a second Steam request.
+    if deep_lite.contract()['active'] and purchase_v3_publication.mode() == 'visible':
+        projected, historical = historical_purchase_inputs(items, deep_lite.state())
+    else:
+        projected, historical = items, {}
+    purchase_v3_publication.attach_view(ready, projected, payload, now)
+    view = ready.get(purchase_v3_publication.VIEW)
+    if not isinstance(view, dict):
+        return
+    for card in view['items']:
+        records = []
+        for member in card.get('content_inventory') or []:
+            aid = str(member.get('appid'))
+            if aid in historical and member.get('accepted_personal_score') is not None:
+                records.append({**historical[aid], 'title': member.get('title'),
+                                'anchor': card.get('anchor_family_id') == 'game:' + aid})
+        if records:
+            card['historical_personal_ratings'] = records
+    view['historical_personal_rating_offer_count'] = sum(
+        bool(card.get('historical_personal_ratings')) for card in view['items'])
+    view['historical_personal_rating_policy'] = 'latest_accepted_exact_appid_pending_only_v1'
+
+
 def main():
     if os.environ.get('GIVEAWAY_VISUAL_REFRESH_ONLY') == '1':
         changed, state, offer_count = refresh_existing_giveaways_only()
@@ -1034,7 +1128,7 @@ def main():
     ready['item_count'] = len(refined)
     processing_status = progressive_personalization.stamp_processing_status(ready)
     processing_status['deep_lite_active'] = deep_lite.contract()['active']
-    purchase_v3_publication.attach_view(ready, list(ready['items']), payload, datetime.now(timezone.utc))
+    attach_purchase_view_with_history(ready, list(ready['items']), payload, datetime.now(timezone.utc))
     cap_visible_paid_offers(ready, full_ranked_scope=True)
     refined = ready.get('items') or []
     with_screenshots = sum(bool(game.get('screenshots')) for game in refined)
