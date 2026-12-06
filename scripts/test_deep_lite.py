@@ -385,6 +385,71 @@ class DeepLiteTest(unittest.TestCase):
                 ["taste", "wishlist"],
             )
 
+    def test_generation_handoff_is_pending_read_only_but_strict_for_work(self):
+        import progressive_pass1
+
+        accepted, report = deep_lite.ingest_results(
+            self.pilot_work, self.results, starting_state=self.empty_state()
+        )
+        self.assertEqual(len(report["accepted"]), 6)
+        before_state = copy.deepcopy(accepted)
+        source = deep_lite.load(deep_lite.SOURCE_WORK)
+        before_source = copy.deepcopy(source)
+        generation = progressive_pass1.semantic_generation()
+        self.assertEqual(source["semantic_generation_id"], generation["semantic_generation_id"])
+        next_generation = copy.deepcopy(generation)
+        next_generation["bindings"]["profile_blob_sha"] = "e" * 40
+        next_generation["bindings"]["profile_content_sha256"] = "e" * 64
+        next_generation["bindings"]["profile_semantic_sha256"] = "f" * 64
+        next_generation["semantic_generation_id"] = deep_lite.sha256(next_generation["bindings"])
+        cfg = dict(deep_lite.contract(), active=True, status="production_active")
+        with patch.object(deep_lite, "contract", return_value=cfg):
+            # Same semantic generation (including commercial-only refresh) still
+            # reads every exact accepted result.
+            self.assertEqual(len(deep_lite.accepted_current_index(
+                source, accepted, current_generation=generation,
+            )), 6)
+            # New projection arrives before canonical PASS 2 work: the read path
+            # must neither backfill stale authority nor mutate historical results.
+            with patch.object(deep_lite, "_current_v3_backfill") as backfill:
+                self.assertEqual(deep_lite.accepted_current_index(
+                    source, accepted, current_generation=next_generation,
+                ), {})
+                backfill.assert_not_called()
+            self.assertEqual(accepted, before_state)
+            self.assertEqual(source, before_source)
+            # A corrupt generation is NOT the expected handoff.
+            corrupt = copy.deepcopy(source)
+            corrupt["semantic_generation_id"] = "0" * 64
+            with self.assertRaisesRegex(ValueError, "invalid semantic generation binding"):
+                deep_lite.accepted_current_index(
+                    corrupt, accepted, current_generation=next_generation,
+                )
+            # Work construction retains the original strict mismatch guard.
+            # Isolate the cache so a prior matching-generation test cannot
+            # accidentally bypass the real current-bindings comparison.
+            with patch.object(deep_lite, "_BACKFILL_CACHE", {}), patch.object(
+                progressive_pass1, "current_bindings",
+                return_value=(next_generation, {}, {}),
+            ):
+                with self.assertRaisesRegex(ValueError, "differs from canonical work"):
+                    deep_lite._current_v3_backfill(source, set(), None)
+            # Subsequent canonical work for the new generation cannot inherit
+            # old-generation accepted scores even when the archived state exists.
+            refreshed = copy.deepcopy(source)
+            refreshed["semantic_generation_id"] = next_generation["semantic_generation_id"]
+            refreshed["semantic_bindings"] = next_generation["bindings"]
+            refreshed["items"] = []
+            with patch.object(deep_lite, "_current_v3_backfill", return_value=[]):
+                self.assertEqual(deep_lite.accepted_current_index(
+                    refreshed, accepted, current_generation=next_generation,
+                ), {})
+            self.assertEqual(accepted, before_state)
+            # The earlier snapshot remains independently readable and unchanged.
+            self.assertEqual(len(deep_lite.accepted_current_index(
+                source, accepted, current_generation=generation,
+            )), 6)
+
     def test_stale_dossier_cannot_reenter_canonical_site(self):
         accepted, report = deep_lite.ingest_results(
             self.pilot_work, self.results, starting_state=self.empty_state()
