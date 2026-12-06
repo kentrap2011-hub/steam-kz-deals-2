@@ -31,6 +31,9 @@
     const link=url(c.offer_id);
     if(!link||!Number.isInteger(c.rank)||c.rank<1||c.automatic_purchase_authorized!==false)throw Error('invalid preview card');
     const conditional=c.price_status==='conditional_estimate';
+    const provisional=c.anchor_publication_provenance;
+    const prior=(c.provisional_personal_evidence||[]);
+    const priorLabel=(provisional||prior.length)?'<p class="v3-muted">Используется предыдущая личная оценка; новый разбор ожидается. '+(provisional?'Принято '+e(provisional.accepted_at_utc)+' · профиль '+e(provisional.profile_semantic_sha256):'')+'</p>':'';
     const components=Object.keys(labels).map(k=>'<div class="v3-factor"><span>'+e(labels[k])+'</span><b>'+num(c.components?.[k])+' / '+max[k]+'</b></div>').join('');
     const known=c.content_inventory||[];
     const inventory=known.map(x=>'<li>'+e(x.title||('AppID '+x.appid))+' <span class="v3-muted">'+e(x.ownership==='owned'?'уже есть':x.ownership==='unowned'?'не приобретено':'владение не подтверждено')+'</span></li>').join('');
@@ -45,7 +48,7 @@
       return '<li><a href="'+target+'" target="_blank" rel="noopener noreferrer">'+e(x.title||x.offer_id)+'</a> · '+range(x.price_range_kzt)+(x.price_status==='conditional_estimate'?' · расчётная цена':'')+'</li>';
     }).join('');
     return '<article class="v3-card" id="offer-'+e(c.offer_id)+'"><header class="v3-head"><div><div class="v3-muted">№'+c.rank+' · '+(conditional?'Набор Steam':'Фиксированное предложение')+'</div><h2>'+e(c.title||c.offer_id)+'</h2></div><b class="v3-score">'+num(c.score)+' / 100</b></header>'+
-      '<div class="v3-price">'+(conditional?'≈ ':'')+num(c.price_rub)+' ₽ <span class="v3-muted">'+range(c.price_range_kzt)+'</span></div>'+
+      priorLabel+'<div class="v3-price">'+(conditional?'≈ ':'')+num(c.price_rub)+' ₽ <span class="v3-muted">'+range(c.price_range_kzt)+'</span></div>'+
       '<p class="v3-muted">'+(conditional?'Расчётная персональная цена, не подтверждена в корзине Steam.':'Цена наблюдалась в Steam KZ.')+'</p>'+
       '<p>'+e(quality[c.history_quality]||'История не подтверждена')+' · '+e(rarityText(c.rarity_estimate))+'</p>'+
       '<a class="v3-store" href="'+link+'" target="_blank" rel="noopener noreferrer">Открыть предложение в Steam</a>'+

@@ -176,7 +176,7 @@ function renderStatisticsView(){
   const visualStatus=data.processing_status||{};
   const status=progressiveUi().selectStatisticsStatus(
     visualStatus,siteStatus,data.deep_two_stage_site_contract,
-    (data.items||[]).some(game=>['deep_lite','deep_lite_pending'].includes(game.analysis_semantic_source))
+    (data.items||[]).some(game=>['deep_lite','deep_lite_pending','deep_lite_last_accepted'].includes(game.analysis_semantic_source))
   );
   const sections=progressiveUi().statisticsSections(status);
   root.innerHTML=sections.map(section=>section.dossierProgress?dossierProgressHtml(section):`<section class="statistics-stage statistics-stage-${escapeHtml(section.key)}"><div class="statistics-stage-head"><h3>${escapeHtml(section.title)}</h3><div class="statistics-scope"><span>${escapeHtml(section.scopeLabel)}</span><b>${escapeHtml(statisticsValue(section.denominator))}</b></div></div>${section.showLastWrite===false?'':`<div class="statistics-last-write">Последняя запись: <b>${escapeHtml(progressiveUi().formatLastWriteAt(section.lastWriteAtUtc))}</b></div>`}<div class="statistics-metrics">${section.rows.map(row=>`<div class="statistics-metric" data-stat-field="${escapeHtml(row.key)}"><span>${escapeHtml(row.label)}</span><b>${escapeHtml(statisticsValue(row.value))}</b></div>`).join('')}</div>${section.lastSuccessAtUtc===undefined?'':`<div class="statistics-last-write">Последний успешный результат: <b>${escapeHtml(progressiveUi().formatLastWriteAt(section.lastSuccessAtUtc))}</b></div>`}${section.note?`<p class="statistics-note">${escapeHtml(section.note)}</p>`:''}</section>`).join('');
@@ -308,7 +308,8 @@ function renderFeed(){
   if(scoreBadge){
     const show=personalized&&score?.personal_score!=null&&score?.personal_max!=null&&Number.isFinite(Number(score.personal_score))&&Number.isFinite(Number(score.personal_max))&&Number(score.personal_max)>0;
     scoreBadge.classList.toggle('hidden',!show);
-    scoreBadge.textContent=show?'Личный балл: '+Number(score.personal_score).toLocaleString('ru-RU',{maximumFractionDigits:1})+'/'+Number(score.personal_max).toLocaleString('ru-RU',{maximumFractionDigits:0}):'';
+    scoreBadge.title=g.deep_lite_publication?'Предыдущий профиль: '+g.deep_lite_publication.profile_semantic_sha256+' · принято '+g.deep_lite_publication.accepted_at_utc:'';
+    scoreBadge.textContent=show?(g.deep_lite_publication?'Прежний личный балл (ожидает обновления): ':'Личный балл: ')+Number(score.personal_score).toLocaleString('ru-RU',{maximumFractionDigits:1})+'/'+Number(score.personal_max).toLocaleString('ru-RU',{maximumFractionDigits:0}):'';
   }
   $('histPrice').textContent=g.previously_free?'Ранее была бесплатной':`Ист. минимум: ${g.historical_minimum_rub==null?'нет данных':fmtRub(g.historical_minimum_rub)}`;
   $('deadline').textContent=deadlineText(g.sale_end_utc);$('summary').textContent=g.summary||'Краткое описание пока недоступно.';
@@ -319,7 +320,7 @@ function renderFeed(){
   if(personalized){
     textList($('whyFit'),g.why_fit,'Персональная причина пока не подготовлена.');
     renderRisk(g);
-    if(g.analysis_semantic_source==='deep_lite'&&g.deep_lite&&g.deep_lite.fit_status==='fit'){
+    if(['deep_lite','deep_lite_last_accepted'].includes(g.analysis_semantic_source)&&g.deep_lite&&g.deep_lite.fit_status==='fit'){
       // Exact accepted one-pass analysis: four qualitative blocks only,
       // fully escaped by textList; no source ledger or factor-grid display.
       const lite=g.deep_lite;
@@ -355,7 +356,7 @@ function miniCard(g,status,catalogMode='canonical',canonicalPosition=null){
   const p=g.better_purchase_option;const packageText=p&&p.package_price_rub!=null?` · 🎁 ${Number(p.covered_visible_game_count)||0} игр за ${fmtRub(p.package_price_rub)}`:'';
   const poster=`<img src="${escapeHtml(img)}" data-fallback="${escapeHtml(art.fallback)}" alt="" loading="lazy" decoding="async">`;
   const rankedPoster=status==='catalog'?`<div class="catalog-poster">${poster}<span class="catalog-position" aria-label="Место в канонической сортировке: ${canonicalPosition??'неизвестно'}" title="Место в канонической сортировке">${canonicalPosition==null?'—':'№'+canonicalPosition}</span></div>`:poster;
-  return `<div class="list-card">${rankedPoster}<div><div class="list-card-head"><div class="list-title">${escapeHtml(g.title)}</div><div class="stage-indicators stage-indicators-mini" aria-label="Этапы персонального разбора">${stageIndicatorsHtml(g)}</div></div><div class="list-meta">${place}${fmtRub(g.current_price_rub)} · −${g.discount_percent}%${score}${packageText} · ${escapeHtml(deadlineText(g.sale_end_utc))}</div>${metric?`<div class="catalog-sort-metric">${escapeHtml(metric)}</div>`:''}<div class="list-actions">${status==='liked'?`<button class="small-btn" data-to-final="${escapeHtml(g.id)}" type="button">🏆 В финал</button>`:''}<button class="small-btn" data-focus="${escapeHtml(g.id)}" type="button">Показать в ленте</button></div></div></div>`;
+  return `<div class="list-card">${rankedPoster}<div><div class="list-card-head"><div class="list-title">${escapeHtml(g.title)}</div><div class="stage-indicators stage-indicators-mini" aria-label="Этапы персонального разбора">${stageIndicatorsHtml(g)}</div></div><div class="list-meta">${place}${fmtRub(g.current_price_rub)} · −${g.discount_percent}%${score}${g.deep_lite_publication?' · Прежняя оценка, ожидает обновления':''}${packageText} · ${escapeHtml(deadlineText(g.sale_end_utc))}</div>${metric?`<div class="catalog-sort-metric">${escapeHtml(metric)}</div>`:''}<div class="list-actions">${status==='liked'?`<button class="small-btn" data-to-final="${escapeHtml(g.id)}" type="button">🏆 В финал</button>`:''}<button class="small-btn" data-focus="${escapeHtml(g.id)}" type="button">Показать в ленте</button></div></div></div>`;
 }
 function renderLists(){
   const wishlist=items.filter(g=>g.wishlist),liked=items.filter(g=>rec(g.id).status==='liked'),finals=items.filter(g=>rec(g.id).status==='final');
@@ -377,7 +378,7 @@ function artHtml(g,vertical=false){
 function displayScore(g){
   const s=g.score_breakdown;
   if(window.DeepTwoStageUI?.active(g))return window.DeepTwoStageUI.compactScore(g);
-  if(g.analysis_state==='analyzed_fit'&&s?.personal_score!=null&&s?.personal_max!=null&&Number.isFinite(Number(s.personal_score))&&Number(s.personal_max)>0)return Number(s.personal_score).toLocaleString('ru-RU',{maximumFractionDigits:1})+'/'+Number(s.personal_max).toLocaleString('ru-RU',{maximumFractionDigits:0});
+  if(g.analysis_state==='analyzed_fit'&&s?.personal_score!=null&&s?.personal_max!=null&&Number.isFinite(Number(s.personal_score))&&Number(s.personal_max)>0)return Number(s.personal_score).toLocaleString('ru-RU',{maximumFractionDigits:1})+'/'+Number(s.personal_max).toLocaleString('ru-RU',{maximumFractionDigits:0})+(g.deep_lite_publication?' · прежняя':'');
   return g.total_score!=null&&Number.isFinite(Number(g.total_score))?Number(g.total_score).toLocaleString('ru-RU',{maximumFractionDigits:1})+'/100':'';
 }
 function homeTile(g){

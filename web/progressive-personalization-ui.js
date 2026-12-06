@@ -196,6 +196,7 @@
   }
 
   function deepIndicator(game){
+    if(game?.deep_lite_publication)return {key:'deep',symbol:'◆',label:'Глубокий разбор',tone:'ready',lit:false,title:'Прежняя принятая оценка; новый разбор ожидается'};
     const state=game&&game.deep_stage_state;
     const outcome=game&&game.deep_stage_outcome;
     const recovery=game&&game.deep_recovery_state;
@@ -239,7 +240,7 @@
            calibrated:'готово',diagnostic_incomplete:'требуется диагностика'}),
       ];
     }
-    if(game&&['deep_lite','deep_lite_pending'].includes(game.analysis_semantic_source)){
+    if(game&&['deep_lite','deep_lite_pending','deep_lite_last_accepted'].includes(game.analysis_semantic_source)){
       return [dossierIndicator(game),deepIndicator(game)];
     }
     return [fastIndicator(game),dossierIndicator(game),deepIndicator(game)];
@@ -436,6 +437,7 @@
         denominator:field(status,'deep_lite_total_current_scope'),
         rows:[
           ['Окончательно разобрано','deep_lite_completed_count'],
+          ...(Number.isInteger(status.deep_lite_provisional_fit_count)?[['С прежней положительной оценкой','deep_lite_provisional_fit_count'],['С прежним отрицательным вердиктом','deep_lite_provisional_not_fit_count']]:[]),
           ['Подходит','deep_lite_fit_count'],
           ['Не подходит','deep_lite_not_fit_count'],
           ['Недостаточно данных','deep_lite_insufficient_count'],

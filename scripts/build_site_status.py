@@ -294,7 +294,13 @@ def build_deep_lite_metrics(source):
             ready = len(families)
     report = deep_lite.load(ROOT / 'data/cache/deep_lite_ingest_report.json')
     rejected = report.get('rejected')
+    provisional = None
+    if deep_lite.contract().get('publication_authority', {}).get('enabled'):
+        idx = progressive_personalization.build_state_index()
+        provisional = {kind: sum((v.get('last_accepted_publication') or {}).get('fit_status') == kind for v in idx.values()) for kind in ('fit', 'not_fit')}
     return {
+        'deep_lite_provisional_fit_count': provisional['fit'] if provisional is not None else None,
+        'deep_lite_provisional_not_fit_count': provisional['not_fit'] if provisional is not None else None,
         'deep_lite_active': True,
         'deep_lite_total_current_scope': total,
         'deep_lite_accepted_count': accepted_count,
