@@ -21,7 +21,7 @@ def _exact_appid(value):
 # Retain the smallest source-bound analysis projection of the *entire* canonical
 # ranked scope in that same payload, so refreshes need no new Taste computation.
 SOURCE_FIELDS = (
-    "id", "base_appids", "analysis_state", "description_status", "summary",
+    "id", "base_appids", "analysis_state", "description_status", "summary", "deep_lite_publication",
     "why_fit", "why_fit_status", "why_fit_provenance", "risks", "risk_status",
     "risk_provenance", "description_source_appid", "description_source_path",
 )
@@ -36,8 +36,14 @@ def capture_canonical_sources(canonical_items, semantic_binding):
         return {"schema_version": 1, "semantic_binding": None, "cards": []}
     cards = []
     for card in canonical_items:
-        if isinstance(card, dict) and not card.get("deep_lite_publication") and isinstance(card.get("base_appids"), list):
-            cards.append({key: card.get(key) for key in SOURCE_FIELDS})
+        if isinstance(card, dict) and isinstance(card.get("base_appids"), list):
+            if card.get("deep_lite_publication"):
+                # Keep the canonical scope ID without letting a prior paid
+                # recommendation become current giveaway evidence.
+                cards.append({"id": card.get("id"), "base_appids": card["base_appids"],
+                              "deep_lite_publication": card["deep_lite_publication"]})
+            else:
+                cards.append({key: card.get(key) for key in SOURCE_FIELDS})
     return {"schema_version": 1, "semantic_binding": dict(semantic_binding), "cards": cards}
 
 

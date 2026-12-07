@@ -208,6 +208,11 @@ def apply_to_document(ready, *, contexts, taste_entries, projections):
     fit_change_count = 0
     removed_after_structured_fit = 0
 
+    # Resolve from canonical state, independently of the serialized card.
+    # No current-generation semantic entry is fabricated for historical cards.
+    history_states = (progressive_personalization.build_state_index()
+                      if any(row.get('analysis_semantic_source') == 'deep_lite_last_accepted'
+                             for row in ready.get('items') or []) else {})
     for game in ready.get('items') or []:
         if game.get('analysis_state') in {'analysis_incomplete', 'not_analyzed'}:
             progressive_personalization.strip_unresolved_personalization(game)
@@ -222,7 +227,14 @@ def apply_to_document(ready, *, contexts, taste_entries, projections):
         projection = projection if isinstance(projection, dict) else {}
 
         readiness = negative_readiness(taste_entry)
-        current_bound = has_current_personalized_binding(game, projection, taste_entry)
+        provisional = game.get('analysis_semantic_source') == 'deep_lite_last_accepted'
+        if provisional:
+            strict = history_states.get(family_id)
+            current_bound = progressive_personalization.publication_card_matches(game, strict)
+            taste_entry = (progressive_personalization.publication_state(strict)['taste_entry']
+                           if current_bound else {})
+        else:
+            current_bound = has_current_personalized_binding(game, projection, taste_entry)
         verdict = taste_entry.get('verdict')
         if not current_bound or verdict != 'INCLUDE':
             unresolved.append({
@@ -247,7 +259,7 @@ def apply_to_document(ready, *, contexts, taste_entries, projections):
             # authority is not. Hide only this card instead of freezing unrelated
             # current cards/status.
             continue
-        if game.get('analysis_semantic_source') == 'deep_lite':
+        if game.get('analysis_semantic_source') in {'deep_lite', 'deep_lite_last_accepted'}:
             # Lite negatives are exact qualitative cautions, not V2 structured
             # score findings. Keep the accepted score and producer cautions;
             # never reclassify them through the frozen V2 negative mapper.

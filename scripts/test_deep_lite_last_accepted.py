@@ -69,6 +69,25 @@ class LastAccepted(unittest.TestCase):
         strict["last_accepted_publication"]={**entry("2","not_fit"),"acceptance_commit":"a"*40}
         self.assertEqual(progressive.publication_state(strict)["analysis_state"],"analyzed_not_fit")
 
+    def test_card_proof_cannot_self_authorize(self):
+        old=entry("1", points=42)
+        old["acceptance_commit"]="a"*40
+        strict={"analysis_state":"not_analyzed","analysis_tier":3,
+                "effective_analysis_source":"none","deep_authoritative_completed":False,
+                "last_accepted_publication":old}
+        card=progressive.publication_state(strict)
+        card.update(id="game:123",base_appids=["123"],family_type="base_game")
+        self.assertTrue(progressive.publication_card_matches(card,strict))
+        self.assertFalse(progressive.publication_card_matches(card,None))
+        for field,value in (("base_appids",["456"]),("deep_lite_fit_points",56),
+                            ("analysis_semantic_generation_id","fake"),("pass2_attempted",True)):
+            tampered=copy.deepcopy(card)
+            tampered[field]=value
+            self.assertFalse(progressive.publication_card_matches(tampered,strict),field)
+        tampered=copy.deepcopy(card)
+        tampered["deep_lite_publication"]["acceptance_commit"]="b"*40
+        self.assertFalse(progressive.publication_card_matches(tampered,strict))
+
     def test_real_committed_history(self):
         original=deep_lite.state()
         if not original["entries"]:

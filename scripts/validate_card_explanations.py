@@ -45,7 +45,8 @@ def validate_item(game):
     fit_status = game.get('why_fit_status') or {}
     fit_provenance = game.get('why_fit_provenance') or []
 
-    is_lite = game.get('analysis_semantic_source') == 'deep_lite'
+    provisional = game.get('analysis_semantic_source') == 'deep_lite_last_accepted'
+    is_lite = game.get('analysis_semantic_source') in {'deep_lite', 'deep_lite_last_accepted'}
     is_deep = game.get('effective_analysis_source') == 'deep' and not is_lite
     linked_deep_positive = is_deep and game.get('score_explainability_status') == 'linked_v1'
     lite = game.get('deep_lite') or {}
@@ -57,7 +58,7 @@ def validate_item(game):
             and texts == expected[:len(texts)]
             and len(provenance) == len(texts)
             and all(isinstance(row, dict)
-                    and row.get('source') == 'deep_lite_exact_accepted_one_pass'
+                    and row.get('source') == ('deep_lite_last_accepted_provisional' if provisional else 'deep_lite_exact_accepted_one_pass')
                     and row.get('item_id') == lite.get('item_id')
                     and row.get('dossier_content_sha256') == lite.get('dossier_content_sha256')
                     for row in provenance)
@@ -76,6 +77,25 @@ def validate_item(game):
             and game.get('analysis_state') == 'analyzed_fit'
         ):
             errors.append(f'{title}: Lite accepted result presentation binding invalid')
+        if provisional:
+            proof = game.get('deep_lite_publication') or {}
+            if not (
+                proof.get('status') == 'provisional_last_accepted'
+                and proof.get('refresh_pending') is True
+                and proof.get('fit_status') == 'fit'
+                and proof.get('item_id') == lite.get('item_id')
+                and proof.get('dossier_content_sha256') == lite.get('dossier_content_sha256')
+                and all(isinstance(proof.get(key), str) and re.fullmatch(r'[0-9a-f]{64}', proof[key])
+                        for key in ('profile_semantic_sha256', 'profile_pin_sha256'))
+                and isinstance(proof.get('acceptance_commit'), str)
+                and re.fullmatch(r'[0-9a-f]{40}', proof['acceptance_commit'])
+                and proof.get('accepted_at_utc')
+                and game.get('current_analysis_state') in {'not_analyzed', 'analysis_incomplete'}
+                and game.get('analysis_semantic_generation_id') is None
+                and game.get('analysis_resolution_pass') is None
+                and game.get('pass2_attempted') is not True
+            ):
+                errors.append(f'{title}: provisional Lite presentation binding invalid')
         if not exact_lite_text(reasons, fit_provenance, 'positives'):
             errors.append(f'{title}: Lite positive text/provenance differs from accepted result')
 

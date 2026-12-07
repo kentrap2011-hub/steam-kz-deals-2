@@ -557,6 +557,32 @@ def publication_state(state):
     return result
 
 
+def publication_card_matches(game, strict_state):
+    """Match independently selected accepted history; never trust card self-claims."""
+    if not strict_state or not strict_state.get('last_accepted_publication'):
+        return False
+    expected = publication_state(strict_state)
+    prior = strict_state['last_accepted_publication']
+    return (
+        prior.get('fit_status') == 'fit'
+        and game.get('family_type') == 'base_game'
+        and game.get('base_appids') == [prior['appid']]
+        and game.get('analysis_semantic_source') == expected['analysis_semantic_source']
+        and game.get('analysis_state') == expected['analysis_state']
+        and game.get('analysis_tier') == expected['analysis_tier']
+        and game.get('current_analysis_state') == expected['current_analysis_state']
+        and game.get('current_effective_analysis_source') == expected['current_effective_analysis_source']
+        and game.get('effective_analysis_source') == expected['effective_analysis_source']
+        and game.get('deep_lite_publication') == expected['deep_lite_publication']
+        and game.get('deep_lite') == expected['deep_lite']
+        and game.get('deep_lite_fit_points') == expected['deep_lite_fit_points']
+        and game.get('fit') == expected['fit']
+        and game.get('analysis_resolution_pass') is None
+        and game.get('analysis_semantic_generation_id') is None
+        and game.get('pass2_attempted') is not True
+    )
+
+
 def publication_taste_entry(game):
     """Only original evidence; do not bind it to a new profile or generation."""
     if game.get('analysis_semantic_source') != 'deep_lite_last_accepted':
