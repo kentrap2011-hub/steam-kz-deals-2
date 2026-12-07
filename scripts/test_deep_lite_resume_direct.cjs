@@ -87,6 +87,10 @@ async function test(){
   assert.throws(()=>d.verifyCapsule(ld,badProof));
   // Save two complete results, then simulate a new process and new main pin.
   const a=await add(work,pin,1,null);
+  const dated=[...disk.values()].find(x=>x.file_id===a.file_id);
+  assert.match(dated.name,/^\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}Z_checkpoint-/);
+  // Simulate an existing unprefixed V2 checkpoint alongside new dated files.
+  disk.delete(dated.path);dated.name=dated.name.replace(/^.*Z_/,"");dated.path=folder+"/"+dated.name;disk.set(dated.path,dated);
   await assert.rejects(d.seal(list,read,fetchFile,folder,plan),/incomplete/);
   const b=await add(work,pin,2,a.previous_sha,a.input_key);
   await assert.rejects(add(work,pin,1,b.previous_sha),/already completed/);
@@ -113,7 +117,11 @@ async function test(){
   // Only a small intent is persisted. Rebuild the original batch in Code Mode,
   // send once, then recover the pending state without a second create.
   const intent=await d.seal(list,read,fetchFile,folder,newPlan);
-  assert.ok(intent.bytes<1000);store(folder,intent);
+  assert.ok(intent.bytes<1000);assert.match(intent.name,/^\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}Z_intent-/);
+  assert.equal(JSON.parse(intent.payload).schema,"DEEP-LITE-RESUME-INTENT-V3");
+  // Recover a previously sealed V2 intent byte-for-byte, not as a new selection.
+  const legacyIntent=intent.payload.replace("DEEP-LITE-RESUME-INTENT-V3","DEEP-LITE-RESUME-INTENT-V2");
+  rawFile(folder,"intent-"+h(legacyIntent)+".json",legacyIntent);
   await assert.rejects(add(repin,nextPin,3,c.previous_sha),/sealed/);
   const first=await d.reconcile(list,read,fetch,fetchFile,create,{folder,pin:nextPin,currentPlan:newPlan,submit:true});
   assert.equal(first.status,"submitted_not_accepted");assert.equal(writes,1);
@@ -154,7 +162,55 @@ async function test(){
   rawFile(oldFolder,"checkpoint-1-"+key+"-"+h(oldEvent)+".json",oldEvent);
   const oldJournal=await d.restore(list,read,fetchFile,oldFolder);
   assert.equal(oldJournal.order[0].row.appid,"9");
-  console.log("DIRECT RESUME PASS: 306 proofs, no plan file, byte corruption, resume, order, archive reuse, V1 compatibility and one-write intent");
+  // 45 current items, one stale historical checkpoint, 39/40 gate,
+  // overrun selection by completion sequence, established ranking, and
+  // a new pinned manifest with a smaller final remainder.
+  const bp="4".repeat(40),cpin="5".repeat(40),tailPin="6".repeat(40);
+  const items=Array.from({length:45},(_,i)=>item(i+100));
+  const bw=makeWork([item(999),...items],h("before40"));
+  const cw=makeWork(items,h("current40"));
+  workPins.set(bp,bw);workPins.set(cpin,cw);
+  const batchPlan=buildResumePlan(cw,cpin);
+  let cursor=await add(bw,bp,999,null);
+  for(let n=100;n<139;n++)cursor=await add(cw,cpin,n,cursor.previous_sha,cursor.input_key);
+  let recovered=await d.restore(list,read,fetchFile,folder,batchPlan);
+  let progress=d.view(recovered,batchPlan);
+  assert.equal(progress.confirmed,40);assert.equal(progress.restored,39);
+  assert.equal(progress.batch_ready,false);assert.equal(progress.remaining_to_batch,1);
+  await assert.rejects(d.seal(list,read,fetchFile,folder,batchPlan),/incomplete/);
+  cursor=await add(cw,cpin,139,cursor.previous_sha,cursor.input_key);
+  recovered=await d.restore(list,read,fetchFile,folder,batchPlan);
+  progress=d.view(recovered,batchPlan);
+  assert.equal(progress.batch_ready,true);assert.equal(progress.restored,40);
+  assert.equal(progress.pending_appids.length,5);
+  // A journal recovered with an extra completion still sends exactly 40.
+  cursor=await add(cw,cpin,140,cursor.previous_sha,cursor.input_key);
+  recovered=await d.restore(list,read,fetchFile,folder,batchPlan);
+  const partial=d.render(recovered,batchPlan);
+  const expected=Array.from({length:40},(_,i)=>String(139-i));
+  assert.deepEqual(JSON.parse(partial.payload).ranked_games.map(x=>x.appid),expected);
+  const sealed=await d.seal(list,read,fetchFile,folder,batchPlan);
+  assert.equal(JSON.parse(sealed.payload).rows,40);store(folder,sealed);
+  const sent40=await d.reconcile(list,read,fetch,fetchFile,create,{folder,pin:cpin,currentPlan:batchPlan,submit:true});
+  assert.equal(sent40.status,"submitted_not_accepted");assert.equal(sent40.rows,40);
+  assert.deepEqual(JSON.parse(history.get(batchPlan.submission_path)).ranked_games.map(x=>x.appid),expected);
+  assert.equal((await d.reconcile(list,read,fetch,fetchFile,create,{folder,pin:cpin,currentPlan:batchPlan,submit:true})).status,"pending");
+  assert.equal(writes,2);
+  // Archive is allowed only after terminal acceptance in the actual worker.
+  // Synthetic move here isolates the next cohort and verifies surplus reuse.
+  const batchArchive="/Deep-Lite-RESUME/archive/"+batchPlan.calibration_key+"--"+d.planSha(buildResumePlan(bw,bp));
+  for(const f of [...disk.values()].filter(x=>x.path.startsWith(folder+"/"))){
+    disk.delete(f.path);f.path=batchArchive+"/"+f.name;disk.set(f.path,f);
+  }
+  const tail=makeWork(items.slice(40),h("tail5"));workPins.set(tailPin,tail);
+  const tp=buildResumePlan(tail,tailPin);
+  cursor=await add(tail,tailPin,140,null,null,batchArchive);
+  await assert.rejects(d.seal(list,read,fetchFile,folder,tp),/incomplete/);
+  for(let n=141;n<145;n++)cursor=await add(tail,tailPin,n,cursor.previous_sha,cursor.input_key);
+  const tj=await d.restore(list,read,fetchFile,folder,tp);
+  assert.equal(d.view(tj,tp).batch_target,5);assert.equal(d.view(tj,tp).batch_ready,true);
+  assert.equal(d.render(tj,tp).rows,5);
+  console.log("DIRECT RESUME PASS: dated/legacy names, V2 intent, exact 40 threshold, stale exclusion, surplus reuse, final remainder, one-write recovery");
 }
 module.exports=test;
 if(require.main===module)test().catch(e=>{console.error(e);process.exitCode=1;});
