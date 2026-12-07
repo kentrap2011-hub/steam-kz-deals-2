@@ -3,7 +3,7 @@
 Task ID: purchase-v3-reuse-commercial-observations-01
 Repository: kentrap2011-hub/steam-kz-deals-2
 Base branch / source of truth: main
-Worker: СУЩЕСТВУЮЩИЙ ЧАТ 1 — прямое продолжение незавершённой live-приёмки исправления DLC PR #904.
+Worker: НОВЫЙ ЧАТ — ЧАТ 1 (новый физический диалог). По указанию владельца прежний физический ЧАТ 1 не продолжает эту работу. Используй сохранённый результат исправления DLC PR #904 и незавершённую live-приёмку как входные данные.
 Mode: IMPLEMENT
 
 Работай только в указанном репозитории. При неоднозначном target остановись и переключись на этот репозиторий. Прочитай CHAT_PROTOCOL.md, выполни START gate.
