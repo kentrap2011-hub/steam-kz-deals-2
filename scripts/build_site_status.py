@@ -296,7 +296,7 @@ def build_deep_lite_metrics(source):
     rejected = report.get('rejected')
     provisional = None
     if deep_lite.contract().get('publication_authority', {}).get('enabled'):
-        idx = progressive_personalization.build_state_index()
+        idx = progressive_personalization.build_lite_publication_index()
         provisional = {kind: sum((v.get('last_accepted_publication') or {}).get('fit_status') == kind for v in idx.values()) for kind in ('fit', 'not_fit')}
     return {
         'deep_lite_provisional_fit_count': provisional['fit'] if provisional is not None else None,

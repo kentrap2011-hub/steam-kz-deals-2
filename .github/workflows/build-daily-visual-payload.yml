@@ -1031,6 +1031,22 @@ jobs:
           export FORCE_VISUAL_BUILD=1
           python scripts/build_final_visual_payload.py | tee /tmp/visual-build.log
           python scripts/normalize_visual_media_urls.py | tee /tmp/media-refresh.log
+          # Local readback only: record whether existing bound V3 inputs actually
+          # produced the primary catalogue; fallback is not a successful V3 cutover.
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          data = json.loads(Path('data/production/visual/current.json').read_text())
+          status = data.get('purchase_v3_status') or {}
+          view = data.get('purchase_v3_view') or {}
+          print('PURCHASE_V3_CATALOG_RESULT ' + json.dumps({
+              'status': status.get('status', 'unavailable'),
+              'reason': status.get('reason'),
+              'source': status.get('source_mailing_updated_at_utc'),
+              'ranked_count': len(view.get('items') or []),
+              'catalog_count': len(view.get('catalog_items') or []),
+          }, sort_keys=True))
+          PY
           if grep -q 'VISUAL_FINAL_BUILD=BUILT' /tmp/visual-build.log || \
              grep -Eq 'VISUAL_MEDIA_ITEMS_CHANGED=[1-9][0-9]*' /tmp/media-refresh.log; then
             echo "built=true" >> "$GITHUB_OUTPUT"

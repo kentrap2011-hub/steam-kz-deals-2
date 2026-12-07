@@ -118,6 +118,7 @@ jobs:
               assert {k:v for k,v in row.items() if k!='catalog_added_at_utc'} == next(x for x in legacy['items'] if x['id']==row['id'])
           print('CATALOG_REAL_GIT_HISTORY_OK', len(historical), 'known,', len(set(historical.values())), 'distinct', min(historical.values()), max(historical.values()))
           PY
+          production_core_start=$SECONDS
           python scripts/build_final_visual_payload.py
           PYTHONPATH=scripts python - <<'PY'
           import json
@@ -151,6 +152,13 @@ jobs:
           python scripts/build_site_status.py
           python scripts/build_site_status.py --validate-current data/production/site/current_status.json
           python scripts/validate_card_explanations.py data/production/visual/current.json 30
+          python scripts/validate_giveaway_visual_payload.py data/production/visual/current.json
+          python scripts/validate_russian_descriptions.py data/production/visual/current.json --allow-untranslated
+          python scripts/build_ranking_review.py
+          python scripts/build_ranking_lookup.py
+          elapsed=$((SECONDS - production_core_start))
+          echo "FULL_VISUAL_LOCAL_CORE_SECONDS=$elapsed budget=420"
+          test "$elapsed" -le 420
           PYTHONPATH=scripts python - <<'PY'
           import json
           from pathlib import Path
@@ -175,6 +183,14 @@ jobs:
           if status.get('deep_lite_provisional_fit_count') and not ids:
               assert history_rows, 'historical positive results disappeared from actual visual'
           states=progressive.build_state_index() if history_rows else {}
+          if history_rows:
+              narrow=progressive.build_lite_publication_index()
+              expected={family: row.get('last_accepted_publication') for family,row in states.items()}
+              actual={family: row.get('last_accepted_publication') for family,row in narrow.items()}
+              assert actual==expected, 'status-only historical publication differs from full cards'
+              for kind in ('fit','not_fit'):
+                  assert status['deep_lite_provisional_'+kind+'_count']==sum(
+                      (row or {}).get('fit_status')==kind for row in expected.values())
           for row in history_rows:
               assert progressive.publication_card_matches(row, states.get(row['id']))
               assert not validate_item(row), (row['id'], validate_item(row))

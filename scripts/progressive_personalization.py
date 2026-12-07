@@ -196,7 +196,25 @@ def _fast_stage(pass1_entry):
     return 'error', None
 
 
-def build_state_index(context_rows=None, projection_doc=None, taste_entries=None, *, _pass1_work_only=False):
+def _last_accepted_lite_for_row(row, binding, lite_entry, historical_lite, queue_row, lite_active):
+    """One exact historical publication selection for cards and status counters."""
+    if not (lite_active and binding and row.get('family_type') == 'base_game'):
+        return None
+    if lite_entry is not None and lite_entry['fit_status'] in {'fit', 'not_fit'}:
+        return None
+    appid = binding.get('appid')
+    base_appids = (row.get('semantic_condition') or {}).get('base_appids')
+    if base_appids != [appid] or row.get('taste_subject_key') != 'App_' + str(appid):
+        return None
+    return deep_lite_last_accepted.publication_entry(
+        historical_lite, appid=appid,
+        title=progressive_pass2._semantic_input(queue_row).get('title'),
+        current_entry=lite_entry,
+    )
+
+
+def build_state_index(context_rows=None, projection_doc=None, taste_entries=None, *,
+                      _pass1_work_only=False, _lite_publication_only=False):
     """Build the full publication state, or its exact current PASS 1 work subset.
 
     Work preparation never consumes historical publication evidence, display
@@ -206,10 +224,13 @@ def build_state_index(context_rows=None, projection_doc=None, taste_entries=None
     load_contract()
     context_rows = context_rows if context_rows is not None else load_jsonl(PROGRESSIVE_CONTEXT)
     projection_doc = projection_doc if projection_doc is not None else load_json(TASTE_PROJECTION)
-    taste_entries = taste_entries if taste_entries is not None else canonical_taste_entries()
-    projections = projection_doc.get('entries') or {}
-    pass1_state_doc = progressive_pass1.load_state()
-    pass2_state_doc = progressive_pass2.load_state()
+    if _pass1_work_only and _lite_publication_only:
+        raise ValueError('incompatible state projection modes')
+    if not _lite_publication_only:
+        taste_entries = taste_entries if taste_entries is not None else canonical_taste_entries()
+        projections = projection_doc.get('entries') or {}
+        pass1_state_doc = progressive_pass1.load_state()
+        pass2_state_doc = progressive_pass2.load_state()
     queue_rows = progressive_pass1.load_jsonl(progressive_pass1.TASTE_QUEUE)
     generation, pass1_bindings, queue_by_family = progressive_pass1.current_bindings(
         context_rows,
@@ -218,7 +239,7 @@ def build_state_index(context_rows=None, projection_doc=None, taste_entries=None
     )
     current_dossier_binding = {}
     dossier_work_doc = {}
-    if not _pass1_work_only:
+    if not _pass1_work_only and not _lite_publication_only:
         try:
             current_dossier_binding = progressive_pass2.current_dossier_binding()
         except Exception:
@@ -239,6 +260,24 @@ def build_state_index(context_rows=None, projection_doc=None, taste_entries=None
         if not _pass1_work_only and lite_active and (deep_lite.contract().get('publication_authority') or {}).get('enabled') is True
         else {}
     )
+    if _lite_publication_only:
+        # Status needs only this exact historical selection, not per-family
+        # Dossier stage/recovery, profile dates, legacy Deep history or scoring.
+        # Keep the same current binding, accepted receipts and identity checks.
+        index = {}
+        for row in context_rows:
+            family_id = str(row.get('family_id') or '')
+            if not family_id or not row.get('taste_subject_key'):
+                raise ValueError('progressive candidate context requires family_id and taste_subject_key')
+            if family_id in index:
+                raise ValueError(f'duplicate progressive family_id: {family_id}')
+            binding = pass1_bindings.get(family_id)
+            match = lite_matches.get(binding.get('work_id')) if binding else None
+            entry = match[0] if match is not None else None
+            index[family_id] = {'last_accepted_publication': _last_accepted_lite_for_row(
+                row, binding, entry, historical_lite, queue_by_family.get(family_id) or {}, lite_active)}
+        return index
+
     # A previous-generation manifest may legitimately still exist while PASS 1
     # prepares the current commercial snapshot. Do not report its old assignments
     # as current ready work; exact current bindings remain the authority.
@@ -390,15 +429,9 @@ def build_state_index(context_rows=None, projection_doc=None, taste_entries=None
         fast_stage_state, fast_stage_outcome = _fast_stage(pass1_entry)
         queue_row = queue_by_family.get(family_id) or {}
         semantic_input = progressive_pass2._semantic_input(queue_row)
-        last_accepted = None
-        if lite_active and binding and not lite_complete and row.get('family_type') == 'base_game':
-            appid = binding.get('appid')
-            base_appids = (row.get('semantic_condition') or {}).get('base_appids')
-            if base_appids == [appid] and taste_key == 'App_' + str(appid):
-                last_accepted = deep_lite_last_accepted.publication_entry(
-                    historical_lite, appid=appid,
-                    title=semantic_input.get('title'), current_entry=lite_entry,
-                )
+        last_accepted = _last_accepted_lite_for_row(
+            row, binding, lite_entry, historical_lite, queue_row, lite_active,
+        )
         if binding and current_dossier_binding:
             try:
                 dossier_stage = progressive_pass2.dossier_stage_state(
@@ -536,6 +569,11 @@ def build_state_index(context_rows=None, projection_doc=None, taste_entries=None
             'pass1_current_generation_id': generation['semantic_generation_id'] if binding else None,
         }
     return index
+
+
+def build_lite_publication_index(context_rows=None, projection_doc=None):
+    """Status-only projection; exact same provisional evidence as full cards."""
+    return build_state_index(context_rows, projection_doc, _lite_publication_only=True)
 
 
 def build_pass1_work_state_index(context_rows=None, projection_doc=None, taste_entries=None):
