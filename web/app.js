@@ -510,7 +510,7 @@ function searchRender(){
   buildQueue();
   const q=$('searchInput').value.trim().toLocaleLowerCase('ru-RU');
   const results=q?items.filter(g=>g.title.toLocaleLowerCase('ru-RU').includes(q)).slice(0,50):items.slice(0,30);
-  $('searchResults').innerHTML=results.length?results.map(g=>{const p=g.better_purchase_option;const pkg=p&&p.package_price_rub!=null?` · 🎁 ${Number(p.covered_visible_game_count)||0} игр за ${fmtRub(p.package_price_rub)}`:'';return `<button class="search-item" type="button" data-search-focus="${escapeHtml(g.id)}"><b>${escapeHtml(g.title)}</b><span>${escapeHtml(gamePrice(g))} · ${escapeHtml(gameDiscount(g))}${pkg} · ${g.decision||''}</span></button>`}).join(''):'<div class="empty">В текущем активном списке такой игры нет.</div>';
+  $('searchResults').innerHTML=results.length?results.map(g=>{const p=g.better_purchase_option;const pkg=p&&p.package_price_rub!=null?` · 🎁 ${Number(p.covered_visible_game_count)||0} игр за ${fmtRub(p.package_price_rub)}`:'';return `<button class="search-item" type="button" data-search-focus="${escapeHtml(g.id)}"><b>${escapeHtml(g.title)}</b><span>${escapeHtml(gamePrice(g))} · ${escapeHtml(gameDiscount(g))}${pkg} · ${escapeHtml(g.purchase_v3?'V3: '+v3Score(g):g.decision||'')}</span></button>`}).join(''):'<div class="empty">В текущем активном списке такой игры нет.</div>';
 }
 
 async function init(){

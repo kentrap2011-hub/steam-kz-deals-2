@@ -330,12 +330,13 @@ assert(app.includes("if(r.manual_end_at)manual.push(g.id);else normal.push(g.id)
 assert(app.includes("return [...normal,...manual];"));
 assert(app.includes("r.manual_end_at=Date.now();"));
 assert(app.includes("progressiveUi().sortItems(items,urgencyFirstEnabled())"));
-assert(app.includes("items=progressiveUi().filterActiveSaleItems(payloadItems(),nowMs);"));
+assert(app.includes("items=progressiveUi().filterActiveSaleItems(payloadItems(nowMs),nowMs);"));
+assert(app.includes("progressiveUi().selectCatalogItems(data,nowMs)"));
 assert(app.includes("function render(){buildQueue();"));
 assert(app.includes("function searchRender(){\n  buildQueue();"));
 assert(app.includes("progressiveUi().cursorForVisibleIds(oldIds,oldCursor,ids)"));
 assert(app.includes("if(Number.isNaN(d.getTime()))return 'Срок скидки неизвестен';"));
-assert(app.indexOf("items=progressiveUi().filterActiveSaleItems(payloadItems(),nowMs);")<app.indexOf("const activeIds=new Set(items.map(x=>x.id));"),'expiry filtering must happen before queue/manual-end reconciliation');
+assert(app.indexOf("items=progressiveUi().filterActiveSaleItems(payloadItems(nowMs),nowMs);")<app.indexOf("const activeIds=new Set(items.map(x=>x.id));"),'expiry filtering must happen before queue/manual-end reconciliation');
 assert(app.includes("const STATUS_URL='data/status.json';"));
 assert(app.includes('progressiveUi().selectStatisticsStatus('));
 assert(!app.includes("(siteStatus&&siteStatus.processing_status)||visualStatus"),
@@ -354,7 +355,7 @@ assert(app.includes("progressiveUi().stageIndicators"));
 assert(app.includes("ind.lit===true"));
 assert(app.includes("'unlit'"));
 assert(app.includes('statistics-note'));
-assert(app.includes("$('decision').classList.toggle('hidden',!personalized&&!twoStage)"));
+assert(app.includes("$('decision').classList.toggle('hidden',!personalized&&!twoStage&&!g.purchase_v3)"));
 for(const stale of ['analysisBadge','processingStats','processingUpdated','progressiveUi().labelFor','progressiveUi().processingLines']){
   assert(!app.includes(stale),`stale large-status hook remains: ${stale}`);
 }
