@@ -15,6 +15,61 @@ PILOT = ROOT / "reviews/deep_lite_pilot/20261201/submissions"
 IDS = ("1222680", "1328670", "1222700", "1153640", "1225580", "1262600")
 
 
+class DeepLiteWorkPriorityTest(unittest.TestCase):
+    def test_never_analyzed_first_across_primary_and_backfill(self):
+        def row(appid):
+            return {
+                "appid": appid, "work_id": "work-" + appid,
+                "profile_pin_sha256": "new-pin", "profile_semantic_sha256": "new-profile",
+                "dossier_path": "dossier-" + appid, "dossier_content_sha256": "new-dossier",
+                "authorization_id": "auth-" + appid,
+                "semantic_input": {"title": "Game " + appid},
+                "family_id": "family-" + appid, "taste_subject_key": "subject-" + appid,
+                "taste_fingerprint": "fingerprint-" + appid,
+                "candidate_context_sha256": "context-" + appid,
+                "semantic_generation_id": "generation", "work_mode": "normal_first_pass",
+            }
+
+        primary = [row(a) for a in ("10", "20", "30", "40", "50")]
+        backfill = [row(a) for a in ("60", "70", "80")]
+        source = {
+            "contract": "PROGRESSIVE-PASS2-WORK-V1", "implemented": True,
+            "pass2_active": True, "items": primary,
+            "profile_pin": {"contract": "PROGRESSIVE-PROFILE-PIN-V1",
+                            "pin_sha256": "new-pin",
+                            "profile_identity": {"blob_sha": "blob", "content_sha256": "content"}},
+            "semantic_bindings": {"profile_semantic_sha256": "new-profile"},
+        }
+        # Historical accepted results are independent of current input identity.
+        # Include multiple versions, non-fit results, and one exact completed item.
+        state = {"entries": {
+            "old-10": {"appid": "10", "profile_semantic_sha256": "old-profile"},
+            "older-10": {"appid": "10", "dossier_content_sha256": "old-dossier"},
+            "old-30": {"appid": "30", "fit_status": "not_fit", "fit_points": None},
+            "old-60": {"appid": 60},
+            deep_lite.item_id(primary[-1]): {"appid": "50"},
+        }, "order": []}
+        before = copy.deepcopy(state)
+        with patch.object(deep_lite, "contract", return_value={"active": True, "status": "production_active"}), \
+             patch.object(deep_lite, "anchors", return_value=[{"anchor_id": "a", "fit_points": 40}]), \
+             patch.object(deep_lite, "_current_v3_backfill", return_value=backfill), \
+             patch.object(deep_lite, "exact_dossier", side_effect=lambda item, at=None: (
+                 None if item["appid"] != "80" else (_ for _ in ()).throw(ValueError("blocked")))):
+            work = deep_lite.build_work(source, state)
+            repeated = deep_lite.build_work(source, state)
+        self.assertEqual([r["appid"] for r in work["items"]], ["20", "40", "70", "10", "30", "60"])
+        self.assertEqual(work["blocked"], [{"appid": "80", "reason": "blocked"}])
+        self.assertEqual(state, before)
+        self.assertEqual(work, repeated)
+        for item in work["items"]:
+            original = next(r for r in primary + backfill if r["appid"] == item["appid"])
+            self.assertEqual(item["item_id"], deep_lite.item_id(original))
+        self.assertEqual(deep_lite.expand_work(deep_lite.compact_work(work)), work)
+        material = {k: v for k, v in work.items()
+                    if k not in ("manual_manifest_id", "manual_submission_path")}
+        self.assertEqual(deep_lite.sha256(material), work["manual_manifest_id"])
+
+
 class DeepLiteTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
