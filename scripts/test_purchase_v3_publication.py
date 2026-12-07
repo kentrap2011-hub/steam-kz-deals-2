@@ -251,5 +251,22 @@ class PublicationTest(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     p.scoring_evidence({}, {})
 
+    def test_exact_scope_uses_full_index_after_rolling_refresh(self):
+        from replay_purchase_offer_model_v3_shadow import full_scope_matches
+        rows=[{'id':f'game:{i}'} for i in range(1,542)]
+        visible={'visible_paid_publication':{'ranked_internal_count':100,
+                  'full_ranked_scope_at_build':False},
+                 'items':rows[:100],'giveaway_analysis_source':{'cards':rows}}
+        self.assertTrue(full_scope_matches(visible,rows,full_scope_rebuilt=True))
+        self.assertTrue(full_scope_matches(visible,rows[::-1],full_scope_rebuilt=True))
+        self.assertFalse(full_scope_matches(visible,rows[:100],full_scope_rebuilt=True))
+        self.assertFalse(full_scope_matches(visible,rows[:-1],full_scope_rebuilt=True))
+        self.assertFalse(full_scope_matches(visible,rows[:-1]+[{'id':'game:9999'}],full_scope_rebuilt=True))
+        self.assertFalse(full_scope_matches(visible,rows+[rows[0]],full_scope_rebuilt=True))
+        self.assertFalse(full_scope_matches(visible,rows,full_scope_rebuilt=False))
+        self.assertFalse(full_scope_matches({},[],full_scope_rebuilt=True))
+        duplicate=dict(visible,giveaway_analysis_source={'cards':rows+[rows[0]]})
+        self.assertFalse(full_scope_matches(duplicate,rows,full_scope_rebuilt=True))
+
 if __name__=='__main__':
     unittest.main()
