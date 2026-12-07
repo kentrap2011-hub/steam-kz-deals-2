@@ -386,6 +386,7 @@ def main():
         state = state_index.get(family_id)
         if not state:
             raise SystemExit(f'Missing progressive state for {family_id}')
+        state = progressive_personalization.publication_state(state)
         if state['analysis_state'] == 'analyzed_not_fit':
             continue
 
@@ -402,7 +403,8 @@ def main():
                 # Existing hard business/deal gate remains authoritative after fit is known.
                 business_excluded_family_ids.append(family_id)
                 continue
-            wanted_personalized_appids.update(x for x in base_appids if x.isdigit())
+            if not state.get('deep_lite_publication'):
+                wanted_personalized_appids.update(x for x in base_appids if x.isdigit())
 
         prepared.append((row, state, scenario, family_id, fam, base_appids))
 
@@ -584,8 +586,8 @@ def main():
                 'fit': state.get('fit'),
                 'source_fit': state.get('fit'),
                 'taste_factors': taste_entry.get('taste_factors'),
-                'fit_evidence_state': projection.get('fit_evidence_state'),
-                'fit_evidence_confidence': projection.get('fit_evidence_confidence'),
+                'fit_evidence_state': None if state.get('deep_lite_publication') else projection.get('fit_evidence_state'),
+                'fit_evidence_confidence': None if state.get('deep_lite_publication') else projection.get('fit_evidence_confidence'),
                 'why_fit': reasons[:2],
                 'why_fit_status': {
                     'has_described_fit': bool(reasons),
