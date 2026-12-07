@@ -543,9 +543,9 @@ async function init(){
 function refreshPublishedVisibility(){
   if(!data.source_mailing_updated_at_utc)return;
   render();
-  if($('searchDialog').open)searchRender();
+  if($('searchDialog')?.open)searchRender();
 }
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refreshPublishedVisibility()});
+document.addEventListener?.('visibilitychange',()=>{if(document.visibilityState==='visible')refreshPublishedVisibility()});
 window.addEventListener?.('pageshow',event=>{if(event.persisted)refreshPublishedVisibility()});
 $('catalogSort')?.addEventListener?.('change',()=>{state.settings.catalog_sort=progressiveUi().catalogSortMode($('catalogSort').value);saveState();if(currentTab==='catalog'){buildQueue();renderCatalog();}});
 $('prevGameBtn')?.addEventListener?.('click',()=>navigate(-1));
