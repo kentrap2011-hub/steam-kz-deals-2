@@ -286,6 +286,10 @@ jobs:
               store=routing._read(routing.STORE)
               family=routing._read(routing.FAMILY)
               visual=routing._read(routing.VISUAL)
+              # Rebuild pre-cutover views from existing bound inputs only.
+              if isinstance(visual.get('purchase_v3_view'),dict) and not visual['purchase_v3_view'].get('catalog_items'):
+                  visual=dict(visual)
+                  visual.pop('purchase_v3_view')
               required=(routing.source_integrity_ok(payload,store,family)
                         and v3.requires_full_build(payload,visual,datetime.now(timezone.utc)))
           except (OSError,ValueError,TypeError,AttributeError):

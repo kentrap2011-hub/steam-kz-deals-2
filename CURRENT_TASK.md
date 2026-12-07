@@ -1,6 +1,3 @@
-## ЧАТ 1 — Site V3 primary cutover (2026-12-07)
-- IN PROGRESS in isolated `feature/site-v3-primary-20261207`; owner approved V3 primary with automatic V2 fallback, single existing catalogue, unchanged Deep Lite/scoring/collection cadence. Source-only PR, no direct main write or self merge. Preserve concurrent tasks below.
-
 ## ЧАТ 1 — Pre-AI runtime optimization (2026-12-07)
 - Scope: 7 Dec run 47801020518 reached atomic push but timed out at five minutes. Separate strict PASS 1 work projection from publication-only history and diagnostics; preserve real current evidence, exact scope and PASS 2 Dossier gate. Move four duplicate source regressions to existing PASS 2 core CI, ensure trigger coverage. Bounded timeout headroom 10 minutes; no schedule or ranking changes. Source-only draft pending exact-head CI and Director acceptance. Report: reviews/worker_reports/pre-ai-runtime-optimization-20261207.md. Other active tasks preserved.
 
