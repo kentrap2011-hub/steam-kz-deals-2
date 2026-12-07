@@ -160,7 +160,17 @@ jobs:
           assert [row['priority_rank'] for row in visual['items']]==list(range(1,len(visual['items'])+1))
           assert status['deep_lite_fit_count']==len(ids)
           assert not (status.get('site_quarantine_category_counts') or {}).get('card_binding'), 'current Lite binding quarantined'
-          print('CURRENT_ACCEPTED_LITE_VISUAL_OK', len(rows), 'visible of', len(ids), 'accepted fit')
+          import progressive_personalization as progressive
+          from validate_card_explanations import validate_item
+          history_rows=[row for row in visual['items'] if row.get('analysis_semantic_source')=='deep_lite_last_accepted']
+          if status.get('deep_lite_provisional_fit_count') and not ids:
+              assert history_rows, 'historical positive results disappeared from actual visual'
+          states=progressive.build_state_index() if history_rows else {}
+          for row in history_rows:
+              assert progressive.publication_card_matches(row, states.get(row['id']))
+              assert not validate_item(row), (row['id'], validate_item(row))
+              assert not (row.get('publication_presentation_state') or {}).get('explanations') == 'quarantined'
+          print('CURRENT_ACCEPTED_LITE_VISUAL_OK', len(rows), 'visible of', len(ids), 'accepted fit', len(history_rows), 'visible provisional')
           PY
 
       - name: Validate current canonical status projection

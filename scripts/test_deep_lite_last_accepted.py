@@ -87,6 +87,13 @@ class LastAccepted(unittest.TestCase):
         tampered=copy.deepcopy(card)
         tampered["deep_lite_publication"]["acceptance_commit"]="b"*40
         self.assertFalse(progressive.publication_card_matches(tampered,strict))
+        # A genuine insufficient current attempt may be recorded without
+        # replacing the last definitive score or claiming completion.
+        strict["pass2_attempted"]=True
+        strict["deep_stage_state"]="incomplete_or_recovery"
+        card=progressive.publication_state(strict)
+        card.update(id="game:123",base_appids=["123"],family_type="base_game")
+        self.assertTrue(progressive.publication_card_matches(card,strict))
 
     def test_real_committed_history(self):
         original=deep_lite.state()

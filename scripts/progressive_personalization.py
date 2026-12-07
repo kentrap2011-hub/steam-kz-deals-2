@@ -579,7 +579,10 @@ def publication_card_matches(game, strict_state):
         and game.get('fit') == expected['fit']
         and game.get('analysis_resolution_pass') is None
         and game.get('analysis_semantic_generation_id') is None
-        and game.get('pass2_attempted') is not True
+        and bool(game.get('pass2_attempted')) == bool(strict_state.get('pass2_attempted'))
+        and game.get('deep_stage_state') == strict_state.get('deep_stage_state')
+        and game.get('deep_stage_outcome') == strict_state.get('deep_stage_outcome')
+        and game.get('deep_stage_state') != 'completed'
     )
 
 

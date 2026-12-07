@@ -93,7 +93,7 @@ def validate_item(game):
                 and game.get('current_analysis_state') in {'not_analyzed', 'analysis_incomplete'}
                 and game.get('analysis_semantic_generation_id') is None
                 and game.get('analysis_resolution_pass') is None
-                and game.get('pass2_attempted') is not True
+                and game.get('deep_stage_state') != 'completed'
             ):
                 errors.append(f'{title}: provisional Lite presentation binding invalid')
         if not exact_lite_text(reasons, fit_provenance, 'positives'):

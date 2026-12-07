@@ -255,6 +255,11 @@ def apply_to_document(ready, *, contexts, taste_entries, projections):
                 ),
                 label=game.get('title'),
             )
+            if provisional:
+                # The optional view was built before this final authority check;
+                # a rejected historical card must not survive as a V3 anchor.
+                import purchase_v3_publication
+                purchase_v3_publication.clear_view(ready, 'historical_publication_binding_invalid')
             # Exact object identity is known but its personalized presentation
             # authority is not. Hide only this card instead of freezing unrelated
             # current cards/status.
