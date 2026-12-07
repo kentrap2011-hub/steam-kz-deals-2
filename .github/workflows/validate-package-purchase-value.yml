@@ -9,6 +9,7 @@ on:
       - "config/final_ranking_policy.json"
       - "config/purchase_offer_model_v3_shadow.json"
       - "config/purchase_v3_publication.json"
+      - "config/purchase_v3_content_evidence.json"
       - "scripts/purchase_v3_publication.py"
       - "scripts/test_purchase_v3_publication.py"
       - "web/purchase-v3-ui.css"
@@ -129,7 +130,7 @@ jobs:
           accepted=48b6c92faa277142a529d0c0302bf69b6cada3c2
           run_live=true
           if git merge-base --is-ancestor "$accepted" HEAD && git diff --quiet "$accepted" HEAD -- \
-              config/purchase_offer_model_v3_shadow.json config/steam_owned_library.json config/mailing_policy.json \
+              config/purchase_offer_model_v3_shadow.json config/steam_owned_library.json config/mailing_policy.json config/purchase_v3_content_evidence.json \
               scripts/purchase_offer_model_v3_shadow.py scripts/purchase_ownership_evidence_v3.py \
               scripts/collect_purchase_offer_v3_shadow.py scripts/collect_purchase_archive_history_v3.py \
               scripts/purchase_v3_shared_collection.py scripts/build_fixed_package_purchase_options.py \

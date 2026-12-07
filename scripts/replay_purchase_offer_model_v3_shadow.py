@@ -11,6 +11,16 @@ from pathlib import Path
 import purchase_offer_model_v3_shadow as model
 
 
+def full_scope_matches(visible, items, *, full_scope_rebuilt):
+    """Prove exact full membership, not the size of the rolling visible slice."""
+    published=[row['id'] for row in visible.get('giveaway_analysis_source',{}).get('cards',[])]
+    rebuilt=[row['id'] for row in items]
+    return (full_scope_rebuilt and bool(published)
+            and len(published)==len(set(published))
+            and len(rebuilt)==len(set(rebuilt))
+            and set(published)==set(rebuilt))
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--output', required=True)
@@ -98,22 +108,26 @@ def main():
         model.load('config/mailing_policy.json'))
     result['full_scope_rebuilt'] = not args.visible_only
     result['clock_diagnostics'] = clock_diagnostics if not args.visible_only else None
-    result['published_old_internal_count'] = visible['visible_paid_publication']['ranked_internal_count']
+    # Commercial-only refresh rewrites this counter to the visible slice.
+    # Preserve it for diagnostics; the full source index is authoritative.
+    result['published_visible_internal_count'] = visible['visible_paid_publication']['ranked_internal_count']
+    result['published_old_internal_count'] = len(visible.get('giveaway_analysis_source',{}).get('cards',[]))
     result['old_rebuilt_top100_matches_published'] = result['old_top100'] == [x['id'] for x in visible['items']]
     result['old_scope_count_matches_published'] = len(items) == result['published_old_internal_count']
     published_ids = {x['id'] for x in visible.get('giveaway_analysis_source',{}).get('cards',[])}
     rebuilt_ids = {x['id'] for x in items}
     result['published_full_ids_not_rebuilt'] = sorted(published_ids-rebuilt_ids)
     result['rebuilt_ids_not_in_published_full_scope'] = sorted(rebuilt_ids-published_ids)
-    result['comparison_status'] = ('EXACT_PUBLISHED_REPLAY' if result['old_scope_count_matches_published'] and result['old_rebuilt_top100_matches_published'] else 'REBUILT_OLD_VS_NEW_NOT_EXACT_PUBLISHED_REPLAY')
+    result['comparison_status'] = 'REBUILT_OLD_VS_NEW_NOT_EXACT_PUBLISHED_REPLAY'
     result['published_visible_scores'] = [{'id':x['id'],'rank':x.get('priority_rank'),'score':x.get('total_score')} for x in visible['items']]
     result['published_full_scope_ids'] = sorted(published_ids)
     # The full source index preserves the full-build order; the commercial-only
     # refresh can reorder the visible 100 without changing that stored order.
     result['published_full_build_order'] = [x['id'] for x in visible.get('giveaway_analysis_source',{}).get('cards',[])]
-    result['published_scope_exact'] = (len(items) == result['published_old_internal_count'] and rebuilt_ids == published_ids)
-    if result['published_scope_exact'] and not result['old_rebuilt_top100_matches_published']:
-        result['comparison_status'] = 'SAME_FULL_SCOPE_REBUILT_OLD_VS_NEW_NOT_EXACT_VISIBLE_REFRESH_ORDER'
+    result['published_scope_exact'] = full_scope_matches(visible,items,full_scope_rebuilt=not args.visible_only)
+    if result['published_scope_exact']:
+        result['comparison_status'] = ('EXACT_PUBLISHED_REPLAY' if result['old_rebuilt_top100_matches_published']
+            else 'SAME_FULL_SCOPE_REBUILT_OLD_VS_NEW_NOT_EXACT_VISIBLE_REFRESH_ORDER')
     if args.public_observations:
         live = model.load(args.public_observations)
         later = {x['id']:x for x in live.get('public_offer_observations', []) if x.get('status')=='public_observation_only'}
@@ -149,9 +163,11 @@ def main():
         current_as_of=model.timestamp(bundles.get('observed_at_utc'))
         if not current_as_of or current_as_of<as_of:
             raise SystemExit('invalid current commercial clock')
+        import purchase_v3_publication as publication
+        current_extra=publication.scoring_evidence(owner,extra.get('archive_price_observations',{}))
         scenario=model.replay(items,model.load(pre/'store_snapshot.json'),
             model.load(pre/'fixed_package_options.json'), model.load(pre/'content_metadata.json'),
-            model.load(pre/'history_snapshot.json'),{**extra,'ownership':owner},current_as_of,rate,
+            model.load(pre/'history_snapshot.json'),current_extra,current_as_of,rate,
             model.load(model.CONFIG),model.load('config/mailing_policy.json'),current_inputs=(live,bundles))
         scenario['semantic_snapshot_at_utc']=as_of.isoformat()
         scenario['fx_rate_from_frozen_payload']=rate
@@ -166,7 +182,7 @@ def main():
                 raise ValueError('optimized comparison clock mismatch')
             optimized=model.replay(items,model.load(pre/'store_snapshot.json'),
                 model.load(pre/'fixed_package_options.json'),model.load(pre/'content_metadata.json'),
-                model.load(pre/'history_snapshot.json'),{**extra,'ownership':owner},current_as_of,rate,
+                model.load(pre/'history_snapshot.json'),current_extra,current_as_of,rate,
                 model.load(model.CONFIG),model.load('config/mailing_policy.json'),current_inputs=(live,opt_bundles))
             full_eligible={r['offer_id']:r for r in scenario['offers'] if r['score'] is not None and not r['blocked']}
             opt_eligible={r['offer_id']:r for r in optimized['offers'] if r['score'] is not None and not r['blocked']}
@@ -199,12 +215,16 @@ def main():
                     if ready.get('purchase_v3_status',{}).get('status')!='available':
                         raise ValueError('publication integration failed: '+str(ready.get('purchase_v3_status')))
                     view=ready[publication.VIEW]
+                    from project_purchase_model_v3_site_preview import project
+                    expected_view=project({'joint_current_scenario':scenario,'published_scope_exact':True},model.load(model.CONFIG),model.load('config/mailing_policy.json'))
+                    if view['items']!=expected_view['items']:
+                        raise ValueError('live V3 publication scores/alternatives differ from identical-input replay')
                     if ready['items']!=original['items'] or ready['giveaways']!=original['giveaways']:
                         raise ValueError('V3 mutated canonical V2 or giveaway scope')
                     result['publication_integration_audit']={'visible_offers':view['item_count'],
                         'full_family_count':view['full_family_count'],'v2_unchanged':True,
                         'history_series':len(model.load(sale)['entries']),
-                        'source_bound':True,'mode':'isolated_no_production_write'}
+                        'source_bound':True,'identical_input_scores_and_alternatives':True,'mode':'isolated_no_production_write'}
                     publication.retain_or_clear_view(ready,current_as_of+__import__('datetime').timedelta(hours=19))
                     if publication.VIEW in ready:
                         raise ValueError('stale V3 view not removed')
@@ -226,7 +246,7 @@ def main():
                     for r in scenario['offers'] if r['offer_id']==k]}))
     output.parent.mkdir(parents=True,exist_ok=True)
     output.write_text(json.dumps(result,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
-    print(json.dumps({k:result[k] for k in ('full_scope_rebuilt','old_full_scope_count','published_old_internal_count',
+    print(json.dumps({k:result[k] for k in ('full_scope_rebuilt','old_full_scope_count','published_old_internal_count','published_visible_internal_count',
         'old_scope_count_matches_published','old_rebuilt_top100_matches_published','comparison_status','published_scope_exact','clock_diagnostics','published_full_ids_not_rebuilt','rebuilt_ids_not_in_published_full_scope','counts','new_conditional_top100')},ensure_ascii=False))
     print('TOP_COMPARISON',json.dumps([r for r in result['comparison'] if r['old']['rank'] and r['old']['rank'] <= 15],ensure_ascii=False))
     print('REAL_CASES',json.dumps([r for r in result['offers'] if r['offer_id'] in {

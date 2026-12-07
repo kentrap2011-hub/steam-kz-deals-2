@@ -681,6 +681,7 @@ def score_offers(items, offers, content, aliases, extra, history_snapshot, as_of
             complete = (extra.get('comprehensive_offer_evidence') or {}).get(key) or {}
             required = ids(complete.get('required_playable_appids'))
             if (complete.get('source') and required and required <= unowned
+                    and (not complete.get('offer_entitlement_ids') or ids(complete['offer_entitlement_ids'])==member_ids)
                     and required <= {d['appid'] for d in dlcs if d['kind'] in {'substantial','smaller'}}
                     and complete.get('all_playable_expansions_verified') is True):
                 comps['playable_completeness'] = weights['playable_completeness']
@@ -700,8 +701,18 @@ def score_offers(items, offers, content, aliases, extra, history_snapshot, as_of
             # acquisition routes; unknown DLC/extras never priced at full MSRP.
             desired = {next(iter(ids(c['base_appids']))) for c in anchors}
             desired |= {d['appid'] for d in dlcs if d['kind'] in {'substantial','smaller','minor_requested'}}
-            prices = []
+            # A verified pass and its separately listed child entitlements are
+            # one content purchase, not two independent comparator prices.
+            covered=set()
             for aid in desired:
+                ev=dlc_evidence.get(aid) or {}
+                meta=content.get(aid) or {}
+                if (aid in {d['appid'] for d in dlcs if d['kind'] in {'substantial','smaller','minor_requested'}}
+                        and ev.get('source') and ev.get('parent_appid')==str(meta.get('parent_appid'))):
+                    covered |= ids(ev.get('covers_appids'))
+            desired -= covered
+            prices = []
+            for aid in sorted(desired,key=int):
                 m = content.get(aid) or {}
                 if m.get('valuation_status') == 'verified_single_app_purchase_route' and number(m.get('current_standalone_kzt')) and m['current_standalone_kzt'] > 0:
                     prices.append(m['current_standalone_kzt'])
@@ -898,7 +909,9 @@ def replay(old_items, store, fixed, metadata, history, extra, as_of, rate, polic
         r['new_rank'] = i
         r['close_alternative_ids'] = [x['offer_id'] for x in by_family[r['anchor_family_id']][1:]
             if abs(r['route_comparison_score']-x['route_comparison_score']) <= policy['comparison']['near_score_delta']
-            or set(r['uncertainty']) != set(x['uncertainty'])]
+            or set(r['uncertainty']) != set(x['uncertainty'])
+            or ids(r['new_or_ownership_unknown_appids']) != ids(x['new_or_ownership_unknown_appids'])
+            or x['price_kzt'] < r['price_kzt']]
         r['close_global_offer_ids'] = [x['offer_id'] for x in winners if x is not r
             and x['stage_rank']==r['stage_rank'] and abs(r['score']-x['score']) <= policy['comparison']['near_score_delta']]
     overlap_pair_count=link_overlapping_offers(winners)
