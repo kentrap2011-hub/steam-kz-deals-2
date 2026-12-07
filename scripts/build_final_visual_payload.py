@@ -71,6 +71,9 @@ def attach_precomputed_giveaway_analysis(ready):
 
 
 SEMANTIC_PRESERVED_FIELDS = (
+    'deep_lite_publication',
+    'current_analysis_state',
+    'current_effective_analysis_source',
     'fit',
     'source_fit',
     'taste_factors',
@@ -341,11 +344,15 @@ def apply_card_explanation_policy(game, taste_entry, projection, update_scoring=
     changed = False
 
     is_deep = taste_entry.get('semantic_source') == 'progressive_pass2'
-    is_lite = taste_entry.get('semantic_source') == 'deep_lite'
+    is_lite = taste_entry.get('semantic_source') in {'deep_lite', 'deep_lite_last_accepted'}
     if is_lite:
-        reasons = list(taste_entry.get('deep_lite_positives') or [])[:2]
+        accepted_reasons = taste_entry.get('deep_lite_positives') or []
+        reasons = (
+            card_explanation_policy.historical_lite_visible_positives(accepted_reasons)
+            if game.get('deep_lite_publication') else list(accepted_reasons)[:2]
+        )
         why_fit_provenance = [{
-            'source': 'deep_lite_exact_accepted_one_pass',
+            'source': ('deep_lite_last_accepted_provisional' if game.get('deep_lite_publication') else 'deep_lite_exact_accepted_one_pass'),
             'item_id': taste_entry.get('deep_lite_item_id'),
             'dossier_content_sha256': taste_entry.get('dossier_content_sha256'),
         } for _ in reasons]
@@ -384,7 +391,7 @@ def apply_card_explanation_policy(game, taste_entry, projection, update_scoring=
     if is_lite:
         cautions = list(taste_entry.get('deep_lite_negatives') or [])[:2]
         caution_provenance = [{
-            'source': 'deep_lite_exact_accepted_one_pass',
+            'source': ('deep_lite_last_accepted_provisional' if game.get('deep_lite_publication') else 'deep_lite_exact_accepted_one_pass'),
             'item_id': taste_entry.get('deep_lite_item_id'),
             'dossier_content_sha256': taste_entry.get('dossier_content_sha256'),
         } for _ in cautions]
@@ -434,12 +441,40 @@ def current_explanation_context():
 def explanation_inputs_for_game(game, context_by_family, taste_entries, projections):
     context = context_by_family.get(str(game.get('id') or '')) or {}
     taste_key = context.get('taste_subject_key')
-    taste_entry = taste_entries.get(taste_key) if taste_key else {}
+    taste_entry = (progressive_personalization.publication_taste_entry(game)
+                   if game.get('deep_lite_publication') else (taste_entries.get(taste_key) if taste_key else {}))
     projection = projections.get(taste_key) if taste_key else {}
     return (
         taste_entry if isinstance(taste_entry, dict) else {},
         projection if isinstance(projection, dict) else {},
     )
+
+
+def annotate_v3_provisional(ready, items):
+    """Carry personal-evidence provenance into V3 without changing its formula."""
+    view = ready.get('purchase_v3_view')
+    if not isinstance(view, dict):
+        return
+    by_family = {}
+    by_appid = {}
+    for game in items:
+        proof = game.get('deep_lite_publication')
+        if not proof:
+            continue
+        by_family[str(game.get('id'))] = proof
+        for appid in game.get('base_appids') or []:
+            by_appid[str(appid)] = proof
+    for offer in view.get('items') or []:
+        anchor = by_family.get(str(offer.get('anchor_family_id')))
+        if anchor:
+            offer['anchor_publication_provenance'] = anchor
+        prior = []
+        for entry in offer.get('content_inventory') or []:
+            proof = by_appid.get(str(entry.get('appid')))
+            if proof and entry.get('accepted_personal_score') is not None:
+                prior.append({'appid': entry.get('appid'), 'provenance': proof})
+        if prior:
+            offer['provisional_personal_evidence'] = prior
 
 
 def apply_deterministic_purchase_refresh(ready):
@@ -760,7 +795,7 @@ def refresh_existing_media():
     )
     wanted_appids = set()
     for game in items:
-        if game.get('analysis_state') not in {None, 'analyzed_fit'}:
+        if game.get('analysis_state') not in {None, 'analyzed_fit'} or game.get('deep_lite_publication'):
             continue
         for appid in game.get('base_appids') or []:
             appid = str(appid)
@@ -831,7 +866,7 @@ def refresh_existing_media():
                 explanation_touched += 1
                 changed = True
 
-            if play_priority_context.apply_to_game(game, taste_entry):
+            if not game.get('deep_lite_publication') and play_priority_context.apply_to_game(game, taste_entry):
                 changed = True
         else:
             progressive_personalization.strip_unresolved_personalization(game)
@@ -951,7 +986,7 @@ def main():
     )
     duration_entries = load_duration_entries()
     has_personalized_items = any(
-        game.get('analysis_state') in {None, 'analyzed_fit'}
+        game.get('analysis_state') in {None, 'analyzed_fit'} and not game.get('deep_lite_publication')
         for game in ready.get('items') or []
     )
     if has_personalized_items:
@@ -974,7 +1009,8 @@ def main():
             refined.append(game)
             continue
         taste_key = context.get('taste_subject_key')
-        taste_entry = taste_entries.get(taste_key) if taste_key else {}
+        taste_entry = (progressive_personalization.publication_taste_entry(game)
+                   if game.get('deep_lite_publication') else (taste_entries.get(taste_key) if taste_key else {}))
         projection = projections.get(taste_key) if taste_key else {}
         taste_entry = taste_entry if isinstance(taste_entry, dict) else {}
         projection = projection if isinstance(projection, dict) else {}
@@ -992,16 +1028,23 @@ def main():
             update_scoring=True,
         )
 
-        evidence = refiner.direct_evidence(game, direct_index)
-        game['direct_user_evidence'] = evidence or {'level': 'none'}
-        eligibility_bridge = refiner.validated_commercial_bridge(context, taste_entry)
-        old_fit = game.get('fit')
-        refiner.apply_fit_adjustment(game, evidence, risks, taste_entry, projection, eligibility_bridge)
-        if game.get('fit') != old_fit:
-            fit_changes += 1
+        if game.get('deep_lite_publication'):
+            # Preserve the accepted ordinal and fit; new-profile evidence must not
+            # silently turn an old verdict into a new assessment.
+            game.pop('direct_user_evidence', None)
+            eligibility_bridge = None
+        else:
+            evidence = refiner.direct_evidence(game, direct_index)
+            game['direct_user_evidence'] = evidence or {'level': 'none'}
+            eligibility_bridge = refiner.validated_commercial_bridge(context, taste_entry)
+            old_fit = game.get('fit')
+            refiner.apply_fit_adjustment(game, evidence, risks, taste_entry, projection, eligibility_bridge)
+            if game.get('fit') != old_fit:
+                fit_changes += 1
 
         apply_duration_resolution(game, projection, duration_entries)
-        play_priority_context.apply_to_game(game, taste_entry)
+        if not game.get('deep_lite_publication'):
+            play_priority_context.apply_to_game(game, taste_entry)
 
         if not refiner.apply_commercial_branch(game, context, eligibility_bridge):
             removed += 1
@@ -1035,6 +1078,7 @@ def main():
     processing_status = progressive_personalization.stamp_processing_status(ready)
     processing_status['deep_lite_active'] = deep_lite.contract()['active']
     purchase_v3_publication.attach_view(ready, list(ready['items']), payload, datetime.now(timezone.utc))
+    annotate_v3_provisional(ready, ready['items'])
     cap_visible_paid_offers(ready, full_ranked_scope=True)
     refined = ready.get('items') or []
     with_screenshots = sum(bool(game.get('screenshots')) for game in refined)

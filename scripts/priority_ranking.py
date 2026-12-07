@@ -346,7 +346,7 @@ def _taste_component(game, policy):
 
     evidence = game.get('direct_user_evidence') or {}
     rating = evidence.get('rating')
-    if isinstance(rating, (int, float)) and not isinstance(rating, bool):
+    if game.get('analysis_semantic_source') != 'deep_lite_last_accepted' and isinstance(rating, (int, float)) and not isinstance(rating, bool):
         points = _clamp(float(rating) * _as_number(cfg.get('direct_user_rating_multiplier')), 0, maximum)
         return {
             'id': 'taste',
@@ -363,7 +363,7 @@ def _taste_component(game, policy):
     # semantic pass. No invented factor grid or separate achievement/duration/risk
     # model is added on top of its personal fit.
     lite_points = game.get('deep_lite_fit_points')
-    if game.get('analysis_semantic_source') == 'deep_lite' and lite_points is not None:
+    if game.get('analysis_semantic_source') in {'deep_lite', 'deep_lite_last_accepted'} and lite_points is not None:
         if type(lite_points) not in {int, float} or not 0 <= lite_points <= 56:
             raise ValueError('Deep Lite comparative score outside accepted 0–56 interval')
         return {
@@ -372,7 +372,7 @@ def _taste_component(game, policy):
             'points': _round(lite_points, digits),
             'max_points': 56.0,
             'source': 'deep_lite_ordinal',
-            'source_label': 'Прямое сравнение с оценёнными играми',
+            'source_label': ('Предыдущая принятая оценка; обновление ожидается' if game.get('deep_lite_publication') else 'Прямое сравнение с оценёнными играми'),
             'value': 'одноэтапное персональное сравнение',
             'factor_breakdown': [],
         }

@@ -138,6 +138,15 @@ jobs:
           print('CATALOG_REAL_BUILD_DATES_OK', len(actual['items']), 'known', sum(r['id'] in before for r in actual['items']), 'retained/recovered')
           PY
           python scripts/normalize_visual_media_urls.py
+          PYTHONPATH=scripts python - <<'PY'
+          import json
+          from pathlib import Path
+          from validate_card_explanations import validate_item
+          data=json.loads(Path('data/production/visual/current.json').read_text())
+          errors=[(row['id'],validate_item(row)) for row in data['items']
+                  if row.get('deep_lite_publication') and validate_item(row)]
+          assert not errors, ('historical explanation violations before isolation', errors)
+          PY
           python scripts/isolate_site_publication_defects.py data/production/visual/current.json
           python scripts/build_site_status.py
           python scripts/build_site_status.py --validate-current data/production/site/current_status.json
@@ -160,7 +169,17 @@ jobs:
           assert [row['priority_rank'] for row in visual['items']]==list(range(1,len(visual['items'])+1))
           assert status['deep_lite_fit_count']==len(ids)
           assert not (status.get('site_quarantine_category_counts') or {}).get('card_binding'), 'current Lite binding quarantined'
-          print('CURRENT_ACCEPTED_LITE_VISUAL_OK', len(rows), 'visible of', len(ids), 'accepted fit')
+          import progressive_personalization as progressive
+          from validate_card_explanations import validate_item
+          history_rows=[row for row in visual['items'] if row.get('analysis_semantic_source')=='deep_lite_last_accepted']
+          if status.get('deep_lite_provisional_fit_count') and not ids:
+              assert history_rows, 'historical positive results disappeared from actual visual'
+          states=progressive.build_state_index() if history_rows else {}
+          for row in history_rows:
+              assert progressive.publication_card_matches(row, states.get(row['id']))
+              assert not validate_item(row), (row['id'], validate_item(row))
+              assert not (row.get('publication_presentation_state') or {}).get('explanations') == 'quarantined', ('historical explanation quarantined',row['id'])
+          print('CURRENT_ACCEPTED_LITE_VISUAL_OK', len(rows), 'visible of', len(ids), 'accepted fit', len(history_rows), 'visible provisional')
           PY
 
       - name: Validate current canonical status projection

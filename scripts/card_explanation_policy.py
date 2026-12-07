@@ -5,10 +5,40 @@ only turns already-bound Taste/practical evidence into player-facing text; price
 discount, rank and deal score are not inputs.
 """
 
+import re
 from typing import Dict, Iterable, List, Tuple
 
 
 GROUNDED_RISK_SOURCES = {'taste_negative_evidence', 'confirmed_practical'}
+
+# Keep the existing conservative commercial/ranking guard. For accepted Lite
+# evidence, recognize only unambiguous noncommercial gameplay/story phrases
+# before applying it. Never change the underlying accepted research text.
+COMMERCIAL_ONLY_TERMS = ('скидк', 'цена', 'цене', 'руб', 'rank', 'score', 'рейтинг')
+GENERIC_POSITIVE_PREFIX = 'Игра прошла строгий вкусовой отбор'
+_LITE_NONCOMMERCIAL_CONTEXT = re.compile(
+    r'\b(?:сцен[а-яё]*|рубеж[а-яё]*|'
+    r'цен[аыеу]\s+(?:ошиб[а-яё]*|амбиц[а-яё]*)|'
+    r'рейтинг[а-яё]*\s+боя)\b',
+    re.IGNORECASE,
+)
+
+
+def positive_has_commercial_language(text, *, accepted_lite=False):
+    lowered = str(text or '').casefold()
+    if accepted_lite:
+        lowered = _LITE_NONCOMMERCIAL_CONTEXT.sub(' ', lowered)
+    return any(term in lowered for term in COMMERCIAL_ONLY_TERMS)
+
+
+def historical_lite_visible_positives(values, limit=2):
+    """Select intact accepted reasons; do not rewrite or invent evidence."""
+    return [
+        text for text in values or []
+        if isinstance(text, str) and text.strip()
+        and not text.startswith(GENERIC_POSITIVE_PREFIX)
+        and not positive_has_commercial_language(text, accepted_lite=True)
+    ][:limit]
 
 
 def _normalized_evidence(value):
