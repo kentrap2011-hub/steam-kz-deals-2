@@ -206,8 +206,9 @@ def main():
         git(repo, 'add', profile_path)
         git(repo, 'commit', '-qm', 'profile B')
         new = git(repo, 'rev-parse', 'HEAD')
+        read_git_object = taste_pinned_work_unit._public_profile_git_json
         def git_read(url):
-            return taste_pinned_work_unit._public_profile_git_json(url, remote=str(repo))
+            return read_git_object(url, remote=str(repo))
         limited = urllib.error.HTTPError(prefix, 403, 'rate limit exceeded', {}, None)
         with patch.object(taste_pinned_work_unit.urllib.request, 'urlopen', side_effect=limited), \
              patch.object(taste_pinned_work_unit, '_public_profile_git_json', side_effect=git_read):
