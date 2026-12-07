@@ -845,9 +845,7 @@ jobs:
           github.event.workflow_run.name == 'Build pre-AI deterministic payload' &&
           needs.scope.outputs.failed_upstream_full == 'true'))))
     runs-on: ubuntu-latest
-    # Full snapshot includes history-backed status validation and atomic persistence.
-    # Run 47824552544 reached validated status at the former 8-minute deadline.
-    timeout-minutes: 20
+    timeout-minutes: 8
 
     steps:
       - name: Checkout current main

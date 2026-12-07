@@ -215,6 +215,52 @@ class DeepLiteSiteStatsTests(unittest.TestCase):
         self.assertIsNone(result['deep_lite_last_write_at_utc'])
 
 
+class LitePublicationProjectionTests(unittest.TestCase):
+    def test_status_projection_skips_unrelated_diagnostics_and_preserves_identity(self):
+        from unittest.mock import patch
+        import progressive_personalization as progressive
+        rows = [
+            {'family_id': 'game:1', 'family_type': 'base_game', 'taste_subject_key': 'App_1',
+             'semantic_condition': {'base_appids': ['1']}},
+            {'family_id': 'game:2', 'family_type': 'base_game', 'taste_subject_key': 'App_2',
+             'semantic_condition': {'base_appids': ['2']}},
+            {'family_id': 'game:3', 'family_type': 'base_game', 'taste_subject_key': 'App_3',
+             'semantic_condition': {'base_appids': ['3']}},
+            {'family_id': 'game:4', 'family_type': 'bundle', 'taste_subject_key': 'App_4',
+             'semantic_condition': {'base_appids': ['4']}},
+        ]
+        bindings = {r['family_id']: {'appid': str(i), 'work_id': str(i)}
+                    for i, r in enumerate(rows, 1)}
+        queue = {r['family_id']: {'title': 'Game ' + str(i)} for i, r in enumerate(rows, 1)}
+        history = {str(i): {'appid': str(i), 'title': 'Game ' + str(i), 'fit_status': 'fit'}
+                   for i in range(1, 5)}
+        history['3']['title'] = 'Different title'
+        with patch.object(progressive, 'load_contract'), \
+             patch.object(progressive.progressive_pass1, 'load_jsonl', return_value=[]), \
+             patch.object(progressive.progressive_pass1, 'current_bindings',
+                          return_value=({'semantic_generation_id': 'current'}, bindings, queue)), \
+             patch.object(progressive.progressive_pass2, 'load_json', return_value={}), \
+             patch.object(progressive.progressive_pass2, '_semantic_input', side_effect=lambda row: row), \
+             patch.object(progressive.deep_lite, 'contract',
+                          return_value={'active': True, 'publication_authority': {'enabled': True}}), \
+             patch.object(progressive.deep_lite, 'accepted_current_index',
+                          return_value={'2': ({'fit_status': 'not_fit'}, {})}), \
+             patch.object(progressive.deep_lite_last_accepted, 'accepted_publication_index',
+                          return_value=history), \
+             patch.object(progressive, 'canonical_taste_entries', side_effect=AssertionError('unrelated cache')), \
+             patch.object(progressive.progressive_pass2, 'current_dossier_binding',
+                          side_effect=AssertionError('unrelated Dossier diagnostics')), \
+             patch.object(progressive.progressive_pass2, 'load_state',
+                          side_effect=AssertionError('unrelated legacy state')):
+            result = progressive.build_lite_publication_index(rows, {})
+            with self.assertRaisesRegex(ValueError, 'duplicate progressive family_id'):
+                progressive.build_lite_publication_index(rows + rows[:1], {})
+        self.assertEqual(result['game:1']['last_accepted_publication'], history['1'])
+        self.assertIsNone(result['game:2']['last_accepted_publication'])
+        self.assertIsNone(result['game:3']['last_accepted_publication'])
+        self.assertIsNone(result['game:4']['last_accepted_publication'])
+
+
 class DeepLiteCardPublicationTests(unittest.TestCase):
     def test_exact_lite_binding_and_explanation_are_not_v2(self):
         import grounded_negative_visual as negative
