@@ -10,3 +10,8 @@ Owner approved V3 primary, automatic V2 fallback, single existing catalogue and 
 
 ## Verification
 Regressions added to existing package validation for full-scope card projection, nonmutation of V2 and personal score, unavailable projection, stale/expired/invalid view and automatic recovery. Exact-head CI and runtime post-merge verification required. No live commercial refresh dispatched.
+
+
+## CI duplicate status projection — owner follow-up 2026-12-07
+
+At head 445cd92f0d84a058b4bedd81c45cdf70a3783b3d, 16 applicable jobs passed; one read-only publication-resilience job was cancelled at its 15-minute budget in the last step. Its preceding real-build step had already printed SITE_STATUS=VALID_CURRENT, CARD_EXPLANATION_VALIDATION=PASS and CURRENT_ACCEPTED_LITE_VISUAL_OK. The final step repeated exactly the build and validate-current pair against unchanged inputs. Owner authorized removal if unnecessary. Removed only that duplicate terminal step; retained real-build status generation, exact-source readback, accepted-Lite/card/rank checks, all other jobs, timeout and production workflows. New exact-head CI still required; no merge or production dispatch.

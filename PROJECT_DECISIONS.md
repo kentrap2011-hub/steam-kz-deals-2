@@ -1302,3 +1302,8 @@ Owner requested one startup assignment read and sequential R06 research with imm
 ## Site V3 primary cutover — 2026-12-07
 
 Owner approved V3 as site's default catalogue/feed order with automatic whole-view V2 fallback only when bound V3 catalogue unavailable. No separate user-facing purchase list or toggle. Full-scope producer projection preserves game family IDs and personal evidence, exact V3 ranks and conditional price labels; V2 data and internal Deep Lite order unchanged. No extra collection, scheduler or formula change. Purchase and total sorts use published V3 score, taste retains its independent personal metric. Source: `reviews/worker_reports/site-v3-primary-20261207.md`.
+
+
+## Publication resilience CI — avoid duplicate canonical status rebuild (2026-12-07)
+
+Owner approved removal of redundant verification only. The real-build read-only test already generates and validates current site status against canonical inputs, then reads it for card and Lite consistency checks. Repeating the same build and validation at the end adds no independent coverage on that snapshot and consumed the 15-minute job budget in PR #902. Retain the first generation/readback and all other assertions; do not remove production validation or relax timeout. See `reviews/worker_reports/site-v3-primary-20261207.md`.
