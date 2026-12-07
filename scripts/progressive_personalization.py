@@ -223,7 +223,10 @@ def build_state_index(context_rows=None, projection_doc=None, taste_entries=None
     # Publication history is a separate read-only authority. Never pass it to
     # work preparation, ingest, current calibration or completion counters.
     historical_lite = (
-        deep_lite_last_accepted.accepted_publication_index()
+        deep_lite_last_accepted.accepted_publication_index(appids={
+            str(appid) for row in context_rows if row.get('family_type') == 'base_game'
+            for appid in (row.get('semantic_condition') or {}).get('base_appids', [])
+        })
         if lite_active and (deep_lite.contract().get('publication_authority') or {}).get('enabled') is True
         else {}
     )

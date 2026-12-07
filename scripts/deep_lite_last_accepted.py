@@ -210,10 +210,13 @@ def _original_dossier_valid(head, path, digest, appid, title, accepted_at):
         return False
 
 
-def accepted_publication_index(current_state=None):
+def accepted_publication_index(current_state=None, *, appids=None):
     """Return verified history indexed by AppID; no effect on current authority."""
     state = current_state if current_state is not None else deep_lite.state()
     selected = latest_definitive(state)
+    if appids is not None:
+        allowed = set(appids)
+        selected = {appid: entry for appid, entry in selected.items() if appid in allowed}
     if not selected:
         return {}
     try:

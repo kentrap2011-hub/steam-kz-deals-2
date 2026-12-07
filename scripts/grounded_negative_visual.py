@@ -325,7 +325,7 @@ def apply_to_document(ready, *, contexts, taste_entries, projections):
     ranked, final_priority_order = progressive_personalization.apply_progressive_order(ready.get('items') or [])
     ready['items'] = ranked
     ready['item_count'] = len(ranked)
-    progressive_personalization.stamp_processing_status(ready)
+    progressive_personalization.stamp_processing_status(ready, state_index=history_states or None)
 
     contract = ready.setdefault('production_contract', {})
     contract['grounded_negative_contract'] = 'TASTE-SEMANTIC-RESULT-V4'
