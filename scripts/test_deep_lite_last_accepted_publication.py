@@ -16,6 +16,7 @@ import purchase_v3_publication as pub
 import purchase_offer_model_v3_shadow as model
 import progressive_personalization as progressive
 import deep_lite
+from validate_card_explanations import validate_item
 
 
 def main():
@@ -73,6 +74,8 @@ def main():
     prior=[r for r in items if r.get('deep_lite_publication')]
     assert prior
     assert len(by_id)==len(items)
+    errors = [(r['id'], validate_item(r)) for r in prior if validate_item(r)]
+    assert not errors, ('invalid historical presentation before isolation', errors)
     for row in prior:
         assert progressive.publication_card_matches(row,states[row['id']]),row['id']
         assert row['deep_lite_fit_points']==states[row['id']]['last_accepted_publication']['fit_points']

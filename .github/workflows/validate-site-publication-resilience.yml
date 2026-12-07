@@ -138,6 +138,15 @@ jobs:
           print('CATALOG_REAL_BUILD_DATES_OK', len(actual['items']), 'known', sum(r['id'] in before for r in actual['items']), 'retained/recovered')
           PY
           python scripts/normalize_visual_media_urls.py
+          PYTHONPATH=scripts python - <<'PY'
+          import json
+          from pathlib import Path
+          from validate_card_explanations import validate_item
+          data=json.loads(Path('data/production/visual/current.json').read_text())
+          errors=[(row['id'],validate_item(row)) for row in data['items']
+                  if row.get('deep_lite_publication') and validate_item(row)]
+          assert not errors, ('historical explanation violations before isolation', errors)
+          PY
           python scripts/isolate_site_publication_defects.py data/production/visual/current.json
           python scripts/build_site_status.py
           python scripts/build_site_status.py --validate-current data/production/site/current_status.json
@@ -169,7 +178,7 @@ jobs:
           for row in history_rows:
               assert progressive.publication_card_matches(row, states.get(row['id']))
               assert not validate_item(row), (row['id'], validate_item(row))
-              assert not (row.get('publication_presentation_state') or {}).get('explanations') == 'quarantined'
+              assert not (row.get('publication_presentation_state') or {}).get('explanations') == 'quarantined', ('historical explanation quarantined',row['id'])
           print('CURRENT_ACCEPTED_LITE_VISUAL_OK', len(rows), 'visible of', len(ids), 'accepted fit', len(history_rows), 'visible provisional')
           PY
 

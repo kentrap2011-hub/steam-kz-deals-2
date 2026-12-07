@@ -7,6 +7,7 @@ import deep_lite_last_accepted as history
 import progressive_personalization as progressive
 import priority_ranking
 import purchase_offer_model_v3_shadow as v3
+import card_explanation_policy as explanations
 
 
 def entry(tag, status="fit", points=42, date="2026-12-02T00:00:00+00:00"):
@@ -94,6 +95,27 @@ class LastAccepted(unittest.TestCase):
         card=progressive.publication_state(strict)
         card.update(id="game:123",base_appids=["123"],family_type="base_game")
         self.assertTrue(progressive.publication_card_matches(card,strict))
+
+    def test_accepted_gameplay_language_is_not_commercial(self):
+        for text in (
+            "Разные сценарии меняют задачи.",
+            "Разные подходы к короткой сцене.",
+            "Понятный рубеж эвакуации.",
+            "Высокая цена ошибки даёт ощущение мастерства.",
+            "История о вине и цене амбиций.",
+            "Функциональное развитие, а не только рейтинг боя.",
+        ):
+            self.assertFalse(explanations.positive_has_commercial_language(text, accepted_lite=True), text)
+        for text in (
+            "Цена игры снижена.", "Скидка выгодна.", "Стоит 300 рублей.",
+            "Рейтинг покупки высокий.", "Цена игры и сценарии интересные.",
+            "Цена ошибки высока, но скидка выгодна.",
+        ):
+            self.assertTrue(explanations.positive_has_commercial_language(text, accepted_lite=True), text)
+        self.assertTrue(explanations.positive_has_commercial_language("Разные сценарии."))
+        original=["Низкая цена игры.", "Разные сценарии меняют задачи.", "Понятный рубеж эвакуации."]
+        self.assertEqual(explanations.historical_lite_visible_positives(original),original[1:])
+        self.assertEqual(original[0],"Низкая цена игры.")
 
     def test_real_committed_history(self):
         original=deep_lite.state()

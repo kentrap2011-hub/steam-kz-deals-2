@@ -346,7 +346,11 @@ def apply_card_explanation_policy(game, taste_entry, projection, update_scoring=
     is_deep = taste_entry.get('semantic_source') == 'progressive_pass2'
     is_lite = taste_entry.get('semantic_source') in {'deep_lite', 'deep_lite_last_accepted'}
     if is_lite:
-        reasons = list(taste_entry.get('deep_lite_positives') or [])[:2]
+        accepted_reasons = taste_entry.get('deep_lite_positives') or []
+        reasons = (
+            card_explanation_policy.historical_lite_visible_positives(accepted_reasons)
+            if game.get('deep_lite_publication') else list(accepted_reasons)[:2]
+        )
         why_fit_provenance = [{
             'source': ('deep_lite_last_accepted_provisional' if game.get('deep_lite_publication') else 'deep_lite_exact_accepted_one_pass'),
             'item_id': taste_entry.get('deep_lite_item_id'),

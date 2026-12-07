@@ -3,12 +3,14 @@ import sys
 from pathlib import Path
 
 import build_daily_visual_payload as readiness_builder
-from card_explanation_policy import DEEP_SCORE_REQUIRED_BINDING_FIELDS, GROUNDED_RISK_SOURCES
+from card_explanation_policy import (
+    DEEP_SCORE_REQUIRED_BINDING_FIELDS, GROUNDED_RISK_SOURCES,
+    GENERIC_POSITIVE_PREFIX, COMMERCIAL_ONLY_TERMS,
+    positive_has_commercial_language, historical_lite_visible_positives,
+)
 
 
 CURRENT_VISUAL = Path('data/production/visual/current.json')
-GENERIC_POSITIVE_PREFIX = 'Игра прошла строгий вкусовой отбор'
-COMMERCIAL_ONLY_TERMS = ('скидк', 'цена', 'цене', 'руб', 'rank', 'score', 'рейтинг')
 
 
 def load_items(path):
@@ -55,7 +57,8 @@ def validate_item(game):
         expected = lite.get(source_key)
         return (
             isinstance(expected, list)
-            and texts == expected[:len(texts)]
+            and texts == (historical_lite_visible_positives(expected)
+                          if provisional and source_key == 'positives' else expected[:len(texts)])
             and len(provenance) == len(texts)
             and all(isinstance(row, dict)
                     and row.get('source') == ('deep_lite_last_accepted_provisional' if provisional else 'deep_lite_exact_accepted_one_pass')
@@ -107,8 +110,7 @@ def validate_item(game):
         # reasons keep the older explicit-text compatibility guard.
         if not (linked_deep_positive or is_lite) and 'теб' not in reason.casefold():
             errors.append(f'{title}: positive lacks explicit personal-taste link')
-        lowered = reason.casefold()
-        if any(term in lowered for term in COMMERCIAL_ONLY_TERMS):
+        if positive_has_commercial_language(reason, accepted_lite=is_lite):
             errors.append(f'{title}: positive contains commercial/ranking-only language')
 
     if reasons:
