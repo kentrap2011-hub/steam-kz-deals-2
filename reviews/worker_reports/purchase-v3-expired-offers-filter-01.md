@@ -19,3 +19,6 @@ Registration: PR #910, open at START, exact HEAD a521f93f92e8d4610f9fdd3c08a6f05
 
 ## Risks / next step
 Exact HEAD CI in existing browser/site/package validation workflows, then director review and normal merge/deploy only after gates. No live verification claimed. Task report and source changes are on one worker branch; CURRENT_TASK/registry/Board untouched per assignment.
+
+## CI follow-up (2026-12-07)
+First source HEAD 52b9672d563016565927082ad8955f79e3d92403: four failed workflows. Logs establish two distinct causes: synthetic VM lacks document.addEventListener (three workflow failures plus synthetic-browser job); actual Chromium design test looked up V3 IDs exclusively in the V2 payload.items. Corrected the lifecycle listener to tolerate minimal test DOM, and adapted existing design regression to use one independently selected published catalogue and one shared frozen generation clock for before/after, with published membership/rank/price/date assertions and explicit unknown-date labels. The expiry-specific 18:14 fixture remains separate and unchanged. No workflow changes or self merge. Fresh exact HEAD CI required; report remains blocked pending verification.
