@@ -176,6 +176,6 @@ async function publish(tools,req,opts={}){
   const commit=await tools.mcp__GitHub__create_commit({repository_full_name:REPO,tree_sha:tree.result.sha,parent_sha:base,message:'Director REGISTER: typed validated atomic batch'});
   await tools.mcp__GitHub__create_branch({repository_full_name:REPO,branch_name:req.branch,sha:commit.result.sha});
   return {ok:true,writeCalls:3,sha:commit.result.sha,branch:req.branch,paths:prepared.writePaths,
-    note:'One validated commit. Recheck main, PR exact HEAD and existing CI; no worker launch before merge.'};
+    note:'One validated commit. Open registration PR and verify exact HEAD/task; issue launcher immediately with pinned PR/HEAD. Existing CI required for merge, not launcher.'};
 }
 if(typeof module!=='undefined'&&module.exports)module.exports={prepare,publish};
