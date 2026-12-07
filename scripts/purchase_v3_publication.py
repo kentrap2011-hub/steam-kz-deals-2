@@ -13,11 +13,13 @@ ROOT=Path(__file__).resolve().parents[1]
 PRE=ROOT/'data/production/pre_ai'
 CONFIG=ROOT/'config/purchase_v3_publication.json'
 OWNER=ROOT/'config/steam_owned_library.json'
+CONTENT_EVIDENCE=ROOT/'config/purchase_v3_content_evidence.json'
 SIDE=PRE/'purchase_v3_current_observations.json'
 SALE=PRE/'purchase_v3_bundle_sale_observations.json'
 VIEW='purchase_v3_view'
 FILES=('config/purchase_v3_publication.json','config/purchase_offer_model_v3_shadow.json',
        'config/steam_owned_library.json','config/mailing_policy.json',
+       'config/purchase_v3_content_evidence.json',
        'scripts/purchase_v3_shared_collection.py','scripts/purchase_ownership_evidence_v3.py',
        'scripts/purchase_offer_model_v3_shadow.py','scripts/collect_purchase_offer_v3_shadow.py',
        'scripts/build_fixed_package_purchase_options.py','scripts/purchase_v3_publication.py',
@@ -136,6 +138,51 @@ def collect_in_existing_step():
         fixed.OUT.write_bytes(fixed_path.read_bytes())
 
 
+def scoring_evidence(ownership, archive):
+    """Durable exact-content evidence shared by live and diagnostic replay."""
+    doc=model.load(CONTENT_EVIDENCE)
+    if doc.get('schema_version')!=1:
+        raise ValueError('invalid V3 content evidence schema')
+    content=doc['content_evidence']
+    complete=doc['comprehensive_offer_evidence']
+    kinds=model.load(model.CONFIG)['completeness']
+    if not isinstance(content,dict) or not isinstance(complete,dict):
+        raise ValueError('invalid V3 content evidence maps')
+    def positive(value):
+        return isinstance(value,str) and value.isdigit() and int(value)>0
+    def source(row):
+        return isinstance(row.get('source'),str) and row['source'].startswith('https://store.steampowered.com/')
+    for aid,row in content.items():
+        if (not positive(aid) or not positive(row.get('parent_appid'))
+                or aid==row['parent_appid'] or row.get('kind') not in kinds or not source(row)):
+            raise ValueError('invalid DLC evidence '+str(aid))
+        children=row.get('covers_appids',[])
+        if (not isinstance(children,list) or any(not positive(x) for x in children)
+                or len(children)!=len(set(children)) or aid in children):
+            raise ValueError('invalid DLC coverage '+aid)
+        for child in children:
+            if child not in content or content[child].get('parent_appid')!=row['parent_appid']:
+                raise ValueError('unbound DLC coverage '+aid)
+    def walk(aid, parents):
+        if aid in parents:
+            raise ValueError('cyclic DLC coverage')
+        for child in content[aid].get('covers_appids',[]):
+            walk(child,parents|{aid})
+    for aid in content:
+        walk(aid,set())
+    for key,row in complete.items():
+        required=model.ids(row.get('required_playable_appids'))
+        members=model.ids(row.get('offer_entitlement_ids'))
+        if (not model.canonical_key(key) or not source(row)
+                or row.get('all_playable_expansions_verified') is not True
+                or not required or not required<=members or not required<=set(content)
+                or any(content[aid]['kind'] not in {'substantial','smaller'}
+                       or content[aid]['parent_appid'] not in members for aid in required)):
+            raise ValueError('invalid comprehensive offer evidence '+str(key))
+    return {'ownership':ownership,'archive_price_observations':archive,
+            'content_evidence':content,'comprehensive_offer_evidence':complete}
+
+
 def clear_view(ready,reason):
     ready.pop(VIEW,None)
     ready['purchase_v3_status']={'status':'fallback_v2','reason':reason}
@@ -176,8 +223,8 @@ def attach_view(ready,items,payload,now):
         archive=collect(clock)
         scenario=model.replay(items,model.load(PRE/'store_snapshot.json'),
             model.load(PRE/'fixed_package_options.json'),model.load(PRE/'content_metadata.json'),
-            model.load(PRE/'history_snapshot.json'),{'ownership':shadow_ownership(model.load(OWNER)),
-            'archive_price_observations':archive['entries']},clock,rate,policy,mailing,
+            model.load(PRE/'history_snapshot.json'),scoring_evidence(shadow_ownership(model.load(OWNER)),
+            archive['entries']),clock,rate,policy,mailing,
             current_inputs=(public,personal))
         if scenario['old_full_scope_count']!=len(items) or scenario['source_mailing_updated_at_utc']!=source:
             raise ValueError('scope mismatch')
