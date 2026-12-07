@@ -22,6 +22,8 @@ VISUAL_PATH = "data/production/visual/current.json"
 DEEP_LITE_MATERIAL_BINDINGS = {
     "deep_lite_contract_blob_sha": "config/deep_lite_contract.json",
     "deep_lite_helper_blob_sha": "scripts/deep_lite.py",
+    "deep_lite_publication_helper_blob_sha": "scripts/deep_lite_last_accepted.py",
+    "deep_lite_projection_helper_blob_sha": "scripts/progressive_personalization.py",
     "deep_lite_source_work_blob_sha": "data/production/pre_ai/progressive_pass2_work.json",
     "deep_lite_work_blob_sha": "data/production/pre_ai/deep_lite_work.json",
     "deep_lite_state_blob_sha": "data/cache/deep_lite_state.json",

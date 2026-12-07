@@ -1,3 +1,6 @@
+## ЧАТ 1 — Deep Lite last accepted publication (2026-12-06)
+- Owner-authorized implementation in draft PR #897. Historical accepted ordinal and verdict are separate from exact-current work, calibration and completion; V2 and V3 carry provisional provenance. Offline regressions and exact HEAD CI required before Director acceptance; no self merge or production dispatch. No scoring or schedule change. Existing concurrent tasks below preserved.
+
 ## ЧАТ 4 — Deep Lite RESUME direct transport repair (2026-12-06)
 - Owner-authorized repair following merged PR #895 and live 7999/8000 plan transfer blocker. Branch `fix/deep-lite-resume-no-plan-transfer-20261206`: direct JS Code Mode, immutable per-game Library delta, small sealed intent, no live Python or full plan transfer. Exact HEAD CI and Director review/merge required; no semantic production launch, state writes or scheduler changes. Report `reviews/worker_reports/deep-lite-resume-direct-transport-20261206.md`. Other concurrent tasks unchanged.
 
