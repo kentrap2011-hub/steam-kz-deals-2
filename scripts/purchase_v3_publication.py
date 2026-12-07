@@ -2,7 +2,9 @@
 
 V2 remains canonical; disabled is the default. No independent scheduler.
 """
+import ast
 import hashlib
+import re
 import json
 import tempfile
 from pathlib import Path
@@ -38,6 +40,156 @@ def bindings():
     result['config/purchase_v3_publication.json']=hashlib.sha256(
         json.dumps(cfg,sort_keys=True,separators=(',',':')).encode()).hexdigest()
     return result
+
+
+# Full bindings() remains the calculation/publication identity. Commercial
+# reuse is bound only to the actual collector and exact mailing input.
+COLLECTION_FILES=('config/steam_owned_library.json','config/mailing_policy.json',
+    'scripts/purchase_v3_shared_collection.py','scripts/purchase_ownership_evidence_v3.py',
+    'scripts/collect_purchase_offer_v3_shadow.py','scripts/build_fixed_package_purchase_options.py')
+MODEL_ROOTS={'load','number','ids','timestamp','canonical_key','rarity_archive_key','combined_current_offers'}
+# Exact pre-#904 stored schema-1 snapshot and mailing index, main@45dded497.
+# Schema 1 did not pin the scope or distinguish collection from calculation.
+# Do not bless arbitrary legacy observations. This proof expires with normal TTL.
+LEGACY_SIDE_BLOB='f2dd9d03d943c700991d20afb71a0d26df4d22f6'
+LEGACY_INDEX_BLOB='ed8e4a41ec9d0c1a1ccf2ed53f945d3eb1fabfd6'
+LEGACY_MODEL='cf459d58e9e2eea87162c7e7bd7f3a9b2b2d7b12ba184991edf7427adae1e1b9'
+LEGACY_PUBLICATION='529eecbe94c2cf99621e4dcdf279e870b0e29d968c98aa8fa31edd6cf3d07cc1'
+LEGACY_MODEL_COLLECTION='f67b82315bf1d8b09c721167064f8eb67cee5940c2e5ac0086682430dec46bae'
+LEGACY_NEW_PRODUCER='f5d8bb480de6320e4f5359a44461184f79b5aa2ebb94d8bf594879e616b87487'
+
+
+def git_blob(path):
+    raw=Path(path).read_bytes()
+    return hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\0'+raw).hexdigest()
+
+
+def collection_model_fingerprint(source=None):
+    """Fingerprint collection-facing code and its transitive module helpers."""
+    if source is None:
+        source=(ROOT/'scripts/purchase_offer_model_v3_shadow.py').read_text(encoding='utf-8')
+    tree=ast.parse(source)
+    functions={n.name:n for n in tree.body if isinstance(n,ast.FunctionDef)}
+    if len(functions)!=sum(isinstance(n,ast.FunctionDef) for n in tree.body):
+        raise ValueError('duplicate model function')
+    if not MODEL_ROOTS<=set(functions):
+        raise ValueError('missing collection model helper')
+    first=min(n.lineno for n in functions.values())
+    if any(n.lineno>=first and not isinstance(n,ast.FunctionDef) for n in tree.body):
+        raise ValueError('unclassified model module code')
+    if any(n.decorator_list for n in functions.values()):
+        raise ValueError('unclassified model decorators')
+    needed=set(MODEL_ROOTS)
+    pending=list(needed)
+    while pending:
+        for node in ast.walk(functions[pending.pop()]):
+            if isinstance(node,ast.Name) and node.id in functions and node.id not in needed:
+                needed.add(node.id)
+                pending.append(node.id)
+    parts=re.split(r'(?=^def )',source,flags=re.M)
+    selected=[parts[0].strip()]
+    for part in parts[1:]:
+        if part.split('(',1)[0][4:] in needed:
+            selected.append(part.strip())
+    if len(selected)!=len(needed)+1:
+        raise ValueError('unclassified collection model source')
+    return hashlib.sha256('\n\n'.join(selected).encode()).hexdigest()
+
+
+def collection_bindings():
+    result={p:digest(ROOT/p) for p in COLLECTION_FILES}
+    cfg=model.load(CONFIG)
+    cfg.pop('mode',None)
+    result['config/purchase_v3_publication.json']=hashlib.sha256(
+        json.dumps(cfg,sort_keys=True,separators=(',',':')).encode()).hexdigest()
+    result['model_collection_sha256']=collection_model_fingerprint()
+    source=Path(__file__).read_text(encoding='utf-8')
+    producer=next(n for n in ast.parse(source).body if isinstance(n,ast.FunctionDef)
+                  and n.name=='collect_in_existing_step')
+    result['publication_collection_sha256']=hashlib.sha256(
+        ast.get_source_segment(source,producer).strip().encode()).hexdigest()
+    return result
+
+
+def collection_scope():
+    """Bind the entire existing verified mailing input, not visible top100."""
+    import build_fixed_package_purchase_options as fixed
+    index,appids=fixed.load_current_appids()
+    if index.get('source_complete') is not True or index.get('manifest_complete') is not True:
+        raise ValueError('incomplete mailing source')
+    att=index['integrity_attestation']['mailing_chunks']
+    if len(att)!=index['chunk_count']:
+        raise ValueError('incomplete mailing chunk proof')
+    for n,row in enumerate(att,1):
+        path=index['chunk_pattern'].replace('NNN',f'{n:03d}')
+        if row['path']!=path or digest(ROOT/path)!=row['sha256']:
+            raise ValueError('changed mailing scope')
+    return {'source':index['source_updated_at_utc'],'index_blob':git_blob(fixed.MAILING_INDEX),
+            'chunk_sha256':[row['sha256'] for row in att],
+            'appids':[str(a) for a in appids],
+            'direct_subids':['Sub_'+str(a) for a in fixed.directly_discounted_subids(index)]}
+
+
+def legacy_compatible(doc, expected, scope):
+    old=doc.get('bindings') or {}
+    return (git_blob(SIDE)==LEGACY_SIDE_BLOB and scope.get('index_blob')==LEGACY_INDEX_BLOB
+            and expected.get('model_collection_sha256')==LEGACY_MODEL_COLLECTION
+            and expected.get('publication_collection_sha256')==LEGACY_NEW_PRODUCER
+            and old.get('scripts/purchase_offer_model_v3_shadow.py')==LEGACY_MODEL
+            and old.get('scripts/purchase_v3_publication.py')==LEGACY_PUBLICATION
+            and all(old.get(k)==expected[k] for k in (*COLLECTION_FILES,'config/purchase_v3_publication.json')))
+
+
+def validate_evidence(doc, scope, sale):
+    """Validate complete discovery, bundle accounting and bound owner/sale evidence."""
+    from purchase_v3_shared_collection import compact_sale_snapshot
+    public,personal,metrics=doc['public'],doc['personal'],doc['metrics']
+    rows=public['public_offer_observations']
+    keys=[row['id'] for row in rows]+public['missing_offer_ids']
+    bundles={row['id'] for row in rows if row['id'].startswith('Bundle_')}
+    personal_ids=[row['id'] for row in personal['rows']]
+    appids=set(scope['appids'])
+    if (public.get('schema_version')!=1 or public.get('source_app_count')!=len(appids)
+            or public.get('discovered_offer_count')!=len(keys)
+            or len(keys)!=len(set(keys)) or not all(model.canonical_key(k) for k in keys)
+            or not set(scope['direct_subids'])<=set(keys)
+            or any(not set(row['source_appids'])<=appids for row in rows)
+            or len(personal_ids)!=len(set(personal_ids)) or set(personal_ids)!=bundles
+            or personal.get('bundle_count')!=len(bundles)
+            or personal.get('observed_at_utc')!=doc['observed_at_utc']
+            or metrics.get('source_mailing_updated_at_utc')!=scope['source']
+            or metrics.get('regular_price_polling_added') is not False
+            or metrics['optimization_audit'].get('mode')!='actual_optimized_collection'
+            or metrics['optimization_audit'].get('budget_cap_kzt')!=
+                model.load(ROOT/'config/mailing_policy.json')['visible_paid_publication']['maximum_current_paid_price_kzt']):
+        raise ValueError('incomplete or changed commercial evidence')
+    # Existing collector validates currency, membership, price, owner, and
+    # observation clock. Reconstruct the exact sale snapshot without HTTP.
+    if compact_sale_snapshot(public,personal,model.load(OWNER),scope['source'])!=sale:
+        raise ValueError('sale/ownership evidence mismatch')
+    if metrics.get('sale_bundle_series')!=len(sale['entries']):
+        raise ValueError('incomplete sale series')
+
+
+def usable(doc, source, now):
+    """One read-only gate for reuse, full rebuild, and partial retention."""
+    try:
+        scope=collection_scope()
+        expected=collection_bindings()
+        if scope['source']!=source or digest(SALE)!=doc.get('sale_sha256'):
+            return False
+        if doc.get('schema_version')==2:
+            if doc.get('scope')!=scope or not fresh(doc,source,now,expected):
+                return False
+        elif doc.get('schema_version')==1:
+            if not fresh(doc,source,now,doc.get('bindings')) or not legacy_compatible(doc,expected,scope):
+                return False
+        else:
+            return False
+        validate_evidence(doc,scope,model.load(SALE))
+        return True
+    except (OSError,ValueError,TypeError,AttributeError,KeyError,SyntaxError,SystemExit):
+        return False
 
 
 def mode():
@@ -77,8 +229,11 @@ def collect_in_existing_step():
         fixed.main()
         return
     try:
-        expected=bindings()
-    except OSError:
+        expected=collection_bindings()
+        scope=collection_scope()
+        if scope['source']!=source:
+            raise ValueError('collection source mismatch')
+    except (OSError,ValueError,TypeError,AttributeError,KeyError,SyntaxError,SystemExit):
         fixed.main()
         print('PURCHASE_V3_COLLECTION=FALLBACK_MISSING_BINDING')
         return
@@ -86,7 +241,7 @@ def collect_in_existing_step():
     reuse=False
     try:
         existing=model.load(SIDE)
-        reuse=fresh(existing,source,now,expected) and SALE.exists() and digest(SALE)==existing.get('sale_sha256')
+        reuse=usable(existing,source,now)
     except (OSError,ValueError,TypeError,AttributeError):
         pass
     if reuse:
@@ -118,11 +273,12 @@ def collect_in_existing_step():
             metrics=model.load(tmp/'purchase-model-v3-collection-metrics.json')
             if metrics.get('source_mailing_updated_at_utc')!=source or metrics.get('optimization_audit',{}).get('mode')!='actual_optimized_collection':
                 raise ValueError('unbound optimized collection')
-            doc={'status':'complete','schema_version':1,'source_mailing_updated_at_utc':source,
-                 'observed_at_utc':personal['observed_at_utc'],'bindings':expected,
+            doc={'status':'complete','schema_version':2,'source_mailing_updated_at_utc':source,
+                 'observed_at_utc':personal['observed_at_utc'],'bindings':expected,'scope':scope,
                  'public':public,'personal':personal,'metrics':metrics}
             if not fresh(doc,source,datetime.now(timezone.utc),expected):
                 raise ValueError('invalid collection clock')
+            validate_evidence(doc,scope,sale)
             write(SALE,sale)
             doc['sale_sha256']=digest(SALE)
             write(SIDE,doc)
@@ -202,7 +358,7 @@ def attach_view(ready,items,payload,now):
         source=payload.get('source_mailing_updated_at_utc')
         current=model.load(SIDE)
         expected=bindings()
-        if not fresh(current,source,now,expected) or digest(SALE)!=current.get('sale_sha256'):
+        if not usable(current,source,now):
             clear_view(ready,'missing_or_stale_collection')
             return
         clock=model.timestamp(current['observed_at_utc'])
@@ -259,14 +415,16 @@ def requires_full_build(payload, visual, now):
         source=payload.get('source_mailing_updated_at_utc')
         current=model.load(SIDE)
         expected=bindings()
-        if not fresh(current,source,now,expected) or digest(SALE)!=current.get('sale_sha256'):
+        if not usable(current,source,now):
             return False
         view=visual.get(VIEW)
         return not (isinstance(view,dict) and visual.get('purchase_v3_status',{}).get('status')=='available'
                     and view.get('source_mailing_updated_at_utc')==source
                     and view.get('source_observation_sha256')==digest(SIDE)
                     and view.get('source_sale_sha256')==digest(SALE)
-                    and view.get('bindings')==expected)
+                    and view.get('bindings')==expected
+                    and not any((model.timestamp(c.get('end_utc')) or now+timedelta(seconds=1))<=now
+                                for c in view.get('items',[])))
     except (OSError,ValueError,TypeError,AttributeError):
         return False
 
@@ -284,12 +442,13 @@ def retain_or_clear_view(ready,now):
     try:
         source=ready.get('commercial_source_mailing_updated_at_utc') or ready.get('source_mailing_updated_at_utc')
         doc=model.load(SIDE)
-        if (not fresh(doc,source,now,bindings()) or view.get('source_mailing_updated_at_utc')!=source
+        if (not usable(doc,source,now) or view.get('bindings')!=bindings()
+                or view.get('source_mailing_updated_at_utc')!=source
                 or view.get('source_observation_sha256')!=digest(SIDE)
                 or view.get('source_sale_sha256')!=digest(SALE)
                 or any((model.timestamp(c.get('end_utc')) or now+timedelta(seconds=1))<=now for c in view.get('items',[]))):
             clear_view(ready,'full_scope_rebuild_required')
-    except (OSError,ValueError,TypeError):
+    except (OSError,ValueError,TypeError,KeyError,AttributeError):
         clear_view(ready,'full_scope_rebuild_required')
 
 

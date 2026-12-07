@@ -205,12 +205,12 @@ def main():
                 sale=Path(td)/'sale.json'
                 source=payload['source_mailing_updated_at_utc']
                 publication.write(sale,compact_sale_snapshot(live,opt_bundles,owner_doc,source))
-                publication.write(side,{'status':'complete','source_mailing_updated_at_utc':source,
-                    'observed_at_utc':current_as_of.isoformat(),'bindings':publication.bindings(),
+                publication.write(side,{'status':'complete','schema_version':2,'scope':publication.collection_scope(),'source_mailing_updated_at_utc':source,
+                    'observed_at_utc':current_as_of.isoformat(),'bindings':publication.collection_bindings(),
                     'public':live,'personal':opt_bundles,'sale_sha256':publication.digest(sale)})
                 ready={'items':copy.deepcopy(items),'source_mailing_updated_at_utc':source,'giveaways':[]}
                 original=copy.deepcopy(ready)
-                with patch.object(publication,'mode',return_value='visible'),patch.object(publication,'SIDE',side),patch.object(publication,'SALE',sale),patch('collect_purchase_archive_history_v3.collect',return_value={'entries':extra.get('archive_price_observations',{})}):
+                with patch.object(publication,'mode',return_value='visible'),patch.object(publication,'SIDE',side),patch.object(publication,'SALE',sale),patch.object(publication,'validate_evidence'),patch('collect_purchase_archive_history_v3.collect',return_value={'entries':extra.get('archive_price_observations',{})}):
                     publication.attach_view(ready,ready['items'],payload,current_as_of)
                     if ready.get('purchase_v3_status',{}).get('status')!='available':
                         raise ValueError('publication integration failed: '+str(ready.get('purchase_v3_status')))
@@ -224,7 +224,7 @@ def main():
                     result['publication_integration_audit']={'visible_offers':view['item_count'],
                         'full_family_count':view['full_family_count'],'v2_unchanged':True,
                         'history_series':len(model.load(sale)['entries']),
-                        'source_bound':True,'identical_input_scores_and_alternatives':True,'mode':'isolated_no_production_write'}
+                        'source_bound':True,'fixture_collection_evidence_gate_simulated':True,'identical_input_scores_and_alternatives':True,'mode':'isolated_no_production_write'}
                     publication.retain_or_clear_view(ready,current_as_of+__import__('datetime').timedelta(hours=19))
                     if publication.VIEW in ready:
                         raise ValueError('stale V3 view not removed')

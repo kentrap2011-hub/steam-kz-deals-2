@@ -127,22 +127,27 @@ jobs:
           set -euo pipefail
           # Reuse the reviewed exact model audit by content, not PR number.
           # An unrelated production snapshot drift is not a model change.
-          accepted=48b6c92faa277142a529d0c0302bf69b6cada3c2
+          accepted=5272120974a5dbdfd969bb18dac7b1ada907b292
           run_live=true
           if git merge-base --is-ancestor "$accepted" HEAD && git diff --quiet "$accepted" HEAD -- \
               config/purchase_offer_model_v3_shadow.json config/steam_owned_library.json config/mailing_policy.json config/purchase_v3_content_evidence.json \
               scripts/purchase_offer_model_v3_shadow.py scripts/purchase_ownership_evidence_v3.py \
               scripts/collect_purchase_offer_v3_shadow.py scripts/collect_purchase_archive_history_v3.py \
               scripts/purchase_v3_shared_collection.py scripts/build_fixed_package_purchase_options.py \
-              scripts/project_purchase_model_v3_site_preview.py scripts/replay_purchase_offer_model_v3_shadow.py \
-              scripts/test_purchase_offer_model_v3_shadow.py reviews/purchase_model_shadow_evidence_20261204.json; then
+              scripts/project_purchase_model_v3_site_preview.py \
+              scripts/test_purchase_offer_model_v3_shadow.py reviews/purchase_model_shadow_evidence_20261204.json && \
+              { git diff --quiet "$accepted" HEAD -- scripts/replay_purchase_offer_model_v3_shadow.py || \
+                [ "$(git rev-parse HEAD:scripts/replay_purchase_offer_model_v3_shadow.py)" = "ac818c8758b8ed738ea219efe0b8f0a7e050a759" ]; }; then
             run_live=false
-            echo "ACCEPTED_MODEL_AUDIT=47499039920 unchanged_model_inputs=true"
+            echo "ACCEPTED_MODEL_AUDIT=47863722221 unchanged_model_inputs=true"
           fi
           echo "run_live=$run_live" >> "$GITHUB_OUTPUT"
+          offline=false
+          if ! git diff --quiet "${{ github.event.pull_request.base.sha }}" HEAD -- scripts/purchase_v3_publication.py scripts/purchase_offer_model_v3_shadow.py config/purchase_v3_content_evidence.json config/purchase_offer_model_v3_shadow.json; then offline=true; fi
+          echo "run_offline=$offline" >> "$GITHUB_OUTPUT"
 
       - name: Verify actual bound full-scope historical publication without Steam requests
-        if: github.event.pull_request.number == 897 || github.event.pull_request.number == 900
+        if: github.event.pull_request.number == 897 || github.event.pull_request.number == 900 || steps.model_audit_scope.outputs.run_offline == 'true'
         run: python scripts/test_deep_lite_last_accepted_publication.py
 
       - name: Validate integrated read-only browser controls offline

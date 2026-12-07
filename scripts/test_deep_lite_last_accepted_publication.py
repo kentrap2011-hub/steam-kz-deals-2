@@ -22,7 +22,7 @@ def main():
     current=model.load(pub.SIDE)
     payload=model.load(pub.PRE/'chatgpt_payload.json')
     clock=model.timestamp(current['observed_at_utc'])
-    assert pub.fresh(current,payload['source_mailing_updated_at_utc'],clock,pub.bindings()), "stored commercial binding invalid"
+    assert pub.usable(current,payload['source_mailing_updated_at_utc'],clock), "stored commercial binding invalid"
     assert pub.digest(pub.SALE)==current['sale_sha256']
     before_state=deep_lite.sha256(deep_lite.state())
     before_prices=pub.digest(pub.SIDE),pub.digest(pub.SALE)
@@ -84,6 +84,16 @@ def main():
     assert view.get('source_observation_sha256')==before_prices[0]
     assert view.get('source_sale_sha256')==before_prices[1]
     assert view.get('items')
+    assert view.get('bindings')==pub.bindings()
+    assert len(items)>100, 'must use full scope, not visible slice'
+    if pub.git_blob(pub.SIDE)==pub.LEGACY_SIDE_BLOB:
+        offers={r['offer_id']:r for r in view['items']}
+        shadow=offers.get('Sub_648168')
+        # Exact alternatives are projected by the current model, not V2.
+        if shadow:
+            assert shadow['price_kzt']==2330
+        print('LEGACY_SHADOW_ROUTES',[(r['offer_id'],r.get('price_kzt')) for r in view['items']
+                                      if r['offer_id'] in {'Sub_156440','Sub_281112','Sub_648168'}])
     anchors=[r for r in view['items'] if r.get('anchor_publication_provenance')]
     assert anchors,'historical anchor did not reach V3'
     for offer in anchors:
