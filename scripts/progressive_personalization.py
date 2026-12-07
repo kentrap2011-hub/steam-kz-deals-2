@@ -196,7 +196,13 @@ def _fast_stage(pass1_entry):
     return 'error', None
 
 
-def build_state_index(context_rows=None, projection_doc=None, taste_entries=None):
+def build_state_index(context_rows=None, projection_doc=None, taste_entries=None, *, _pass1_work_only=False):
+    """Build the full publication state, or its exact current PASS 1 work subset.
+
+    Work preparation never consumes historical publication evidence, display
+    dates, or Dossier/recovery diagnostics. Strict current state selection and
+    exact current Lite acceptance remain shared with the full producer.
+    """
     load_contract()
     context_rows = context_rows if context_rows is not None else load_jsonl(PROGRESSIVE_CONTEXT)
     projection_doc = projection_doc if projection_doc is not None else load_json(TASTE_PROJECTION)
@@ -210,11 +216,14 @@ def build_state_index(context_rows=None, projection_doc=None, taste_entries=None
         projection_doc,
         queue_rows,
     )
-    try:
-        current_dossier_binding = progressive_pass2.current_dossier_binding()
-    except Exception:
-        current_dossier_binding = {}
-    dossier_work_doc = progressive_pass2.load_json(progressive_pass2.DOSSIER_WORK)
+    current_dossier_binding = {}
+    dossier_work_doc = {}
+    if not _pass1_work_only:
+        try:
+            current_dossier_binding = progressive_pass2.current_dossier_binding()
+        except Exception:
+            pass
+        dossier_work_doc = progressive_pass2.load_json(progressive_pass2.DOSSIER_WORK)
     deep_work_doc = progressive_pass2.load_json(progressive_pass2.WORK)
     lite_active = deep_lite.contract()['active']
     lite_matches = deep_lite.accepted_current_index(
@@ -227,7 +236,7 @@ def build_state_index(context_rows=None, projection_doc=None, taste_entries=None
             str(appid) for row in context_rows if row.get('family_type') == 'base_game'
             for appid in (row.get('semantic_condition') or {}).get('base_appids', [])
         })
-        if lite_active and (deep_lite.contract().get('publication_authority') or {}).get('enabled') is True
+        if not _pass1_work_only and lite_active and (deep_lite.contract().get('publication_authority') or {}).get('enabled') is True
         else {}
     )
     # A previous-generation manifest may legitimately still exist while PASS 1
@@ -245,8 +254,9 @@ def build_state_index(context_rows=None, projection_doc=None, taste_entries=None
         if row.get('family_id') and row.get('work_id') in current_work_ids
     }
     current_pin_identity = ((generation.get('profile_pin') or {}).get('profile_identity') or {})
-    current_profile_version_date = progressive_profile_content_dates.profile_version_date(
-        current_pin_identity
+    current_profile_version_date = (
+        progressive_profile_content_dates.profile_version_date(current_pin_identity)
+        if not _pass1_work_only else None
     )
 
     index = {}
@@ -272,6 +282,60 @@ def build_state_index(context_rows=None, projection_doc=None, taste_entries=None
         lite_match = lite_matches.get(binding.get('work_id')) if binding else None
         lite_entry, lite_work = lite_match if lite_match is not None else (None, None)
         lite_complete = lite_entry is not None and lite_entry['fit_status'] in {'fit', 'not_fit'}
+        # Fast remains the provisional current result when no compatible reusable
+        # cache already resolved the identity.
+        if cache_state.get('analysis_semantic_source') != 'compatible_cache' and pass1_entry is not None:
+            pass1_state = progressive_pass1.project_state(binding, pass1_state_doc)
+            if pass1_state is not None:
+                state = pass1_state
+                state['analysis_resolution_pass'] = 'pass1'
+
+        # Authoritative Deep always wins. Unresolved Deep is diagnostic/recovery
+        # state only and must not erase a valid Fast or reusable-cache success.
+        if deep_authoritative is not None:
+            deep_state = progressive_pass2.project_state(binding, pass2_state_doc)
+            if deep_state is not None:
+                state = deep_state
+        elif deep_entry is not None and state.get('analysis_state') not in {'analyzed_fit', 'analyzed_not_fit'}:
+            deep_state = progressive_pass2.project_state(binding, pass2_state_doc)
+            if deep_state is not None:
+                state = deep_state
+
+        # Lite replaces the old Deep verdict only after exact accepted current
+        # GitHub proof. Historical V2 completion remains intact and auditable.
+        if lite_complete:
+            lite_outcome = (
+                'analyzed_fit' if lite_entry['fit_status'] == 'fit'
+                else 'analyzed_not_fit'
+            )
+            state = _base_state(
+                lite_outcome,
+                fit=('strong' if lite_entry['fit_points'] >= 42 else 'moderate')
+                if lite_outcome == 'analyzed_fit' else None,
+                evaluated_at=lite_entry['accepted_at_utc'],
+                source='deep_lite',
+            )
+            state['analysis_resolution_pass'] = 'pass2'
+            state['semantic_generation_id'] = binding['semantic_generation_id']
+            state['pass2_attempted'] = True
+
+        if lite_active and not lite_complete:
+            # Do not silently recycle Fast or old Deep V1/V2 recommendations
+            # while the replacement Lite analysis has not yet been accepted.
+            state = _base_state('not_analyzed', source='deep_lite_pending')
+            if binding:
+                state['semantic_generation_id'] = binding.get('semantic_generation_id')
+        authoritative_completed = (
+            lite_complete if lite_active else deep_authoritative is not None
+        )
+        if _pass1_work_only:
+            index[family_id] = {
+                'analysis_state': state.get('analysis_state'),
+                'analysis_semantic_source': state.get('analysis_semantic_source'),
+                'deep_authoritative_completed': authoritative_completed,
+            }
+            continue
+
         # Historical completion is independent from current semantic authority.
         # It is never fed into ranking, personalized scores or taste_entry.
         historical = progressive_deep_history.latest_completed(
@@ -323,49 +387,6 @@ def build_state_index(context_rows=None, projection_doc=None, taste_entries=None
             'last_completed_score_findings': deepcopy(old_result.get('score_findings') or []),
         }
 
-        # Fast remains the provisional current result when no compatible reusable
-        # cache already resolved the identity.
-        if cache_state.get('analysis_semantic_source') != 'compatible_cache' and pass1_entry is not None:
-            pass1_state = progressive_pass1.project_state(binding, pass1_state_doc)
-            if pass1_state is not None:
-                state = pass1_state
-                state['analysis_resolution_pass'] = 'pass1'
-
-        # Authoritative Deep always wins. Unresolved Deep is diagnostic/recovery
-        # state only and must not erase a valid Fast or reusable-cache success.
-        if deep_authoritative is not None:
-            deep_state = progressive_pass2.project_state(binding, pass2_state_doc)
-            if deep_state is not None:
-                state = deep_state
-        elif deep_entry is not None and state.get('analysis_state') not in {'analyzed_fit', 'analyzed_not_fit'}:
-            deep_state = progressive_pass2.project_state(binding, pass2_state_doc)
-            if deep_state is not None:
-                state = deep_state
-
-        # Lite replaces the old Deep verdict only after exact accepted current
-        # GitHub proof. Historical V2 completion remains intact and auditable.
-        if lite_complete:
-            lite_outcome = (
-                'analyzed_fit' if lite_entry['fit_status'] == 'fit'
-                else 'analyzed_not_fit'
-            )
-            state = _base_state(
-                lite_outcome,
-                fit=('strong' if lite_entry['fit_points'] >= 42 else 'moderate')
-                if lite_outcome == 'analyzed_fit' else None,
-                evaluated_at=lite_entry['accepted_at_utc'],
-                source='deep_lite',
-            )
-            state['analysis_resolution_pass'] = 'pass2'
-            state['semantic_generation_id'] = binding['semantic_generation_id']
-            state['pass2_attempted'] = True
-
-        if lite_active and not lite_complete:
-            # Do not silently recycle Fast or old Deep V1/V2 recommendations
-            # while the replacement Lite analysis has not yet been accepted.
-            state = _base_state('not_analyzed', source='deep_lite_pending')
-            if binding:
-                state['semantic_generation_id'] = binding.get('semantic_generation_id')
         fast_stage_state, fast_stage_outcome = _fast_stage(pass1_entry)
         queue_row = queue_by_family.get(family_id) or {}
         semantic_input = progressive_pass2._semantic_input(queue_row)
@@ -457,9 +478,7 @@ def build_state_index(context_rows=None, projection_doc=None, taste_entries=None
         state['deep_stage_outcome'] = deep_outcome
         state['deep_recovery_state'] = deep_recovery
         state['effective_analysis_source'] = effective_source
-        state['deep_authoritative_completed'] = (
-            lite_complete if lite_active else deep_authoritative is not None
-        )
+        state['deep_authoritative_completed'] = authoritative_completed
         state['deep_first_pass_attempted'] = (
             lite_entry is not None if lite_active else deep_entry is not None
         )
@@ -517,6 +536,11 @@ def build_state_index(context_rows=None, projection_doc=None, taste_entries=None
             'pass1_current_generation_id': generation['semantic_generation_id'] if binding else None,
         }
     return index
+
+
+def build_pass1_work_state_index(context_rows=None, projection_doc=None, taste_entries=None):
+    return build_state_index(context_rows, projection_doc, taste_entries, _pass1_work_only=True)
+
 
 def publication_state(state):
     """Project a card, without mutating strict current-generation state."""

@@ -1,6 +1,7 @@
 """Offline regression for historical publication; never mutate production."""
 import copy
 import unittest
+from unittest.mock import patch
 
 import deep_lite
 import deep_lite_last_accepted as history
@@ -126,6 +127,20 @@ class LastAccepted(unittest.TestCase):
         verified=history.accepted_publication_index(original)
         self.assertGreater(len(verified),0,"Canonical acceptance and original Dossier proof must restore real history")
         idx=progressive.build_state_index()
+        # On real committed data, compare every field consumed by PASS 1.
+        # Fail immediately if work preparation performs publication-only proof
+        # or any display-date / Dossier-stage lookup.
+        with (
+            patch.object(history, 'accepted_publication_index', side_effect=AssertionError('historical publication in work preparation')),
+            patch.object(progressive.progressive_profile_content_dates, 'profile_version_date', side_effect=AssertionError('display date in work preparation')),
+            patch.object(progressive.progressive_deep_history, 'latest_completed', side_effect=AssertionError('historical completion in work preparation')),
+            patch.object(progressive.progressive_pass2, 'dossier_stage_state', side_effect=AssertionError('Dossier presentation in work preparation')),
+            patch.object(progressive.progressive_pass2, 'deep_recovery_state', side_effect=AssertionError('recovery presentation in work preparation')),
+        ):
+            work = progressive.build_pass1_work_state_index()
+        fields = ('analysis_state', 'analysis_semantic_source', 'deep_authoritative_completed')
+        self.assertEqual(work, {k: {field: row.get(field) for field in fields} for k, row in idx.items()})
+        print("PASS1_CURRENT_STATE_EQUIVALENCE_OK", len(work))
         provisional=[s for s in idx.values() if s.get("last_accepted_publication")]
         self.assertGreater(len(provisional),0,"Real current catalogue must retain historical assessments")
         for s in provisional:
