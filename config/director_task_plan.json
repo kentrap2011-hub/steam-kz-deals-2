@@ -2,7 +2,7 @@
   "schema_version": 1,
   "contract": "DIRECTOR-FORWARD-TASK-REGISTRY-V1",
   "source_board": "DIRECTOR_TASK_BOARD.md",
-  "last_curated_on": "2026-12-02",
+  "last_curated_on": "2026-12-07",
   "maintenance": "Director and task tooling must update this canonical forward registry together with the Board's forward sections. Publication validates current Board forward references and the Deep dependency map; historical accepted sections are not current state. Every changed item must receive its actual updated_at_utc timestamp (ISO UTC).",
   "items": [
     {
@@ -4337,6 +4337,24 @@
       "blocker": "",
       "updated_on": "2026-12-02",
       "updated_at_utc": "2026-12-02T14:52:03Z",
+      "recent_completion": false
+    },
+    {
+      "id": "purchase-v3-reuse-commercial-observations-01",
+      "title": "Пересчёт V3 без повторного сбора Steam",
+      "goal": "Разделить привязки коммерческих наблюдений и расчёта V3, сохраняя актуальность и полноту исходных данных.",
+      "status": "active",
+      "effort": "средняя",
+      "effort_reason": "Локальное исправление привязок и регрессии.",
+      "urgency": "высокая",
+      "urgency_reason": "V3 возвращается на резервную модель после исправления DLC.",
+      "task_file": "WORKER_TASK_PURCHASE_V3_REUSE_COMMERCIAL_OBSERVATIONS_01.md",
+      "worker_slot": "ЧАТ 1",
+      "order": null,
+      "depends_on": [],
+      "blocker": "",
+      "updated_on": "2026-12-07",
+      "updated_at_utc": "2026-12-07T16:42:00Z",
       "recent_completion": false
     }
   ]
