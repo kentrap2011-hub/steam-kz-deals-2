@@ -5,6 +5,7 @@ from tempfile import TemporaryDirectory
 from pathlib import Path
 from datetime import datetime, timezone, timedelta
 import json
+from copy import deepcopy
 import purchase_v3_publication as p
 import build_fixed_package_purchase_options as fixed
 import purchase_offer_model_v3_shadow as m
@@ -57,7 +58,7 @@ class PublicationTest(unittest.TestCase):
                 p.write(shadow_dir/'purchase-model-v3-personal-bundles.json',{'observed_at_utc':self.now.isoformat()})
                 p.write(shadow_dir/'purchase-model-v3-collection-metrics.json',
                         {'source_mailing_updated_at_utc':self.source,'optimization_audit':{'mode':'actual_optimized_collection'}})
-            with patch.object(p,'mode',return_value='collect'),patch.object(p,'SIDE',side),patch.object(p,'SALE',sale),patch.object(fixed,'MAILING_INDEX',index),patch.object(fixed,'OUT',out),patch.object(p,'bindings',return_value={'x':'y'}),patch.object(fixed,'main',side_effect=fake_fixed) as run,patch('purchase_v3_shared_collection.compact_sale_snapshot',return_value={'entries':{}}):
+            with patch.object(p,'mode',return_value='collect'),patch.object(p,'SIDE',side),patch.object(p,'SALE',sale),patch.object(fixed,'MAILING_INDEX',index),patch.object(fixed,'OUT',out),patch.object(p,'collection_bindings',return_value={'x':'y'}),patch.object(p,'collection_scope',return_value={'source':self.source}),patch.object(p,'validate_evidence'),patch.object(fixed,'main',side_effect=fake_fixed) as run,patch('purchase_v3_shared_collection.compact_sale_snapshot',return_value={'entries':{}}):
                 p.collect_in_existing_step()
                 self.assertEqual(m.load(out),{'v2':True})
                 self.assertEqual(m.load(side)['status'],'complete')
@@ -80,7 +81,7 @@ class PublicationTest(unittest.TestCase):
             side=root/'side.json'
             p.write(index,{'source_updated_at_utc':self.source})
             p.write(out,{'source_mailing_updated_at_utc':self.source})
-            with patch.object(p,'mode',return_value='visible'),patch.object(p,'SIDE',side),patch.object(p,'SALE',root/'sale.json'),patch.object(fixed,'MAILING_INDEX',index),patch.object(fixed,'OUT',out),patch.object(p,'bindings',return_value={'new':'binding'}),patch.object(fixed,'main') as run:
+            with patch.object(p,'mode',return_value='visible'),patch.object(p,'SIDE',side),patch.object(p,'SALE',root/'sale.json'),patch.object(fixed,'MAILING_INDEX',index),patch.object(fixed,'OUT',out),patch.object(p,'collection_bindings',return_value={'new':'binding'}),patch.object(p,'collection_scope',return_value={'source':self.source}),patch.object(p,'validate_evidence'),patch.object(fixed,'main') as run:
                 p.collect_in_existing_step()
                 run.assert_called_once_with()
                 self.assertFalse(side.exists())
@@ -110,12 +111,12 @@ class PublicationTest(unittest.TestCase):
             p.write(sale,{'entries':{}})
             bind={'x':'y'}
             payload={'source_mailing_updated_at_utc':self.source}
-            p.write(side,{'status':'complete','source_mailing_updated_at_utc':self.source,
+            p.write(side,{'status':'complete','schema_version':2,'scope':{'source':self.source},'source_mailing_updated_at_utc':self.source,
                 'observed_at_utc':self.now.isoformat(),'bindings':bind,'sale_sha256':p.digest(sale)})
             view={'source_mailing_updated_at_utc':self.source,'bindings':bind,
                 'source_observation_sha256':p.digest(side),'source_sale_sha256':p.digest(sale)}
             visual={p.VIEW:view,'purchase_v3_status':{'status':'available'}}
-            with patch.object(p,'mode',return_value='visible'),patch.object(p,'SIDE',side),patch.object(p,'SALE',sale),patch.object(p,'bindings',return_value=bind):
+            with patch.object(p,'mode',return_value='visible'),patch.object(p,'SIDE',side),patch.object(p,'SALE',sale),patch.object(p,'bindings',return_value=bind),patch.object(p,'collection_bindings',return_value=bind),patch.object(p,'collection_scope',return_value={'source':self.source}),patch.object(p,'validate_evidence'):
                 self.assertTrue(p.requires_full_build(payload,{},self.now))
                 self.assertFalse(p.requires_full_build(payload,visual,self.now))
                 self.assertFalse(p.requires_full_build(payload,{},self.now+timedelta(hours=19)))
@@ -221,7 +222,7 @@ class PublicationTest(unittest.TestCase):
             p.write(owner_path,{})
             p.write(sale,{'entries':{}})
             bindings={'x':'y'}
-            p.write(side,{'status':'complete','source_mailing_updated_at_utc':self.source,
+            p.write(side,{'status':'complete','schema_version':2,'scope':{'source':self.source},'source_mailing_updated_at_utc':self.source,
                 'observed_at_utc':clock.isoformat(),'bindings':bindings,
                 'sale_sha256':p.digest(sale),'public':public,'personal':personal})
             for name,doc in [('store_snapshot.json',store),('fixed_package_options.json',fixed_doc),
@@ -229,7 +230,7 @@ class PublicationTest(unittest.TestCase):
                 p.write(root/name,doc)
             ready={'items':items}
             payload={'source_mailing_updated_at_utc':self.source,'fx_binding':{'kzt_per_rub':5.5}}
-            with patch.object(p,'mode',return_value='visible'),patch.object(p,'PRE',root),patch.object(p,'SIDE',side),patch.object(p,'SALE',sale),patch.object(p,'OWNER',owner_path),patch.object(p,'bindings',return_value=bindings),patch('purchase_ownership_evidence_v3.shadow_ownership',return_value=owner),patch('collect_purchase_archive_history_v3.collect',return_value={'entries':{}}):
+            with patch.object(p,'mode',return_value='visible'),patch.object(p,'PRE',root),patch.object(p,'SIDE',side),patch.object(p,'SALE',sale),patch.object(p,'OWNER',owner_path),patch.object(p,'bindings',return_value=bindings),patch.object(p,'collection_bindings',return_value=bindings),patch.object(p,'collection_scope',return_value={'source':self.source}),patch.object(p,'validate_evidence'),patch('purchase_ownership_evidence_v3.shadow_ownership',return_value=owner),patch('collect_purchase_archive_history_v3.collect',return_value={'entries':{}}):
                 p.attach_view(ready,items,payload,clock)
             self.assertEqual(ready['purchase_v3_status']['status'],'available')
             self.assertEqual(ready[p.VIEW]['items'],expected['items'])
@@ -267,6 +268,74 @@ class PublicationTest(unittest.TestCase):
         self.assertFalse(full_scope_matches({},[],full_scope_rebuilt=True))
         duplicate=dict(visible,giveaway_analysis_source={'cards':rows+[rows[0]]})
         self.assertFalse(full_scope_matches(duplicate,rows,full_scope_rebuilt=True))
+
+
+    def test_collection_fingerprint_excludes_scoring_only_changes(self):
+        source=(p.ROOT/'scripts/purchase_offer_model_v3_shadow.py').read_text()
+        baseline=p.collection_model_fingerprint(source)
+        # A change inside the scorer body is not a collection change.
+        changed=source.replace("    scores = score_offers(", "    # scorer-only revision\n    scores = score_offers(",1)
+        self.assertNotEqual(changed,source)
+        self.assertEqual(p.collection_model_fingerprint(changed),baseline)
+        changed=source.replace("def number(x):","def number(x):\n    # collection helper revision",1)
+        self.assertNotEqual(p.collection_model_fingerprint(changed),baseline)
+
+    def test_actual_stored_observations_and_new_schema_fail_closed(self):
+        # Use the actual committed snapshot, at its own observation clock;
+        # never refresh Steam or move the real files.
+        current=m.load(p.SIDE)
+        clock=m.timestamp(current['observed_at_utc'])
+        source=current['source_mailing_updated_at_utc']
+        scope=p.collection_scope()
+        expected=p.collection_bindings()
+        self.assertTrue(p.usable(current,source,clock))
+        self.assertTrue(p.requires_full_build({'source_mailing_updated_at_utc':source},{},clock))
+        self.assertFalse(p.usable(current,'different',clock))
+        self.assertFalse(p.usable(current,source,clock+timedelta(hours=19)))
+        if current['schema_version']==1:
+            self.assertEqual(p.git_blob(p.SIDE),p.LEGACY_SIDE_BLOB)
+            self.assertEqual(expected['model_collection_sha256'],p.LEGACY_MODEL_COLLECTION)
+        with patch.object(p,'collection_bindings',return_value={**expected,'config/steam_owned_library.json':'changed'}):
+            self.assertFalse(p.usable(current,source,clock))
+        with patch.object(p,'collection_bindings',return_value={**expected,'model_collection_sha256':'changed'}):
+            self.assertFalse(p.usable(current,source,clock))
+        with patch.object(p,'collection_scope',return_value={**scope,'index_blob':'changed','appids':scope['appids'][:-1]}):
+            self.assertFalse(p.usable(current,source,clock))
+        with TemporaryDirectory() as td:
+            side=Path(td)/'side.json'
+            sale=Path(td)/'sale.json'
+            sale.write_bytes(p.SALE.read_bytes())
+            with patch.object(p,'SIDE',side),patch.object(p,'SALE',sale):
+                doc=deepcopy(current)
+                doc.update(schema_version=2,scope=scope,bindings=expected)
+                p.write(side,doc)
+                self.assertTrue(p.usable(doc,source,clock))
+                view={'source_mailing_updated_at_utc':source,'source_observation_sha256':p.digest(side),
+                      'source_sale_sha256':p.digest(sale),'bindings':p.bindings()}
+                visual={p.VIEW:view,'purchase_v3_status':{'status':'available'}}
+                self.assertFalse(p.requires_full_build({'source_mailing_updated_at_utc':source},visual,clock))
+                with patch.object(p,'bindings',return_value={'new_scoring_revision':True}):
+                    self.assertTrue(p.usable(doc,source,clock))
+                    self.assertTrue(p.requires_full_build({'source_mailing_updated_at_utc':source},visual,clock))
+                    with patch.object(fixed,'main') as collect,patch.object(p,'datetime') as dt:
+                        dt.now.return_value=clock
+                        p.collect_in_existing_step()
+                        collect.assert_called_once_with() # normal V2 only, no V3 shadow collection
+                    p.retain_or_clear_view(visual,clock)
+                    self.assertNotIn(p.VIEW,visual)
+                broken=deepcopy(doc)
+                broken['personal']['rows'].pop()
+                self.assertFalse(p.usable(broken,source,clock))
+                broken=deepcopy(doc)
+                broken['public']['public_offer_observations'].pop()
+                self.assertFalse(p.usable(broken,source,clock))
+                broken=deepcopy(doc)
+                broken['scope']={**scope,'index_blob':'different'}
+                self.assertFalse(p.usable(broken,source,clock))
+                sale.write_bytes(sale.read_bytes()+b' ')
+                self.assertFalse(p.usable(doc,source,clock))
+                self.assertFalse(p.requires_full_build({'source_mailing_updated_at_utc':source},{},clock))
+
 
 if __name__=='__main__':
     unittest.main()
