@@ -149,9 +149,11 @@ def main():
         current_as_of=model.timestamp(bundles.get('observed_at_utc'))
         if not current_as_of or current_as_of<as_of:
             raise SystemExit('invalid current commercial clock')
+        import purchase_v3_publication as publication
+        current_extra=publication.scoring_evidence(owner,extra.get('archive_price_observations',{}))
         scenario=model.replay(items,model.load(pre/'store_snapshot.json'),
             model.load(pre/'fixed_package_options.json'), model.load(pre/'content_metadata.json'),
-            model.load(pre/'history_snapshot.json'),{**extra,'ownership':owner},current_as_of,rate,
+            model.load(pre/'history_snapshot.json'),current_extra,current_as_of,rate,
             model.load(model.CONFIG),model.load('config/mailing_policy.json'),current_inputs=(live,bundles))
         scenario['semantic_snapshot_at_utc']=as_of.isoformat()
         scenario['fx_rate_from_frozen_payload']=rate
@@ -166,7 +168,7 @@ def main():
                 raise ValueError('optimized comparison clock mismatch')
             optimized=model.replay(items,model.load(pre/'store_snapshot.json'),
                 model.load(pre/'fixed_package_options.json'),model.load(pre/'content_metadata.json'),
-                model.load(pre/'history_snapshot.json'),{**extra,'ownership':owner},current_as_of,rate,
+                model.load(pre/'history_snapshot.json'),current_extra,current_as_of,rate,
                 model.load(model.CONFIG),model.load('config/mailing_policy.json'),current_inputs=(live,opt_bundles))
             full_eligible={r['offer_id']:r for r in scenario['offers'] if r['score'] is not None and not r['blocked']}
             opt_eligible={r['offer_id']:r for r in optimized['offers'] if r['score'] is not None and not r['blocked']}
@@ -199,12 +201,16 @@ def main():
                     if ready.get('purchase_v3_status',{}).get('status')!='available':
                         raise ValueError('publication integration failed: '+str(ready.get('purchase_v3_status')))
                     view=ready[publication.VIEW]
+                    from project_purchase_model_v3_site_preview import project
+                    expected_view=project({'joint_current_scenario':scenario,'published_scope_exact':True},model.load(model.CONFIG),model.load('config/mailing_policy.json'))
+                    if view['items']!=expected_view['items']:
+                        raise ValueError('live V3 publication scores/alternatives differ from identical-input replay')
                     if ready['items']!=original['items'] or ready['giveaways']!=original['giveaways']:
                         raise ValueError('V3 mutated canonical V2 or giveaway scope')
                     result['publication_integration_audit']={'visible_offers':view['item_count'],
                         'full_family_count':view['full_family_count'],'v2_unchanged':True,
                         'history_series':len(model.load(sale)['entries']),
-                        'source_bound':True,'mode':'isolated_no_production_write'}
+                        'source_bound':True,'identical_input_scores_and_alternatives':True,'mode':'isolated_no_production_write'}
                     publication.retain_or_clear_view(ready,current_as_of+__import__('datetime').timedelta(hours=19))
                     if publication.VIEW in ready:
                         raise ValueError('stale V3 view not removed')
