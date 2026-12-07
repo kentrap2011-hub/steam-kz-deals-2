@@ -144,9 +144,12 @@
       "canonical_launcher_prompt": "config/deep_lite_resume_worker_prompt.md",
       "journal": "immutable per-game V2 delta, exact GitHub pin and input identity, calibration-bound ordered insertion; direct JavaScript Code Mode, V1 restore compatible; no live Python or full plan transfer",
       "profile_and_dossier_changes": "new exact input key; retain prior history",
-      "queue_drift": "same calibration: reuse exact checkpoints and rebind current plan; filter stale only at final batch",
+      "queue_drift": "same calibration: reuse exact checkpoints and rebind current plan; only exact current inputs count toward each submission",
       "anchor_drift": "reuse unchanged qualitative evidence and fit status; compare placement in current anchors without repeat full analysis",
-      "transport": "immutable small submission intent and exact in-memory reconstruction from durable journal; existing complete DEEP-LITE-MANUAL-BATCH-V1; one create-only write; no partial production",
+      "transport": "immutable small submission intent and exact in-memory reconstruction from durable journal; existing DEEP-LITE-MANUAL-BATCH-V1; one create-only write per current pinned manifest; GitHub owns acceptance and next work",
+      "submission_batch_size": 40,
+      "submission_selection": "first up to 40 exact current unsubmitted checkpoints in durable completion sequence, transmitted in established comparative order; submit a smaller final remainder only when current scope is exhausted; historical or stale checkpoints do not count",
+      "journal_filename": "new checkpoint and intent files use YYYY-MM-DD_HH-mm-ssZ_ UTC prefix; legacy unprefixed files remain readable; payload hashes and chain unchanged",
       "exclusive_manual_worker": true,
       "no_new_schedule_or_scoring": true
     }
