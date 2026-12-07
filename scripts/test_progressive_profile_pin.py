@@ -3,7 +3,9 @@ import hashlib
 import json
 import subprocess
 import tempfile
+import urllib.error
 from pathlib import Path
+from unittest.mock import patch
 
 import progressive_pass1
 import progressive_work_authority
@@ -187,6 +189,45 @@ def main():
             pass
         else:
             raise AssertionError('arbitrary unpinned historical result must fail closed')
+
+    # Actual public-profile Git transport, exercised on a local isolated repo.
+    # Prove the exact main and immutable earlier blob can be read without REST.
+    prefix = f'https://api.github.com/repos/{repo_name}'
+    with tempfile.TemporaryDirectory() as td:
+        repo = Path(td)
+        git(repo, 'init', '-q', '-b', 'main')
+        git(repo, 'config', 'user.name', 'test')
+        git(repo, 'config', 'user.email', 'test@example.invalid')
+        (repo / profile_path).write_bytes(raw_a)
+        git(repo, 'add', profile_path)
+        git(repo, 'commit', '-qm', 'profile A')
+        old = git(repo, 'rev-parse', 'HEAD')
+        (repo / profile_path).write_bytes(raw_b)
+        git(repo, 'add', profile_path)
+        git(repo, 'commit', '-qm', 'profile B')
+        new = git(repo, 'rev-parse', 'HEAD')
+        read_git_object = taste_pinned_work_unit._public_profile_git_json
+        def git_read(url):
+            return read_git_object(url, remote=str(repo))
+        limited = urllib.error.HTTPError(prefix, 403, 'rate limit exceeded', {}, None)
+        with patch.object(taste_pinned_work_unit.urllib.request, 'urlopen', side_effect=limited), \
+             patch.object(taste_pinned_work_unit, '_public_profile_git_json', side_effect=git_read):
+            frozen = taste_pinned_work_unit.freeze_current_live_profile(repo_name, profile_path)
+            assert frozen['resolved_commit_sha'] == new
+            assert frozen['blob_sha'] == git_blob(raw_b)
+            old_doc = taste_pinned_work_unit._fetch_github_json(
+                prefix + '/contents/' + profile_path + '?ref=' + old)
+            assert taste_pinned_work_unit._decode_contents_file(old_doc) == (raw_a, git_blob(raw_a))
+        denied = urllib.error.HTTPError(prefix, 403, 'Forbidden', {}, None)
+        with patch.object(taste_pinned_work_unit.urllib.request, 'urlopen', side_effect=denied), \
+             patch.object(taste_pinned_work_unit, '_public_profile_git_json') as fallback:
+            try:
+                taste_pinned_work_unit._fetch_github_json(prefix + '/commits/main')
+            except urllib.error.HTTPError:
+                pass
+            else:
+                raise AssertionError('ordinary permission failure must not be bypassed')
+            fallback.assert_not_called()
 
     print('progressive pinned live-profile handoff regression: ok')
 

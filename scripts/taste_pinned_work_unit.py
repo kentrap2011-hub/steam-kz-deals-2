@@ -3,7 +3,10 @@ import base64
 import hashlib
 import json
 import os
+import re
 import subprocess
+import tempfile
+import urllib.error
 import urllib.parse
 import urllib.request
 from datetime import datetime, timezone
@@ -53,10 +56,71 @@ def _github_headers():
     return headers
 
 
+_PUBLIC_PROFILE_REPO = 'kentrap2011-hub/stopgame-ratings-data'
+_PUBLIC_PROFILE_PATH = 'gaming_taste_live.json'
+
+
+def _public_profile_git_json(url, *, remote=None):
+    """Read only the known public profile's actual Git objects, not REST quota.
+
+    The caller still performs before/after main checks and verifies immutable
+    blob/content digests. No credentials or mutable profile cache are used.
+    """
+    prefix = f'https://api.github.com/repos/{_PUBLIC_PROFILE_REPO}'
+    remote = remote or f'https://github.com/{_PUBLIC_PROFILE_REPO}.git'
+    env = {**os.environ, 'GIT_TERMINAL_PROMPT': '0'}
+
+    def git(*args):
+        return subprocess.check_output(['git', *args], env=env, timeout=30)
+
+    if url == prefix + '/commits/main':
+        lines = git('ls-remote', '--exit-code', remote, 'refs/heads/main').decode().splitlines()
+        if len(lines) != 1:
+            raise ValueError('Public profile main identity missing or ambiguous')
+        sha, branch = lines[0].split()
+        if branch != 'refs/heads/main' or not re.fullmatch(r'[0-9a-f]{40}', sha):
+            raise ValueError('Invalid public profile main identity')
+        return {'sha': sha}
+    match = re.fullmatch(re.escape(prefix + '/contents/' + _PUBLIC_PROFILE_PATH + '?ref=')
+                         + r'([0-9a-f]{40})', url)
+    if not match:
+        raise ValueError('Git fallback is restricted to the canonical public profile')
+    commit = match.group(1)
+    with tempfile.TemporaryDirectory(prefix='taste-profile-object-') as td:
+        git('init', '-q', '--bare', td)
+        git('-C', td, 'fetch', '--depth=1', '--no-tags', remote, commit)
+        if git('-C', td, 'rev-parse', 'FETCH_HEAD').decode().strip() != commit:
+            raise ValueError('Public profile fetched commit mismatch')
+        spec = f'{commit}:{_PUBLIC_PROFILE_PATH}'
+        blob = git('-C', td, 'rev-parse', spec).decode().strip()
+        if git('-C', td, 'cat-file', '-t', blob).decode().strip() != 'blob':
+            raise ValueError('Public profile object is not a blob')
+        raw = git('-C', td, 'cat-file', 'blob', blob)
+        if _git_blob_sha_bytes(raw) != blob:
+            raise ValueError('Public profile Git blob mismatch')
+        return {'type': 'file', 'sha': blob, 'encoding': 'base64',
+                'content': base64.b64encode(raw).decode('ascii')}
+
+
 def _fetch_github_json(url):
     req = urllib.request.Request(url, headers=_github_headers())
-    with urllib.request.urlopen(req, timeout=15) as response:
-        raw = response.read()
+    try:
+        with urllib.request.urlopen(req, timeout=15) as response:
+            raw = response.read()
+    except urllib.error.HTTPError as exc:
+        rate_limited = exc.code == 429 or (exc.code == 403 and (
+            'rate limit' in str(exc.reason).lower()
+            or (exc.headers or {}).get('X-RateLimit-Remaining') == '0'
+            or (exc.headers or {}).get('Retry-After') is not None
+        ))
+        prefix = f'https://api.github.com/repos/{_PUBLIC_PROFILE_REPO}'
+        allowed = (url == prefix + '/commits/main' or
+                   re.fullmatch(re.escape(prefix + '/contents/' + _PUBLIC_PROFILE_PATH + '?ref=')
+                                + r'[0-9a-f]{40}', url))
+        if not (rate_limited and allowed):
+            raise
+        print('TASTE_PROFILE_READ=public_git_rate_limit_fallback')
+        return _public_profile_git_json(url)
     doc = json.loads(raw.decode('utf-8'))
     if not isinstance(doc, dict):
         raise ValueError('Canonical live Taste profile API response must be an object')

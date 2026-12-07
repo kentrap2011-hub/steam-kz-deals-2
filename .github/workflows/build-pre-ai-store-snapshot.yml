@@ -172,6 +172,8 @@ jobs:
         run: python scripts/build_pre_ai_family_graph.py
 
       - name: Build safe taste-cache projection
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: python scripts/build_pre_ai_taste_projection.py
 
       - name: Build nonblocking history classification
