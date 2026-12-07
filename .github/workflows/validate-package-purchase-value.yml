@@ -122,13 +122,13 @@ jobs:
       - name: Preserve accepted model audit on integration-only revisions
         id: model_audit_scope
         shell: bash
-        env:
-          PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
           set -euo pipefail
+          # Reuse the reviewed exact model audit by content, not PR number.
+          # An unrelated production snapshot drift is not a model change.
           accepted=48b6c92faa277142a529d0c0302bf69b6cada3c2
           run_live=true
-          if { [ "$PR_NUMBER" = "891" ] || [ "$PR_NUMBER" = "897" ]; } && git merge-base --is-ancestor "$accepted" HEAD && git diff --quiet "$accepted" HEAD -- \
+          if git merge-base --is-ancestor "$accepted" HEAD && git diff --quiet "$accepted" HEAD -- \
               config/purchase_offer_model_v3_shadow.json config/steam_owned_library.json config/mailing_policy.json \
               scripts/purchase_offer_model_v3_shadow.py scripts/purchase_ownership_evidence_v3.py \
               scripts/collect_purchase_offer_v3_shadow.py scripts/collect_purchase_archive_history_v3.py \
@@ -141,7 +141,7 @@ jobs:
           echo "run_live=$run_live" >> "$GITHUB_OUTPUT"
 
       - name: Verify actual bound full-scope historical publication without Steam requests
-        if: github.event.pull_request.number == 897
+        if: github.event.pull_request.number == 897 || github.event.pull_request.number == 900
         run: python scripts/test_deep_lite_last_accepted_publication.py
 
       - name: Validate integrated read-only browser controls offline
