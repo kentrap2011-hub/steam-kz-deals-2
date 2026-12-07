@@ -538,7 +538,16 @@ async function init(){
   }
 }
 
-$('catalogSort')?.addEventListener?.('change',()=>{state.settings.catalog_sort=progressiveUi().catalogSortMode($('catalogSort').value);saveState();if(currentTab==='catalog')renderCatalog();});
+// Reapply published expiry visibility when returning to an already open page.
+// No timer, external request or ranking calculation is introduced.
+function refreshPublishedVisibility(){
+  if(!data.source_mailing_updated_at_utc)return;
+  render();
+  if($('searchDialog').open)searchRender();
+}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refreshPublishedVisibility()});
+window.addEventListener?.('pageshow',event=>{if(event.persisted)refreshPublishedVisibility()});
+$('catalogSort')?.addEventListener?.('change',()=>{state.settings.catalog_sort=progressiveUi().catalogSortMode($('catalogSort').value);saveState();if(currentTab==='catalog'){buildQueue();renderCatalog();}});
 $('prevGameBtn')?.addEventListener?.('click',()=>navigate(-1));
 $('nextGameBtn')?.addEventListener?.('click',()=>navigate(1));
 document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{currentTab=b.dataset.tab;render();window.scrollTo({top:0,behavior:'auto'})}));
