@@ -400,6 +400,11 @@ def build_work(source=None, current_state=None, at=None):
             "reference_anchors": baseline,
             "submission_path": f"data/ai_inbox/deep_lite/results/{id_}.json",
         })
+    # Historical analysis is per AppID, not the current profile/Dossier key.
+    # Partition the entire eligible queue (primary and backfill) stably, so
+    # re-analysis cannot preempt a game with no accepted Deep Lite history.
+    analyzed_appids = {str(entry["appid"]) for entry in (current_state.get("entries") or {}).values()}
+    out.sort(key=lambda row: str(row["appid"]) in analyzed_appids)
     manifest = {
         "contract": WORK_CONTRACT, "schema_version": 1,
         "mode": cfg["status"], "active": cfg["active"],
