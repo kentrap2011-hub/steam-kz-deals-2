@@ -34,6 +34,9 @@ on:
       - "config/progressive_pass2_execution_receipt_schema.json"
       - "config/progressive_pass2_worker_prompt.md"
       - "scripts/progressive_pass1.py"
+      - "scripts/build_progressive_pass1_work.py"
+      - "scripts/taste_pinned_work_unit.py"
+      - "scripts/test_progressive_profile_pin.py"
       - "scripts/progressive_pass2.py"
       - "scripts/progressive_deep_history.py"
       - "scripts/progressive_profile_content_dates.py"
@@ -109,6 +112,9 @@ on:
       - "config/progressive_pass2_execution_receipt_schema.json"
       - "config/progressive_pass2_worker_prompt.md"
       - "scripts/progressive_pass1.py"
+      - "scripts/build_progressive_pass1_work.py"
+      - "scripts/taste_pinned_work_unit.py"
+      - "scripts/test_progressive_profile_pin.py"
       - "scripts/progressive_pass2.py"
       - "scripts/progressive_deep_history.py"
       - "scripts/progressive_profile_content_dates.py"
@@ -242,6 +248,8 @@ jobs:
           node web/deep-history-ui.test.js
       - name: Semantic queue priority regression
         run: python scripts/test_semantic_queue_priority.py
+      - name: Exact profile pin and public Git fallback regression
+        run: python scripts/test_progressive_profile_pin.py
       - name: Progressive profile semantic identity stability regression
         run: python scripts/test_progressive_profile_semantic_identity_stability.py
       - name: PASS 2 core regression

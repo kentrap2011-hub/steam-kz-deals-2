@@ -48,7 +48,7 @@ def build_work_document(now=None):
     generation, bindings, queue_by_family = progressive_pass1.current_bindings(
         contexts, projection, queue_rows
     )
-    state_index = progressive_personalization.build_state_index(
+    state_index = progressive_personalization.build_pass1_work_state_index(
         context_rows=contexts,
         projection_doc=projection,
     )

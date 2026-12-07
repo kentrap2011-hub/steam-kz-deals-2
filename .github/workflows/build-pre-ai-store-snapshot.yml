@@ -125,7 +125,9 @@ jobs:
       (github.event.workflow_run.conclusion == 'success' &&
        github.event.workflow_run.head_branch == 'main')
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    # A finite safety ceiling, not a scheduled wait. Prior current-cycle
+    # publication was cancelled after the atomic push and before Lite refresh.
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
         with:
@@ -188,12 +190,8 @@ jobs:
       - name: Build item-level Progressive PASS 1 work
         run: python scripts/build_progressive_pass1_work.py
 
-      - name: Regression test progressive personalization and PASS 1
-        run: |
-          python scripts/test_progressive_profile_pin.py
-          python scripts/test_progressive_profile_semantic_identity_stability.py
-          python scripts/test_progressive_personalization.py
-          python scripts/test_progressive_pass1.py
+      # Source regressions run in the existing PASS 2 core CI. The live
+      # producers above/below still enforce current input and scope invariants.
 
       # Commercial inputs are complete and safe to persist now. A Dossier-local
       # failure below must not discard this current-cycle deterministic snapshot.
