@@ -31,6 +31,13 @@ assert.equal(result.ok,true,result.errors.join('; '));
 assert.deepEqual(result.writePaths.sort(),['DIRECTOR_TASK_BOARD.md','WORKER_TASK_FRESH_TASK_ONE.md','config/director_task_plan.json'].sort());
 assert.match(result.files['DIRECTOR_TASK_BOARD.md'],/## СДАННЫЙ АУДИТ\n\n- исторический блок не меняется/);
 assert.deepEqual(JSON.parse(result.files['config/director_task_plan.json']).items.slice(0,3),plan.items);
+assert.ok(result.files['DIRECTOR_TASK_BOARD.md'].includes(board.slice(board.indexOf('## '))));
+const realStyleBoard=board.replace('ТЕКУЩИЕ НАЗНАЧЕНИЯ — старый список','НОВОЕ НАЗНАЧЕНИЕ — существующая задача');
+const alternate=prepare(base([task('fresh-task-one')],{board:realStyleBoard,boardSection:'## Новое поручение — fresh-task-one\n- fresh-task-one WORKER_TASK_FRESH_TASK_ONE.md\n'}));
+assert.equal(alternate.ok,true,alternate.errors.join('; '));
+assert.ok(alternate.files['DIRECTOR_TASK_BOARD.md'].includes(realStyleBoard.slice(realStyleBoard.indexOf('## '))));
+expectFail(base([task('fresh-task-one')],{boardSection:'## ТЕКУЩИЕ НАЗНАЧЕНИЯ — старый список\n- fresh-task-one WORKER_TASK_FRESH_TASK_ONE.md\n'}),['Duplicate Board section heading']);
+expectFail(base([task('fresh-task-one')],{boardSection:'## New\n- fresh-task-one WORKER_TASK_FRESH_TASK_ONE.md\n## Extra\n'}),['Invalid current Board section']);
 const pair=[task('fresh-task-one','ЧАТ 7'),task('fresh-task-two','ЧАТ 8',{depends_on:['fresh-task-one']})];
 result=prepare(base(pair,{transitions:[transition(oldA.id),transition(oldB.id)],
  authorizedTransitionIds:[oldA.id,oldB.id]}));

@@ -69,11 +69,11 @@ function graphCheck(rows,e){
 function boardParts(board,e){
   if(typeof board!=='string'){e.push('Board must be text');return null;}
   const heads=[...board.matchAll(/^## .+$/gm)];
-  if(!heads.length||!/^## ТЕКУЩИЕ НАЗНАЧЕНИЯ(?:\s|$)/.test(heads[0][0])){
-    e.push('Board first section must be current assignments');return null;
-  }
-  const start=heads[0].index,end=heads[1]?heads[1].index:board.length;
-  return {before:board.slice(0,start),after:board.slice(end)};
+  if(!heads.length){e.push('Board has no sections');return null;}
+  // Insert a new assignment section above existing sections. Never replace or
+  // infer authority from a heading label; preserve every existing section.
+  const start=heads[0].index;
+  return {before:board.slice(0,start),after:board.slice(start),headings:heads.map(h=>h[0].trim())};
 }
 function prepare(x){
   const e=[],plan=x&&x.plan;
@@ -86,8 +86,9 @@ function prepare(x){
   if(!Array.isArray(x?.authorizedSlots)||x.authorizedSlots.some(s=>typeof s!=='string'||!SLOT.test(s))||
      new Set(x.authorizedSlots).size!==x.authorizedSlots.length)e.push('Invalid authorizedSlots');
   const bp=boardParts(x?.board,e),section=x?.boardSection;
-  if(typeof section!=='string'||!/^## ТЕКУЩИЕ НАЗНАЧЕНИЯ(?:\s|$)/.test(section)||
+  if(typeof section!=='string'||!/^## [^\s].*$/m.test(section)||!section.startsWith('## ')||
      (section.match(/^## /gm)||[]).length!==1||section.includes('\0'))e.push('Invalid current Board section');
+  if(bp&&typeof section==='string'&&bp.headings.includes(section.split('\n')[0].trim()))e.push('Duplicate Board section heading');
   const rows=Array.isArray(plan?.items)?cp(plan.items):[];
   const old=new Map(rows.filter(obj).map(v=>[v.id,cp(v)]));
   const ids=new Set(),paths={},slots=new Set();
