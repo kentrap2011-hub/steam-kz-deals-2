@@ -1,0 +1,11 @@
+# Deep Lite never-analyzed-first — 2026-12-07
+
+Owner correction: all never-analyzed games must precede repeat analyses. GitHub remains sole scope/order owner; no new scheduling, retry, quota, score, or transport.
+
+Root cause: build_work combined the V2 primary list and backfill without consulting all accepted historical Lite AppIDs. Exact-current identity filtering is correct for eligibility but not for historical priority. Fix: stable partition all eligible rows by presence of AppID in any accepted Deep Lite state entry, independent of profile/Dossier version or fit status. Preserve existing relative order within both partitions. Exact identity filtering, eligibility, state, ordinal scoring, and batch order remain unchanged. The new invariant in config/deep_lite_contract.json triggers the existing main ingest writer after merge; no workflow modifications.
+
+Initial observed main 45a21664feb0e7e175e79e963c4dfed03391d64d: 306 assigned, 40 never accepted, 266 previously accepted. Base db0c9fbe89d13109d8c152a56799f679785e7451 advanced to 328 assigned, 62 never accepted, 266 previously accepted. Read-only simulation on that base: all 328 identities retained, both subgroup orders preserved; first Warhammer 40,000: Inquisitor - Martyr, LEGO City Undercover, House Flipper, Planet Coaster, Warhammer: Vermintide 2. Actual bridge buildResumePlan on original and reordered work with recomputed manifest confirmed same calibration and every exact input key unchanged. Thus existing compatible Library checkpoints are reusable; actual recovery is deferred to next explicit RESUME launch. No Library or production mutation.
+
+Regression in scripts/test_deep_lite.py covers new-first across primary/backfill, historic version and non-fit, exact completed exclusion, blocked dossier, stable order, unchanged state/identities and deterministic manifest/compact roundtrip. Existing CI runs this in archived replay. Exact HEAD CI and Director merge required; actual main-generated work order must be verified after merge. PR #897 is separate historical-score publication work; reconcile contract changes if needed, do not modify that branch.
+
+Status: SOURCE_IMPLEMENTED_AWAITING_CI_AND_DIRECTOR_MERGE.
