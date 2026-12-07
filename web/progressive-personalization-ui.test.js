@@ -583,3 +583,37 @@ assert(!liteFallback.some(s=>s.key==='fast'||s.key==='deep'));
   assert.deepStrictEqual(ui.sortCatalog([b,a].map(g=>({...g,current_price_rub:100})),'cheapest').map(g=>g.id),['b','a']);
   console.log('Catalogue sorting: all modes, null and zero handling, stable ties, two-stage scores and immutable input: OK');
 }
+
+// Frozen Dec 7 snapshot shape: 24/100 expire at 18:00 UTC, 76 survive.
+const v3Clock=Date.parse('2026-12-07T18:14:00Z');
+const v3Source='2026-12-07T10:00:00Z';
+function expiryV3Fixture(ends){
+  const offers=ends.map((end_utc,i)=>({offer_id:'Sub_'+(i+1),anchor_family_id:'v3-'+(i+1),rank:i+1,score:100-i,price_status:'observed',price_rub:100,price_kzt:500,end_utc,automatic_purchase_authorized:false,store_url:'https://store.steampowered.com/sub/'+(i+1)+'/'}));
+  const cards=offers.map(o=>({id:o.anchor_family_id,title:o.anchor_family_id,priority_rank:o.rank,current_price_rub:o.price_rub,current_price_kzt:o.price_kzt,sale_end_utc:o.end_utc,web_url:o.store_url,purchase_v3:{...o}}));
+  return {source_mailing_updated_at_utc:v3Source,items:[{id:'v2-only',sale_end_utc:'2026-12-08T18:00:00Z'}],purchase_v3_status:{status:'available'},purchase_v3_view:{mode:'optional_purchase_ranking_v3',publication_allowed:true,canonical_v2_retained:true,source_mailing_updated_at_utc:v3Source,item_count:offers.length,items:offers,catalog_items:cards}};
+}
+const v3Past='2026-12-07T18:00:00Z',v3Future='2026-12-08T18:00:00Z';
+const v3Day=expiryV3Fixture(Array.from({length:100},(_,i)=>i<24?v3Past:v3Future));
+const frozenV3=JSON.stringify(v3Day);
+assert.equal(ui.selectCatalogItems(v3Day,Date.parse(v3Past)-1).length,100);
+const v3Visible=ui.selectCatalogItems(v3Day,v3Clock);
+assert.deepStrictEqual(v3Visible,v3Day.purchase_v3_view.catalog_items.slice(24));
+assert.equal(v3Visible.length,76);
+assert.deepStrictEqual(ui.sortItems(v3Visible).map(g=>g.priority_rank),Array.from({length:76},(_,i)=>i+25));
+assert.equal(ui.catalogCanonicalPosition(v3Visible[0]),25);
+assert.equal(v3Visible[0].purchase_v3.score,76);
+assert.equal(JSON.stringify(v3Day),frozenV3,'no published rank or card mutation');
+assert.deepStrictEqual(ui.selectCatalogItems(expiryV3Fixture([v3Past,v3Future,null]),v3Clock).map(g=>g.priority_rank),[2,3]);
+assert.deepStrictEqual(ui.selectCatalogItems(expiryV3Fixture([v3Past]),Date.parse(v3Past)),[]);
+assert.deepStrictEqual(ui.selectCatalogItems(expiryV3Fixture([v3Past,v3Past]),v3Clock),[]);
+for(const bad of ['not-a-date','',false]){
+  const broken=expiryV3Fixture([bad,v3Future]);
+  assert.strictEqual(ui.selectCatalogItems(broken,v3Clock),broken.items);
+}
+const expiredCorrupt=expiryV3Fixture([v3Past,v3Future]);
+expiredCorrupt.purchase_v3_view.catalog_items[0].purchase_v3.score=-1;
+assert.strictEqual(ui.selectCatalogItems(expiredCorrupt,v3Clock),expiredCorrupt.items,'expired rows still require full structural validation');
+const duplicate=expiryV3Fixture([v3Past,v3Future]);
+duplicate.purchase_v3_view.items[1].offer_id=duplicate.purchase_v3_view.items[0].offer_id;
+assert.strictEqual(ui.selectCatalogItems(duplicate,v3Clock),duplicate.items);
+assert.strictEqual(ui.selectCatalogItems(v3Day,Date.parse(v3Source)+18*3600000+1),v3Day.items,'stale source still fails closed');
