@@ -1297,3 +1297,13 @@ Owner correction supersedes the earlier scheduled cutover: manual semantic runs 
 ## 2026-12-03 — separate local per-game fixation from GitHub result transport (inactive source)
 
 Owner requested one startup assignment read and sequential R06 research with immediate local fsync, then upload complete JSONL once. Prior controlled experiments reported 40/40 without GitHub, 17/40 with four reads per game, 25/40 with one read per game (only 20 calls confirmed and owner UI interruption possible); association is not a proven internal root cause. The 398613-byte 40-row artifact was transferred programmatically to an unreferenced Git blob with matching SHA; no canonical acceptance from that test. Preserve full R06 content/depth/model, don't batch research or regenerate tables. GitHub keeps source/scope/order, canonical one-add candidate and receipt validation, recovery and Deep. A local file is not externally durable until upload; same-turn container-to-Library bridge needs explicit owner permission, cross-turn attachment is fallback. New contract is inactive pending source checks and owner activation, normal Issue route retained. No recurring stage or worker-controlled queue.
+
+
+## Site V3 primary cutover — 2026-12-07
+
+Owner approved V3 as site's default catalogue/feed order with automatic whole-view V2 fallback only when bound V3 catalogue unavailable. No separate user-facing purchase list or toggle. Full-scope producer projection preserves game family IDs and personal evidence, exact V3 ranks and conditional price labels; V2 data and internal Deep Lite order unchanged. No extra collection, scheduler or formula change. Purchase and total sorts use published V3 score, taste retains its independent personal metric. Source: `reviews/worker_reports/site-v3-primary-20261207.md`.
+
+
+## Publication resilience CI — avoid duplicate canonical status rebuild (2026-12-07)
+
+Owner approved removal of redundant verification only. The real-build read-only test already generates and validates current site status against canonical inputs, then reads it for card and Lite consistency checks. Repeating the same build and validation at the end adds no independent coverage on that snapshot and consumed the 15-minute job budget in PR #902. Retain the first generation/readback and all other assertions; do not remove production validation or relax timeout. See `reviews/worker_reports/site-v3-primary-20261207.md`.

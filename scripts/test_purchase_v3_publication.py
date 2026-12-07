@@ -127,5 +127,38 @@ class PublicationTest(unittest.TestCase):
                 self.assertFalse(p.requires_full_build(payload,{},self.now))
 
 
+    def test_primary_catalog_projection_preserves_v2_and_personal(self):
+        import build_final_visual_payload as visual
+        from copy import deepcopy
+        game = {'id':'game:20','priority_rank':151,'title':'Anchor','score_breakdown':{'personal_score':42},
+                'header_image':'image','offers':[]}
+        offer = {'offer_id':'Bundle_20','anchor_family_id':'game:20','rank':1,'score':55,
+                 'price_status':'conditional_estimate','price_rub':100,'price_kzt':500,
+                 'end_utc':(self.now+timedelta(days=2)).isoformat(),
+                 'store_url':'https://store.steampowered.com/bundle/20/'}
+        v2 = [{'id':'game:10','priority_rank':1}]
+        ready = {'items':v2, p.VIEW:{'items':[offer],'item_count':1,'source_observation_sha256':'proof'}}
+        before = deepcopy(game)
+        previous = {'items':[],p.VIEW:{'catalog_items':[{'id':'game:20','catalog_added_at_utc':self.source}]}}
+        observations = {'public':{'public_offer_observations':[]},'personal':{'rows':[
+            {'id':'Bundle_20','conditional_estimate':{'personal_discount_lower_bound':75}}]}}
+        with patch.object(p.model,'load',return_value=observations),patch.object(p,'digest',return_value='proof'):
+            visual.project_v3_catalog(ready,[game],previous,self.now)
+            card = ready[p.VIEW]['catalog_items'][0]
+            self.assertEqual(card['priority_rank'],1)
+            self.assertEqual(card['score_breakdown'],game['score_breakdown'])
+            self.assertEqual(card['header_image'],'image')
+            self.assertEqual(card['catalog_added_at_utc'],self.source)
+            self.assertEqual(card['current_price_rub'],100)
+            self.assertEqual(card['discount_percent'],75)
+            self.assertIsNone(card['original_price_rub'])
+            self.assertEqual(ready['items'],v2)
+            self.assertEqual(game,before)
+            visual.project_v3_catalog(ready,[],previous,self.now)
+            self.assertNotIn(p.VIEW,ready)
+            self.assertEqual(ready['purchase_v3_status']['status'],'fallback_v2')
+            self.assertEqual(ready['items'],v2)
+
+
 if __name__=='__main__':
     unittest.main()

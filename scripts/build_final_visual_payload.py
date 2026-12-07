@@ -477,6 +477,64 @@ def annotate_v3_provisional(ready, items):
             offer['provisional_personal_evidence'] = prior
 
 
+def project_v3_catalog(ready, items, previous, now):
+    """Project existing V3 winners onto complete game cards before V2 cap."""
+    view = ready.get('purchase_v3_view')
+    if not isinstance(view, dict):
+        return
+    try:
+        by_id = {str(g['id']): g for g in items}
+        if len(by_id) != len(items):
+            raise ValueError('duplicate anchor family')
+        old = {}
+        if isinstance(previous, dict):
+            old.update({str(g['id']): g for g in previous.get('items', [])})
+            old.update({str(g['id']): g for g in (previous.get('purchase_v3_view') or {}).get('catalog_items', [])})
+        observations = purchase_v3_publication.model.load(purchase_v3_publication.SIDE)
+        if purchase_v3_publication.digest(purchase_v3_publication.SIDE) != view['source_observation_sha256']:
+            raise ValueError('observation changed')
+        public = {r['id']: r for r in observations['public']['public_offer_observations']}
+        personal = {r['id']: r for r in observations['personal']['rows']}
+        cards = []
+        for rank, offer in enumerate(view['items'], 1):
+            anchor = by_id[str(offer['anchor_family_id'])]
+            if offer['rank'] != rank:
+                raise ValueError('invalid V3 rank')
+            key = offer['offer_id']
+            conditional = offer['price_status'] == 'conditional_estimate'
+            discount = (personal[key]['conditional_estimate']['personal_discount_lower_bound']
+                        if conditional else public[key]['discount_percent'])
+            if type(discount) not in (int, float) or not 0 <= discount <= 100:
+                raise ValueError('invalid route discount')
+            old_price = None
+            if not conditional:
+                for route in anchor.get('offers') or []:
+                    if ((route.get('web_url') or '').rstrip('/') == offer['store_url'].rstrip('/')
+                            and route.get('discount_percent') == discount
+                            and route.get('current_price_rub') == offer['price_rub']):
+                        old_price = route.get('original_price_rub')
+                        break
+            card = dict(anchor)
+            prior = old.get(str(anchor['id']))
+            added = (prior.get('catalog_added_at_utc') if prior is not None
+                     else now.isoformat() if isinstance(previous, dict) and 'items' in previous else None)
+            card.update(priority_rank=rank, purchase_v3=offer,
+                        catalog_added_at_utc=added,
+                        current_price_rub=offer['price_rub'], current_price_kzt=offer['price_kzt'],
+                        original_price_rub=old_price, discount_percent=discount,
+                        sale_end_utc=offer.get('end_utc'), web_url=offer['store_url'], steam_url=None,
+                        better_purchase_option=None, previously_free=False, historical_minimum_rub=None)
+            end = purchase_v3_publication.model.timestamp(offer.get('end_utc'))
+            days = (end.date()-now.date()).days if end else None
+            card['sale_expiry_urgency_rank'] = 0 if days == 0 else 1 if days == 1 else 2
+            cards.append(card)
+        if len(cards) != view['item_count'] or not cards or len({c['id'] for c in cards}) != len(cards):
+            raise ValueError('incomplete V3 card projection')
+        view['catalog_items'] = cards
+    except (OSError, ValueError, TypeError, KeyError, AttributeError):
+        purchase_v3_publication.clear_view(ready, 'catalog_projection_unavailable')
+
+
 def apply_deterministic_purchase_refresh(ready):
     """Reapply producer-owned purchase options and the one canonical ranking policy.
 
@@ -1079,6 +1137,7 @@ def main():
     processing_status['deep_lite_active'] = deep_lite.contract()['active']
     purchase_v3_publication.attach_view(ready, list(ready['items']), payload, datetime.now(timezone.utc))
     annotate_v3_provisional(ready, ready['items'])
+    project_v3_catalog(ready, ready['items'], previous_visual, datetime.now(timezone.utc))
     cap_visible_paid_offers(ready, full_ranked_scope=True)
     refined = ready.get('items') or []
     with_screenshots = sum(bool(game.get('screenshots')) for game in refined)

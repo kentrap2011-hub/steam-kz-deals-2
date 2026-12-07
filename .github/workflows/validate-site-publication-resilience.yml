@@ -181,9 +181,3 @@ jobs:
               assert not (row.get('publication_presentation_state') or {}).get('explanations') == 'quarantined', ('historical explanation quarantined',row['id'])
           print('CURRENT_ACCEPTED_LITE_VISUAL_OK', len(rows), 'visible of', len(ids), 'accepted fit', len(history_rows), 'visible provisional')
           PY
-
-      - name: Validate current canonical status projection
-        run: |
-          set -euo pipefail
-          python scripts/build_site_status.py
-          python scripts/build_site_status.py --validate-current data/production/site/current_status.json

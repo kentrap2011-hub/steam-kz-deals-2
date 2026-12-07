@@ -51,12 +51,43 @@
       const urgencyDiff=urgencyOf(a)-urgencyOf(b);
       if(urgencyDiff)return urgencyDiff;
     }
+    if(a?.purchase_v3&&b?.purchase_v3)return canonicalRank(a)-canonicalRank(b);
     const scoreDiff=stageScore(b)-stageScore(a);
     if(scoreDiff)return scoreDiff;
     return deterministicTie(a,b);
   }
   function sortItems(items,urgencyFirst=false){
     return [...(items||[])].sort((a,b)=>compareGames(a,b,urgencyFirst));
+  }
+
+  // Select exactly one producer-published catalogue; fail closed atomically.
+  function selectCatalogItems(payload,now=Date.now()){
+    const fallback=Array.isArray(payload?.items)?payload.items:[];
+    const v=payload?.purchase_v3_view;
+    const source=payload?.commercial_source_mailing_updated_at_utc||payload?.source_mailing_updated_at_utc;
+    const stamp=Date.parse(v?.source_mailing_updated_at_utc);
+    if(payload?.purchase_v3_status?.status!=='available'||v?.mode!=='optional_purchase_ranking_v3'||
+       v.publication_allowed!==true||v.canonical_v2_retained!==true||v.source_mailing_updated_at_utc!==source||
+       !Number.isFinite(stamp)||!Number.isFinite(now)||stamp>now||now-stamp>18*3600000||
+       !Array.isArray(v.items)||!Array.isArray(v.catalog_items)||!v.items.length||v.items.length>100||
+       v.item_count!==v.items.length||v.catalog_items.length!==v.items.length)return fallback;
+    const ids=new Set(),offers=new Set();
+    for(let i=0;i<v.items.length;i++){
+      const offer=v.items[i],card=v.catalog_items[i],bound=card?.purchase_v3;
+      if(!offer||!card||!bound||!card.id||ids.has(card.id)||offers.has(offer.offer_id)||
+         !/^(Sub|Bundle)_[1-9]\d*$/.test(offer.offer_id)||offer.rank!==i+1||
+         card.priority_rank!==offer.rank||String(card.id)!==String(offer.anchor_family_id)||
+         bound.offer_id!==offer.offer_id||bound.rank!==offer.rank||bound.score!==offer.score||
+         bound.price_status!==offer.price_status||bound.end_utc!==offer.end_utc||
+         !Number.isFinite(offer.score)||offer.score<0||offer.score>100||
+         offer.automatic_purchase_authorized!==false||!Number.isFinite(offer.price_rub)||offer.price_rub<=0||
+         card.current_price_rub!==offer.price_rub||card.current_price_kzt!==offer.price_kzt||
+         card.sale_end_utc!==offer.end_utc||card.web_url!==offer.store_url||
+         offer.store_url!=='https://store.steampowered.com/'+(offer.offer_id.startsWith('Bundle_')?'bundle/':'sub/')+offer.offer_id.split('_')[1]+'/'||
+         (offer.end_utc&&(!Number.isFinite(Date.parse(offer.end_utc))||Date.parse(offer.end_utc)<=now)))return fallback;
+      ids.add(card.id);offers.add(offer.offer_id);
+    }
+    return v.catalog_items;
   }
 
   // Catalogue-only presentation order. Never mutate the published rank or feed queue.
@@ -87,6 +118,12 @@
   }
   function catalogNumber(value){return typeof value==='number'&&Number.isFinite(value)&&value>=0?value:null}
   function catalogScores(game){
+    if(game?.purchase_v3){
+      const p=catalogNumber(game.score_breakdown?.personal_score??game.personal_score);
+      const max=catalogNumber(game.score_breakdown?.personal_max)??60;
+      const score=catalogNumber(game.purchase_v3.score);
+      return {taste:game.analysis_state==='analyzed_fit'&&p!=null&&max>0?p/max*60:null,total:score,purchase:score};
+    }
     if(game?.deep_two_stage_site_contract==='DEEP-TWO-STAGE-SITE-PROJECTION-V1'){
       const ready=game.stage2_status==='calibrated'&&catalogNumber(game.stage2_calibrated_deep_fit_score_0_56)!=null&&catalogNumber(game.personal_quality_score_0_60)!=null&&catalogNumber(game.total_score_0_100)!=null;
       return ready?{taste:catalogNumber(game.personal_quality_score_0_60),total:catalogNumber(game.total_score_0_100),purchase:catalogNumber(game.purchase_score_0_40)}:{taste:null,total:null,purchase:null};
@@ -130,6 +167,7 @@
   }
   function catalogSortHint(rows,requestedMode){
     const mode=catalogSortMode(requestedMode),hint=CATALOG_SORTS[mode].hint;
+    if(mode==='purchase'&&rows.some(g=>g.purchase_v3))return 'Опубликованный итоговый балл модели покупок V3 из 100.';
     if(mode!=='added_newest'&&mode!=='added_oldest')return hint;
     if(!rows.length)return hint;
     const known=rows.filter(game=>catalogAddedTime(game)!=null).length;
@@ -146,7 +184,7 @@
     if(mode==='taste')return 'Личный балл: '+fmt+'/60';
     if(mode==='value')return fmt+' балла / 100 ₽';
     if(mode==='total')return 'Итог: '+fmt+'/100';
-    if(mode==='purchase')return 'Покупка: '+fmt+'/40';
+    if(mode==='purchase')return 'Покупка: '+fmt+(game.purchase_v3?'/100':'/40');
     if(mode==='savings')return 'Экономия: '+fmt+' ₽';
     return '';
   }
@@ -574,5 +612,5 @@
     ];
   }
 
-  return {CATALOG_SORTS,catalogSortMode,catalogCanonicalPosition,catalogMetric,sortCatalog,catalogSortHint,catalogMetricLabel,tierOf,rankingStageOf,rankingStageRank,urgencyOf,stageScore,compareGames,sortItems,saleEndTimeMs,hasKnownExpiredSale,filterActiveSaleItems,cursorForVisibleIds,stageIndicators,formatLastWriteAt,quarantineRows,selectStatisticsStatus,statisticsSections};
+  return {CATALOG_SORTS,catalogSortMode,catalogCanonicalPosition,catalogMetric,sortCatalog,catalogSortHint,catalogMetricLabel,tierOf,rankingStageOf,rankingStageRank,urgencyOf,stageScore,compareGames,selectCatalogItems,sortItems,saleEndTimeMs,hasKnownExpiredSale,filterActiveSaleItems,cursorForVisibleIds,stageIndicators,formatLastWriteAt,quarantineRows,selectStatisticsStatus,statisticsSections};
 });
