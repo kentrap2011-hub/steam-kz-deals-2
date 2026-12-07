@@ -79,6 +79,12 @@ def test_real_git_persistence_survives_later_dossier_error():
             path = local / rel
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text("old\n", encoding="utf-8")
+        v3_paths = [
+            local / "data/production/pre_ai/purchase_v3_current_observations.json",
+            local / "data/production/pre_ai/purchase_v3_bundle_sale_observations.json",
+        ]
+        for path in v3_paths:
+            path.write_text("old\n", encoding="utf-8")
         dossier = local / "data/production/pre_ai/taste_steam_review_dossier_work.json"
         dossier.write_text('{"last_valid":"old"}\n', encoding="utf-8")
         git(local, "add", ".")
@@ -92,9 +98,28 @@ def test_real_git_persistence_survives_later_dossier_error():
         payload.write_text(json.dumps({"source_mailing_updated_at_utc": source}), encoding="utf-8")
         store.write_text(json.dumps({"status": "complete", "discovery_source_updated_at_utc": source}), encoding="utf-8")
         family.write_text(json.dumps({"status": "complete", "source_updated_at_utc": source}), encoding="utf-8")
+        # Reproduce the actual dirty-worktree failure: V3 changes both tracked
+        # files before the early commercial commit, while another writer advances main.
+        for path in v3_paths:
+            path.write_text("current V3 observation\n", encoding="utf-8")
+        other = base / "other"
+        git(base, "clone", "--branch", "main", str(remote), str(other))
+        git(other, "config", "user.name", "other")
+        git(other, "config", "user.email", "other@example.invalid")
+        (other / "unrelated.txt").write_text("concurrent write\n", encoding="utf-8")
+        git(other, "add", "unrelated.txt")
+        git(other, "commit", "-m", "independent concurrent publication")
+        git(other, "push", "origin", "main")
         run = subprocess.run(["bash", str(PERSIST)], cwd=local, text=True, capture_output=True)
         assert run.returncode == 0, run.stderr + run.stdout
         assert "COMMERCIAL_PRE_AI_PERSISTED=updated" in run.stdout
+        assert git(local, "status", "--porcelain") == ""
+        for path in v3_paths:
+            assert git(local, "show", "origin/main:" + str(path.relative_to(local))) == "current V3 observation"
+        assert git(local, "show", "origin/main:unrelated.txt") == "concurrent write"
+        # Another same-cycle invocation need not collect or commit again.
+        repeat = subprocess.run(["bash", str(PERSIST)], cwd=local, text=True, capture_output=True)
+        assert repeat.returncode == 0 and "already_current" in repeat.stdout
 
         # Later strict Dossier failure must not undo the already pushed snapshot.
         dossier.write_text("invalid dossier candidate\n", encoding="utf-8")

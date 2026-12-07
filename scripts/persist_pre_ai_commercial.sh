@@ -23,6 +23,22 @@ git add \
   data/production/pre_ai/progressive_candidate_context.jsonl \
   data/production/pre_ai/progressive_pass1_work.json
 
+# V3 collection runs before this durable commercial boundary. Persist its
+# exact sidecar and sale observations in the same commit, not only after
+# Dossier. A disabled/unavailable optional collection retains V2 semantics.
+for path in data/production/pre_ai/purchase_v3_current_observations.json data/production/pre_ai/purchase_v3_bundle_sale_observations.json; do
+  if [ -f "$path" ]; then
+    git add -- "$path"
+  fi
+done
+
+# Unexpected tracked changes must not be silently committed or stashed.
+if ! git diff --quiet; then
+  git diff --name-only
+  echo "COMMERCIAL_PRE_AI_PERSISTED=unexpected_unstaged_changes"
+  exit 1
+fi
+
 git diff --cached --check
 if git diff --cached --quiet; then
   echo "COMMERCIAL_PRE_AI_PERSISTED=already_current"
