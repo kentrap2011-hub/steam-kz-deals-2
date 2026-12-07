@@ -159,6 +159,97 @@ class PublicationTest(unittest.TestCase):
             self.assertEqual(ready['purchase_v3_status']['status'],'fallback_v2')
             self.assertEqual(ready['items'],v2)
 
+    def test_live_and_shadow_share_real_edition_evidence(self):
+        from project_purchase_model_v3_site_preview import project
+        original=m.load(p.ROOT/'reviews/purchase_model_shadow_evidence_20261204.json')['content_evidence']
+        extra=p.scoring_evidence({}, {})
+        for aid,row in original.items():
+            self.assertEqual(extra['content_evidence'][aid],row)
+        members=['356190','533110','561630','561631','561650','784070']
+        game={'id':'game:356190','base_appids':['356190'],'family_type':'base_game',
+              'analysis_state':'analyzed_fit','fit':'strong','personal_score':42.1,'ranking_stage_rank':1}
+        content={aid:{'appid':aid,'title':aid,'app_type':'game' if aid=='356190' else 'dlc',
+                 'parent_appid':None if aid=='356190' else '356190'} for aid in members}
+        content['241930']={'appid':'241930','title':'Mordor','app_type':'game'}
+        content['318550']={'appid':'318550','title':'GOTY','app_type':'dlc','parent_appid':'241930'}
+        content['716270']={'appid':'716270','title':'Pass','app_type':'dlc','parent_appid':'356190'}
+        second=dict(game,id='game:241930',base_appids=['241930'],personal_score=41.9)
+        items=[game,second]
+        specs=[('Sub_156440',1330,['356190']),('Sub_281112',1660,members),
+               ('Sub_648168',2330,['241930','318550','356190','716270'])]
+        clock=self.now
+        public={'country_code':'KZ','status':'public_discovery_only',
+                'observed_at_utc':clock.isoformat(),'public_offer_observations':[
+                    {'id':key,'title':key,'status':'public_observation_only','pricing_mode':'fixed_sub',
+                     'membership_requires_review':False,'entitlement_ids':ids,'public_final_kzt':price,
+                     'discount_percent':90,'end_utc':(clock+timedelta(days=1)).isoformat()}
+                     for key,price,ids in specs]}
+        owner={'source':'fixture','account_binding':'test','observed_date':clock.date().isoformat(),
+               'complete':False,'owned_appids':[]}
+        personal={'country_code':'KZ','status':'current_conditional_ownership_scenario_only',
+                  'ownership_observed_date':owner['observed_date'],'observed_at_utc':clock.isoformat(),'rows':[]}
+        store={'discovery_source_updated_at_utc':self.source,'entries':{}}
+        metadata={'source_updated_at_utc':self.source,'entries':{}}
+        fixed_doc={'source_mailing_updated_at_utc':self.source,'packages':{
+            key:{'packageid':int(key[4:]),'fixed_price_semantics':True,'final_kzt':price,
+                 'discount_percent':90,'all_included_appids':ids,
+                 'included_content':[content[aid] for aid in ids],
+                 'included_content_complete_for_all_included_appids':True}
+            for key,price,ids in specs}}
+        policy=m.load(m.CONFIG);mailing=m.load(p.ROOT/'config/mailing_policy.json')
+        history={}
+        def replay(e):
+            return m.replay(items,store,fixed_doc,metadata,history,e,clock,5.5,policy,mailing,
+                            current_inputs=(public,personal))
+        broken=replay({'ownership':owner,'archive_price_observations':{}})
+        corrected=replay(p.scoring_evidence(owner,{}))
+        old={r['offer_id']:r for r in broken['offers']}
+        new={r['offer_id']:r for r in corrected['offers']}
+        self.assertEqual(old['Sub_281112']['components']['playable_completeness'],0)
+        self.assertEqual(new['Sub_156440']['components']['playable_completeness'],0)
+        self.assertEqual(new['Sub_281112']['components']['playable_completeness'],8)
+        self.assertEqual(new['Sub_648168']['components']['playable_completeness'],8)
+        self.assertGreater(new['Sub_281112']['route_comparison_score'],new['Sub_156440']['route_comparison_score'])
+        self.assertEqual(corrected['new_conditional_top100'][0],'Sub_648168')
+        self.assertIn('Sub_281112',new['Sub_648168']['close_alternative_ids'])
+        self.assertIn('Sub_156440',new['Sub_648168']['close_alternative_ids'])
+        corrected.update(semantic_snapshot_at_utc=clock.isoformat(),fx_rate_from_frozen_payload=5.5,
+                         not_frozen_replay_evidence=True)
+        expected=project({'joint_current_scenario':corrected,'published_scope_exact':True},policy,mailing)
+        with TemporaryDirectory() as td:
+            root=Path(td);side=root/'side.json';sale=root/'sale.json';owner_path=root/'owner.json'
+            p.write(owner_path,{})
+            p.write(sale,{'entries':{}})
+            bindings={'x':'y'}
+            p.write(side,{'status':'complete','source_mailing_updated_at_utc':self.source,
+                'observed_at_utc':clock.isoformat(),'bindings':bindings,
+                'sale_sha256':p.digest(sale),'public':public,'personal':personal})
+            for name,doc in [('store_snapshot.json',store),('fixed_package_options.json',fixed_doc),
+                             ('content_metadata.json',metadata),('history_snapshot.json',history)]:
+                p.write(root/name,doc)
+            ready={'items':items}
+            payload={'source_mailing_updated_at_utc':self.source,'fx_binding':{'kzt_per_rub':5.5}}
+            with patch.object(p,'mode',return_value='visible'),patch.object(p,'PRE',root),patch.object(p,'SIDE',side),patch.object(p,'SALE',sale),patch.object(p,'OWNER',owner_path),patch.object(p,'bindings',return_value=bindings),patch('purchase_ownership_evidence_v3.shadow_ownership',return_value=owner),patch('collect_purchase_archive_history_v3.collect',return_value={'entries':{}}):
+                p.attach_view(ready,items,payload,clock)
+            self.assertEqual(ready['purchase_v3_status']['status'],'available')
+            self.assertEqual(ready[p.VIEW]['items'],expected['items'])
+            self.assertEqual(ready[p.VIEW]['counts'],expected['counts'])
+
+    def test_registry_rejects_bad_parent_and_cycles(self):
+        with TemporaryDirectory() as td:
+            path=Path(td)/'bad.json'
+            doc=m.load(p.CONTENT_EVIDENCE)
+            doc['content_evidence']['716270']['covers_appids']=['318550']
+            p.write(path,doc)
+            with patch.object(p,'CONTENT_EVIDENCE',path):
+                with self.assertRaises(ValueError):
+                    p.scoring_evidence({}, {})
+            doc=m.load(p.CONTENT_EVIDENCE)
+            doc['content_evidence']['533110']['covers_appids']=['716270']
+            p.write(path,doc)
+            with patch.object(p,'CONTENT_EVIDENCE',path):
+                with self.assertRaises(ValueError):
+                    p.scoring_evidence({}, {})
 
 if __name__=='__main__':
     unittest.main()
