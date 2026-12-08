@@ -21,6 +21,7 @@ REAL = {
     "1887840": "89ef3105d5a63cb45ce8c32c04c6c6be7f7d7cba",
     "208650": "68c42bbbad8a5bee2273d57b771f9f4725f8c1fd",
 }
+FROZEN_SCOPE_COMMIT = "42b11d990efa7ee0994f3e820b6d6f615893a8f5"
 CONTRACT = load_contract(ROOT / "config/taste_steam_review_dossier_contract.json")
 
 
@@ -66,16 +67,25 @@ class LegacyCompatibilityTests(unittest.TestCase):
                         deep_lite.exact_dossier({**item, key: bad}, at=as_of)
                 print("REAL_LEGACY_HISTORICAL_PASS", appid, doc["title"], as_of.isoformat())
 
-    def test_actual_scope_backfill_reads_original_documents_without_research(self):
-        source = deep_lite.load(deep_lite.SOURCE_WORK)
-        context = progressive_pass1.load_jsonl(progressive_pass1.PROGRESSIVE_CONTEXT)
-        projection = progressive_pass2.load_json(progressive_pass1.TASTE_PROJECTION)
-        queue = progressive_pass1.load_jsonl(progressive_pass1.TASTE_QUEUE)
+    def test_frozen_scope_backfill_reads_original_documents_without_research(self):
+        # Both genuine OLD fixtures were in this committed purchase scope.
+        # Today's queue is intentionally mutable (e.g. ownership or sale expiry).
+        # Freeze the matching source, context, projection and queue together;
+        # do not require a purchased game to remain eligible in live production.
+        def frozen(path):
+            return git("show", FROZEN_SCOPE_COMMIT + ":" + path.as_posix())
+
+        source = json.loads(frozen(deep_lite.SOURCE_WORK))
+        context = [json.loads(line) for line in frozen(progressive_pass1.PROGRESSIVE_CONTEXT).splitlines() if line.strip()]
+        projection = json.loads(frozen(progressive_pass1.TASTE_PROJECTION))
+        queue = [json.loads(line) for line in frozen(progressive_pass1.TASTE_QUEUE).splitlines() if line.strip()]
         generation, bindings, rows = progressive_pass1.current_bindings(context, projection, queue)
+        self.assertEqual(source["semantic_generation_id"], generation["semantic_generation_id"])
+        self.assertEqual(source["profile_pin"], generation["profile_pin"])
         selected = {family: binding for family, binding in bindings.items()
                     if str(binding.get("appid")) in REAL}
         self.assertEqual({str(row["appid"]) for row in selected.values()}, set(REAL))
-        # Use the real current work identities and original unchanged evidence;
+        # Real frozen work identities and original unchanged evidence;
         # the historical clock tests reuse before TTL expiry, not a live verdict.
         as_of = datetime.fromisoformat(git("show", "-s", "--format=%cI", REAL["208650"]).decode().strip())
         with patch.object(progressive_pass1, "current_bindings",
