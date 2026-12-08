@@ -11,7 +11,19 @@ const root=path.resolve(__dirname,'..'),base=path.resolve(process.argv[2]||'base
 const chrome=process.env.CHROME_BIN||['google-chrome','chromium','chromium-browser'].find(x=>spawnSync(x,['--version'],{stdio:'ignore'}).status===0);
 assert(chrome,'Chromium required');
 const visual=fs.readFileSync(path.join(base,'data/production/visual/current.json'));
-const frozenV3=fs.readFileSync(path.join(root,'web/test-fixtures/purchase-v3-skyhill-20261208.json'));
+const exactFrozenV3=JSON.parse(fs.readFileSync(path.join(root,'web/test-fixtures/purchase-v3-skyhill-20261208.json')));
+ // Test-only producer projection fields on the exact frozen first card; the
+ // third alternative deliberately retains old missing-RUB schema, fourth is
+ // a synthetic range. Both browser versions receive identical test bytes.
+for(const row of [exactFrozenV3.purchase_v3_view.items[0],exactFrozenV3.purchase_v3_view.catalog_items[0].purchase_v3]){
+  assert.equal(row.offer_id,'Bundle_49274');
+  const alternatives=row.purchase_alternatives;
+  assert.equal(alternatives[0].offer_id,'Sub_740746');
+  Object.assign(alternatives[0],{price_rub:188.32,price_range_rub:[188.32,188.32]});
+  Object.assign(alternatives[1],{price_rub:396.01,price_range_rub:[396.01,396.01]});
+  Object.assign(alternatives[3],{price_range_kzt:[1040,2187],price_rub:396.01,price_range_rub:[188.32,396.01]});
+}
+const frozenV3=Buffer.from(JSON.stringify(exactFrozenV3));
 const payload=JSON.parse(visual);assert(payload.items?.length>1,'Expected actual nonempty baseline visual');
 // Layout before/after must use the same frozen clock, rather than accidentally
 // comparing different commercial catalogues at a live expiry boundary. Expiry
@@ -297,7 +309,7 @@ async function browserRun(mode,w,h,port){
         assert.match(await evaluate(field('priorityWhy')),/№48/);
         const row=await evaluate("document.querySelector('[data-v3-alternative=Sub_76471]')?.innerText");
         assert.match(row,/Daedalic - Gigantic Bundle/);assert.match(row,/425\s*₸/);assert.match(row,/77\s*₽/);
-        assert.match(row,/№27/);assert.match(row,/44,5\/100/);assert.match(row,/Выше в опубликованном рейтинге V3/);
+        assert.match(row,/№27/);assert.match(row,/44,5\/100/);assert.match(row,/Выше в рейтинге/);
         assert.match(row,/Условное сравнение состава/);assert.match(row,/Цена наблюдалась/);
         assert.equal(await evaluate("document.querySelector('[data-v3-alternative=Sub_76471] [data-open-web]').dataset.openWeb"),'https://store.steampowered.com/sub/76471/');
         assert.equal(await evaluate("document.querySelectorAll('[data-v3-alternative=Sub_76471]').length"),1);
@@ -320,9 +332,29 @@ async function browserRun(mode,w,h,port){
           assert.match(await evaluate(field('catalogSortHint')),/один и тот же балл/);
         }
         assert.equal((await sort('value'))[0],sky);
-        assert.match(await evaluate("document.querySelector('#catalogList .catalog-sort-metric').textContent"),/128,18 балла V3 \/ 100 ₽/);
+        assert.match(await evaluate("document.querySelector('#catalogList .catalog-sort-metric').textContent"),/128,18 балла \/ 100 ₽/);
         assert.match(await evaluate(field('catalogSortHint')),/не процент скидки/);
         assert.equal((await sort('cheapest'))[0],sky);
+        assert.equal((await sort('total'))[0],'game:2073250');
+        await evaluate(focus('game:2073250'));
+        assert.match(await evaluate(field('decision')),/Итоговый балл: 51,6\/100/);
+        assert.equal(await evaluate(field('personalScore')),'');
+        assert(await evaluate("document.getElementById('personalScore').classList.contains('hidden')"));
+        assert.match(await evaluate(field('priorityWhy')),/Место в рейтинге: №1/);
+        assert.match(await evaluate(field('priorityWhy')),/Основная игра 31/);
+        assert.match(await evaluate(field('priorityWhy')),/История цены не подтверждена/);
+        assert.match(await evaluate(field('price')),/≈ 197\s*₽ \/ 1[\s\u00a0\u202f]?087\s*₸/);
+        const firstAlt=await evaluate("document.querySelector('[data-v3-alternative=Sub_740746]').innerText");
+        assert.match(firstAlt,/188\s*₽ \/ 1[\s\u00a0\u202f]?040\s*₸/);
+        assert.match(firstAlt,/43,7\/100/);
+        assert.match(firstAlt,/Цена наблюдалась/);
+        const conditional=await evaluate("document.querySelector('[data-v3-alternative=Bundle_51263]').innerText");
+        assert.match(conditional,/≈ 396\s*₽/);
+        assert.match(conditional,/не подтверждена в корзине/);
+        assert.match(await evaluate("document.querySelector('[data-v3-alternative=Bundle_51747]').innerText"),/Цена в ₽ не опубликована/);
+        assert.match(await evaluate("document.querySelector('[data-v3-alternative=Bundle_77733]').innerText"),/≈ 188\s*₽–396\s*₽/);
+        assert.doesNotMatch(await offers(),/\bV[23]\b/);
+        await evaluate("document.querySelector('.tab[data-tab=catalog]').click()");
         await evaluate(focus(sky));await checkSky();
         await evaluate("document.querySelector('[data-score-toggle]').click()");
         assert(await evaluate("!document.querySelector('[data-score-details]').classList.contains('hidden')"));
@@ -376,12 +408,27 @@ async function browserRun(mode,w,h,port){
   try{
     for(const [w,h] of [[320,800],[393,852],[1440,1000]]){
       const before=await browserRun('before',w,h,port),after=await browserRun('after',w,h,port);
-      // The only allowed identity presentation change is the actual selected
-      // V3 offer title instead of its anchor game title.
-      const published=publishedRows.find(g=>g.title===before.identity.title);
-      const offerTitle=published?.purchase_v3?.title;
+      // Only the intended presentation of the same selected offer may differ.
+      const published=publishedRows.find(g=>g.purchase_v3?.title===before.identity.title||g.title===before.identity.title);
+      const offer=published?.purchase_v3;
+      const offerTitle=offer?.title;
       const expectedTitle=offerTitle&&offerTitle.toLocaleLowerCase('ru-RU')!==before.identity.title.toLocaleLowerCase('ru-RU')?offerTitle:before.identity.title;
-      assert.deepEqual(after.identity,{...before.identity,title:expectedTitle},'Producer fields changed '+w);
+      const expected={...before.identity,title:expectedTitle};
+      if(offer){
+        const rub=n=>Math.round(n).toLocaleString('ru-RU')+' ₽';
+        const kzt=n=>n.toLocaleString('ru-RU',{maximumFractionDigits:2});
+        const r=offer.price_range_kzt;
+        const rr=offer.price_range_rub;
+        const known=['public_fixed_observation','conditional_estimate'].includes(offer.price_status);
+        let price='Цена в ₽ не опубликована';
+        if(known&&rr&&rr[0]!==rr[1])price=rub(rr[0])+'–'+rub(rr[1]);
+        else if(known&&typeof offer.price_rub==='number')price=(r&&r[0]!==r[1]?'до ':'')+rub(offer.price_rub);
+        if(known&&offer.price_status==='conditional_estimate'&&price!=='Цена в ₽ не опубликована')price='≈ '+price;
+        if(r)price+=' / '+(r[0]===r[1]?kzt(r[0]):kzt(r[0])+'–'+kzt(r[1]))+' ₸';
+        expected.price=price;
+        expected.decision='Итоговый балл: '+offer.score.toLocaleString('ru-RU',{maximumFractionDigits:1})+'/100';
+      }
+      assert.deepEqual(after.identity,expected,'Unexpected change to published identity '+w);
       assert.deepEqual(after.otherStatistics,before.otherStatistics,'Unrelated statistics changed '+w);
       assert.equal(after.dossierWrite,before.dossierWrite,'Dossier last write changed '+w);
       // Only the deliberate old-to-new Dossier presentation is exempt.

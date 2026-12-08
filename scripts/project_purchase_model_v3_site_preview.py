@@ -10,6 +10,21 @@ from pathlib import Path
 import purchase_offer_model_v3_shadow as model
 
 
+def published_alternative_price(target, rate):
+    """Reuse exact scored offer price and the frozen producer FX; no lookup."""
+    result = {'price_status': target.get('price_status'), 'end_utc': target.get('end_utc')}
+    interval = target.get('price_range_kzt')
+    rub = target.get('price_rub')
+    if (result['price_status'] in ('public_fixed_observation', 'conditional_estimate')
+            and model.number(rate) and rate > 0
+            and isinstance(interval, list) and len(interval) == 2
+            and all(model.number(v) for v in interval)
+            and 0 < interval[0] <= interval[1]
+            and model.number(rub) and rub == round(interval[1] / rate, 2)):
+        result.update(price_rub=rub, price_range_rub=[round(interval[0] / rate, 2), rub])
+    return result
+
+
 def project(report, policy, mailing):
     if policy.get('activation_enabled') is not False:
         raise ValueError('preview only')
@@ -30,6 +45,7 @@ def project(report, policy, mailing):
     if maximum!=100 or len(top)>maximum or len(top)!=len(set(top)):
         raise ValueError('invalid visible ranking scope')
     cards=[]
+    rate=scenario.get('fx_rate_from_frozen_payload')
     for rank,key in enumerate(top,1):
         row=by_id[key]
         interval=row.get('price_range_kzt')
@@ -67,7 +83,8 @@ def project(report, policy, mailing):
                 raise ValueError('invalid shared content')
             if key not in target.get('overlapping_offer_ids',[]):
                 raise ValueError('asymmetric alternative')
-            links.append({**link,'title':target.get('title'),'visible':target['offer_id'] in top})
+            links.append({**link,'title':target.get('title'),'visible':target['offer_id'] in top,
+                          **published_alternative_price(target,rate)})
         purchase_alternatives=[]
         for alternative_id in row.get('close_alternative_ids') or []:
             target=by_id.get(alternative_id)
@@ -76,12 +93,14 @@ def project(report, policy, mailing):
                 raise ValueError('invalid same-family purchase alternative')
             purchase_alternatives.append({'offer_id':alternative_id,'title':target.get('title'),
                 'price_range_kzt':target.get('price_range_kzt'),'price_status':target.get('price_status'),
-                'score':target.get('score'),'entitlements_complete':target.get('entitlements_complete')})
+                'score':target.get('score'),'entitlements_complete':target.get('entitlements_complete'),
+                **published_alternative_price(target,rate)})
         cards.append({'offer_id':key,'rank':rank,'title':row.get('title'),
                       'anchor_family_id':row['anchor_family_id'],
                       'store_url':'https://store.steampowered.com/'+('bundle/' if key.startswith('Bundle_') else 'sub/')+key.split('_')[1]+'/',
                       'price_kzt':price,'price_rub':row['price_rub'],'price_range_kzt':interval,
                       'price_status':row.get('price_status'),'end_utc':row.get('end_utc'),'score':row['score'],'components':components,
+                      **{k:v for k,v in published_alternative_price(row,rate).items() if k=='price_range_rub'},
                       'uncertainty':row.get('uncertainty',[]),'content_inventory':row.get('content_inventory',[]),
                       'library_novelty_evidence':row.get('library_novelty_evidence'),
                       'history_quality':row.get('history_quality'),'rarity':row.get('rarity'),

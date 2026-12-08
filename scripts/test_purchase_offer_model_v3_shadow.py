@@ -12,6 +12,24 @@ class ModelTest(unittest.TestCase):
         self.mailing = m.load('config/mailing_policy.json')
         self.now = datetime(2026,12,4,tzinfo=timezone.utc)
 
+    def test_published_alternative_prices_use_frozen_fx(self):
+        from project_purchase_model_v3_site_preview import published_alternative_price
+        rate = 5.522532
+        row = dict(price_status='public_fixed_observation', price_range_kzt=[1040,1040],
+                   price_rub=round(1040/rate,2), end_utc='2026-12-17T18:00:00Z')
+        out = published_alternative_price(row,rate)
+        self.assertEqual(out['price_rub'],188.32)
+        self.assertEqual(out['price_range_rub'],[188.32,188.32])
+        self.assertEqual(out['end_utc'],row['end_utc'])
+        row.update(price_status='conditional_estimate',price_range_kzt=[1040,2187],
+                   price_rub=round(2187/rate,2))
+        out = published_alternative_price(row,rate)
+        self.assertEqual(out['price_range_rub'],[188.32,396.01])
+        self.assertEqual(out['price_status'],'conditional_estimate')
+        for bad in (None,0,rate*2):
+            self.assertNotIn('price_rub',published_alternative_price(row,bad))
+        self.assertNotIn('price_rub',published_alternative_price(dict(row,price_status='unknown'),rate))
+
     def test_budget(self):
         o={'final_kzt':3300,'discount_percent':90}
         self.assertEqual(m.budget_reason(o,'moderate','record',600,self.mailing),'moderate_budget')
