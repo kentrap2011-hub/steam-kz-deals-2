@@ -13,6 +13,7 @@ BROWSER = frozenset({
     "web/deferred-feed-mobile.test.js", "web/site-design-browser.test.js",
     "web/deep-history-ui.js", "web/deep-history-ui.test.js", "web/deep-history.css",
     "web/purchase-v3-ui.js", "web/purchase-v3-ui.css",
+    "web/package-deal-ui.js", "web/purchase-options.css", "web/score-details.css",
 })
 PURCHASE = frozenset({
     "scripts/purchase_v3_publication.py", "scripts/test_purchase_v3_publication.py",
@@ -22,11 +23,21 @@ PURCHASE = frozenset({
 # These paths cannot alter the historical PASS2 migration or profile authority.
 # They CAN affect a real visual build, so the site producer check stays on.
 REPORT = "reviews/worker_reports/purchase-v3-expired-offers-filter-01.md"
+REPORTS = frozenset({
+    REPORT,
+    "reviews/worker_reports/purchase-ui-compact-details-sort-alternatives-01.md",
+})
+# This test is run by the package-value workflow on its own path.
+# It has no production entry point. Allow it alongside proved browser changes,
+# never use a test-only diff to infer a browser change.
+BROWSER_COMPANION_TESTS = frozenset({"scripts/test_fixed_package_purchase_options.py"})
 
 
 def classify(paths):
-    changed = frozenset(paths) - {REPORT}
+    changed = frozenset(paths) - REPORTS
     if changed and changed <= BROWSER:
+        return "browser_only", False, False
+    if changed & BROWSER and changed <= BROWSER | BROWSER_COMPANION_TESTS:
         return "browser_only", False, False
     if changed and changed <= BROWSER | PURCHASE:
         return "purchase_v3_only", False, True
