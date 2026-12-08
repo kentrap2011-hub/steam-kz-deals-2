@@ -5,6 +5,10 @@
 
 `DIRECTOR_HANDOFF_CURRENT.md` is the required compact entry point for the next Director chat. Do not reconstruct context by broadly scanning GitHub; read the handoff + current top Board state, then inspect only exact files needed for the user's current request.
 
+## НОВОЕ НАЗНАЧЕНИЕ — компактная детализация и раскрываемые альтернативы, 2026-12-08
+- **НОВЫЙ ЧАТ — ЧАТ 1**: `purchase-ui-compact-details-sort-alternatives-01` → `WORKER_TASK_PURCHASE_UI_COMPACT_DETAILS_SORT_ALTERNATIVES_01.md`. Владелец подтвердил появление RUB на сайте и согласовал отдельное UI исправление: единая компактная детализация, только рубли, другие варианты под кнопкой, убрать дублирующие сортировки, актуальная личная оценка без ложной актуальности, краткие пояснения. Формула, scope и расписания неизменны.
+- Предыдущий `purchase-v3-first-rank-and-display-clarity-01` завершён: #919 merged 759aa4907a7b4e7954302d984e26fb7409a9ff99, 13/13 exact HEAD; владелец подтвердил публикацию цен, остальные замечания — новый scope. ЧАТ 1 свободен перед новой резервацией. Один source PR, existing CI, без отдельной QA и ручного production/deploy.
+
 ## НОВОЕ НАЗНАЧЕНИЕ — объяснение первого места и понятные цены, 2026-12-08
 - **НОВЫЙ ЧАТ — ЧАТ 1**: `purchase-v3-first-rank-and-display-clarity-01` → `WORKER_TASK_PURCHASE_V3_FIRST_RANK_AND_DISPLAY_CLARITY_01.md`. Владелец согласовал ограниченное исправление после скриншотов 14:34: проверить Crypt AND Rift of the NecroDancer #1 (51.6/100), убрать технические обозначения, объяснить позицию и унифицировать отображение RUB/KZT. Формулу и порядок не менять; выявленный дефект расчёта — отдельное решение.
 - Предыдущий ЧАТ 1 `purchase-v3-ui-single-authority-01` завершён по исходнику #917 (merged b4fcaf947271d63e5e4998801c1762126689f877, exact HEAD 13/13 success), номер освобождён владельцем; отдельно не объявлять полную live-проверку всех экранов. Один source PR, существующий CI, без дополнительного QA-чата, без ручного production/deploy. Остальные назначения сохраняются.
