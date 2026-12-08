@@ -183,6 +183,22 @@ class DeepLiteTest(unittest.TestCase):
         points = [state["entries"][k]["fit_points"] for k in state["order"]]
         self.assertTrue(all(a > b for a, b in zip(points, points[1:])))
 
+    def test_manual_partial_batch_accepts_only_submitted_rows(self):
+        # The existing GitHub intake accepts an exact subset of a pinned
+        # assignment. RESUME controls the 40-result transport threshold;
+        # do not mark omitted eligible rows as completed or change scoring.
+        work, batch = self.manual_fixture()
+        batch["ranked_games"] = batch["ranked_games"][:4]
+        state, report = deep_lite.ingest_manual_batch(
+            work, "batch_example.json", batch, starting_state=self.empty_state()
+        )
+        self.assertEqual(len(report["accepted"]), 4)
+        self.assertFalse(report["rejected"])
+        self.assertEqual(set(state["entries"]), {r["item_id"] for r in work["items"][:4]})
+        self.assertTrue(all(r["item_id"] not in state["entries"] for r in work["items"][4:]))
+        self.assertEqual([state["entries"][k]["appid"] for k in state["order"]],
+                         [r["appid"] for r in batch["ranked_games"]])
+
     def test_manual_invalid_sibling_and_stale_manifest(self):
         work, batch = self.manual_fixture()
         batch["ranked_games"][1]["lower_anchor_id"] = "bottom"

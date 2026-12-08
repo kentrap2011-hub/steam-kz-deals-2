@@ -1,3 +1,6 @@
+## Deep Lite RESUME — dated filenames and 40-result submissions (2026-12-07)
+- Owner-authorized source-only change on branch `fix/deep-lite-resume-batch40-dated-files-20261207`; preserve old immutable journal and all other active work. New 40-exact-current-result transport threshold with exhausted final remainder and UTC filenames. Real read-only recovery: 33/40 current, 34 total checkpoints; 7 to first submission. Synthetic direct regression passed; exact-head native CI and Director merge pending. No live dispatch, state writes, Library mutation, scoring or schedule changes. Report: `reviews/worker_reports/deep-lite-resume-batch40-dated-files-20261207.md`.
+
 ## ЧАТ 1 — Pre-AI runtime optimization (2026-12-07)
 - Scope: 7 Dec run 47801020518 reached atomic push but timed out at five minutes. Separate strict PASS 1 work projection from publication-only history and diagnostics; preserve real current evidence, exact scope and PASS 2 Dossier gate. Move four duplicate source regressions to existing PASS 2 core CI, ensure trigger coverage. Bounded timeout headroom 10 minutes; no schedule or ranking changes. Source-only draft pending exact-head CI and Director acceptance. Report: reviews/worker_reports/pre-ai-runtime-optimization-20261207.md. Other active tasks preserved.
 
