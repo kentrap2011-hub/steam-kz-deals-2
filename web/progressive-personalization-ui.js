@@ -169,9 +169,10 @@
   function catalogSortHint(rows,requestedMode){
     const mode=catalogSortMode(requestedMode),hint=CATALOG_SORTS[mode].hint;
     if(rows.some(g=>g.purchase_v3)){
-      if(mode==='purchase'||mode==='total')return 'Опубликованный итоговый балл модели покупок V3 из 100. Оба режима используют один и тот же балл.';
-      if(mode==='value')return 'Итоговые баллы V3 за 100 ₽ текущей цены предложения; для расчётной цены показатель приблизительный. Это не процент скидки и не каноническая позиция.';
-      if(mode==='taste')return 'Отдельный опубликованный личный балл основной игры, не рейтинг покупок V3.';
+      if(mode==='canonical')return 'Место в опубликованном рейтинге; лента также учитывает ваши ручные перемещения.';
+      if(mode==='purchase'||mode==='total')return 'Опубликованный итоговый балл покупки из 100. Оба режима используют один и тот же балл.';
+      if(mode==='value')return 'Итоговые баллы за 100 ₽ текущей цены предложения; для расчётной цены показатель приблизительный. Это не процент скидки и не место в общем рейтинге.';
+      if(mode==='taste')return 'Прежняя опубликованная личная оценка основной игры; это не итоговая оценка покупки.';
     }
     if(mode!=='added_newest'&&mode!=='added_oldest')return hint;
     if(!rows.length)return hint;
@@ -186,10 +187,10 @@
     if(n==null)return mode==='added_newest'||mode==='added_oldest'?'Дата добавления неизвестна':'Нет данных для сортировки';
     if(mode==='added_newest'||mode==='added_oldest')return 'В списке с '+new Intl.DateTimeFormat('ru-RU',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23',timeZoneName:'shortOffset'}).format(n);
     const fmt=n.toLocaleString('ru-RU',{maximumFractionDigits:2});
-    if(mode==='taste')return (game.purchase_v3?'Личный балл игры (не V3): ':'Личный балл: ')+fmt+'/60';
-    if(mode==='value')return (game.purchase_v3?.price_status==='conditional_estimate'?'≈ ':'')+fmt+(game.purchase_v3?' балла V3 / 100 ₽':' балла / 100 ₽');
-    if(mode==='total')return (game.purchase_v3?'Итог V3: ':'Итог: ')+fmt+'/100';
-    if(mode==='purchase')return (game.purchase_v3?'Покупки V3: ':'Покупка: ')+fmt+(game.purchase_v3?'/100':'/40');
+    if(mode==='taste')return (game.purchase_v3?'Прежняя личная оценка игры: ':'Личный балл: ')+fmt+'/60';
+    if(mode==='value')return (game.purchase_v3?.price_status==='conditional_estimate'?'≈ ':'')+fmt+(game.purchase_v3?' балла / 100 ₽':' балла / 100 ₽');
+    if(mode==='total')return (game.purchase_v3?'Итог: ':'Итог: ')+fmt+'/100';
+    if(mode==='purchase')return (game.purchase_v3?'Покупка: ':'Покупка: ')+fmt+(game.purchase_v3?'/100':'/40');
     if(mode==='savings')return 'Экономия: '+fmt+' ₽';
     return '';
   }
