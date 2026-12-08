@@ -126,7 +126,10 @@
   root.renderPackageDeal=renderPackageDeal;
   root.renderPurchaseOptions=renderPurchaseOptions;
   root.setPurchaseOptionsExpanded=setPurchaseOptionsExpanded;
+  const baseRenderOffers=typeof root.renderOffers==='function'?root.renderOffers:null;
   root.renderOffers=function(g){
+    // V3 is selected by the producer-bound catalogue gate, not by this legacy layer.
+    if(g?.purchase_v3&&baseRenderOffers)return baseRenderOffers(g);
     const target=typeof $==='function'?$('offers'):null;
     if(!target)return;
     target.innerHTML=renderPurchaseOptions(g)||'<div class="muted small">Дополнительных вариантов сейчас нет.</div>';

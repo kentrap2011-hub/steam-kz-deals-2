@@ -127,7 +127,7 @@ const checkSource=String.raw`
 let fixture=fs.readFileSync(path.join(root,'index.html'),'utf8');
 fixture=fixture.replace(/<script\b[^>]*\bsrc="[^"]+"[^>]*><\/script>/g,'')
   .replace(/href="([^"/]+\.css)(?:\?[^"]*)?"/g,'href="/web/$1"')
-  .replace('</body>','<script src="/fixture-source.js"></script><script src="/web/progressive-personalization-ui.js"></script><script src="/web/app.js"></script><script src="/check-source.js"></script></body>');
+  .replace('</body>','<script src="/fixture-source.js"></script><script src="/web/progressive-personalization-ui.js"></script><script src="/web/deep-two-stage-ui.js"></script><script src="/web/app.js"></script><script src="/web/package-deal-ui.js"></script><script src="/web/score-details-ui.js"></script><script src="/check-source.js"></script></body>');
 const server=http.createServer((req,res)=>{
   const url=new URL(req.url,'http://127.0.0.1');
   function send(type,body){res.writeHead(200,{'Content-Type':type+'; charset=utf-8','Cache-Control':'no-store'});res.end(body)}
