@@ -90,6 +90,35 @@ const checkSource=String.raw`
     eq(rec('A').status,'liked','liked retained');eq(rec('B').status,'final','final retained');
     eq(rec('A').seen,seenA,'A view history retained');eq(rec('B').seen,seenB,'B view history retained');
     ok(byId.get('A').wishlist,'wishlist retained');layout();
+    // Real site selection with a frozen, fully bound 100-row V3 snapshot.
+    let clock=Date.parse('2026-12-07T17:59:00Z');Date.now=()=>clock;
+    const source='2026-12-07T10:00:00Z';
+    const v3=window.makeFixture(Array.from({length:100},(_,i)=>'V3-'+(i+1)),source);
+    const offers=v3.items.map((g,i)=>({offer_id:'Sub_'+(i+1),anchor_family_id:g.id,rank:i+1,score:100-i,price_status:'observed',price_rub:100,price_kzt:500,end_utc:i<24?'2026-12-07T18:00:00Z':'2026-12-08T18:00:00Z',automatic_purchase_authorized:false,store_url:'https://store.steampowered.com/sub/'+(i+1)+'/'}));
+    const cards=v3.items.map((g,i)=>({...g,current_price_kzt:500,sale_end_utc:offers[i].end_utc,web_url:offers[i].store_url,purchase_v3:{...offers[i]}}));
+    window.fixture={...window.makeFixture(['V2-only'],source),purchase_v3_status:{status:'available'},purchase_v3_view:{mode:'optional_purchase_ranking_v3',publication_allowed:true,canonical_v2_retained:true,source_mailing_updated_at_utc:source,item_count:100,items:offers,catalog_items:cards}};
+    await init();eq(ids().length,100,'V3 before expiry');
+    click('startBtn');eq(current(),'V3-1','initial V3 card');
+    clock=Date.parse('2026-12-07T18:14:00Z');
+    window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true}));
+    eq(ids().length,76,'return to existing feed filters 24 expired V3 offers');
+    eq(current(),'V3-25','first surviving V3 card');
+    ok(el('decision').textContent.includes('V3:'),'V3 card rendered');
+    ok(el('priorityWhy').textContent.includes('№25'),'published rank preserved');
+    ok(el('position').textContent.includes('1 из 76'),'visible feed position');
+    eq(items.map(g=>g.priority_rank),Array.from({length:76},(_,i)=>i+25),'original ranks');
+    document.querySelector('.tab[data-tab="catalog"]').click();
+    eq(el('catalogCount').textContent,'76 предложений','actual catalog count');
+    ok(!el('catalogList').textContent.includes('Игра V3-1 '),'expired catalog card hidden');
+    click('searchBtn');el('searchInput').value='Игра V3-24';el('searchInput').dispatchEvent(new Event('input'));
+    eq(el('searchResults').querySelectorAll('[data-search-focus]').length,0,'expired search hidden');
+    el('searchInput').value='Игра V3-25';el('searchInput').dispatchEvent(new Event('input'));
+    eq(el('searchResults').querySelectorAll('[data-search-focus]').length,1,'active V3 search result');
+    el('searchDialog').close();
+    // All expired while source is still fresh: empty V3, not V2 fallback.
+    offers.forEach((o,i)=>{o.end_utc='2026-12-07T18:00:00Z';cards[i].sale_end_utc=o.end_utc;cards[i].purchase_v3.end_utc=o.end_utc});
+    await init();eq(ids(),[],'all expired does not switch to V2');
+    eq(el('catalogCount').textContent,'0 предложений','safe empty catalogue');
     parent.postMessage({kind:'mobile-result',ok:true},location.origin);
   }catch(error){parent.postMessage({kind:'mobile-result',ok:false,message:String(error.stack||error)},location.origin)}
 })();

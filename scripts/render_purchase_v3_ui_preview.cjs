@@ -41,7 +41,7 @@ function test(){
       canonical_v2_retained:true,source_mailing_updated_at_utc:source}};
   assert.deepEqual(catalog.selectCatalogItems(payload,now),[card]);
   assert.equal(catalog.selectCatalogItems(payload,now+19*3600000),v2);
-  assert.equal(catalog.selectCatalogItems(payload,Date.parse(offer.end_utc)),v2);
+  assert.deepEqual(catalog.selectCatalogItems(payload,Date.parse(offer.end_utc)),[],'Valid V3 with every offer expired must stay empty, not fall back to V2');
   assert.equal(catalog.selectCatalogItems({...payload,source_mailing_updated_at_utc:'other'},now),v2);
   assert.equal(catalog.selectCatalogItems({...payload,purchase_v3_status:{status:'fallback_v2'}},now),v2);
   assert.equal(catalog.selectCatalogItems({...payload,purchase_v3_view:{...payload.purchase_v3_view,catalog_items:[]}},now),v2);

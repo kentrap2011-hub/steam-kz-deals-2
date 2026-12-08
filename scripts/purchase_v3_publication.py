@@ -423,7 +423,7 @@ def requires_full_build(payload, visual, now):
                     and view.get('source_observation_sha256')==digest(SIDE)
                     and view.get('source_sale_sha256')==digest(SALE)
                     and view.get('bindings')==expected
-                    and not any((model.timestamp(c.get('end_utc')) or now+timedelta(seconds=1))<=now
+                    and not any(c.get('end_utc') is not None and model.timestamp(c.get('end_utc')) is None
                                 for c in view.get('items',[])))
     except (OSError,ValueError,TypeError,AttributeError):
         return False
@@ -446,7 +446,8 @@ def retain_or_clear_view(ready,now):
                 or view.get('source_mailing_updated_at_utc')!=source
                 or view.get('source_observation_sha256')!=digest(SIDE)
                 or view.get('source_sale_sha256')!=digest(SALE)
-                or any((model.timestamp(c.get('end_utc')) or now+timedelta(seconds=1))<=now for c in view.get('items',[]))):
+                or any(c.get('end_utc') is not None and model.timestamp(c.get('end_utc')) is None
+                       for c in view.get('items',[]))):
             clear_view(ready,'full_scope_rebuild_required')
     except (OSError,ValueError,TypeError,KeyError,AttributeError):
         clear_view(ready,'full_scope_rebuild_required')

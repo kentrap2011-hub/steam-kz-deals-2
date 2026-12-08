@@ -60,7 +60,7 @@
     return [...(items||[])].sort((a,b)=>compareGames(a,b,urgencyFirst));
   }
 
-  // Select exactly one producer-published catalogue; fail closed atomically.
+  // Validate exactly one producer-published catalogue atomically, then hide known expired rows.
   function selectCatalogItems(payload,now=Date.now()){
     const fallback=Array.isArray(payload?.items)?payload.items:[];
     const v=payload?.purchase_v3_view;
@@ -84,10 +84,11 @@
          card.current_price_rub!==offer.price_rub||card.current_price_kzt!==offer.price_kzt||
          card.sale_end_utc!==offer.end_utc||card.web_url!==offer.store_url||
          offer.store_url!=='https://store.steampowered.com/'+(offer.offer_id.startsWith('Bundle_')?'bundle/':'sub/')+offer.offer_id.split('_')[1]+'/'||
-         (offer.end_utc&&(!Number.isFinite(Date.parse(offer.end_utc))||Date.parse(offer.end_utc)<=now)))return fallback;
+         (offer.end_utc!=null&&(typeof offer.end_utc!=='string'||!Number.isFinite(Date.parse(offer.end_utc)))))return fallback;
       ids.add(card.id);offers.add(offer.offer_id);
     }
-    return v.catalog_items;
+    // Even an empty valid V3 catalogue must not switch to unrelated V2 offers.
+    return v.catalog_items.filter(card=>!hasKnownExpiredSale(card,now));
   }
 
   // Catalogue-only presentation order. Never mutate the published rank or feed queue.

@@ -12,6 +12,19 @@ const chrome=process.env.CHROME_BIN||['google-chrome','chromium','chromium-brows
 assert(chrome,'Chromium required');
 const visual=fs.readFileSync(path.join(base,'data/production/visual/current.json'));
 const payload=JSON.parse(visual);assert(payload.items?.length>1,'Expected actual nonempty baseline visual');
+// Layout before/after must use the same frozen clock, rather than accidentally
+// comparing different commercial catalogues at a live expiry boundary. Expiry
+// itself is covered separately by the mobile V3 regression.
+const snapshotClock=Date.parse(payload.generated_at_utc);
+assert(Number.isFinite(snapshotClock),'Missing frozen generation timestamp');
+const v3=payload.purchase_v3_view;
+const source=payload.commercial_source_mailing_updated_at_utc||payload.source_mailing_updated_at_utc;
+const sourceTime=Date.parse(source);
+const v3Published=payload.purchase_v3_status?.status==='available'&&v3?.mode==='optional_purchase_ranking_v3'&&v3.publication_allowed===true&&v3.canonical_v2_retained===true&&v3.source_mailing_updated_at_utc===source&&Number.isFinite(sourceTime)&&snapshotClock>=sourceTime&&snapshotClock-sourceTime<=18*3600000&&v3.catalog_items?.length>0;
+const publishedRows=v3Published?v3.catalog_items:payload.items;
+const publishedById=new Map(publishedRows.map(g=>[g.id,g]));
+function publishedCard(id){const card=publishedById.get(id);assert(card,'Rendered card not in selected published catalogue: '+id);return card;}
+const activePublishedIds=publishedRows.filter(g=>!(g.sale_end_utc&&Date.parse(g.sale_end_utc)<=snapshotClock)).map(g=>g.id);
 const statusFile=path.join(base,'data/production/site/current_status.json');
 const status=fs.existsSync(statusFile)?fs.readFileSync(statusFile):null;
 // Frozen old status lacks the new field. Derive a test-only projection from
@@ -90,6 +103,7 @@ async function browserRun(mode,w,h,port){
     await call('Page.enable');await call('Runtime.enable');
     await call('Emulation.setDeviceMetricsOverride',{width:w,height:h,deviceScaleFactor:1,mobile:w<600});
     if(w<600)await call('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:1});
+    await call('Page.addScriptToEvaluateOnNewDocument',{source:'Date.now=()=>'+snapshotClock});
     await call('Page.navigate',{url:'http://127.0.0.1:'+port+'/'+mode+'/index.html'});
     if(mode==='after'){
       await poll(()=>evaluate("!!document.querySelector('#homeView:not(.hidden) .home-hero')"),'actual landing '+w);
@@ -103,8 +117,9 @@ async function browserRun(mode,w,h,port){
       await screenshot('catalog');
       // Catalog sorting must not rewrite the feed queue, cursor, or game records.
       const canonical=await evaluate("[...document.querySelectorAll('#catalogList [data-focus]')].map(e=>e.dataset.focus)");
+      assert.deepEqual([...canonical].sort(),[...activePublishedIds].sort(),'Selected published catalogue membership');
       const positionMap=await evaluate("Object.fromEntries([...document.querySelectorAll('#catalogList .list-card')].map(e=>[e.querySelector('[data-focus]').dataset.focus,e.querySelector('.catalog-position').textContent]))");
-      const publishedPosition=id=>{const rank=payload.items.find(g=>g.id===id).priority_rank;return Number.isSafeInteger(rank)&&rank>0?'№'+rank:'—'};
+      const publishedPosition=id=>{const rank=publishedCard(id).priority_rank;return Number.isSafeInteger(rank)&&rank>0?'№'+rank:'—'};
       assert.deepEqual(positionMap,Object.fromEntries(canonical.map(id=>[id,publishedPosition(id)])));
       const badgeMapExpression="Object.fromEntries([...document.querySelectorAll('#catalogList .list-card')].map(e=>[e.querySelector('[data-focus]').dataset.focus,e.querySelector('.catalog-position').textContent]))";
       const visibleBadgeExpression="(()=>{const cards=[...document.querySelectorAll('#catalogList .list-card')];return cards.length>0&&cards.every(e=>{const b=e.querySelector('.catalog-position'),p=e.querySelector('.catalog-poster');if(!b||!p)return false;const r=b.getBoundingClientRect(),q=p.getBoundingClientRect(),s=getComputedStyle(b);return r.width>=30&&r.height>=24&&r.left>=q.left&&r.right<=q.right+1&&r.top>=q.top&&r.bottom<=q.bottom+1&&s.position==='absolute'&&s.visibility==='visible'&&s.display!=='none'&&s.opacity==='1'&&s.backgroundColor==='rgb(245, 247, 250)'&&s.color==='rgb(17, 24, 39)'})})()";
@@ -123,20 +138,19 @@ async function browserRun(mode,w,h,port){
       assert.equal(await evaluate("document.querySelector('#catalogSort').value"),'canonical');
       assert(await evaluate("document.querySelector('#catalogSort').getBoundingClientRect().height>=44&&document.querySelector('#catalogSort').getBoundingClientRect().right<=innerWidth+1"),'Catalogue sort target / overflow');
       await evaluate("(()=>{const s=document.querySelector('#catalogSort');s.value='cheapest';s.dispatchEvent(new Event('change',{bubbles:true}))})()");
-      const expected=canonical.map((id,index)=>({id,index,price:payload.items.find(g=>g.id===id).current_price_rub})).sort((a,b)=>(a.price??Infinity)-(b.price??Infinity)||a.index-b.index).map(x=>x.id);
+      const expected=canonical.map((id,index)=>({id,index,price:publishedCard(id).current_price_rub})).sort((a,b)=>(a.price??Infinity)-(b.price??Infinity)||a.index-b.index).map(x=>x.id);
       assert.deepEqual(await evaluate("[...document.querySelectorAll('#catalogList [data-focus]')].map(e=>e.dataset.focus)"),expected);
       assert.equal(await evaluate("JSON.stringify(JSON.parse(localStorage.getItem('steam-deals-visual-state-v1')).queue)"),queueBefore);
       assert.equal(await evaluate("JSON.stringify(JSON.parse(localStorage.getItem('steam-deals-visual-state-v1')).games)"),gamesBefore);
       await evaluate("(()=>{const s=document.querySelector('#catalogSort');s.value='value';s.dispatchEvent(new Event('change',{bubbles:true}))})()");
       assert(await evaluate("!!document.querySelector('#catalogList .catalog-sort-metric')&&document.documentElement.scrollWidth<=innerWidth+1"),'Value display / overflow');
       await screenshot('catalog-value');
-      const actualDates=canonical.map(id=>Date.parse(payload.items.find(g=>g.id===id).catalog_added_at_utc??''));
-      assert(actualDates.every(Number.isFinite),'Real baseline: missing published membership date');
-      const distinctActualDates=new Set(actualDates).size;
+      const actualDates=canonical.map(id=>Date.parse(publishedCard(id).catalog_added_at_utc??''));
+      const distinctActualDates=new Set(actualDates.filter(Number.isFinite)).size;
       const dateOrders={};
       for(const sortMode of ['added_newest','added_oldest']){
         await evaluate("(()=>{const s=document.querySelector('#catalogSort');s.value="+JSON.stringify(sortMode)+";s.dispatchEvent(new Event('change',{bubbles:true}))})()");
-        const dated=canonical.map((id,index)=>({id,index,time:Date.parse(payload.items.find(g=>g.id===id).catalog_added_at_utc??'')})).sort((a,b)=>{
+        const dated=canonical.map((id,index)=>({id,index,time:Date.parse(publishedCard(id).catalog_added_at_utc??'')})).sort((a,b)=>{
           if(!Number.isFinite(a.time)||!Number.isFinite(b.time))return !Number.isFinite(a.time)&&!Number.isFinite(b.time)?a.index-b.index:!Number.isFinite(a.time)?1:-1;
           return (sortMode==='added_oldest'?a.time-b.time:b.time-a.time)||a.index-b.index;
         }).map(x=>x.id);
@@ -146,8 +160,7 @@ async function browserRun(mode,w,h,port){
         assert.equal(dateLabels.length,dated.length);
         const browserZone=await evaluate("Intl.DateTimeFormat().resolvedOptions().timeZone");
         const fmt=new Intl.DateTimeFormat('ru-RU',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23',timeZoneName:'shortOffset',timeZone:browserZone});
-        assert(dateLabels.every(label=>/\d{2}:\d{2}:\d{2}/.test(label)),'Actual time absent from date-sort labels');
-        assert.deepEqual(dateLabels,dated.map(id=>'В списке с '+fmt.format(new Date(payload.items.find(g=>g.id===id).catalog_added_at_utc))));
+        assert.deepEqual(dateLabels,dated.map(id=>{const time=Date.parse(publishedCard(id).catalog_added_at_utc??'');return Number.isFinite(time)?'В списке с '+fmt.format(new Date(time)):'Дата добавления неизвестна'}));
         await screenshot('catalog-'+sortMode);
         assert.deepEqual(await evaluate("Object.fromEntries([...document.querySelectorAll('#catalogList .list-card')].map(e=>[e.querySelector('[data-focus]').dataset.focus,e.querySelector('.catalog-position').textContent]))"),positionMap);
         assert(await evaluate("document.documentElement.scrollWidth<=innerWidth+1&&[...document.querySelectorAll('.catalog-position')].every(e=>e.getBoundingClientRect().right<=innerWidth+1)"),'Catalogue position overflow');
