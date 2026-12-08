@@ -5,6 +5,11 @@
 
 `DIRECTOR_HANDOFF_CURRENT.md` is the required compact entry point for the next Director chat. Do not reconstruct context by broadly scanning GitHub; read the handoff + current top Board state, then inspect only exact files needed for the user's current request.
 
+## НОВОЕ НАЗНАЧЕНИЕ — оптимизация CI и устранение ненужных проверок, 2026-12-08
+- **НОВЫЙ ЧАТ — ЧАТ 2**: `ci-runtime-evidence-based-optimization-01` → `WORKER_TASK_CI_RUNTIME_EVIDENCE_BASED_OPTIMIZATION_01.md`. Владелец явно поручил отдельную оптимизацию, см. handoff ЧАТА 1 в PR #911: https://github.com/kentrap2011-hub/steam-kz-deals-2/pull/911#issuecomment-7505095856. Прежняя Pages работа ЧАТА 2 принята (#547); статистика передана ЧАТУ 4.
+- Первый приоритет: удаление/объединение проверок без доказанной актуальной уникальной функции. Второй: замеры и устранение повторной работы. Сохранить действующие существенные guards, результаты и расписания; не увеличивать лимиты вместо оптимизации. Один source PR.
+- ЧАТ 1 остаётся ответственным за #911 (blocked CI, 459/420 с и PASS2 timeout); не расширять его scope. Директор координирует последовательную интеграцию.
+
 ## НОВОЕ НАЗНАЧЕНИЕ — исключение истёкших предложений V3, 2026-12-07
 - **НОВЫЙ ЧАТ — ЧАТ 1 (новый физический диалог)**: `purchase-v3-expired-offers-filter-01` → `WORKER_TASK_PURCHASE_V3_EXPIRED_OFFERS_FILTER_01.md`. Владелец согласовал устранение полного V2 fallback при истечении части предложений. Предыдущий ЧАТ 1 завершил задачу пересчёта (PR #908 принят, штатный deploy проверен); номер освобождён.
 - Исключать истёкшие карточки без изменения канонических баллов и порядка остальных; сохранить fail-closed для реальной порчи/устаревания. Один source PR, existing CI, без новых сборов/расписаний/ручной публикации.
