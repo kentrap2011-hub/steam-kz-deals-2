@@ -119,6 +119,25 @@ class PublicationTest(unittest.TestCase):
             with patch.object(p,'mode',return_value='visible'),patch.object(p,'SIDE',side),patch.object(p,'SALE',sale),patch.object(p,'bindings',return_value=bind),patch.object(p,'collection_bindings',return_value=bind),patch.object(p,'collection_scope',return_value={'source':self.source}),patch.object(p,'validate_evidence'):
                 self.assertTrue(p.requires_full_build(payload,{},self.now))
                 self.assertFalse(p.requires_full_build(payload,visual,self.now))
+                # Frozen catalogue survives expiry; full build still excludes expired
+                # offers whenever genuinely new inputs require recalculation.
+                view['items']=[{'end_utc':(self.now-timedelta(minutes=14)).isoformat()},
+                               {'end_utc':(self.now+timedelta(hours=1)).isoformat()}]
+                visual['source_mailing_updated_at_utc']=self.source
+                self.assertFalse(p.requires_full_build(payload,visual,self.now))
+                p.retain_or_clear_view(visual,self.now)
+                self.assertIs(visual[p.VIEW],view)
+                view['items'][1]['end_utc']=self.now.isoformat()
+                self.assertFalse(p.requires_full_build(payload,visual,self.now))
+                p.retain_or_clear_view(visual,self.now)
+                self.assertIs(visual[p.VIEW],view)
+                view['items'][0]['end_utc']='bad-date'
+                self.assertTrue(p.requires_full_build(payload,visual,self.now))
+                p.retain_or_clear_view(visual,self.now)
+                self.assertNotIn(p.VIEW,visual)
+                visual[p.VIEW]=view
+                visual['purchase_v3_status']={'status':'available'}
+                view.pop('items')
                 self.assertFalse(p.requires_full_build(payload,{},self.now+timedelta(hours=19)))
                 self.assertFalse(p.requires_full_build({'source_mailing_updated_at_utc':'other'},{},self.now))
                 p.write(sale,{'entries':{'changed':True}})
