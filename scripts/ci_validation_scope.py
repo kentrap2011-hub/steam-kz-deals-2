@@ -53,15 +53,26 @@ def checked_out_paths():
     return raw.decode("utf-8").rstrip("\0").split("\0") if raw else []
 
 
+# PASS2 still consumes legacy Lean/strict evidence and must keep the compatibility
+# and inactive-activation guards. V2 issuer/replay/writer suites are sandbox-only.
+# Only a proved exact PASS2-only change can omit those independent suites.
+def full_notes_v2(paths):
+    return frozenset(paths) != {"scripts/progressive_pass2.py"}
+
+
 def main():
+    paths = []
     try:
-        kind, full_pass2, full_site = classify(checked_out_paths())
+        paths = checked_out_paths()
+        kind, full_pass2, full_site = classify(paths)
     except (OSError, ValueError, TypeError, KeyError, subprocess.SubprocessError):
+        paths = []
         kind, full_pass2, full_site = "full", True, True
     print(f"CI_VALIDATION_SCOPE={kind} full_pass2={full_pass2} full_site={full_site}")
     with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
         out.write(f"full_pass2={str(full_pass2).lower()}\n")
         out.write(f"full_site={str(full_site).lower()}\n")
+        out.write(f"full_notes_v2={str(full_notes_v2(paths)).lower()}\n")
 
 
 if __name__ == "__main__":
