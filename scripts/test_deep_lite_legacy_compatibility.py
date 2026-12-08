@@ -86,7 +86,51 @@ class LegacyCompatibilityTests(unittest.TestCase):
         for item in work["items"]:
             self.assertEqual(item["dossier_path"], record(item["appid"])["path"])
             self.assertEqual(item["dossier_content_sha256"], record(item["appid"])["content_sha256"])
+        # Paired fixed-clock proof using the same real immutable Git evidence:
+        # only an exact already-accepted work ID can survive publication.
+        source = {**source, "items": []}
+        with patch.object(progressive_pass1, "current_bindings",
+                          return_value=(generation, selected, {k: rows[k] for k in selected})), \
+             patch.object(deep_lite, "_BACKFILL_CACHE", {}), \
+             patch.object(progressive_pass2, "canonical_dossier_loader",
+                          wraps=progressive_pass2.canonical_dossier_loader) as load_dossier:
+            full = deep_lite._current_v3_backfill(source, set(), as_of)
+            self.assertEqual(len(full), 2)
+            self.assertEqual(load_dossier.call_count, 2)
+            chosen = full[0]
+            key = deep_lite.item_id(chosen)
+            accepted = {"entries": {key: {
+                **{field: chosen[field] for field in deep_lite.IDENTITY_FIELDS if field != "item_id"},
+                "item_id": key, "fit_status": "fit",
+            }}}
+            load_dossier.reset_mock()
+            # Exact same output as the old full projection filtered by accepted
+            # identity, with only one evidence read instead of two.
+            self.assertEqual(deep_lite.accepted_current_index(
+                source, accepted, as_of, current_generation=generation,
+            ), {chosen["work_id"]: (accepted["entries"][key], chosen)})
+            self.assertEqual(load_dossier.call_count, 1)
+            load_dossier.reset_mock()
+            absent = {"entries": {"old": {"work_id": "obsolete-work-id", "fit_status": "fit"}}}
+            self.assertEqual(deep_lite.accepted_current_index(
+                source, absent, as_of, current_generation=generation,
+            ), {})
+            self.assertEqual(load_dossier.call_count, 0)
+            # Narrowing never bypasses the existing exact binding or TTL gate.
+            for field in ("authorization_id", "dossier_content_sha256", "profile_pin_sha256"):
+                bad = {"entries": {key: {**accepted["entries"][key], field: "wrong"}}}
+                self.assertEqual(deep_lite.accepted_current_index(
+                    source, bad, as_of, current_generation=generation,
+                ), {})
+            expired = datetime(2026, 12, 2, tzinfo=timezone.utc)
+            self.assertEqual(deep_lite.accepted_current_index(
+                source, accepted, expired, current_generation=generation,
+            ), {})
+            # Narrow reads do not populate or overwrite the full work cache.
+            self.assertEqual(deep_lite._current_v3_backfill(source, set(), as_of), full)
+            self.assertEqual(len(deep_lite._BACKFILL_CACHE), 1)
         print("REAL_LEGACY_BACKFILL_PASS", sorted(REAL))
+        print("PUBLICATION_FIXED_CLOCK_SCOPE_EQUIVALENCE_OK full_reads=2 matched_reads=1 absent_reads=0")
 
     def test_uncommitted_copy_is_not_accepted_evidence(self):
         appid = "208650"

@@ -7,6 +7,11 @@ on:
       - "config/execution_ownership_contract.json"
       - "config/progressive_personalization_contract.json"
       - "scripts/site_publication_resilience.py"
+      - "scripts/progressive_pass2.py"
+      - "scripts/deep_lite.py"
+      - "scripts/dossier_v3_canonical.py"
+      - "scripts/purchase_v3_publication.py"
+      - "scripts/ci_validation_scope.py"
       - "scripts/isolate_site_publication_defects.py"
       - "scripts/build_site_status.py"
       - "scripts/site_v3_statistics.py"
@@ -41,6 +46,11 @@ on:
       - ".github/workflows/validate-dossier-v3-canonical.yml"
       - "config/site_publication_resilience_contract.json"
       - "scripts/site_publication_resilience.py"
+      - "scripts/progressive_pass2.py"
+      - "scripts/deep_lite.py"
+      - "scripts/dossier_v3_canonical.py"
+      - "scripts/purchase_v3_publication.py"
+      - "scripts/ci_validation_scope.py"
       - "scripts/isolate_site_publication_defects.py"
       - "scripts/build_site_status.py"
       - "scripts/test_site_publication_resilience.py"
@@ -70,6 +80,9 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Determine exact relevant CI scope
+        id: validation_scope
+        run: python scripts/ci_validation_scope.py
       - name: Compile site publication runtime
         run: |
           python -m py_compile             scripts/site_publication_resilience.py             scripts/isolate_site_publication_defects.py             scripts/build_site_status.py             scripts/site_v3_statistics.py
@@ -89,14 +102,21 @@ jobs:
           node web/deep-history-ui.test.js
           python scripts/test_progressive_profile_content_dates.py
 
-      - name: Verify live readback helper and real accepted-Lite visual build (read-only)
+      - name: Verify live readback and material freshness helpers
         env:
-          FORCE_VISUAL_BUILD: '1'
           GITHUB_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           python scripts/test_live_site_readback.py
           python scripts/test_visual_material_freshness_guard.py
+
+      - name: Verify real accepted-Lite visual build (read-only)
+        if: steps.validation_scope.outputs.full_site == 'true'
+        env:
+          FORCE_VISUAL_BUILD: '1'
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
           PYTHONPATH=scripts python - <<'PY'
           import copy
           import json
@@ -119,7 +139,7 @@ jobs:
           print('CATALOG_REAL_GIT_HISTORY_OK', len(historical), 'known,', len(set(historical.values())), 'distinct', min(historical.values()), max(historical.values()))
           PY
           production_core_start=$SECONDS
-          python scripts/build_final_visual_payload.py
+          time python scripts/build_final_visual_payload.py
           PYTHONPATH=scripts python - <<'PY'
           import json
           import subprocess
@@ -138,7 +158,7 @@ jobs:
                   assert date==(before[key] or historical.get(key)), ('continuous membership date changed',key)
           print('CATALOG_REAL_BUILD_DATES_OK', len(actual['items']), 'known', sum(r['id'] in before for r in actual['items']), 'retained/recovered')
           PY
-          python scripts/normalize_visual_media_urls.py
+          time python scripts/normalize_visual_media_urls.py
           PYTHONPATH=scripts python - <<'PY'
           import json
           from pathlib import Path
@@ -148,14 +168,14 @@ jobs:
                   if row.get('deep_lite_publication') and validate_item(row)]
           assert not errors, ('historical explanation violations before isolation', errors)
           PY
-          python scripts/isolate_site_publication_defects.py data/production/visual/current.json
-          python scripts/build_site_status.py
-          python scripts/build_site_status.py --validate-current data/production/site/current_status.json
+          time python scripts/isolate_site_publication_defects.py data/production/visual/current.json
+          time python scripts/build_site_status.py
+          time python scripts/build_site_status.py --validate-current data/production/site/current_status.json
           python scripts/validate_card_explanations.py data/production/visual/current.json 30
           python scripts/validate_giveaway_visual_payload.py data/production/visual/current.json
           python scripts/validate_russian_descriptions.py data/production/visual/current.json --allow-untranslated
-          python scripts/build_ranking_review.py
-          python scripts/build_ranking_lookup.py
+          time python scripts/build_ranking_review.py
+          time python scripts/build_ranking_lookup.py
           elapsed=$((SECONDS - production_core_start))
           echo "FULL_VISUAL_LOCAL_CORE_SECONDS=$elapsed budget=420"
           test "$elapsed" -le 420

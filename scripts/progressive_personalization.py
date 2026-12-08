@@ -456,6 +456,9 @@ def build_state_index(context_rows=None, projection_doc=None, taste_entries=None
         else:
             deep_stage = 'waiting_for_dossier'
 
+        # deep_recovery_state starts with this exact matched-entry gate.
+        # Ordinary/unattempted/completed rows cannot have recovery authority.
+        # Do not read their dossiers again just to return "none".
         deep_recovery = (
             progressive_pass2.deep_recovery_state(
                 binding,
@@ -464,7 +467,10 @@ def build_state_index(context_rows=None, projection_doc=None, taste_entries=None
                 dossier_record=progressive_pass2.canonical_dossier_loader(binding.get('appid')),
                 current_binding=current_dossier_binding,
             )
-            if binding else 'none'
+            if (binding and deep_entry is not None
+                and deep_entry.get('authoritative_completed') is not True
+                and deep_entry.get('recovery_owned') is True)
+            else 'none'
         )
         deep_outcome = None
         if lite_complete:
