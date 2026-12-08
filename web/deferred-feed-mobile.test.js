@@ -103,7 +103,7 @@ const checkSource=String.raw`
     window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true}));
     eq(ids().length,76,'return to existing feed filters 24 expired V3 offers');
     eq(current(),'V3-25','first surviving V3 card');
-    ok(el('decision').textContent.includes('Итоговый балл:'),'V3 card rendered');
+    ok(el('decision').classList.contains('hidden')&&el('priorityWhy').querySelector('.v3-rating-summary')?.textContent.includes('Итоговый балл'),'V3 compact card rendered');
     ok(el('priorityWhy').textContent.includes('№25'),'published rank preserved');
     ok(el('position').textContent.includes('1 из 76'),'visible feed position');
     eq(items.map(g=>g.priority_rank),Array.from({length:76},(_,i)=>i+25),'original ranks');
