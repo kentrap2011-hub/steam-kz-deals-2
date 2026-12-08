@@ -422,7 +422,7 @@ function renderFeed(){
       textList($('risks'),(lite.negatives||[]).map(x=>'Минус: '+x),'');
       textList($('cautions'),[
         ...(lite.nuances||[]).map(x=>'Особенность: '+x),
-        'Место в сравнении личного вкуса: '+String(lite.placement_reason||''),
+        (g.purchase_v3?'Место в сравнении личного вкуса: ':'Почему на этом месте: ')+String(lite.placement_reason||''),
       ],'');
     }
     if(!g.purchase_v3)renderPriority(g);
