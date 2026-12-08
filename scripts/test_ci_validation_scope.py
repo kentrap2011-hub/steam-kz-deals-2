@@ -28,5 +28,64 @@ class NotesV2ScopeTests(unittest.TestCase):
             self.assertTrue(scope.full_notes_v2(scope.checked_out_paths()))
 
 
+class BrowserScopeTests(unittest.TestCase):
+    # Exact changed paths of PR #921 at cb9a65e; no producer/config/data change.
+    COMPACT_PR = [
+        "reviews/worker_reports/purchase-ui-compact-details-sort-alternatives-01.md",
+        "scripts/test_fixed_package_purchase_options.py",
+        "web/app.js",
+        "web/deferred-feed-mobile.test.js",
+        "web/index.html",
+        "web/package-deal-ui.js",
+        "web/progressive-personalization-ui.js",
+        "web/progressive-personalization-ui.test.js",
+        "web/purchase-options.css",
+        "web/score-details.css",
+        "web/site-design-browser.test.js",
+    ]
+
+    def test_exact_compact_pr_uses_browser_route(self):
+        self.assertEqual(scope.classify(self.COMPACT_PR), ("browser_only", False, False))
+
+    def test_new_assets_individually_use_browser_route(self):
+        for path in ("web/package-deal-ui.js", "web/purchase-options.css", "web/score-details.css"):
+            with self.subTest(path=path):
+                self.assertEqual(scope.classify([path]), ("browser_only", False, False))
+
+    def test_unknown_and_authority_changes_keep_full(self):
+        for path in (
+            "scripts/build_final_visual_payload.py",
+            "scripts/build_site_status.py",
+            "scripts/progressive_pass2.py",
+            "scripts/ci_validation_scope.py",
+            "config/execution_ownership_contract.json",
+            "data/production/visual/current.json",
+            ".github/workflows/validate-site-publication-resilience.yml",
+            "web/unknown.js",
+            "reviews/worker_reports/unrelated.md",
+        ):
+            with self.subTest(path=path):
+                self.assertEqual(scope.classify(self.COMPACT_PR + [path]), ("full", True, True))
+
+    def test_report_and_test_alone_never_select_browser_route(self):
+        for paths in ([], self.COMPACT_PR[:1], self.COMPACT_PR[1:2], self.COMPACT_PR[:2]):
+            with self.subTest(paths=paths):
+                self.assertEqual(scope.classify(paths), ("full", True, True))
+
+    def test_existing_purchase_producer_route_preserved(self):
+        self.assertEqual(
+            scope.classify(["web/app.js", "scripts/purchase_v3_publication.py", scope.REPORT]),
+            ("purchase_v3_only", False, True),
+        )
+
+    def test_added_assets_trigger_actual_browser_workflow(self):
+        from pathlib import Path
+        workflow = (Path(__file__).resolve().parents[1] /
+                    ".github/workflows/validate-browser-deep-feed-refresh.yml").read_text()
+        for path in ("web/package-deal-ui.js", "web/purchase-options.css", "web/score-details.css"):
+            self.assertIn(f"- '{path}'", workflow)
+        self.assertIn("run: node web/site-design-browser.test.js", workflow)
+
+
 if __name__ == "__main__":
     unittest.main()
