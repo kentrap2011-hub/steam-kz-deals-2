@@ -383,10 +383,12 @@ async function browserRun(mode,w,h,port){
         assert.match(await evaluate(field('price')),/^≈ 197\s*₽$/);
         assert(await evaluate("document.querySelector('#v3OtherOffers').hidden&&document.querySelector('[data-v3-other-options]').getAttribute('aria-expanded')==='false'"));
         assert.equal(await evaluate("document.querySelector('[data-v3-other-options]').textContent"),'Другие варианты покупки');
+        await call('Emulation.setFocusEmulationEnabled',{enabled:true});
         await evaluate("document.querySelector('[data-v3-other-options]').focus()");
-        await call('Input.dispatchKeyEvent',{type:'keyDown',key:'Enter',code:'Enter',windowsVirtualKeyCode:13,nativeVirtualKeyCode:13});
-        await call('Input.dispatchKeyEvent',{type:'keyUp',key:'Enter',code:'Enter',windowsVirtualKeyCode:13,nativeVirtualKeyCode:13});
-        assert(await evaluate("!document.querySelector('#v3OtherOffers').hidden"));
+        assert(await evaluate("document.activeElement===document.querySelector('[data-v3-other-options]')"),'Disclosure is keyboard focusable');
+        await call('Input.dispatchKeyEvent',{type:'rawKeyDown',key:' ',code:'Space',windowsVirtualKeyCode:32,nativeVirtualKeyCode:32});
+        await call('Input.dispatchKeyEvent',{type:'keyUp',key:' ',code:'Space',windowsVirtualKeyCode:32,nativeVirtualKeyCode:32});
+        await poll(()=>evaluate("!document.querySelector('#v3OtherOffers').hidden"),'Native keyboard disclosure',2000);
         assert.equal(await evaluate("document.querySelector('[data-v3-other-options]').textContent"),'Скрыть другие варианты');
         const firstAlt=await evaluate("document.querySelector('[data-v3-alternative=Sub_740746]').innerText");
         assert.match(firstAlt,/188\s*₽/);
