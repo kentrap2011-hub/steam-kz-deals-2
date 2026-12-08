@@ -143,6 +143,32 @@ class CanonicalV3Tests(unittest.TestCase):
             now=NOW + timedelta(days=1),
         )
         self.assertEqual((ok, reason), (True, "eligible"))
+        # Same immutable Git fixture and clock: deriving the exact binding and
+        # gating eligibility require one provenance verification, not two.
+        fixed = NOW + timedelta(days=1)
+        with patch.object(v3, "inspect_accepted", wraps=v3.inspect_accepted) as inspect:
+            derived, why = deep._resolve_v3_dossier_binding(
+                binding=binding, semantic_input=semantic, dossier_record=record,
+                v3_offline_fixture=True, v3_repo_root=self.root, now=fixed,
+            )
+            self.assertEqual((derived, why), (accepted["binding"], "eligible"))
+            self.assertEqual(inspect.call_count, 1)
+        for candidate, sem, clock in (
+            (record, {"title": "Original edition"}, fixed),
+            (record, semantic, NOW + timedelta(days=400)),
+            ({**record, "content_sha256": "0" * 64}, semantic, fixed),
+        ):
+            derived, why = deep._resolve_v3_dossier_binding(
+                binding=binding, semantic_input=sem, dossier_record=candidate,
+                v3_offline_fixture=True, v3_repo_root=self.root, now=clock,
+            )
+            old_gate = deep.dossier_is_eligible(
+                binding=binding, semantic_input=sem, dossier_record=candidate,
+                current_binding=accepted["binding"], v3_offline_fixture=True,
+                v3_repo_root=self.root, now=clock,
+            )
+            self.assertIsNone(derived)
+            self.assertEqual(old_gate, (False, why))
         refs = deep.dossier_negative_candidate_refs(doc)
         self.assertEqual(len(refs), 4)  # two negatives + two conflicts
         work = {

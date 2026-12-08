@@ -1049,6 +1049,47 @@ def prepared_work_item_dossier_is_live(work_item, now=None):
     )
 
 
+def _resolve_v3_dossier_binding(
+    *, binding, semantic_input, dossier_record, now=None,
+    v3_offline_fixture=False, v3_repo_root=ROOT,
+):
+    """Derive a binding only from one complete V3 evidence verification.
+
+    No caller-supplied acceptance flag or cached mutable proof is trusted.
+    The same exact record, identity, clock and checkout are checked here.
+    """
+    if not isinstance(binding, dict):
+        return None, 'current_deep_identity_missing'
+    if not isinstance(dossier_record, dict):
+        return None, 'no_canonically_accepted_dossier'
+    dossier = dossier_record.get('doc')
+    digest = dossier_record.get('content_sha256')
+    path = dossier_record.get('path')
+    if (not isinstance(dossier, dict)
+            or dossier.get('schema') != 'DOSSIER-V3-CANONICAL-V1'
+            or not isinstance(digest, str) or len(digest) != 64 or not path):
+        return None, 'canonical_dossier_record_invalid'
+    if str(dossier.get('appid') or '') != str(binding.get('appid') or ''):
+        return None, 'dossier_wrong_appid'
+    if not isinstance(semantic_input, dict) or semantic_input.get('title') != dossier.get('title'):
+        return None, 'dossier_wrong_work_title'
+    if not _cross_stage_release_year_compatible(
+        (dossier.get('game_identity') or {}).get('release_year'), semantic_input
+    ):
+        return None, 'dossier_release_year_missing_or_invalid'
+    from dossier_v3_canonical import inspect_accepted
+    try:
+        accepted = inspect_accepted(
+            dossier_record, repo_root=v3_repo_root, now=now or datetime.now(timezone.utc),
+            expected_appid=binding.get('appid'),
+            expected_title=semantic_input.get('title'),
+            offline_fixture=v3_offline_fixture, stage='deep',
+        )
+        return accepted['binding'], 'eligible'
+    except (ValueError, OSError, TypeError, KeyError):
+        return None, 'v3_dossier_is_not_canonical_deep_evidence'
+
+
 def dossier_is_eligible(
     *,
     binding,
@@ -1086,23 +1127,13 @@ def dossier_is_eligible(
         return False, 'dossier_wrong_appid'
 
     if dossier.get('schema') == 'DOSSIER-V3-CANONICAL-V1':
-        from dossier_v3_canonical import inspect_accepted
-        if not isinstance(semantic_input, dict) or semantic_input.get('title') != dossier.get('title'):
-            return False, 'dossier_wrong_work_title'
-        if not _cross_stage_release_year_compatible(
-            (dossier.get('game_identity') or {}).get('release_year'), semantic_input
-        ):
-            return False, 'dossier_release_year_missing_or_invalid'
-        try:
-            accepted_v3 = inspect_accepted(
-                dossier_record, repo_root=v3_repo_root, now=now,
-                expected_appid=binding.get('appid'),
-                expected_title=semantic_input.get('title'),
-                offline_fixture=v3_offline_fixture, stage='deep',
-            )
-        except (ValueError, OSError, TypeError, KeyError):
-            return False, 'v3_dossier_is_not_canonical_deep_evidence'
-        if current_binding != accepted_v3['binding']:
+        verified_binding, reason = _resolve_v3_dossier_binding(
+            binding=binding, semantic_input=semantic_input, dossier_record=dossier_record,
+            now=now, v3_repo_root=v3_repo_root, v3_offline_fixture=v3_offline_fixture,
+        )
+        if verified_binding is None:
+            return False, reason
+        if current_binding != verified_binding:
             return False, 'dossier_compatibility_binding_mismatch'
         return True, 'eligible'
 
@@ -1704,28 +1735,25 @@ def recompute_eligibility(
             except (ValueError, OSError, TypeError, KeyError):
                 pass  # Fail closed in dossier_is_eligible; never rebind on a schema label.
         if isinstance(dossier_record, dict) and (dossier_record.get('doc') or {}).get('schema') == 'DOSSIER-V3-CANONICAL-V1':
-            from dossier_v3_canonical import inspect_accepted
-            try:
-                accepted_v3 = inspect_accepted(
-                    dossier_record, repo_root=v3_repo_root, now=now,
-                    expected_appid=binding['appid'],
-                    expected_title=semantic_input.get('title'),
-                    offline_fixture=v3_offline_fixture, stage='deep',
-                )
-                item_binding = accepted_v3['binding']
-            except (ValueError, OSError, TypeError, KeyError):
-                pass  # Never promote an uncommitted V3 schema-label into Deep.
-        dossier_ok, dossier_reason = dossier_is_eligible(
-            binding=binding,
-            semantic_input=semantic_input,
-            dossier_record=dossier_record,
-            current_binding=item_binding,
-            now=now,
-            lean_offline_fixture=lean_offline_fixture,
-            lean_repo_root=lean_repo_root,
-            v3_offline_fixture=v3_offline_fixture,
-            v3_repo_root=v3_repo_root,
-        )
+            verified_binding, dossier_reason = _resolve_v3_dossier_binding(
+                binding=binding, semantic_input=semantic_input, dossier_record=dossier_record,
+                now=now, v3_repo_root=v3_repo_root, v3_offline_fixture=v3_offline_fixture,
+            )
+            dossier_ok = verified_binding is not None
+            if dossier_ok:
+                item_binding = verified_binding
+        else:
+            dossier_ok, dossier_reason = dossier_is_eligible(
+                binding=binding,
+                semantic_input=semantic_input,
+                dossier_record=dossier_record,
+                current_binding=item_binding,
+                now=now,
+                lean_offline_fixture=lean_offline_fixture,
+                lean_repo_root=lean_repo_root,
+                v3_offline_fixture=v3_offline_fixture,
+                v3_repo_root=v3_repo_root,
+            )
 
         if entry is None:
             if not dossier_ok:

@@ -250,7 +250,6 @@ def _current_v3_backfill(source, known_work_ids, at):
     """
     import progressive_pass1
     import progressive_pass2
-    from dossier_v3_canonical import inspect_accepted
     from taste_steam_review_dossier_strict import inspect_accepted_legacy
 
     cache_key = (sha256(source), tuple(sorted(known_work_ids)), str(at or "current"))
@@ -305,19 +304,20 @@ def _current_v3_backfill(source, known_work_ids, at):
                 continue
             try:
                 if record["doc"].get("schema") == "DOSSIER-V3-CANONICAL-V1":
-                    compatible = inspect_accepted(
-                        record, repo_root=ROOT, now=at, expected_appid=appid,
-                        expected_title=title, stage="deep"
-                    )["binding"]
+                    compatible, _ = progressive_pass2._resolve_v3_dossier_binding(
+                        binding=binding, semantic_input=semantic_input,
+                        dossier_record=record, now=at, v3_repo_root=ROOT,
+                    )
+                    eligible = compatible is not None
                 else:
                     compatible = inspect_accepted_legacy(
                         record, repo_root=ROOT, now=at, expected_appid=appid,
                         expected_title=title,
                     )
-                eligible, _ = progressive_pass2.dossier_is_eligible(
-                    binding=binding, semantic_input=semantic_input,
-                    dossier_record=record, current_binding=compatible, now=at,
-                )
+                    eligible, _ = progressive_pass2.dossier_is_eligible(
+                        binding=binding, semantic_input=semantic_input,
+                        dossier_record=record, current_binding=compatible, now=at,
+                    )
                 if eligible:
                     item = progressive_pass2.make_work_item(
                         binding, queue_row, record, compatible,
