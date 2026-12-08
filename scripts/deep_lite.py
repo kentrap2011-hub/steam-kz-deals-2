@@ -241,19 +241,22 @@ def anchors(cfg, profile, current_state):
     return out
 
 
-def _current_v3_backfill(source, known_work_ids, at):
+def _current_v3_backfill(source, known_work_ids, at, *, publication_work_ids=None):
     """Eligible accepted Dossiers omitted by the old V2 completion/migration source.
 
     Prefer the existing current V3 selection; independently accepted, current
     OLD/Lean is also usable. Never promote a rejected V3 or a Lean preview.
     Never mutate archived V2 state; preserve its existing priority ordering.
+    Publication may restrict candidates to work IDs already present in accepted
+    state: make_work_item preserves binding["work_id"], and a different work ID
+    cannot pass accepted_current_index. Work preparation always uses full scope.
     """
     import progressive_pass1
     import progressive_pass2
     from taste_steam_review_dossier_strict import inspect_accepted_legacy
 
     cache_key = (sha256(source), tuple(sorted(known_work_ids)), str(at or "current"))
-    if cache_key in _BACKFILL_CACHE:
+    if publication_work_ids is None and cache_key in _BACKFILL_CACHE:
         return list(_BACKFILL_CACHE[cache_key])
 
     v3_store = ROOT / "data/cache/dossier_v3"
@@ -277,6 +280,8 @@ def _current_v3_backfill(source, known_work_ids, at):
     for family_id, binding in bindings.items():
         appid = str(binding.get("appid") or "")
         if appid not in accepted_appids or binding.get("work_id") in known_work_ids:
+            continue
+        if publication_work_ids is not None and binding.get("work_id") not in publication_work_ids:
             continue
         queue_row = queue_by_family.get(family_id)
         if not isinstance(queue_row, dict):
@@ -334,7 +339,10 @@ def _current_v3_backfill(source, known_work_ids, at):
         extra.append((1 if attempted else 0, accepted_at, appid, item))
     extra.sort(key=lambda t: (t[0], t[1], t[2]))
     result = [row[3] for row in extra]
-    _BACKFILL_CACHE[cache_key] = tuple(result)
+    # A publication subset must never become the authoritative full work cache.
+    # Re-check all relevant mutable files/TTL on each narrowed publication read.
+    if publication_work_ids is None:
+        _BACKFILL_CACHE[cache_key] = tuple(result)
     return list(result)
 
 
@@ -679,7 +687,18 @@ def accepted_current_index(source_work=None, current_state=None, at=None, *, cur
     current_state = current_state if current_state is not None else state()
     items = list(source_work.get("items") or [])
     known_ids = {row["work_id"] for row in items if row.get("work_mode") == "normal_first_pass"}
-    items.extend(_current_v3_backfill(source_work, known_ids, at))
+    # No Dossier read or Git provenance validation can turn a work ID absent
+    # from accepted state into a publishable result. Still construct canonical
+    # current bindings and enforce the generation guard; only prune impossible
+    # matches before expensive evidence reads. Matching work IDs continue
+    # through the original exact item ID, authorization, hash and TTL gates.
+    publication_work_ids = {
+        entry["work_id"] for entry in (current_state.get("entries") or {}).values()
+        if isinstance(entry, dict) and isinstance(entry.get("work_id"), str)
+    }
+    items.extend(_current_v3_backfill(
+        source_work, known_ids, at, publication_work_ids=publication_work_ids,
+    ))
     out = {}
     for item in items:
         if item.get("work_mode") != "normal_first_pass":
