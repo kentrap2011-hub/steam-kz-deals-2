@@ -14,3 +14,8 @@ Registration: #916, immutable task b83b32a58eab73fd961a53f242b5cbc119d24b53; sou
 
 ## Remaining gate
 Exact-head CI and actual browser logs must be inspected before marking complete. No production/deploy performed. Director accepts only on confirmed exact-HEAD checks. Status of checks is recorded in source PR; this report does not claim they ran or passed before source submission.
+
+## First real CI readback — source 4fb6faa28baaa390f0e700fc15f59fe517159844
+- Browser workflow [48028989290](https://github.com/kentrap2011-hub/steam-kz-deals-2/actions/runs/48028989290) success: both synthetic-browser and design-browser passed. Job 147348819574 logged V3_EXACT_BEFORE_REPRODUCED 393 and V3_EXACT_AFTER_SKYHILL_BUNDLE_SORT_SEARCH_RELOAD_FALLBACK_OK 393; 320/393/1440 layout and all 12 sort rank badges passed.
+- Deep UI static guard test and package UI tests initially failed because their exact old guard, cache-busting version and label were asserted. Preserve the separate original Deep guard; update the exact version and intended V3 label checks, add total and conditional value labels. No guard disabled, no CI/workflow change.
+- Final head still requires its own CI readback. The first head's green browser result is evidence of reproduced defect and correction, not a substitute for final-head acceptance.

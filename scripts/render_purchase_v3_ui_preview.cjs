@@ -48,7 +48,9 @@ function test(){
   assert.equal(catalog.selectCatalogItems({...payload,purchase_v3_view:{...payload.purchase_v3_view,catalog_items:[{...card,priority_rank:2}]}},now),v2);
   assert.deepEqual(catalog.selectCatalogItems(payload,now),[card]);
   assert.equal(catalog.catalogCanonicalPosition(card),1);
-  assert.equal(catalog.catalogMetricLabel(card,'purchase'),'Покупка: 55/100');
+  assert.equal(catalog.catalogMetricLabel(card,'purchase'),'Покупки V3: 55/100');
+  assert.equal(catalog.catalogMetricLabel(card,'total'),'Итог V3: 55/100');
+  assert.match(catalog.catalogMetricLabel(card,'value'),/^≈ .* балла V3 \/ 100 ₽$/);
   console.log('V3 UI preview tests passed');
 }
 if(require.main===module){

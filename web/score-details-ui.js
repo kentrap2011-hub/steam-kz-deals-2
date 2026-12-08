@@ -134,7 +134,12 @@
   root.setScoreDetailsExpanded=setScoreDetailsExpanded;
   root.toggleScoreDetails=toggleScoreDetails;
   root.renderPriority=function(g){
-    if(g?.purchase_v3||root.DeepTwoStageUI?.active(g)){
+    // Selected V3 owns its score details; preserve the separate Deep guard.
+    if(g?.purchase_v3){
+      if(baseRenderPriority)return baseRenderPriority(g);
+      return;
+    }
+    if(root.DeepTwoStageUI?.active(g)){
       if(baseRenderPriority)return baseRenderPriority(g);
       return;
     }
