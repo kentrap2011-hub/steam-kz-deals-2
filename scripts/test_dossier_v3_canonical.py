@@ -113,6 +113,70 @@ class CanonicalV3Tests(unittest.TestCase):
             expected_appid=APPID, expected_title=TITLE, stage="deep",
         )
 
+    def _assert_scoped_git_equivalence(self):
+        # The same frozen clock, committed checkout and records. Count actual
+        # Git subprocess launches, not merely Python helper invocations.
+        with patch.object(v3.subprocess, "Popen", wraps=v3.subprocess.Popen) as launched:
+            baseline = [self.inspect(), self.inspect()]
+            before = launched.call_count
+        with patch.object(v3.subprocess, "Popen", wraps=v3.subprocess.Popen) as launched:
+            with v3._read_only_git_scope():
+                optimized = [self.inspect(), self.inspect()]
+            after = launched.call_count
+            self.assertTrue(any("--batch" in call.args[0] for call in launched.call_args_list))
+        self.assertEqual(optimized, baseline)
+        self.assertLess(after, before)
+        print("V3_GIT_BATCH_EQUIVALENCE_OK", "before", before, "after", after)
+
+    def test_scoped_git_reads_match_exact_normal_acceptance(self):
+        self.ingest_commit()
+        self._assert_scoped_git_equivalence()
+
+    def test_scoped_git_reads_match_exact_rebound_acceptance(self):
+        self.install_history_fixture()
+        self.rollover()
+        self.commit_inflight_candidate()
+        self.ingest_commit()
+        self._assert_scoped_git_equivalence()
+
+    def test_scoped_git_reads_do_not_cache_mutable_authority_or_ttl(self):
+        self.ingest_commit()
+        receipt_path = self.root / v3.RECEIPTS / Path(self.candidate_relative).name
+        original = receipt_path.read_bytes()
+        with v3._read_only_git_scope():
+            accepted = self.inspect()
+            # A missing immutable blob must fail and must not break subsequent
+            # valid batch queries.
+            with self.assertRaises(ValueError):
+                v3._git_bytes(self.root, "HEAD", "missing.json")
+            tampered = json.loads(original)
+            tampered["candidate_sha256"] = "0" * 64
+            receipt_path.write_text(json.dumps(tampered), encoding="utf-8")
+            try:
+                with self.assertRaisesRegex(ValueError, "not exactly Git-committed"):
+                    self.inspect()
+            finally:
+                receipt_path.write_bytes(original)
+            with self.assertRaisesRegex(ValueError, "expired"):
+                v3.inspect_accepted(
+                    self.committed_record(), repo_root=self.root,
+                    offline_fixture=True, now=NOW + timedelta(days=21),
+                    expected_appid=APPID, expected_title=TITLE, stage="deep",
+                )
+            self.assertEqual(self.inspect(), accepted)
+
+    def test_scoped_git_reads_reject_changed_head_even_with_same_blobs(self):
+        self.ingest_commit()
+        with self.assertRaisesRegex(ValueError, "HEAD changed"):
+            with v3._read_only_git_scope():
+                self.inspect()
+                git(self.root, "commit", "--allow-empty", "-qm", "Concurrent head movement")
+                self.inspect()
+        # The next independent projection opens a fresh reader for the new
+        # HEAD rather than carrying a cached snapshot across invocations.
+        with v3._read_only_git_scope():
+            self.assertEqual(self.inspect()["doc"]["appid"], APPID)
+
     def test_exact_github_intake_and_lossless_deep_negative_refs(self):
         self.table["negatives"] += "\n" + ("Существенный нюанс. " * 120)
         write_json(self.root, self.candidate_relative, self.table)
