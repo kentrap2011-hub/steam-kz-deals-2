@@ -5,6 +5,10 @@
 
 `DIRECTOR_HANDOFF_CURRENT.md` is the required compact entry point for the next Director chat. Do not reconstruct context by broadly scanning GitHub; read the handoff + current top Board state, then inspect only exact files needed for the user's current request.
 
+## НОВОЕ НАЗНАЧЕНИЕ — объяснение первого места и понятные цены, 2026-12-08
+- **НОВЫЙ ЧАТ — ЧАТ 1**: `purchase-v3-first-rank-and-display-clarity-01` → `WORKER_TASK_PURCHASE_V3_FIRST_RANK_AND_DISPLAY_CLARITY_01.md`. Владелец согласовал ограниченное исправление после скриншотов 14:34: проверить Crypt AND Rift of the NecroDancer #1 (51.6/100), убрать технические обозначения, объяснить позицию и унифицировать отображение RUB/KZT. Формулу и порядок не менять; выявленный дефект расчёта — отдельное решение.
+- Предыдущий ЧАТ 1 `purchase-v3-ui-single-authority-01` завершён по исходнику #917 (merged b4fcaf947271d63e5e4998801c1762126689f877, exact HEAD 13/13 success), номер освобождён владельцем; отдельно не объявлять полную live-проверку всех экранов. Один source PR, существующий CI, без дополнительного QA-чата, без ручного production/deploy. Остальные назначения сохраняются.
+
 ## НОВОЕ НАЗНАЧЕНИЕ — устранение смешивания V2/V3 в интерфейсе, 2026-12-08
 - **НОВЫЙ ЧАТ — ЧАТ 1**: `purchase-v3-ui-single-authority-01` → `WORKER_TASK_PURCHASE_V3_UI_SINGLE_AUTHORITY_01.md`. Владелец одобрил ограниченное UI исправление: SKYHILL V3 #48 41.7744, Daedalic - Gigantic Bundle #27 44.4997; старые поздние модули перезаписывают V3 детализацию и варианты покупки. Формула V3 не меняется.
 - Предыдущий ЧАТ 1 (#911, 13/13, merge ed1c2d4, live 48025387839) и ЧАТ 2 (#913, 12/12, merge 5b9c92b) завершены, registry transitions complete. Новая задача отдельная; один source PR, реальные браузерные регрессии с полным index script order, штатная публикация после приёмки.
