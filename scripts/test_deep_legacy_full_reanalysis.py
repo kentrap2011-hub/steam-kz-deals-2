@@ -24,8 +24,10 @@ def at_commit_json(commit, path):
     return json.loads(raw.decode('utf-8')), hashlib.sha256(raw).hexdigest()
 
 
-def migration_work_authority(item):
-    """Find the immutable Git commit that actually prepared this migration work item."""
+def migration_work_authorities(items):
+    """One exact Git history traversal for the two frozen migration fixtures."""
+    remaining = {item['authorization_id']: item for item in items}
+    found = {}
     commits = subprocess.check_output(
         ['git', 'log', '--format=%H', '--', str(WORK_PATH)], text=True
     ).splitlines()
@@ -36,23 +38,25 @@ def migration_work_authority(item):
             continue
         if doc.get('contract') != 'PROGRESSIVE-PASS2-WORK-V1':
             continue
-        candidate = next((
-            row for row in (doc.get('items') or [])
-            if isinstance(row, dict)
-            and row.get('authorization_id') == item.get('authorization_id')
-            and row.get('work_mode') == progressive_pass2.LEGACY_REANALYSIS_MODE
-        ), None)
-        if candidate is None:
-            continue
-        if all(
-            str(candidate.get(field) or '') == str(item.get(field) or '')
-            for field in progressive_pass2.PASS1_IDENTITY_FIELDS
-        ):
-            return commit
+        for auth_id, item in list(remaining.items()):
+            candidate = next((
+                row for row in (doc.get('items') or [])
+                if isinstance(row, dict)
+                and row.get('authorization_id') == auth_id
+                and row.get('work_mode') == progressive_pass2.LEGACY_REANALYSIS_MODE
+            ), None)
+            if candidate is not None and all(
+                str(candidate.get(field) or '') == str(item.get(field) or '')
+                for field in progressive_pass2.PASS1_IDENTITY_FIELDS
+            ):
+                found[auth_id] = commit
+                del remaining[auth_id]
+        if not remaining:
+            return found
     raise AssertionError('exact immutable migration work authority not found in Git history')
 
 
-def prepared_item(manifest, target):
+def prepared_item(manifest, target, work_authorities):
     item = progressive_pass2.make_legacy_reanalysis_work_item(manifest, target)
     dossier, digest = at_commit_json(
         manifest['migration_authority_commit'],
@@ -64,7 +68,7 @@ def prepared_item(manifest, target):
         'doc': copy.deepcopy(dossier),
         'content_sha256': digest,
     }
-    item['_work_authority_commit'] = migration_work_authority(item)
+    item['_work_authority_commit'] = work_authorities[item['authorization_id']]
     return item, dossier
 
 
@@ -257,7 +261,15 @@ def run():
     # Run-start validation uses the frozen migration authority Dossier, while the
     # ordinary V2 run-start receipt remains mandatory as publication authority.
     jedi_target = next(row for row in manifest['targets'] if row['family_id'] == JEDI_FAMILY)
-    jedi_item, jedi_dossier = prepared_item(manifest, jedi_target)
+    not_fit_target = next(
+        row for row in manifest['targets']
+        if row['prior_revision']['outcome'] == 'analyzed_not_fit'
+    )
+    work_authorities = migration_work_authorities([
+        progressive_pass2.make_legacy_reanalysis_work_item(manifest, target)
+        for target in (jedi_target, not_fit_target)
+    ])
+    jedi_item, jedi_dossier = prepared_item(manifest, jedi_target, work_authorities)
     receipt = {
         'status': 'confirmed',
         'run_start_authority_commit': jedi_item['_work_authority_commit'],
@@ -475,11 +487,7 @@ def run():
 
     # A prior not-fit row cannot be flipped to fit by inventing positives that
     # were never accepted in the old revision.
-    not_fit_target = next(
-        row for row in manifest['targets']
-        if row['prior_revision']['outcome'] == 'analyzed_not_fit'
-    )
-    not_fit_item, not_fit_dossier = prepared_item(manifest, not_fit_target)
+    not_fit_item, not_fit_dossier = prepared_item(manifest, not_fit_target, work_authorities)
     invented_fit = result_doc(
         not_fit_item,
         outcome='analyzed_fit',

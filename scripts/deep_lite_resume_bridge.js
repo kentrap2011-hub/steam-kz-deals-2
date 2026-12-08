@@ -158,7 +158,7 @@ async function publishResumeBatch(read,createFile,args){
   const {payload,pages}=await readResumeBatch(read,args);
   const path="data/ai_inbox/deep_lite/results/batch_"+manifest_id+".json";
   const result=await createFile({repository_full_name:REPO,branch:"main",path,content:payload,
-    message:"data(deep-lite): submit complete resumed comparative batch"});
+    message:"data(deep-lite): submit resumed comparative batch"});
   need(h40(result?.result?.commit_sha),"ambiguous create; reconcile exact committed path, do not retry blindly");
   return {status:"submitted_not_accepted",path,commit:result.result.commit_sha,rows,sha256:expectedSha,
     fileReadCalls:pages,githubWriteCalls:1};
@@ -233,10 +233,11 @@ if(typeof module!=="undefined")module.exports={buildResumePlan,exportResumePlan,
 // only completed comparison deltas and a small immutable submission intent.
 // Python/V1 artifacts remain readable; no new V1 plan or batch transfer.
 const directResume = (() => {
-  const EVENT="DEEP-LITE-RESUME-CHECKPOINT-V2", INTENT="DEEP-LITE-RESUME-INTENT-V2";
-  const eventName=/^checkpoint-([1-9][0-9]*)-([a-f0-9]{64})-([a-f0-9]{64})\.json$/;
+  const EVENT="DEEP-LITE-RESUME-CHECKPOINT-V2", LEGACY_INTENT="DEEP-LITE-RESUME-INTENT-V2", INTENT="DEEP-LITE-RESUME-INTENT-V3";
+  const BATCH_SIZE=40;
+  const eventName=/^(?:[0-9]{4}-[0-9]{2}-[0-9]{2}_[0-9]{2}-[0-9]{2}-[0-9]{2}Z_)?checkpoint-([1-9][0-9]*)-([a-f0-9]{64})-([a-f0-9]{64})\.json$/;
   const planName=/^plan-([a-f0-9]{64})\.json$/;
-  const intentName=/^intent-([a-f0-9]{64})\.json$/;
+  const intentName=/^(?:[0-9]{4}-[0-9]{2}-[0-9]{2}_[0-9]{2}-[0-9]{2}-[0-9]{2}Z_)?intent-([a-f0-9]{64})\.json$/;
   const batchName=/^batch_([a-f0-9]{64})\.json$/;
   const fields=["appid","positives","negatives","nuances","placement_reason","fit_status","higher_anchor_id","lower_anchor_id"];
   const exactKeys=(x,keys)=>x&&typeof x==="object"&&!Array.isArray(x)&&
@@ -384,7 +385,8 @@ const directResume = (() => {
   async function readText(read,fileId){return (await readMany(read,[fileId]))[0];}
   function namedFile(doc,prefix){
     const payload=pretty(doc),sha256=shaOf(payload);
-    return {name:prefix+sha256+".json",sha256,bytes:bytesOf(payload),payload};
+    const stamp=new Date().toISOString().slice(0,19).replace("T","_").replace(/:/g,"-")+"Z_";
+    return {name:stamp+prefix+sha256+".json",sha256,bytes:bytesOf(payload),payload};
   }
   function fileId(f){need(f&&typeof f.file_id==="string"&&f.file_id,"missing exact file ID");return f.file_id;}
   function classify(items){
@@ -476,9 +478,12 @@ const directResume = (() => {
   }
   function view(journal,plan){
     const active=new Set((plan?.items||[]).map(x=>x.input_key)),done=new Set(journal.order.map(x=>x.input_key));
+    const restored=journal.order.filter(e=>active.has(e.input_key)).length;
+    const target=Math.min(BATCH_SIZE,active.size);
     return {calibration:journal.calibration,first_plan_sha:journal.first_plan_sha,previous_sha:journal.previous,
       confirmed:journal.order.length,current_count:plan?.items.length??0,
-      restored:journal.order.filter(e=>active.has(e.input_key)).length,
+      restored,batch_size:BATCH_SIZE,batch_target:target,batch_ready:target>0&&restored>=target,
+      remaining_to_batch:Math.max(0,target-restored),
       pending_appids:(plan?.items||[]).filter(x=>!done.has(x.input_key)).map(x=>x.appid),
       has_submission:journal.files.intents.length+journal.files.batches.length>0,
       rank_index:journal.order.map(e=>{
@@ -538,22 +543,29 @@ const directResume = (() => {
     const e=validateEvent(JSON.parse(raw),{seq:Number(f[1]),key:f[2]});
     return {seq:e.seq,input_key:e.input_key,previous_sha:sha256,file_id:id};
   }
-  function render(journal,plan){
+  // Select exact current completions in immutable checkpoint sequence, then
+  // transmit their existing comparative order. Historical rows never count.
+  // V2 intents and legacy full batches must reconstruct their original bytes.
+  function render(journal,plan,legacyComplete=false){
     need(plan&&journal.calibration===plan.calibration_key,"wrong batch calibration");
     const active=new Map(plan.items.map(x=>[x.input_key,x])),rows=[];
+    const target=legacyComplete?active.size:Math.min(BATCH_SIZE,active.size);
+    const completed=journal.order.filter(e=>active.has(e.input_key)).sort((a,b)=>a.seq-b.seq);
+    need(target>0&&completed.length>=target,"incomplete current cohort; keep checkpoints");
+    const selected=new Set(completed.slice(0,target).map(e=>e.input_key));
     for(const e of journal.order){
-      if(active.has(e.input_key)){
+      if(selected.has(e.input_key)){
         need(e.row.appid===active.get(e.input_key).appid,"batch item mismatch");
-        interval(e.row,plan.anchor_levels);rows.push(e.row);active.delete(e.input_key);
+        interval(e.row,plan.anchor_levels);rows.push(e.row);selected.delete(e.input_key);
       }
     }
-    need(active.size===0&&rows.length===plan.items.length,"incomplete current cohort; keep checkpoints");
+    need(selected.size===0&&rows.length===target,"incomplete selected batch");
     const payload='{"contract":"DEEP-LITE-MANUAL-BATCH-V1","manifest_id":"'+plan.manifest_id+'","ranked_games":[\n'+
       rows.map(stable).join(",\n")+"\n]}\n";
     return {payload,sha256:shaOf(payload),bytes:bytesOf(payload),rows:rows.length};
   }
-  function intentDoc(journal,plan,batch){
-    return {schema:INTENT,pin:plan.pin,plan_sha:planSha(plan),manifest_id:plan.manifest_id,
+  function intentDoc(journal,plan,batch,legacyComplete=false){
+    return {schema:legacyComplete?LEGACY_INTENT:INTENT,pin:plan.pin,plan_sha:planSha(plan),manifest_id:plan.manifest_id,
       last_checkpoint_sha:journal.previous,batch_sha256:batch.sha256,bytes:batch.bytes,rows:batch.rows};
   }
   async function seal(list,read,fetchFile,folder,plan){
@@ -577,15 +589,16 @@ const directResume = (() => {
     if(j.files.intents.length){
       source=j.files.intents[0];
       const {doc}=await checked(read,source);
-      need(doc.schema===INTENT,"invalid submission intent");
+      need(doc.schema===INTENT||doc.schema===LEGACY_INTENT,"invalid submission intent");
+      const legacyComplete=doc.schema===LEGACY_INTENT;
       plan=j.plans.get(doc.plan_sha)??await resolver(fetchFile,currentPlan)(doc.pin);
-      batch=render(j,plan);
-      need(eq(doc,intentDoc(j,plan,batch)),"sealed batch cannot be reconstructed exactly");
+      batch=render(j,plan,legacyComplete);
+      need(eq(doc,intentDoc(j,plan,batch,legacyComplete)),"sealed batch cannot be reconstructed exactly");
     }else if(j.files.batches.length){
       source=j.files.batches[0];
       const plans=[...j.plans.values()].filter(p=>p.manifest_id===source.manifest_id);
       need(plans.length===1,"legacy batch lacks unique exact plan");
-      plan=plans[0];batch=render(j,plan);
+      plan=plans[0];batch=render(j,plan,true);
       const raw=await readText(read,fileId(source));
       need(raw===batch.payload,"legacy saved batch differs from recovered order");
       if(j.files.sent.length){

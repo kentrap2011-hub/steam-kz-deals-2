@@ -6,7 +6,10 @@ archive files under /Deep-Lite-RESUME in ChatGPT Library (no deletions).
 One exclusive active Deep Lite analyst. No parallel old manual batch, source,
 workflow, schedule, canonical state or unrelated production writes. GitHub
 retains exact assignment, profile/Dossier validity, anchors, scoring, acceptance
-and publication. Library is only a durable transport journal.
+and publication. Library is only a durable transport journal. Submit after 40
+verified exact current unsubmitted results, including restored/reused results, or
+a smaller final remainder when the current assignment is exhausted. This is a
+transport threshold, not a daily quota, backlog limit or analysis-depth limit.
 
 ## START — no Python, no local plan, no copying large chunks
 
@@ -58,12 +61,17 @@ For an existing active folder call:
       tools.mcp__GitHub__fetch_file,folder,plan);
     const v=directResume.view(j,plan);
 
-This restores the exact hash-chained per-game files, including legacy V1 files.
+This restores the exact hash-chained per-game files, including legacy V1 files
+and old unprefixed V2 names. Newly created checkpoint and intent names start
+with YYYY-MM-DD_HH-mm-ssZ_ (UTC). Never rename old immutable files.
 V2 checkpoints bind the original GitHub pin and plan SHA; the bridge reconstructs
 each distinct historical plan once inside Code Mode and verifies exact item
 identity, calibration, chain and comparative order. No transferred plan.
 Report compact v.current_count, v.restored, v.confirmed, v.pending_appids,
-v.previous_sha, v.calibration, v.first_plan_sha and v.has_submission.
+v.previous_sha, v.calibration, v.first_plan_sha, v.has_submission,
+v.batch_target, v.batch_ready and v.remaining_to_batch. If no submission is
+sealed and v.batch_ready is true, go directly to Submit without analyzing
+another game. A historical/changed-input checkpoint does not count.
 Retain v.rank_index (ordered tuples [appid,file_id,span,active]) as the compact
 comparison index. Do not dump an enormous v.ranked response. If necessary
 output the index in complete bounded logical groups; to retrieve full relevant
@@ -81,15 +89,20 @@ new work**, using the current exact pin and plan:
       tools.mcp__GitHub__create_file,{folder,pin,currentPlan:plan,submit:true});
 
 The exact immutable journal and original pinned GitHub assignment mechanically
-reconstruct the original complete batch, without model serialization. The
+reconstruct the original sealed batch, without model serialization. Legacy
+complete V2 intents/batches retain exact original bytes; new V3 intents bind
+the 40-result selection (or exhausted final remainder). The
 existing history/acceptance bridge proves committed bytes or deletion-parent
 bytes and canonical state. Return only the compact status/commit/outcomes.
 - pending: STOP; keep the journal, no repeated upload or new cohort.
 - submitted_not_accepted: STOP; report actual commit/path, not acceptance.
   A saved never-submitted intent has been transmitted once by the bridge.
 - blocked_unaccepted or conflict/error: STOP, preserve every saved file.
-- terminal: archive the entire verified journal and continue the current scope.
+- terminal: archive the entire verified journal and continue the current scope
+  only from the newly pinned GitHub assignment on this explicit launch.
   Accepted results remain in GitHub; excluded/changed are not acceptance.
+  Any surplus exact unsubmitted rows in the archived journal remain reusable;
+  never count accepted rows as new work or discard surplus evidence.
 - no_batch: ordinary recovery below.
 
 Use one active folder /Deep-Lite-RESUME/active/<calibration_key>. If an active
@@ -115,7 +128,8 @@ each matching source journal with the reviewed bridge; if multiple archived
 rows have conflicting qualitative evidence or fit status, STOP. Otherwise
 reuse the exact positives, negatives, nuances and fit_status verbatim.
 Only placement and its reason may be adjusted in the normal comparison
-against the current anchors. Same-calibration reuse must preserve previous
+against the current anchors. After each confirmed archive reuse, count it only
+if the exact input is in the current assignment. Same-calibration reuse must preserve previous
 interval and surviving relative order. No new full semantic stage.
 
 ## One game at a time — exact assignment, complete comparison, durable save
@@ -175,23 +189,29 @@ file immediately in Code Mode:
     });
 
 Use receipt.previous_sha as the next cursor and retain the confirmed row in
-the comparison order/index. Only now count it complete and go to the next
-game. No blind overwrite; on ambiguous upload list exact name and verify
+the comparison order/index. Only now count it complete. When the verified
+current count reaches v.batch_target (40, or smaller exhausted scope), go
+immediately to Submit instead of starting another game. The bridge selects
+the earliest exact current completions in checkpoint sequence, then preserves
+their existing comparative order. No blind overwrite; on ambiguous upload list exact name and verify
 bytes before any retry; if unresolved STOP. No voluntary time/game cap.
 A hard interruption can lose only the currently unconfirmed row. All confirmed
 results survive a fresh owner launch and need no repeated analysis.
 
-## Submit once — no local complete batch, no redundant copy
+## Submit after 40 — one write per GitHub assignment, no redundant copy
 
-Only when no current game is pending, reconstruct the complete already-ranked
-batch **inside Code Mode** and seal it:
+When 40 current exact unsubmitted rows are confirmed, or all remaining rows
+are confirmed if the current assignment contains fewer than 40, reconstruct
+that already-ranked batch **inside Code Mode** and seal it:
 
     const plan=buildResumePlan(work,pin);
     const artifact=await directResume.seal(tools.files__list,tools.files__read,
       tools.mcp__GitHub__fetch_file,folder,plan);
     text(artifact);
 
-This verifies the complete journal, exact current scope and order; it returns
+This verifies the complete journal, exact current inputs, batch threshold and
+comparative order. It refuses an underfilled batch while pending current work
+remains, and retains surplus checkpoints for archive reuse. It returns
 a SMALL immutable intent file binding original pin/plan/manifest, final chain
 hash, exact canonical batch SHA256, byte count and row count. Never output the
 batch payload, never manually serialize it, never copy a full plan/batch into
@@ -199,10 +219,12 @@ the container or store another full copy of every row. Write and verify only
 the small intent exactly as above (shell, wc -c, sha256sum). Upload create-only
 to the exact active folder, require succeeded/path/file_id. The sealed journal
 cannot be appended to. Invoke directResume.reconcile with submit:true as above.
-The bridge verifies the saved intent, rebuilds the exact complete batch from the
+The bridge verifies the saved intent, rebuilds the exact selected batch from the
 immutable rows and original pinned plan, checks committed-path history, and
 uses the existing canonical create-only transport once. No direct state writes,
-partial production, extra scoring, reranking, workflow dispatch or polling.
+extra scoring, reranking, workflow dispatch or polling. Submit once per pinned
+manifest; after submission STOP as above, and resume the next GitHub-owned
+assignment only on a fresh explicit owner launch after acceptance is verified.
 Report the actual submission commit/path only if confirmed; acceptance is a
 separate GitHub-owned outcome on a later explicitly authorized launch.
 If interrupted before/after create, the sealed intent and exact path history
@@ -210,4 +232,5 @@ allow safe recovery without resubmitting an already committed batch.
 
 Final compact report: current assigned, restored, newly analyzed, reused
 evidence, verified durable checkpoints, remaining, actual submission commit
-and path (if any), acceptance only if verified, and real blockers.
+and path (if any), batch target/remaining to submission, acceptance only if
+verified, and real blockers.
