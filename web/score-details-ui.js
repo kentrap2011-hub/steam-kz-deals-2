@@ -134,7 +134,7 @@
   root.setScoreDetailsExpanded=setScoreDetailsExpanded;
   root.toggleScoreDetails=toggleScoreDetails;
   root.renderPriority=function(g){
-    if(root.DeepTwoStageUI?.active(g)){
+    if(g?.purchase_v3||root.DeepTwoStageUI?.active(g)){
       if(baseRenderPriority)return baseRenderPriority(g);
       return;
     }
