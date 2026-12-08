@@ -210,6 +210,57 @@ class CanonicalV3Tests(unittest.TestCase):
         self.assertFalse(wrong)
         self.assertEqual(why, "dossier_compatibility_binding_mismatch")
 
+    def test_display_stage_uses_one_exact_v3_proof_at_fixed_clock(self):
+        self.ingest_commit()
+        record = self.committed_record()
+        fixed = NOW + timedelta(days=1)
+        binding = {"appid": APPID}
+        semantic = {"title": TITLE, "release_year": 2025}
+        failed_group = {
+            "submission_group_plan": {"groups": [{"sequence": 1, "appids": [APPID]}]},
+            "group_progress": {"groups": [{"sequence": 1, "state": "failed_or_invalid_pending_recovery"}]},
+        }
+        original = v3.inspect_accepted
+
+        def inspect_fixture(candidate, **kwargs):
+            return original(candidate, **{**kwargs, "repo_root": self.root, "offline_fixture": True})
+
+        # Compare actual stage with the original two-step eligibility rule on
+        # the same Git checkout and clock, not a mocked successful receipt.
+        for candidate, sem, clock, group in (
+            (record, semantic, fixed, {}),
+            (record, {"title": "Wrong edition", "release_year": 2025}, fixed, {}),
+            (record, semantic, NOW + timedelta(days=400), failed_group),
+            ({**record, "content_sha256": "0" * 64}, semantic, fixed, {}),
+        ):
+            with self.subTest(candidate=candidate["content_sha256"], sem=sem, clock=clock):
+                legacy_binding = {}
+                try:
+                    legacy_binding = inspect_fixture(
+                        candidate, now=clock, expected_appid=APPID,
+                        expected_title=sem["title"], stage="deep",
+                    )["binding"]
+                except (ValueError, OSError, TypeError, KeyError):
+                    pass
+                with patch.object(v3, "inspect_accepted", side_effect=inspect_fixture):
+                    prior_eligible, _ = deep.dossier_is_eligible(
+                        binding=binding, semantic_input=sem, dossier_record=candidate,
+                        current_binding=legacy_binding, now=clock,
+                    )
+                expected = "accepted" if prior_eligible else (
+                    "failed_or_recovery" if group else "not_ready")
+                with patch.object(v3, "inspect_accepted", side_effect=inspect_fixture) as inspect:
+                    actual = deep.dossier_stage_state(
+                        binding=binding, semantic_input=sem, current_binding={},
+                        dossier_record=candidate, dossier_work_doc=group, now=clock,
+                    )
+                    self.assertEqual(actual, expected)
+                    self.assertLessEqual(inspect.call_count, 1)
+                    if prior_eligible:
+                        self.assertEqual(inspect.call_count, 1)
+                        self.assertEqual(actual, "accepted")
+        print("V3_DISPLAY_STAGE_FIXED_CLOCK_EQUIVALENCE_OK")
+
     def test_candidate_github_issuer_work_scope_required(self):
         self.manifest["prepared_required_items"] = []
         write_json(self.root, v3.MANIFEST, self.manifest)

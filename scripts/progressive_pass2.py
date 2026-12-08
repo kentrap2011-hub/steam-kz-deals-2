@@ -2737,24 +2737,22 @@ def dossier_stage_state(
 ):
     dossier_record = dossier_record if dossier_record is not None else canonical_dossier_loader(binding.get('appid'))
     if isinstance(dossier_record, dict) and (dossier_record.get('doc') or {}).get('schema') == 'DOSSIER-V3-CANONICAL-V1':
-        from dossier_v3_canonical import inspect_accepted
-        try:
-            accepted = inspect_accepted(
-                dossier_record, repo_root=ROOT, now=now,
-                expected_appid=binding.get('appid'),
-                expected_title=semantic_input.get('title') if isinstance(semantic_input, dict) else None,
-                stage='deep',
-            )
-            current_binding = accepted['binding']
-        except (ValueError, OSError, TypeError, KeyError):
-            pass
-    eligible, _reason = dossier_is_eligible(
-        binding=binding,
-        semantic_input=semantic_input,
-        dossier_record=dossier_record,
-        current_binding=current_binding,
-        now=now,
-    )
+        # The display status derives its V3 binding from the receipt, not the
+        # legacy binding argument. The same complete exact proof suffices for
+        # eligibility; do not immediately inspect the same receipt a second time.
+        verified_binding, _reason = _resolve_v3_dossier_binding(
+            binding=binding, semantic_input=semantic_input, dossier_record=dossier_record,
+            now=now, v3_repo_root=ROOT,
+        )
+        eligible = verified_binding is not None
+    else:
+        eligible, _reason = dossier_is_eligible(
+            binding=binding,
+            semantic_input=semantic_input,
+            dossier_record=dossier_record,
+            current_binding=current_binding,
+            now=now,
+        )
     if eligible:
         return 'accepted'
     group_state = dossier_group_state_index(dossier_work_doc).get(str(binding.get('appid') or ''))
