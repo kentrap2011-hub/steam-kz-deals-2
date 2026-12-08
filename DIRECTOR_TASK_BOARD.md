@@ -5,6 +5,10 @@
 
 `DIRECTOR_HANDOFF_CURRENT.md` is the required compact entry point for the next Director chat. Do not reconstruct context by broadly scanning GitHub; read the handoff + current top Board state, then inspect only exact files needed for the user's current request.
 
+## НОВОЕ НАЗНАЧЕНИЕ — исключение истёкших предложений V3, 2026-12-07
+- **НОВЫЙ ЧАТ — ЧАТ 1 (новый физический диалог)**: `purchase-v3-expired-offers-filter-01` → `WORKER_TASK_PURCHASE_V3_EXPIRED_OFFERS_FILTER_01.md`. Владелец согласовал устранение полного V2 fallback при истечении части предложений. Предыдущий ЧАТ 1 завершил задачу пересчёта (PR #908 принят, штатный deploy проверен); номер освобождён.
+- Исключать истёкшие карточки без изменения канонических баллов и порядка остальных; сохранить fail-closed для реальной порчи/устаревания. Один source PR, existing CI, без новых сборов/расписаний/ручной публикации.
+
 ## НОВОЕ НАЗНАЧЕНИЕ — пересчёт V3 без повторного сбора Steam, 2026-12-07
 - **НОВЫЙ ЧАТ — ЧАТ 1 (новый физический диалог, зарезервирован до запуска владельцем)**. По указанию владельца прежний физический ЧАТ 1 выведен из этой работы; новому передаётся продолжение PR #904 и ожидаемая проверка сайта: `purchase-v3-reuse-commercial-observations-01` → `WORKER_TASK_PURCHASE_V3_REUSE_COMMERCIAL_OBSERVATIONS_01.md`. Владелец явно согласовал ограниченное исправление; не создавать параллельного исполнителя.
 - Пересчёт V3 на пригодных исходных данных без лишнего сбора и необоснованного V2 fallback. Реальная несовместимость и свежесть остаются fail-closed. Один новый source PR, обязательный CI exact HEAD, директор принимает по исходному разрешению. Не запускать Steam/production/расписание вручную.
