@@ -4361,7 +4361,7 @@
       "id": "purchase-v3-expired-offers-filter-01",
       "title": "Сохранить V3 при завершении отдельных скидок",
       "goal": "Исключать только просроченные предложения из действующего каталога V3 без переключения всего рейтинга на V2.",
-      "status": "active",
+      "status": "complete",
       "effort": "низкая",
       "effort_reason": "Локальная корректировка фильтра каталога и регрессии.",
       "urgency": "высокая",
@@ -4371,15 +4371,15 @@
       "order": null,
       "depends_on": [],
       "blocker": "",
-      "updated_on": "2026-12-07",
-      "updated_at_utc": "2026-12-07T18:15:00Z",
-      "recent_completion": false
+      "updated_on": "2026-12-08",
+      "updated_at_utc": "2026-12-08T09:10:00Z",
+      "recent_completion": true
     },
     {
       "id": "ci-runtime-evidence-based-optimization-01",
       "title": "Оптимизация CI и повторных проверок",
       "goal": "Убрать проверки без доказанной актуальной необходимости, устранить повторную работу и ускорить сборку сайта и PASS 2.",
-      "status": "active",
+      "status": "complete",
       "effort": "высокая",
       "effort_reason": "Инвентаризация зависимостей, измерение и локальная оптимизация двух цепочек CI.",
       "urgency": "высокая",
@@ -4390,7 +4390,25 @@
       "depends_on": [],
       "blocker": "",
       "updated_on": "2026-12-08",
-      "updated_at_utc": "2026-12-08T03:46:00Z",
+      "updated_at_utc": "2026-12-08T09:10:00Z",
+      "recent_completion": true
+    },
+    {
+      "id": "purchase-v3-ui-single-authority-01",
+      "title": "Единое отображение модели покупок V3",
+      "goal": "Устранить перезапись оценки и вариантов покупки V3 старыми модулями V2 во всех затронутых представлениях сайта.",
+      "status": "active",
+      "effort": "средняя",
+      "effort_reason": "Локальная интеграция UI и реальная браузерная регрессия для разных представлений.",
+      "urgency": "высокая",
+      "urgency_reason": "На сайте рейтинг V3 смешивается с устаревшими оценками и рекомендациями V2.",
+      "task_file": "WORKER_TASK_PURCHASE_V3_UI_SINGLE_AUTHORITY_01.md",
+      "worker_slot": "ЧАТ 1",
+      "order": null,
+      "depends_on": [],
+      "blocker": "",
+      "updated_on": "2026-12-08",
+      "updated_at_utc": "2026-12-08T09:10:00Z",
       "recent_completion": false
     }
   ]

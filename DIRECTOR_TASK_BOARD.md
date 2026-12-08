@@ -5,6 +5,10 @@
 
 `DIRECTOR_HANDOFF_CURRENT.md` is the required compact entry point for the next Director chat. Do not reconstruct context by broadly scanning GitHub; read the handoff + current top Board state, then inspect only exact files needed for the user's current request.
 
+## НОВОЕ НАЗНАЧЕНИЕ — устранение смешивания V2/V3 в интерфейсе, 2026-12-08
+- **НОВЫЙ ЧАТ — ЧАТ 1**: `purchase-v3-ui-single-authority-01` → `WORKER_TASK_PURCHASE_V3_UI_SINGLE_AUTHORITY_01.md`. Владелец одобрил ограниченное UI исправление: SKYHILL V3 #48 41.7744, Daedalic - Gigantic Bundle #27 44.4997; старые поздние модули перезаписывают V3 детализацию и варианты покупки. Формула V3 не меняется.
+- Предыдущий ЧАТ 1 (#911, 13/13, merge ed1c2d4, live 48025387839) и ЧАТ 2 (#913, 12/12, merge 5b9c92b) завершены, registry transitions complete. Новая задача отдельная; один source PR, реальные браузерные регрессии с полным index script order, штатная публикация после приёмки.
+
 ## НОВОЕ НАЗНАЧЕНИЕ — оптимизация CI и устранение ненужных проверок, 2026-12-08
 - **НОВЫЙ ЧАТ — ЧАТ 2**: `ci-runtime-evidence-based-optimization-01` → `WORKER_TASK_CI_RUNTIME_EVIDENCE_BASED_OPTIMIZATION_01.md`. Владелец явно поручил отдельную оптимизацию, см. handoff ЧАТА 1 в PR #911: https://github.com/kentrap2011-hub/steam-kz-deals-2/pull/911#issuecomment-7505095856. Прежняя Pages работа ЧАТА 2 принята (#547); статистика передана ЧАТУ 4.
 - Первый приоритет: удаление/объединение проверок без доказанной актуальной уникальной функции. Второй: замеры и устранение повторной работы. Сохранить действующие существенные guards, результаты и расписания; не увеличивать лимиты вместо оптимизации. Один source PR.
