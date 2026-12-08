@@ -2,7 +2,7 @@
   "schema_version": 1,
   "contract": "DIRECTOR-FORWARD-TASK-REGISTRY-V1",
   "source_board": "DIRECTOR_TASK_BOARD.md",
-  "last_curated_on": "2026-12-07",
+  "last_curated_on": "2026-12-08",
   "maintenance": "Director and task tooling must update this canonical forward registry together with the Board's forward sections. Publication validates current Board forward references and the Deep dependency map; historical accepted sections are not current state. Every changed item must receive its actual updated_at_utc timestamp (ISO UTC).",
   "items": [
     {
@@ -4373,6 +4373,24 @@
       "blocker": "",
       "updated_on": "2026-12-07",
       "updated_at_utc": "2026-12-07T18:15:00Z",
+      "recent_completion": false
+    },
+    {
+      "id": "ci-runtime-evidence-based-optimization-01",
+      "title": "Оптимизация CI и повторных проверок",
+      "goal": "Убрать проверки без доказанной актуальной необходимости, устранить повторную работу и ускорить сборку сайта и PASS 2.",
+      "status": "active",
+      "effort": "высокая",
+      "effort_reason": "Инвентаризация зависимостей, измерение и локальная оптимизация двух цепочек CI.",
+      "urgency": "высокая",
+      "urgency_reason": "Превышение времени CI блокирует принятие готового исправления V3.",
+      "task_file": "WORKER_TASK_CI_RUNTIME_EVIDENCE_BASED_OPTIMIZATION_01.md",
+      "worker_slot": "ЧАТ 2",
+      "order": null,
+      "depends_on": [],
+      "blocker": "",
+      "updated_on": "2026-12-08",
+      "updated_at_utc": "2026-12-08T03:46:00Z",
       "recent_completion": false
     }
   ]
