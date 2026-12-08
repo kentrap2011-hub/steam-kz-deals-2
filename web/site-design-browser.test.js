@@ -23,6 +23,12 @@ for(const row of [exactFrozenV3.purchase_v3_view.items[0],exactFrozenV3.purchase
   Object.assign(alternatives[1],{price_rub:396.01,price_range_rub:[396.01,396.01]});
   Object.assign(alternatives[3],{price_range_kzt:[1040,2187],price_rub:396.01,price_range_rub:[188.32,396.01]});
 }
+// Synthetic exact-current projections exercise the contract separately from the
+// three genuine historical rows and 97 unknown rows of the frozen source.
+for(const [id,score] of [['game:1137300',32],['game:40970',47.5]]){
+  const card=exactFrozenV3.purchase_v3_view.catalog_items.find(g=>g.id===id);
+  Object.assign(card,{analysis_state:'analyzed_fit',analysis_semantic_source:'deep_lite',deep_lite:{fit_status:'fit',positives:[],negatives:[],nuances:[],placement_reason:'Тестовая сравнительная оценка'},score_breakdown:{personal_score:score,personal_max:60}});
+}
 const frozenV3=Buffer.from(JSON.stringify(exactFrozenV3));
 const payload=JSON.parse(visual);assert(payload.items?.length>1,'Expected actual nonempty baseline visual');
 // Layout before/after must use the same frozen clock, rather than accidentally
@@ -137,7 +143,7 @@ async function browserRun(mode,w,h,port){
       const badgeMapExpression="Object.fromEntries([...document.querySelectorAll('#catalogList .list-card')].map(e=>[e.querySelector('[data-focus]').dataset.focus,e.querySelector('.catalog-position').textContent]))";
       const visibleBadgeExpression="(()=>{const cards=[...document.querySelectorAll('#catalogList .list-card')];return cards.length>0&&cards.every(e=>{const b=e.querySelector('.catalog-position'),p=e.querySelector('.catalog-poster');if(!b||!p)return false;const r=b.getBoundingClientRect(),q=p.getBoundingClientRect(),s=getComputedStyle(b);return r.width>=30&&r.height>=24&&r.left>=q.left&&r.right<=q.right+1&&r.top>=q.top&&r.bottom<=q.bottom+1&&s.position==='absolute'&&s.visibility==='visible'&&s.display!=='none'&&s.opacity==='1'&&s.backgroundColor==='rgb(245, 247, 250)'&&s.color==='rgb(17, 24, 39)'})})()";
       const allModes=await evaluate("[...document.querySelector('#catalogSort').options].map(o=>o.value)");
-      assert.equal(allModes.length,12);
+      assert.equal(allModes.length,mode==='after'&&v3Published?10:12);
       for(const sortMode of allModes){
         await evaluate("(()=>{const s=document.querySelector('#catalogSort');s.value="+JSON.stringify(sortMode)+";s.dispatchEvent(new Event('change',{bubbles:true}))})()");
         assert.deepEqual(await evaluate(badgeMapExpression),positionMap,'Canonical badge changed in '+sortMode);
@@ -301,19 +307,26 @@ async function browserRun(mode,w,h,port){
       const sky='game:382140',bundle='game:327220';
       const focus=id=>"document.querySelector('#catalogList [data-focus="+JSON.stringify(id)+"]').click()";
       const field=id=>"document.getElementById("+JSON.stringify(id)+").textContent";
-      const priority=()=>evaluate(field('priorityFactors'));
+      const priority=()=>evaluate("document.getElementById('priorityWhy').textContent+' '+document.getElementById('priorityFactors').textContent");
       const offers=()=>evaluate(field('offers'));
+      const expandOther=async()=>{
+        assert(await evaluate("!!document.querySelector('[data-v3-other-options]')"));
+        if(await evaluate("document.querySelector('[data-v3-other-options]').getAttribute('aria-expanded')==='false'"))await evaluate("document.querySelector('[data-v3-other-options]').click()");
+        assert(await evaluate("!document.querySelector('#v3OtherOffers').hidden&&document.querySelector('[data-v3-other-options]').getAttribute('aria-expanded')==='true'"));
+      };
       const checkSky=async()=>{
+        await expandOther();
         assert.match(await priority(),/41,8\/100/);
         assert.doesNotMatch(await priority(),/56,1\/100|25\/40/);
         assert.match(await evaluate(field('priorityWhy')),/№48/);
         const row=await evaluate("document.querySelector('[data-v3-alternative=Sub_76471]')?.innerText");
-        assert.match(row,/Daedalic - Gigantic Bundle/);assert.match(row,/425\s*₸/);assert.match(row,/77\s*₽/);
+        assert.match(row,/Daedalic - Gigantic Bundle/);assert.doesNotMatch(row,/₸|KZT|тенге/i);assert.match(row,/77\s*₽/);
         assert.match(row,/№27/);assert.match(row,/44,5\/100/);assert.match(row,/Выше в рейтинге/);
         assert.match(row,/Условное сравнение состава/);assert.match(row,/Цена наблюдалась/);
         assert.equal(await evaluate("document.querySelector('[data-v3-alternative=Sub_76471] [data-open-web]').dataset.openWeb"),'https://store.steampowered.com/sub/76471/');
         assert.equal(await evaluate("document.querySelectorAll('[data-v3-alternative=Sub_76471]').length"),1);
-        assert.doesNotMatch(await offers(),/рекомендуемый|Рекомендуемый/);
+        assert.equal(await evaluate("document.querySelectorAll('[data-v3-primary]').length"),1);
+        assert.match(await offers(),/Рекомендуемый вариант/);
       };
       if(mode==='before'){
         await evaluate(focus(sky));
@@ -327,52 +340,93 @@ async function browserRun(mode,w,h,port){
         }
       }else{
         const sort=async mode=>{await evaluate("(()=>{const s=document.querySelector('#catalogSort');s.value="+JSON.stringify(mode)+";s.dispatchEvent(new Event('change',{bubbles:true}))})()");return evaluate("[...document.querySelectorAll('#catalogList [data-focus]')].map(e=>e.dataset.focus)")};
-        for(const sortMode of ['total','purchase']){
-          const order=await sort(sortMode);assert.equal(order.indexOf(sky)+1,48);assert.equal(order.indexOf(bundle)+1,27);
-          assert.match(await evaluate(field('catalogSortHint')),/один и тот же балл/);
+        const labels=await evaluate("[...document.querySelector('#catalogSort').options].map(o=>o.textContent)");
+        assert.deepEqual(labels,['По рейтингу','По соответствию моему вкусу','Баллы за 100 ₽','Самые дешёвые','Самая большая скидка','Самая большая экономия','Скоро закончатся','По названию','Сначала новые','Сначала старые']);
+        const canonicalOrder=await sort('canonical');
+        assert.equal(canonicalOrder.indexOf(sky)+1,48);assert.equal(canonicalOrder.indexOf(bundle)+1,27);
+        for(const legacy of ['total','purchase']){
+          await evaluate("state.settings.catalog_sort="+JSON.stringify(legacy)+";saveState();renderCatalog()");
+          assert.equal(await evaluate("JSON.parse(localStorage.getItem('steam-deals-visual-state-v1')).settings.catalog_sort"),'canonical');
+          assert.deepEqual(await evaluate("[...document.querySelectorAll('#catalogList [data-focus]')].map(e=>e.dataset.focus)"),canonicalOrder);
         }
+        const tasteOrder=await sort('taste');
+        assert.deepEqual(tasteOrder.slice(0,2),['game:40970','game:1137300']);
+        assert.deepEqual(tasteOrder.slice(2),canonicalOrder.filter(id=>!['game:40970','game:1137300'].includes(id)));
+        assert.match(await evaluate("document.querySelector('#catalogList .catalog-sort-metric').textContent"),/Личная оценка: 47,5\/60/);
+        await evaluate(focus('game:40970'));
+        assert.equal(await evaluate(field('personalScore')),'Личная оценка: 47,5/60');
+        assert.equal(await evaluate("document.querySelectorAll('[data-v3-other-options]').length"),0);
+        await evaluate("document.querySelector('.tab[data-tab=catalog]').click()");
+        await evaluate(focus('game:310510'));
+        assert.equal(await evaluate(field('personalScore')),'Оценка ожидается');
+        await evaluate("document.querySelector('.tab[data-tab=catalog]').click()");
         assert.equal((await sort('value'))[0],sky);
         assert.match(await evaluate("document.querySelector('#catalogList .catalog-sort-metric').textContent"),/128,18 балла \/ 100 ₽/);
         assert.match(await evaluate(field('catalogSortHint')),/не процент скидки/);
         assert.equal((await sort('cheapest'))[0],sky);
-        assert.equal((await sort('total'))[0],'game:2073250');
+        assert.equal((await sort('canonical'))[0],'game:2073250');
         await evaluate(focus('game:2073250'));
-        assert.match(await evaluate(field('decision')),/Итоговый балл: 51,6\/100/);
-        assert.equal(await evaluate(field('personalScore')),'');
-        assert(await evaluate("document.getElementById('personalScore').classList.contains('hidden')"));
-        assert.match(await evaluate(field('priorityWhy')),/Место в рейтинге: №1/);
-        assert.match(await evaluate(field('priorityWhy')),/Основная игра 31/);
+        assert.equal(await evaluate(field('decision')),'');
+        assert(await evaluate("document.getElementById('decision').classList.contains('hidden')"));
+        assert.equal(await evaluate(field('personalScore')),'Оценка ожидается');
+        assert(!await evaluate("document.getElementById('personalScore').classList.contains('hidden')"));
+        assert.equal(await evaluate("document.querySelector('.v3-rating-summary>div:first-child strong').textContent"),'№1');
+        assert.equal(await evaluate("document.querySelector('.v3-rating-summary>div:last-child strong').textContent"),'51,6/100');
+        assert.equal(await evaluate("document.querySelectorAll('.v3-feed-position').length"),0);
         assert.match(await evaluate(field('priorityWhy')),/История цены не подтверждена/);
-        assert.match(await evaluate(field('price')),/≈ 197\s*₽ \/ 1[\s\u00a0\u202f]?087\s*₸/);
+        assert(await evaluate("document.querySelector('#v3ScoreDetails').classList.contains('hidden')"));
+        await evaluate("document.querySelector('[data-score-toggle]').click()");
+        assert.deepEqual(await evaluate("[...document.querySelectorAll('#v3ScoreDetails progress')].map(p=>p.max)"),[45,12,8,5,10,10,5,5]);
+        assert.match(await priority(),/31\/45/);
+        assert(await evaluate("[...document.querySelectorAll('#v3ScoreDetails progress')].every(p=>p.getBoundingClientRect().width>0&&p.getBoundingClientRect().height>0&&p.getBoundingClientRect().right<=innerWidth+1)"));
+        await evaluate("document.querySelector('[data-score-toggle]').click()");
+        assert.match(await evaluate(field('price')),/^≈ 197\s*₽$/);
+        assert(await evaluate("document.querySelector('#v3OtherOffers').hidden&&document.querySelector('[data-v3-other-options]').getAttribute('aria-expanded')==='false'"));
+        assert.equal(await evaluate("document.querySelector('[data-v3-other-options]').textContent"),'Другие варианты покупки');
+        await evaluate("document.querySelector('[data-v3-other-options]').focus()");
+        await call('Input.dispatchKeyEvent',{type:'keyDown',key:'Enter',code:'Enter',windowsVirtualKeyCode:13,nativeVirtualKeyCode:13});
+        await call('Input.dispatchKeyEvent',{type:'keyUp',key:'Enter',code:'Enter',windowsVirtualKeyCode:13,nativeVirtualKeyCode:13});
+        assert(await evaluate("!document.querySelector('#v3OtherOffers').hidden"));
+        assert.equal(await evaluate("document.querySelector('[data-v3-other-options]').textContent"),'Скрыть другие варианты');
         const firstAlt=await evaluate("document.querySelector('[data-v3-alternative=Sub_740746]').innerText");
-        assert.match(firstAlt,/188\s*₽ \/ 1[\s\u00a0\u202f]?040\s*₸/);
+        assert.match(firstAlt,/188\s*₽/);
+        assert.doesNotMatch(firstAlt,/₸|KZT|тенге/i);
         assert.match(firstAlt,/43,7\/100/);
         assert.match(firstAlt,/Цена наблюдалась/);
         const conditional=await evaluate("document.querySelector('[data-v3-alternative=Bundle_51263]').innerText");
         assert.match(conditional,/≈ 396\s*₽/);
-        assert.match(conditional,/не подтверждена в корзине/);
-        assert.match(await evaluate("document.querySelector('[data-v3-alternative=Bundle_51747]').innerText"),/Цена в ₽ не опубликована/);
+        assert.match(conditional,/Примерная цена/);
+        assert(await evaluate("!!document.querySelector('[data-v3-alternative=Bundle_51263] details:not([open])')"));
+        await evaluate("document.querySelector('[data-v3-alternative=Bundle_51263] summary').click()");
+        assert.match(await evaluate("document.querySelector('[data-v3-alternative=Bundle_51263]').innerText"),/окончательную цену проверьте в корзине Steam/);
+        assert.match(await evaluate("document.querySelector('[data-v3-alternative=Bundle_51747]').innerText"),/Цена неизвестна/);
         assert.match(await evaluate("document.querySelector('[data-v3-alternative=Bundle_77733]').innerText"),/≈ 188\s*₽–396\s*₽/);
-        assert.doesNotMatch(await offers(),/\bV[23]\b/);
+        assert.doesNotMatch(await offers(),/\bV[23]\b|₸|KZT|тенге/i);
+        await evaluate("document.querySelector('[data-v3-other-options]').click()");
+        assert(await evaluate("document.querySelector('#v3OtherOffers').hidden"));
+        await screenshot('v3-first-rank-compact');
         await evaluate("document.querySelector('.tab[data-tab=catalog]').click()");
-        await evaluate(focus(sky));await checkSky();
+        await evaluate(focus(sky));assert(await evaluate("document.querySelector('#v3OtherOffers').hidden"));await checkSky();
         await evaluate("document.querySelector('[data-score-toggle]').click()");
         assert(await evaluate("!document.querySelector('[data-score-details]').classList.contains('hidden')"));
         await screenshot('v3-skyhill-exact');
         await evaluate("document.getElementById('searchBtn').click();document.getElementById('searchInput').value='Daedalic - Gigantic Bundle';document.getElementById('searchInput').dispatchEvent(new Event('input'))");
         assert.match(await evaluate(field('searchResults')),/Daedalic - Gigantic Bundle/);
+        assert.doesNotMatch(await evaluate(field('searchResults')),/₸|KZT|тенге/i);
         await evaluate("document.querySelector('#searchResults [data-search-focus="+JSON.stringify(bundle)+"]').click()");
         assert.equal(await evaluate(field('title')),'Daedalic - Gigantic Bundle');
         assert.match(await priority(),/44,5\/100/);
         assert.match(await evaluate(field('priorityWhy')),/№27/);
         assert.match(await offers(),/Основная игра: Anna's Quest/);
         assert.equal(await evaluate("document.querySelector('[data-v3-primary] [data-open-web]').dataset.openWeb"),'https://store.steampowered.com/sub/76471/');
-        assert.match(await evaluate("document.querySelector('[data-v3-alternative=Sub_71615]').innerText"),/№48/);
-        assert.match(await offers(),/Расчётная персональная цена/);
+        await expandOther();assert.match(await evaluate("document.querySelector('[data-v3-alternative=Sub_71615]').innerText"),/№48/);
+        assert.match(await offers(),/Примерная цена/);
         await evaluate("document.getElementById('likeBtn').click();document.querySelector('.tab[data-tab=liked]').click()");
         assert.match(await evaluate(field('likedList')),/Daedalic - Gigantic Bundle/);
+        assert.doesNotMatch(await evaluate(field('likedList')),/₸|KZT|тенге/i);
         await evaluate("document.querySelector('#likedList [data-focus="+JSON.stringify(bundle)+"]').click();document.getElementById('finalBtn').click();document.querySelector('.tab[data-tab=final]').click()");
         assert.match(await evaluate(field('finalList')),/Daedalic - Gigantic Bundle/);
+        assert.doesNotMatch(await evaluate(field('finalList')),/₸|KZT|тенге/i);
         await evaluate("document.querySelector('.tab[data-tab=catalog]').click()");await evaluate(focus(sky));await checkSky();
         await call('Page.reload');
         await poll(()=>evaluate("typeof items!=='undefined'&&items.length===100&&!!document.querySelector('#homeView:not(.hidden) .home-hero')"),'exact V3 reload');
@@ -384,7 +438,9 @@ async function browserRun(mode,w,h,port){
         await call('Page.addScriptToEvaluateOnNewDocument',{source:"Date.now=()=>Date.parse('2026-12-09T01:00:00Z')"});
         await call('Page.reload');
         await poll(()=>evaluate("typeof items!=='undefined'&&items.length===2&&items.every(g=>!g.purchase_v3)&&!!document.querySelector('#homeView:not(.hidden) .home-hero')"),'genuine stale V3 fallback');
-        await evaluate("document.querySelector('.tab[data-tab=catalog]').click()");await evaluate(focus(bundle));
+        await evaluate("document.querySelector('.tab[data-tab=catalog]').click()");
+        assert.equal(await evaluate("document.querySelector('#catalogSort').options.length"),12);
+        await evaluate(focus(bundle));
         assert.equal(await evaluate(field('title')),"Anna's Quest");
         assert.match(await priority(),/64\/100/);
         assert.doesNotMatch(await evaluate(field('decision')),/V3:/);
@@ -416,17 +472,17 @@ async function browserRun(mode,w,h,port){
       const expected={...before.identity,title:expectedTitle};
       if(offer){
         const rub=n=>Math.round(n).toLocaleString('ru-RU')+' ₽';
-        const kzt=n=>n.toLocaleString('ru-RU',{maximumFractionDigits:2});
         const r=offer.price_range_kzt;
         const rr=offer.price_range_rub;
         const known=['public_fixed_observation','conditional_estimate'].includes(offer.price_status);
-        let price='Цена в ₽ не опубликована';
+        let price='Цена неизвестна';
         if(known&&rr&&rr[0]!==rr[1])price=rub(rr[0])+'–'+rub(rr[1]);
         else if(known&&typeof offer.price_rub==='number')price=(r&&r[0]!==r[1]?'до ':'')+rub(offer.price_rub);
-        if(known&&offer.price_status==='conditional_estimate'&&price!=='Цена в ₽ не опубликована')price='≈ '+price;
-        if(r)price+=' / '+(r[0]===r[1]?kzt(r[0]):kzt(r[0])+'–'+kzt(r[1]))+' ₸';
+        else if(known&&rr&&rr[0]===rr[1])price=rub(rr[0]);
+        if(known&&offer.price_status==='conditional_estimate'&&price!=='Цена неизвестна')price='≈ '+price;
         expected.price=price;
-        expected.decision='Итоговый балл: '+offer.score.toLocaleString('ru-RU',{maximumFractionDigits:1})+'/100';
+        expected.decision='';
+        expected.cautions=expected.cautions.replace('Почему на этом месте: ','Место в сравнении личного вкуса: ');
       }
       assert.deepEqual(after.identity,expected,'Unexpected change to published identity '+w);
       assert.deepEqual(after.otherStatistics,before.otherStatistics,'Unrelated statistics changed '+w);
