@@ -230,8 +230,8 @@ if(typeof module!=="undefined")module.exports={buildResumePlan,exportResumePlan,
 
 
 // Direct RESUME V2: the complete plan never leaves Code Mode. The Library holds
-// only completed comparison deltas and a small immutable submission intent.
-// Python/V1 artifacts remain readable; no new V1 plan or batch transfer.
+// completed comparison deltas and one immutable ready-to-send batch.
+// Old intent-only journals can materialize their already sealed bytes once.
 const directResume = (() => {
   const EVENT="DEEP-LITE-RESUME-CHECKPOINT-V2", LEGACY_INTENT="DEEP-LITE-RESUME-INTENT-V2", INTENT="DEEP-LITE-RESUME-INTENT-V3";
   const BATCH_SIZE=40;
@@ -239,6 +239,7 @@ const directResume = (() => {
   const planName=/^plan-([a-f0-9]{64})\.json$/;
   const intentName=/^(?:[0-9]{4}-[0-9]{2}-[0-9]{2}_[0-9]{2}-[0-9]{2}-[0-9]{2}Z_)?intent-([a-f0-9]{64})\.json$/;
   const batchName=/^batch_([a-f0-9]{64})\.json$/;
+  const readyName=/^(?:[0-9]{4}-[0-9]{2}-[0-9]{2}_[0-9]{2}-[0-9]{2}-[0-9]{2}Z_)?ready-([a-f0-9]{40})-([a-f0-9]{64})-([a-f0-9]{64})\.json$/;
   const fields=["appid","positives","negatives","nuances","placement_reason","fit_status","higher_anchor_id","lower_anchor_id"];
   const exactKeys=(x,keys)=>x&&typeof x==="object"&&!Array.isArray(x)&&
     Object.keys(x).length===keys.length&&keys.every(k=>Object.hasOwn(x,k));
@@ -390,17 +391,18 @@ const directResume = (() => {
   }
   function fileId(f){need(f&&typeof f.file_id==="string"&&f.file_id,"missing exact file ID");return f.file_id;}
   function classify(items){
-    const checkpoints=[],plans=[],intents=[],batches=[],sent=[];
+    const checkpoints=[],plans=[],intents=[],batches=[],ready=[],sent=[];
     for(const f of items){
       need(f.kind==="file","nested/unknown journal folder");
       const n=f.path.split("/").at(-1);
       need(f.name===undefined||f.name===n,"journal filename/path mismatch");
-      const e=eventName.exec(n),p=planName.exec(n),i=intentName.exec(n),b=batchName.exec(n);
+      const e=eventName.exec(n),p=planName.exec(n),i=intentName.exec(n),b=batchName.exec(n),r=readyName.exec(n);
       const item={...f,name:n};
       if(e)checkpoints.push({...item,seq:Number(e[1]),key:e[2],sha:e[3]});
       else if(p)plans.push({...item,sha:p[1]});
       else if(i)intents.push({...item,sha:i[1]});
       else if(b)batches.push({...item,manifest_id:b[1]});
+      else if(r)ready.push({...item,pin:r[1],last_checkpoint_sha:r[2],sha:r[3]});
       else if(n==="sent.json")sent.push(item);
       else throw Error("unknown journal file "+n);
     }
@@ -411,8 +413,9 @@ const directResume = (() => {
       need(e.seq===i+1&&!keys.has(e.key),"checkpoint fork, gap or duplicate");
       keys.add(e.key);
     }
-    need(intents.length+batches.length<=1&&sent.length<=1&&(!sent.length||batches.length),"ambiguous saved submission");
-    return {checkpoints,plans,intents,batches,sent};
+    need(intents.length+batches.length<=1&&ready.length<=1&&!(ready.length&&batches.length)&&sent.length<=1&&(!sent.length||batches.length),"ambiguous saved submission");
+    if(ready.length)need(checkpoints.at(-1)?.sha===ready[0].last_checkpoint_sha,"ready batch chain tip mismatch");
+    return {checkpoints,plans,intents,batches,ready,sent};
   }
   function checkedRaw(f,raw){
     if(f.size_bytes!==undefined&&f.size_bytes!==null)
@@ -442,8 +445,8 @@ const directResume = (() => {
       return cache.get(pin);
     };
   }
-  async function restore(list,read,fetchFile,folder,currentPlan=null){
-    const files=classify(await listAll(list,folder)),resolve=resolver(fetchFile,currentPlan);
+  async function restore(list,read,fetchFile,folder,currentPlan=null,prelisted=null){
+    const files=prelisted??classify(await listAll(list,folder)),resolve=resolver(fetchFile,currentPlan);
     let order=[],previous=null,calibration=null,first_plan_sha=null;
     const plans=new Map(),eventFiles=new Map();
     function register(p,sha){
@@ -485,7 +488,7 @@ const directResume = (() => {
       restored,batch_size:BATCH_SIZE,batch_target:target,batch_ready:target>0&&restored>=target,
       remaining_to_batch:Math.max(0,target-restored),
       pending_appids:(plan?.items||[]).filter(x=>!done.has(x.input_key)).map(x=>x.appid),
-      has_submission:journal.files.intents.length+journal.files.batches.length>0,
+      has_submission:journal.files.intents.length+journal.files.batches.length+journal.files.ready.length>0,
       rank_index:journal.order.map(e=>{
         const span=interval(e.row,journal.plans.get(e.plan_sha).anchor_levels);
         return [e.row.appid,fileId(journal.eventFiles.get(e.input_key)),span,active.has(e.input_key)];
@@ -511,7 +514,7 @@ const directResume = (() => {
     need(item.appid===row?.appid,"row does not match assigned game");
     const span=interval(row,desc.anchor_levels);
     const files=classify(await listAll(list,folder));
-    need(!files.intents.length&&!files.batches.length&&!files.sent.length,"submission already sealed");
+    need(!files.intents.length&&!files.batches.length&&!files.ready.length&&!files.sent.length,"submission already sealed");
     need((files.checkpoints.at(-1)?.sha??null)===previous_sha&&!files.checkpoints.some(x=>x.key===item.input_key),"stale cursor or already completed game");
     if(before_key!==null){
       const f=files.checkpoints.find(x=>x.key===before_key);
@@ -548,7 +551,7 @@ const directResume = (() => {
   // V2 intents and legacy full batches must reconstruct their original bytes.
   function render(journal,plan,legacyComplete=false){
     need(plan&&journal.calibration===plan.calibration_key,"wrong batch calibration");
-    const active=new Map(plan.items.map(x=>[x.input_key,x])),rows=[];
+    const active=new Map(plan.items.map(x=>[x.input_key,x])),rows=[],selected_files=[];
     const target=legacyComplete?active.size:Math.min(BATCH_SIZE,active.size);
     const completed=journal.order.filter(e=>active.has(e.input_key)).sort((a,b)=>a.seq-b.seq);
     need(target>0&&completed.length>=target,"incomplete current cohort; keep checkpoints");
@@ -557,12 +560,14 @@ const directResume = (() => {
       if(selected.has(e.input_key)){
         need(e.row.appid===active.get(e.input_key).appid,"batch item mismatch");
         interval(e.row,plan.anchor_levels);rows.push(e.row);selected.delete(e.input_key);
+        const f=journal.eventFiles.get(e.input_key);need(f,"selected checkpoint missing");
+        selected_files.push({file_id:fileId(f),name:f.name});
       }
     }
     need(selected.size===0&&rows.length===target,"incomplete selected batch");
     const payload='{"contract":"DEEP-LITE-MANUAL-BATCH-V1","manifest_id":"'+plan.manifest_id+'","ranked_games":[\n'+
       rows.map(stable).join(",\n")+"\n]}\n";
-    return {payload,sha256:shaOf(payload),bytes:bytesOf(payload),rows:rows.length};
+    return {payload,sha256:shaOf(payload),bytes:bytesOf(payload),rows:rows.length,selected_files};
   }
   function intentDoc(journal,plan,batch,legacyComplete=false){
     return {schema:legacyComplete?LEGACY_INTENT:INTENT,pin:plan.pin,plan_sha:planSha(plan),manifest_id:plan.manifest_id,
@@ -570,8 +575,53 @@ const directResume = (() => {
   }
   async function seal(list,read,fetchFile,folder,plan){
     const j=await restore(list,read,fetchFile,folder,plan);
-    need(!j.files.intents.length&&!j.files.batches.length&&!j.files.sent.length,"submission already sealed");
+    need(!j.files.intents.length&&!j.files.batches.length&&!j.files.ready.length&&!j.files.sent.length,"submission already sealed");
     return namedFile(intentDoc(j,plan,render(j,plan)),"intent-");
+  }
+  // A compact recipe names the verified immutable files in final rank order.
+  // Materialize these exact Library files as raw bytes; no model serialization.
+  // The local packer can only produce the exact already-computed batch digest.
+  function readyRecipe(j,plan,batch){
+    need(h64(j.previous)&&batch.selected_files.length===batch.rows,"invalid ready recipe");
+    const stamp=new Date().toISOString().slice(0,19).replace("T","_").replace(/:/g,"-")+"Z_";
+    return {name:stamp+"ready-"+plan.pin+"-"+j.previous+"-"+batch.sha256+".json",
+      manifest_id:plan.manifest_id,sha256:batch.sha256,bytes:batch.bytes,rows:batch.rows,
+      files:batch.selected_files};
+  }
+  function prepareReady(j,plan){
+    need(!j.files.intents.length&&!j.files.batches.length&&!j.files.ready.length&&!j.files.sent.length,"submission already sealed");
+    return readyRecipe(j,plan,render(j,plan));
+  }
+  function checkIntent(doc,plan,tip){
+    need((doc?.schema===INTENT||doc?.schema===LEGACY_INTENT)&&
+      exactKeys(doc,["schema","pin","plan_sha","manifest_id","last_checkpoint_sha","batch_sha256","bytes","rows"])&&
+      doc.pin===plan.pin&&doc.plan_sha===planSha(plan)&&doc.manifest_id===plan.manifest_id&&
+      doc.last_checkpoint_sha===tip&&h64(doc.batch_sha256)&&Number.isSafeInteger(doc.bytes)&&doc.bytes>0&&
+      doc.rows===(doc.schema===LEGACY_INTENT?plan.items.length:Math.min(BATCH_SIZE,plan.items.length))&&doc.rows>0,
+      "invalid exact submission intent");
+  }
+  // Old intent-only journals were already sealed from the fully verified journal.
+  // Recover once by proving the immutable chain and exact original batch digest.
+  // No repeated historical plan fetches are needed to reproduce sealed bytes.
+  async function recoverIntentRecipe(read,fetchFile,folder,files,currentPlan){
+    const all=[files.intents[0],...files.checkpoints];
+    const raw=await readMany(read,all.map(fileId));
+    const {doc}=checkedRaw(all[0],raw[0]);
+    const plan=await resolver(fetchFile,currentPlan)(doc.pin);
+    need(plan.calibration_key===folder.split("/").at(-1),"intent calibration mismatch");
+    const tip=files.checkpoints.at(-1)?.sha;
+    checkIntent(doc,plan,tip);
+    let order=[],previous=null;
+    const eventFiles=new Map();
+    for(let i=0;i<files.checkpoints.length;i++){
+      const f=files.checkpoints[i],e=validateEvent(checkedRaw(f,raw[i+1]).doc,f);
+      need(e.previous_sha===previous,"broken sealed checkpoint chain");
+      order=insert(order,e,plan.anchor_levels);eventFiles.set(e.input_key,f);previous=f.sha;
+    }
+    const j={order,eventFiles,previous,calibration:plan.calibration_key};
+    const batch=render(j,plan,doc.schema===LEGACY_INTENT);
+    need(eq(doc,intentDoc(j,plan,batch,doc.schema===LEGACY_INTENT)),"sealed batch cannot be reconstructed exactly");
+    return readyRecipe(j,plan,batch);
   }
   function payloadRead(payload){
     const lines=payload.slice(0,-1).split("\n");
@@ -580,29 +630,44 @@ const directResume = (() => {
       return {results:[{start_line:q.start_line,end_line:end,total_lines:lines.length,content:lines.slice(q.start_line-1,end)}]};
     };
   }
-  // Recover the exact sealed batch in Code Mode, without copying it through the model.
-  // An immutable intent replaces the redundant large saved batch file. The journal
-  // plus original GitHub pin is the exact reproducible source; history detects prior writes.
+  // Ready-first recovery: read the complete saved batch, not its checkpoints.
+  // History lookup still disambiguates a previously committed/deleted path.
   async function reconcile(list,read,fetch,fetchFile,createFile,{folder,pin,currentPlan,submit=false}){
-    const j=await restore(list,read,fetchFile,folder,currentPlan);
+    const files=classify(await listAll(list,folder));
     let plan,batch,source,sent=null;
-    if(j.files.intents.length){
-      source=j.files.intents[0];
-      const {doc}=await checked(read,source);
-      need(doc.schema===INTENT||doc.schema===LEGACY_INTENT,"invalid submission intent");
-      const legacyComplete=doc.schema===LEGACY_INTENT;
-      plan=j.plans.get(doc.plan_sha)??await resolver(fetchFile,currentPlan)(doc.pin);
-      batch=render(j,plan,legacyComplete);
-      need(eq(doc,intentDoc(j,plan,batch,legacyComplete)),"sealed batch cannot be reconstructed exactly");
-    }else if(j.files.batches.length){
-      source=j.files.batches[0];
+    if(files.ready.length){
+      source=files.ready[0];
+      plan=await resolver(fetchFile,currentPlan)(source.pin);
+      need(plan.calibration_key===folder.split("/").at(-1),"ready calibration mismatch");
+      const {raw}=await checked(read,source);
+      batch={payload:raw,sha256:source.sha,bytes:bytesOf(raw),rows:Math.min(BATCH_SIZE,plan.items.length)};
+      if(files.intents.length){
+        const {doc}=await checked(read,files.intents[0]);
+        checkIntent(doc,plan,source.last_checkpoint_sha);
+        need(doc.batch_sha256===batch.sha256&&doc.bytes===batch.bytes,"ready/intent bytes conflict");
+        batch.rows=doc.rows;
+      }
+      const verified=await readResumeBatch(payloadRead(raw),{fileId:fileId(source),manifest_id:plan.manifest_id,
+        expectedSha:batch.sha256,expectedBytes:batch.bytes,rows:batch.rows});
+      const ids=new Set(plan.items.map(x=>x.appid));
+      for(const row of verified.batch.ranked_games){
+        need(ids.has(row.appid),"ready row outside original plan");interval(row,plan.anchor_levels);
+      }
+    }else if(files.intents.length){
+      // Never send from a reconstructed in-memory legacy journal again.
+      // Return the compact exact recipe for its one-time durable migration.
+      return {status:"prepare_ready",recipe:await recoverIntentRecipe(read,fetchFile,folder,files,currentPlan)};
+    }else if(files.batches.length){
+      // Original V1 full-batch format remains readable.
+      const j=await restore(list,read,fetchFile,folder,currentPlan,files);
+      source=files.batches[0];
       const plans=[...j.plans.values()].filter(p=>p.manifest_id===source.manifest_id);
       need(plans.length===1,"legacy batch lacks unique exact plan");
       plan=plans[0];batch=render(j,plan,true);
       const raw=await readText(read,fileId(source));
       need(raw===batch.payload,"legacy saved batch differs from recovered order");
-      if(j.files.sent.length){
-        sent=(await checked(read,j.files.sent[0])).doc;
+      if(files.sent.length){
+        sent=(await checked(read,files.sent[0])).doc;
         need(exactKeys(sent,["schema","path","manifest_id","commit","sha256","file_id","rows"])&&sent.schema==="DEEP-LITE-RESUME-SENT-V1"&&sent.manifest_id===plan.manifest_id&&
           sent.path===plan.submission_path&&sent.sha256===batch.sha256&&sent.rows===batch.rows&&
           h40(sent.commit)&&typeof sent.file_id==="string"&&sent.file_id,"invalid legacy sent marker");
@@ -613,10 +678,8 @@ const directResume = (() => {
     const reader=payloadRead(batch.payload);
     const state=await inspectResumeSubmission(reader,fetch,fetchFile,args);
     if(state.status!=="not_submitted"||!submit)return state;
-    // The existing one-write bridge consumes the exact in-memory reconstructed
-    // payload. No model reserialization and no extra data-plane write.
     return await publishResumeBatch(reader,createFile,args);
   }
-  return {describe,page,verifyCapsule,interval,insert,listAll,readText,readMany,restore,view,readRanked,prepare,confirm,render,seal,reconcile,planSha};
+  return {describe,page,verifyCapsule,interval,insert,listAll,readText,readMany,restore,view,readRanked,prepare,confirm,render,seal,prepareReady,reconcile,planSha};
 })();
 if(typeof module!=="undefined")module.exports.directResume=directResume;
