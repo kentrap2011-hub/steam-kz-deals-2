@@ -561,7 +561,7 @@ const directResume = (() => {
         need(e.row.appid===active.get(e.input_key).appid,"batch item mismatch");
         interval(e.row,plan.anchor_levels);rows.push(e.row);selected.delete(e.input_key);
         const f=journal.eventFiles.get(e.input_key);need(f,"selected checkpoint missing");
-        selected_files.push({file_id:fileId(f),name:f.name});
+        selected_files.push({file_id:fileId(f),sha256:f.sha});
       }
     }
     need(selected.size===0&&rows.length===target,"incomplete selected batch");

@@ -12,12 +12,11 @@ function assembleReady(recipe,read){
     /^(?:\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}Z_)?ready-[a-f0-9]{40}-[a-f0-9]{64}-[a-f0-9]{64}\.json$/.test(recipe.name)&&
     recipe.name.endsWith("-"+recipe.sha256+".json")&&Array.isArray(recipe.files)&&
     recipe.rows===recipe.files.length&&recipe.rows>0&&
-    new Set(recipe.files.map(f=>f.name)).size===recipe.rows,"invalid recipe");
+    new Set(recipe.files.map(f=>f.sha256)).size===recipe.rows,"invalid recipe");
   const rows=recipe.files.map(f=>{
-    const m=/^(?:\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}Z_)?checkpoint-[1-9][0-9]*-[a-f0-9]{64}-([a-f0-9]{64})\.json$/.exec(f.name);
-    need(m,"invalid checkpoint filename");
+    need(typeof f.file_id==="string"&&f.file_id&&/^[a-f0-9]{64}$/.test(f.sha256),"invalid checkpoint identity");
     const raw=read(f);
-    need(hash(raw)===m[1],"checkpoint digest mismatch");
+    need(hash(raw)===f.sha256,"checkpoint digest mismatch");
     return JSON.parse(raw.toString("utf8")).row;
   });
   const result=Buffer.from('{"contract":"DEEP-LITE-MANUAL-BATCH-V1","manifest_id":"'+recipe.manifest_id+'","ranked_games":[\n'+rows.map(stable).join(",\n")+"\n]}\n","utf8");
@@ -29,7 +28,16 @@ if(require.main===module){
   const [recipePath,inputDir,outputDir]=process.argv.slice(2);
   need(recipePath&&inputDir&&outputDir,"usage: node pack.cjs recipe.json checkpoint-dir output-dir");
   const recipe=JSON.parse(fs.readFileSync(recipePath,"utf8"));
-  const bytes=assembleReady(recipe,f=>fs.readFileSync(path.join(inputDir,f.name)));
+  const names=fs.readdirSync(inputDir);
+  const bytes=assembleReady(recipe,f=>{
+    const candidates=names.filter(n=>n===f.sha256+".json"||n.endsWith("-"+f.sha256+".json"));
+    need(candidates.length>0,"materialize missing checkpoint "+f.file_id);
+    for(const n of candidates){
+      const raw=fs.readFileSync(path.join(inputDir,n));
+      if(hash(raw)===f.sha256)return raw;
+    }
+    throw Error("checkpoint digest mismatch "+f.file_id);
+  });
   const dest=path.join(outputDir,recipe.name);
   try{fs.writeFileSync(dest,bytes,{flag:"wx"});}catch(e){
     if(e.code!=="EEXIST"||!fs.readFileSync(dest).equals(bytes))throw e;

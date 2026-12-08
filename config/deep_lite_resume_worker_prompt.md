@@ -1,4 +1,4 @@
-# Deep Lite RESUME — direct JavaScript, no plan transfer
+# Deep Lite RESUME — direct JavaScript, durable ready batch
 
 Explicit owner launch only, repository kentrap2011-hub/steam-kz-deals-2, main.
 Require "Ручной запуск Deep Lite RESUME" and explicit permission to save and
@@ -32,9 +32,10 @@ Use directResume.describe(work,pin) for a compact descriptor (assignment
 count, exact pin, manifest, calibration, anchor levels and item commitment).
 Never call exportResumePlan, create or transfer a complete plan file, copy
 8,000-character chunks, copy the validator into a container, or run Python.
-The complete assignment remains in GitHub/Code Mode. No additional bootstrap
-artifact or local program is required. A small shell file write for a newly
-authored checkpoint/intent is the only container operation.
+The complete assignment remains in GitHub/Code Mode. No bootstrap plan or
+local validator is required. A small shell write persists each checkpoint.
+At submission the pinned small Node packer mechanically joins exact checkpoint
+files into one byte-verified ready batch; no semantic data is copied by the model.
 
 Return the exact profile pin and the complete shared reference_anchors once.
 Read the entire pinned profile once and the complete exact Dossier of every
@@ -54,7 +55,10 @@ it contains no production journal. At most one active calibration folder.
 More than one active folder, ambiguous listing, corrupted file, missing history,
 duplicate/fork/gap or permission error is a real STOP; do not overwrite/delete.
 
-For an existing active folder call:
+For an existing active folder, list its files first. If it contains a ready
+batch, an old sealed intent, or a legacy batch, go directly to Reconcile below
+BEFORE restoring the checkpoint journal. A ready batch must not cause another
+full journal read. Otherwise call:
 
     const plan=buildResumePlan(work,pin);
     const j=await directResume.restore(tools.files__list,tools.files__read,
@@ -70,8 +74,9 @@ identity, calibration, chain and comparative order. No transferred plan.
 Report compact v.current_count, v.restored, v.confirmed, v.pending_appids,
 v.previous_sha, v.calibration, v.first_plan_sha, v.has_submission,
 v.batch_target, v.batch_ready and v.remaining_to_batch. If no submission is
-sealed and v.batch_ready is true, go directly to Submit without analyzing
-another game. A historical/changed-input checkpoint does not count.
+sealed and v.batch_ready is true, return directResume.prepareReady(j,plan)
+in this same invocation and go directly to Pack without another restore or
+analysis. A historical/changed-input checkpoint does not count.
 Retain v.rank_index (ordered tuples [appid,file_id,span,active]) as the compact
 comparison index. Do not dump an enormous v.ranked response. If necessary
 output the index in complete bounded logical groups; to retrieve full relevant
@@ -81,28 +86,29 @@ rows and exact input keys, without re-reading historical GitHub plans. Use all
 relevant saved rows, including inactive historical comparisons with their
 status explicit. No arbitrary omission of close competitors.
 
-If the folder contains a sealed intent or a legacy batch, **reconcile before
-new work**, using the current exact pin and plan:
+### Reconcile a saved submission before new work
 
-    await directResume.reconcile(tools.files__list,tools.files__read,
+    const result=await directResume.reconcile(tools.files__list,tools.files__read,
       tools.mcp__GitHub__fetch,tools.mcp__GitHub__fetch_file,
       tools.mcp__GitHub__create_file,{folder,pin,currentPlan:plan,submit:true});
+    text(result);
 
-The exact immutable journal and original pinned GitHub assignment mechanically
-reconstruct the original sealed batch, without model serialization. Legacy
-complete V2 intents/batches retain exact original bytes; new V3 intents bind
-the 40-result selection (or exhausted final remainder). The
-existing history/acceptance bridge proves committed bytes or deletion-parent
-bytes and canonical state. Return only the compact status/commit/outcomes.
+A ready batch is the exact complete canonical JSON file in Library. The bridge
+reads that file, checks its byte count/digest, original pinned assignment,
+manifest and sealed chain tip, and uses existing GitHub path history to avoid
+duplicate submission. It does NOT reread the per-game files or historical plans.
+An old intent-only journal gets a one-time migration: verify its immutable chain,
+reconstruct and prove its exact original sealed batch digest, then return a compact
+recipe with status prepare_ready. No semantic reanalysis or replacement intent.
+Legacy V1 full batches remain readable.
+- prepare_ready: Pack the exact recipe below; reconcile the saved ready batch.
 - pending: STOP; keep the journal, no repeated upload or new cohort.
 - submitted_not_accepted: STOP; report actual commit/path, not acceptance.
-  A saved never-submitted intent has been transmitted once by the bridge.
 - blocked_unaccepted or conflict/error: STOP, preserve every saved file.
-- terminal: archive the entire verified journal and continue the current scope
-  only from the newly pinned GitHub assignment on this explicit launch.
+- terminal: restore/verify the full journal before archiving it, then continue
+  current scope only from newly pinned GitHub assignment on this explicit launch.
   Accepted results remain in GitHub; excluded/changed are not acceptance.
-  Any surplus exact unsubmitted rows in the archived journal remain reusable;
-  never count accepted rows as new work or discard surplus evidence.
+  Surplus exact unsubmitted rows in the archived journal remain reusable.
 - no_batch: ordinary recovery below.
 
 Use one active folder /Deep-Lite-RESUME/active/<calibration_key>. If an active
@@ -198,39 +204,61 @@ bytes before any retry; if unresolved STOP. No voluntary time/game cap.
 A hard interruption can lose only the currently unconfirmed row. All confirmed
 results survive a fresh owner launch and need no repeated analysis.
 
-## Submit after 40 — one write per GitHub assignment, no redundant copy
+## Submit after 40 — one durable ready file, one GitHub write
 
-When 40 current exact unsubmitted rows are confirmed, or all remaining rows
-are confirmed if the current assignment contains fewer than 40, reconstruct
-that already-ranked batch **inside Code Mode** and seal it:
-
+When 40 current exact unsubmitted rows are confirmed, or the smaller final
+remainder is exhausted, obtain a compact recipe with the verified journal:
+    
     const plan=buildResumePlan(work,pin);
-    const artifact=await directResume.seal(tools.files__list,tools.files__read,
+    const j=await directResume.restore(tools.files__list,tools.files__read,
       tools.mcp__GitHub__fetch_file,folder,plan);
-    text(artifact);
+    text(directResume.prepareReady(j,plan));
 
-This verifies the complete journal, exact current inputs, batch threshold and
-comparative order. It refuses an underfilled batch while pending current work
-remains, and retains surplus checkpoints for archive reuse. It returns
-a SMALL immutable intent file binding original pin/plan/manifest, final chain
-hash, exact canonical batch SHA256, byte count and row count. Never output the
-batch payload, never manually serialize it, never copy a full plan/batch into
-the container or store another full copy of every row. Write and verify only
-the small intent exactly as above (shell, wc -c, sha256sum). Upload create-only
-to the exact active folder, require succeeded/path/file_id. The sealed journal
-cannot be appended to. Invoke directResume.reconcile with submit:true as above.
-The bridge verifies the saved intent, rebuilds the exact selected batch from the
-immutable rows and original pinned plan, checks committed-path history, and
-uses the existing canonical create-only transport once. No direct state writes,
-extra scoring, reranking, workflow dispatch or polling. Submit once per pinned
-manifest; after submission STOP as above, and resume the next GitHub-owned
-assignment only on a fresh explicit owner launch after acceptance is verified.
-Report the actual submission commit/path only if confirmed; acceptance is a
-separate GitHub-owned outcome on a later explicitly authorized launch.
-If interrupted before/after create, the sealed intent and exact path history
-allow safe recovery without resubmitting an already committed batch.
+If j is already restored in the same Code Mode invocation, reuse it rather
+than calling restore again. This verifies the complete journal, exact current
+inputs, threshold and comparative order. The recipe contains only filename,
+manifest, expected byte count/digest, row count and ordered checkpoint
+file IDs/digests, not the plan or semantic rows. Old intent-only recovery
+returns the same recipe from Reconcile. The exact selected rows must never
+be reserialized by the model.
+
+### Pack — mechanical transport, not another analysis
+
+Use the exact pinned scripts/deep_lite_resume_pack.cjs, fetched from the same
+reviewed source pin. Save the small script and recipe as local files in
+/mnt/data (verify recipe fields copied without alteration). Use Node, not
+Python. The packer reads raw immutable checkpoint bytes from a directory,
+verifies each file hash, extracts its existing row and emits the exact
+already-proved canonical batch bytes, checking byte count and SHA256.
+
+Use the local checkpoint files already present in /mnt/data. For any missing
+checkpoint, use files__materialize with the exact recipe file_id, raw_file,
+path_hint equal to its digest plus .json, and destination directory /mnt/data;
+batch up to five IDs per call, verify returned paths and warnings. Do not copy
+semantic content, a full plan, or the batch through the model. The exact
+checkpoint digest in the filename or recipe identifies its local file.
+Only materialize missing bytes. If raw materialization is unavailable, STOP
+without altering the saved journal.
+
+    node /mnt/data/deep_lite_resume_pack.cjs /mnt/data/ready_recipe.json /mnt/data /mnt/data
+
+Require the output exact recipe name, bytes and SHA256. The ready filename
+binds original pin, last checkpoint SHA and batch SHA. Upload this complete
+ready JSON create-only with files__manage_library to folder+"/"+recipe.name.
+Require succeeded, exact destination and returned file_id. Do not save an
+additional intent for a new ready batch; keep any existing immutable legacy
+intent. On ambiguous upload, resolve the exact name and verify its bytes.
+Reconcile the durable ready file as above. Once ready, the journal cannot
+be appended to; a later launch reads the ready file directly, without packing
+or rereading its checkpoint files. Submit once per pinned manifest via the
+existing create-only transport; GitHub owns acceptance and next work.
+No direct state writes, extra scoring, reranking, workflow dispatch or polling.
+After submission STOP; only a fresh explicit owner launch verifies acceptance
+and resumes the next GitHub-owned assignment. Preserve all old checkpoints
+and the ready file together in the archive when terminal.
 
 Final compact report: current assigned, restored, newly analyzed, reused
 evidence, verified durable checkpoints, remaining, actual submission commit
 and path (if any), batch target/remaining to submission, acceptance only if
-verified, and real blockers.
+verified, and real blockers. When recovery has only used the ready file, do not
+invent full-journal counts; report only proven batch size and submission state.
