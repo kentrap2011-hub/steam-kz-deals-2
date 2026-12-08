@@ -408,12 +408,27 @@ async function browserRun(mode,w,h,port){
   try{
     for(const [w,h] of [[320,800],[393,852],[1440,1000]]){
       const before=await browserRun('before',w,h,port),after=await browserRun('after',w,h,port);
-      // The only allowed identity presentation change is the actual selected
-      // V3 offer title instead of its anchor game title.
-      const published=publishedRows.find(g=>g.title===before.identity.title);
-      const offerTitle=published?.purchase_v3?.title;
+      // Only the intended presentation of the same selected offer may differ.
+      const published=publishedRows.find(g=>g.purchase_v3?.title===before.identity.title||g.title===before.identity.title);
+      const offer=published?.purchase_v3;
+      const offerTitle=offer?.title;
       const expectedTitle=offerTitle&&offerTitle.toLocaleLowerCase('ru-RU')!==before.identity.title.toLocaleLowerCase('ru-RU')?offerTitle:before.identity.title;
-      assert.deepEqual(after.identity,{...before.identity,title:expectedTitle},'Producer fields changed '+w);
+      const expected={...before.identity,title:expectedTitle};
+      if(offer){
+        const rub=n=>Math.round(n).toLocaleString('ru-RU')+' ₽';
+        const kzt=n=>n.toLocaleString('ru-RU',{maximumFractionDigits:2});
+        const r=offer.price_range_kzt;
+        const rr=offer.price_range_rub;
+        const known=['public_fixed_observation','conditional_estimate'].includes(offer.price_status);
+        let price='Цена в ₽ не опубликована';
+        if(known&&rr&&rr[0]!==rr[1])price=rub(rr[0])+'–'+rub(rr[1]);
+        else if(known&&typeof offer.price_rub==='number')price=(r&&r[0]!==r[1]?'до ':'')+rub(offer.price_rub);
+        if(known&&offer.price_status==='conditional_estimate'&&price!=='Цена в ₽ не опубликована')price='≈ '+price;
+        if(r)price+=' / '+(r[0]===r[1]?kzt(r[0]):kzt(r[0])+'–'+kzt(r[1]))+' ₸';
+        expected.price=price;
+        expected.decision='Итоговый балл: '+offer.score.toLocaleString('ru-RU',{maximumFractionDigits:1})+'/100';
+      }
+      assert.deepEqual(after.identity,expected,'Unexpected change to published identity '+w);
       assert.deepEqual(after.otherStatistics,before.otherStatistics,'Unrelated statistics changed '+w);
       assert.equal(after.dossierWrite,before.dossierWrite,'Dossier last write changed '+w);
       // Only the deliberate old-to-new Dossier presentation is exempt.
