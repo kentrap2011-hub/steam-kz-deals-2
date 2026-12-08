@@ -433,7 +433,7 @@
         "library_root": "/Dossier-R06-RESUME",
         "library_permission": "explicit owner request in launch to persist plan/checkpoints and move completed run folders only to the same Library archive; no deletion",
         "github_owns": "derive read-only ready view from existing bound manifest/projection, exact slots, all-state owner ticket census and pending/terminal batches; issue first min(40, eligible) identities; existing canonical batch writer validates all rows, scope, order, compatibility and receipts",
-        "worker_may": "One initial ready document read; sequential unchanged research and immutable cumulative per-game Library checkpoints with bounded exact-file save reconciliation. On explicit restart, recover the original validated plan and prefix and finish its remaining assigned games under the original snapshot/pin; do not send incomplete work or substitute current identities. One create-only GitHub batch write only when all originally assigned rows are durably verified (40, or the GitHub-issued smaller exhausted final assignment). Previously submitted packages are reconciled exactly, not resubmitted.",
+        "worker_may": "One initial ready document read; sequential unchanged research and immutable cumulative per-game Library checkpoints with bounded exact-file save reconciliation. On explicit restart, recover the original validated plan and cumulative ordered subset and finish its remaining assigned games under the original snapshot/pin; do not send incomplete work or substitute current identities. One create-only GitHub batch write only when all originally assigned rows are durably verified (40, or the GitHub-issued smaller exhausted final assignment). Previously submitted packages are reconciled exactly, not resubmitted.",
         "normal_github_calls": 2,
         "recovery_exception": "At START only for a previously submitted package or a complete recovered package eligible for publication: one recovery create-only write if not already sent, one exact-path reconciliation read if ambiguous, and at most eight additional ready_path reads on main with 30-second spacing while awaiting terminal exact recovered outcome and refreshed ready/scope_exhausted assignment. Continue same invocation on verified ready; no owner re-prompt, no polling during research or after final new batch, no workflow dispatch, semantic retry within an invocation, or automatic relaunch. Unsubmitted incomplete plans resume remaining exact assigned rows, not transport. On real error, conflict, or exhausted bound retain saved bytes and report STOP.",
         "max_new_assigned_items": 40,
@@ -445,7 +445,7 @@
         "minimum_submission_rows": 40,
         "allow_smaller_submission_only_for_complete_github_issued_final_assignment": true,
         "library_checkpoint_max_upload_attempts": 3,
-        "incomplete_checkpoint_policy": "retain original plan and prefix; resume missing rows on next explicit launch; never publish partial batch"
+        "incomplete_checkpoint_policy": "retain original plan and exact cumulative ordered subset; resume missing rows on next explicit launch; never publish partial batch"
       }
     },
     "russian_description_one_shot": {
