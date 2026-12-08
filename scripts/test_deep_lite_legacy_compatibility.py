@@ -73,7 +73,7 @@ class LegacyCompatibilityTests(unittest.TestCase):
         # Freeze the matching source, context, projection and queue together;
         # do not require a purchased game to remain eligible in live production.
         def frozen(path):
-            return git("show", FROZEN_SCOPE_COMMIT + ":" + path.as_posix())
+            return git("show", FROZEN_SCOPE_COMMIT + ":" + Path(path).resolve().relative_to(ROOT).as_posix())
 
         source = json.loads(frozen(deep_lite.SOURCE_WORK))
         context = [json.loads(line) for line in frozen(progressive_pass1.PROGRESSIVE_CONTEXT).splitlines() if line.strip()]
