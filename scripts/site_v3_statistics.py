@@ -97,6 +97,7 @@ def read_manual_progress(root, *, snapshot, required_count, accepted_count, acce
                            accepted_today=accepted_today)
 
 
+@v3.read_only_git_snapshot
 def build(repo_root=v3.ROOT, *, now=None):
     root = Path(repo_root).resolve()
     if not v3.enabled("reader"):

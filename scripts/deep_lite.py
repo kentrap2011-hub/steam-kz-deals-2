@@ -10,6 +10,8 @@ import json
 from datetime import datetime, timezone
 from pathlib import Path
 
+from dossier_v3_canonical import read_only_git_snapshot
+
 ROOT = Path(__file__).resolve().parents[1]
 CONFIG = ROOT / "config/deep_lite_contract.json"
 SOURCE_WORK = ROOT / "data/production/pre_ai/progressive_pass2_work.json"
@@ -241,6 +243,7 @@ def anchors(cfg, profile, current_state):
     return out
 
 
+@read_only_git_snapshot
 def _current_v3_backfill(source, known_work_ids, at, *, publication_work_ids=None):
     """Eligible accepted Dossiers omitted by the old V2 completion/migration source.
 
@@ -666,6 +669,7 @@ def _current_projection_source(source_work, generation):
     return old_id == current_id
 
 
+@read_only_git_snapshot
 def accepted_current_index(source_work=None, current_state=None, at=None, *, current_generation=None):
     """Only exactly current, receipt-accepted Lite results may override Fast/legacy Deep.
 
