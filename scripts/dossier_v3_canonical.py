@@ -7,6 +7,10 @@ AppID/snapshot path. GitHub validates and persists. No OLD/Lean cache overwrite.
 from __future__ import annotations
 
 import argparse
+from collections import OrderedDict
+from contextlib import contextmanager
+from contextvars import ContextVar
+from functools import wraps
 from datetime import datetime, timedelta, timezone
 import hashlib
 import json
@@ -66,16 +70,170 @@ def _git(root, *args):
     return run.stdout
 
 
+
+# A read-only projection validates many records against the same immutable Git
+# checkout. Keep Git's object reader alive for that projection only, rather
+# than starting a process for each store/receipt/candidate/manifest read.
+# Never memoize an acceptance verdict, local bytes, policy or TTL.
+_READ_SCOPE = ContextVar("v3_read_only_git_snapshot", default=None)
+
+
+class _GitReadSession:
+    def __init__(self, root):
+        self.root = root
+        self.head = _git(root, "rev-parse", "HEAD").decode().strip()
+        if not re.fullmatch(r"[a-f0-9]{40}", self.head):
+            raise ValueError("V3 Git snapshot HEAD is not an immutable commit")
+        self.process = None
+        self.broken = False
+        self.manifests = OrderedDict()
+        self.history = OrderedDict()
+        self.ancestors = set()
+
+    def blob(self, commit, path):
+        if self.broken:
+            raise ValueError("V3 Git batch reader failed")
+        commit = self.head if commit == "HEAD" else commit
+        key = (commit, str(path))
+        # Only exact committed manifest bytes are shared, never working files.
+        if str(path) == str(MANIFEST) and key in self.manifests:
+            self.manifests.move_to_end(key)
+            return self.manifests[key]
+        if self.process is None:
+            self.process = subprocess.Popen(
+                ["git", "-C", str(self.root), "cat-file", "--batch"],
+                stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                stderr=subprocess.DEVNULL,
+            )
+        p = self.process
+        try:
+            p.stdin.write((commit + ":" + str(path) + "\n").encode("utf-8"))
+            p.stdin.flush()
+            header = p.stdout.readline()
+            if header.endswith(b" missing\n"):
+                # Missing objects remain rejected; a missing query does not
+                # desynchronize the batch protocol or cache a negative result.
+                raise ValueError("V3 Git authority failed: show " + commit)
+            parts = header.rstrip(b"\n").split(b" ")
+            if (len(parts) != 3 or not re.fullmatch(rb"[a-f0-9]{40}", parts[0])
+                    or not parts[2].isdigit()):
+                self.broken = True
+                raise ValueError("V3 Git batch response invalid")
+            size = int(parts[2])
+            raw = p.stdout.read(size)
+            if len(raw) != size or p.stdout.read(1) != b"\n":
+                self.broken = True
+                raise ValueError("V3 Git batch object truncated")
+            if parts[1] != b"blob":
+                raise ValueError("V3 Git authority requires committed file bytes")
+        except OSError as exc:
+            self.broken = True
+            raise ValueError("V3 Git batch reader failed") from exc
+        if str(path) == str(MANIFEST):
+            self.manifests[key] = raw
+            if len(self.manifests) > 16:
+                self.manifests.popitem(last=False)
+        return raw
+
+    def close(self, *, check):
+        if self.process is not None:
+            try:
+                self.process.stdin.close()
+            except OSError:
+                self.broken = True
+            self.process.stdout.close()
+            if self.process.wait():
+                self.broken = True
+        if check:
+            if self.broken:
+                raise ValueError("V3 Git batch reader failed")
+            if _git(self.root, "rev-parse", "HEAD").decode().strip() != self.head:
+                raise ValueError("V3 Git snapshot HEAD changed during read-only projection")
+
+
+def _read_session(root):
+    scope = _READ_SCOPE.get()
+    if scope is None:
+        return None
+    root = Path(root).resolve()
+    if root not in scope:
+        scope[root] = _GitReadSession(root)
+    return scope[root]
+
+
+@contextmanager
+def _read_only_git_scope():
+    if _READ_SCOPE.get() is not None:
+        yield
+        return
+    scope = {}
+    token = _READ_SCOPE.set(scope)
+    completed = False
+    try:
+        yield
+        completed = True
+    finally:
+        _READ_SCOPE.reset(token)
+        errors = []
+        for session in scope.values():
+            try:
+                session.close(check=completed)
+            except (OSError, ValueError) as exc:
+                errors.append(exc)
+        if completed and errors:
+            raise errors[0]
+
+
+def read_only_git_snapshot(function):
+    """Reuse immutable reads inside one projection; recheck HEAD on exit."""
+    @wraps(function)
+    def scoped(*args, **kwargs):
+        with _read_only_git_scope():
+            return function(*args, **kwargs)
+    return scoped
+
+
+def _immutable_manifest_history(root, commit, *args):
+    # Only the two exact-commit manifest history queries below use this helper.
+    # No mutable ref, candidate bytes or acceptance result is cached.
+    session = (_read_session(root)
+               if re.fullmatch(r"[a-f0-9]{40}", str(commit)) else None)
+    if session is None:
+        return _git(root, *args)
+    if args not in session.history:
+        session.history[args] = _git(root, *args)
+        if len(session.history) > 2048:
+            session.history.popitem(last=False)
+    else:
+        session.history.move_to_end(args)
+    return session.history[args]
+
+
 def _is_ancestor(root, older, newer):
     if not re.fullmatch(r"[a-f0-9]{40}", str(older)) or not re.fullmatch(r"[a-f0-9]{40}", str(newer)):
         return False
-    return subprocess.run(
+    session = _read_session(root)
+    key = (older, newer)
+    if session is not None and key in session.ancestors:
+        return True
+    accepted = subprocess.run(
         ["git", "-C", str(root), "merge-base", "--is-ancestor", older, newer],
         capture_output=True, check=False,
     ).returncode == 0
+    if accepted and session is not None and len(session.ancestors) < 4096:
+        session.ancestors.add(key)
+    return accepted
 
 
 def _git_bytes(root, commit, path):
+    # Exact SHA/path queries have the same object authority as git show.
+    # Keep unusual ref expressions or path encodings on the original route.
+    session = (_read_session(root)
+               if (commit == "HEAD" or re.fullmatch(r"[a-f0-9]{40}", str(commit)))
+               and not any(c in str(path) for c in ("\r", "\n", "\0"))
+               else None)
+    if session is not None:
+        return session.blob(commit, path)
     return _git(root, "show", commit + ":" + str(path))
 
 
@@ -227,8 +385,9 @@ def historical_assignment(root, *, current_commit, prior_commit, snapshot, appid
     current, current_sha = _current_manifest(root, source_commit=current_commit)
     if not _is_ancestor(root, prior_commit, current_commit):
         raise ValueError("V3 historical authority is not in source history")
-    commits = _git(root, "log", "--first-parent", "--format=%H", "-S", snapshot,
-                   prior_commit, "--", str(MANIFEST)).decode().splitlines()
+    commits = _immutable_manifest_history(
+        root, prior_commit, "log", "--first-parent", "--format=%H", "-S", snapshot,
+        prior_commit, "--", str(MANIFEST)).decode().splitlines()
     for commit in commits:
         try:
             original, original_sha = _current_manifest(root, source_commit=commit)
@@ -532,8 +691,9 @@ def inspect_accepted(record, *, repo_root=ROOT, now=None, expected_appid=None,
         if any(key in receipt for key in ("acceptance_manifest_sha256", "acceptance_snapshot_id")):
             raise ValueError("V3 incomplete rebound receipt")
         manifest, manifest_sha = _current_manifest(root, source_commit=source_commit)
-        owner_commit = _git(root, "log", source_commit, "-1", "--format=%H",
-                            "--", str(MANIFEST)).decode().strip()
+        owner_commit = _immutable_manifest_history(
+            root, source_commit, "log", source_commit, "-1", "--format=%H",
+            "--", str(MANIFEST)).decode().strip()
     if (manifest_sha != receipt.get("manifest_sha256")
             or manifest["snapshot_id"] != receipt["snapshot_id"]
             or manifest["ttl_days"] != receipt.get("ttl_days")):

@@ -6,6 +6,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 import deep_lite
+from dossier_v3_canonical import read_only_git_snapshot
 import progressive_pass1
 import progressive_pass2
 import progressive_personalization
@@ -237,6 +238,7 @@ def validate_stage_status(status):
     return status
 
 
+@read_only_git_snapshot
 def build_deep_lite_metrics(source):
     """Project exact-current Lite acceptance, not archived PASS2 completions.
 

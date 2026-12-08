@@ -5,6 +5,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 import priority_ranking
+from dossier_v3_canonical import read_only_git_snapshot
 import deep_lite
 import deep_lite_last_accepted
 import progressive_pass1
@@ -213,6 +214,7 @@ def _last_accepted_lite_for_row(row, binding, lite_entry, historical_lite, queue
     )
 
 
+@read_only_git_snapshot
 def build_state_index(context_rows=None, projection_doc=None, taste_entries=None, *,
                       _pass1_work_only=False, _lite_publication_only=False):
     """Build the full publication state, or its exact current PASS 1 work subset.
