@@ -79,3 +79,33 @@ Measured elapsed seconds from CI group boundaries, old #911 job 147184948839 vs 
 Same short UI, freshness, content-date, personalization and activation tests run in both workflows with different path triggers; not equivalent on all relevant PRs. Retain coverage rather than delete one unconditional copy. Duplicate PASS2 push run for worker branch still present; existing exact-HEAD push recovery route noted, no proof safe to remove it on all branch paths. Do not equate 13 jobs with 10 workflows. Main moved by Dossier data and registration; director must coordinate #911 sync after #913. Scope classifier fails closed on unknown paths/rename/base proof failure; #911 exact list purchase_v3_only retains producer check but skips historical PASS2 expensive checks. Browser-only skips backend full producer, browser feed and package-value workflows cover actual consumers. No schedule/time limit changes.
 ### Controlled before/after (temporary, not permanent CI)
 No local network access (public Git clone DNS failure). Add two isolated read-only measurement variants to existing site CI, guarded to PR #913 only. Fixed baseline parent 42b11d990efa7ee0994f3e820b6d6f615893a8f5, verified exact data/config tree hashes, clock 2026-12-08T05:27:02Z, identical offline external input (fail-closed network, no invented profile/date/media response), same runtime class, exact baseline vs PR code overlays for 3 changed runtime modules. Full real visual/media/isolation/status/readback/ranking and PASS2 work outputs plus Git subprocess counts. Compare full JSON hashes, card/ranking/work/scope hashes; only two variant-specific code-attestation fields normalized after checking their actual blob SHA. No data/control/cache writes; outputs in disposable worktree only. Remove diagnostic job after evidence, not a new permanent CI gate. Existing live CI still validates real external paths. Status remains blocked until paired outputs and measured durations are confirmed and exact final head is green.
+
+## Controlled comparison result — successful
+Evidence: [run 47999768050](https://github.com/kentrap2011-hub/steam-kz-deals-2/actions/runs/47999768050), before job 147251778505, after job 147251778835, actual site validation job 147251778808. Both variants succeeded. Frozen parent 42b11d990efa7ee0994f3e820b6d6f615893a8f5; exact same data/config trees and fixed UTC clock 2026-12-08T05:27:02Z, deterministic offline external inputs. Separate runner instances (not identical hardware timing); code overlay only the three runtime modules. Both validated actual outputs, and immutable input diff checks passed. All ten SHA-256 digests equal, including full visual after verifying and normalizing the two variant-specific code attestations, full status, quarantine, full PASS2 work and scope, and unnormalized cards/rankings:
+- cards: 510d51d26e292ba023c233a89c130a5acd284400745b0c6d0324328c3ed842f8
+- pass2_items: 1b7df3cd290acc74da4a38bedebf97feb87add3b9e5ea3cebf61e68decb4bd5d
+- pass2_scope: e91c5c25a37407af6e8286c1ebfb8b12cf76d239021168afaf59970d4e65c717
+- pass2_work: fe66420c06e6781e4cd86b62764eac5a23fd69b9b6b9cec99f054e124f1a0029
+- quarantine: aabb22a836ca99f45542caf93334d7a7baa9edb4dd1aacfe0aa8d515cab1fe0c
+- ranking_lookup: cc6f75d3cbb2802fe9d197afc80a73a9904bca1a5acb9245eed26769c24f397d
+- ranking_review: 5f47bb7b4f3e542c6498644654c6baba3da5ff9a42c9f8c83719197369dca200
+- status: fa1e74f223c7cc5de6f00794e09b037ad2ce48f411b36ef5664560af9b1d6ea2
+- visual: a16fba5962ca70d62e86a97218d72e2b654f480c93520916f2a1b8c6a7b8ad22
+- visual_processing: 450bb9fbf380174e8e3f2bbb32a3933ec81973ae8d684d393819b40b96b4679f
+
+| Phase | Before seconds | After seconds | Before Git processes | After Git processes |
+|---|---:|---:|---:|---:|
+| scripts/build_final_visual_payload.py | 253.805 | 150.657 | 15667 | 9049 |
+| scripts/normalize_visual_media_urls.py | 137.512 | 85.693 | 8989 | 5680 |
+| scripts/isolate_site_publication_defects.py | 0.144 | 0.148 | 0 | 0 |
+| scripts/build_site_status.py | 93.341 | 101.298 | 7475 | 7475 |
+| scripts/build_site_status.py --validate-current | 20.718 | 22.679 | 2335 | 2335 |
+| scripts/validate_card_explanations.py | 0.139 | 0.152 | 0 | 0 |
+| scripts/validate_giveaway_visual_payload.py | 0.020 | 0.021 | 0 | 0 |
+| scripts/validate_russian_descriptions.py | 0.139 | 0.146 | 0 | 0 |
+| scripts/build_ranking_review.py | 0.026 | 0.027 | 0 | 0 |
+| scripts/build_ranking_lookup.py | 0.026 | 0.030 | 0 | 0 |
+| scripts/build_progressive_pass2_work.py | 115.722 | 64.218 | 6721 | 3412 |
+| Site phases total (excluding PASS2) | 505.870 | 360.851 | 34466 | 24539 |
+
+Controlled site phase total improved 28.7%; Git calls reduced 28.8%. PASS2 producer improved 44.5%, Git calls reduced 49.2%. Status phases did not speed up in the paired run; same number of Git calls, elapsed runner variation; no unsupported causal claim. Live site core 263/420 sec, 100 provisional visible cards. Nine workflow runs (including temporary comparison matrix), all success on 43763958140cc0d2d7a2ea64df957718c0d61cbc. Earlier exact implementation CI all 13 jobs successful. Negative fixtures and scope checks passed. Temporary diagnostic matrix removed in this cleanup commit; exact final-head ordinary CI is required before director acceptance. No permanent benchmark or additional QA workflow. Implementation and paired equivalence complete; final status blocked only on final-head CI and director acceptance. Registration #912 merged; #911 remains separate; no self-merge. Main continues to evolve; director coordinates integration and exact-head validation against current base.
