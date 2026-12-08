@@ -66,16 +66,32 @@ class LegacyCompatibilityTests(unittest.TestCase):
                         deep_lite.exact_dossier({**item, key: bad}, at=as_of)
                 print("REAL_LEGACY_HISTORICAL_PASS", appid, doc["title"], as_of.isoformat())
 
-    def test_actual_scope_backfill_reads_original_documents_without_research(self):
-        source = deep_lite.load(deep_lite.SOURCE_WORK)
-        context = progressive_pass1.load_jsonl(progressive_pass1.PROGRESSIVE_CONTEXT)
-        projection = progressive_pass2.load_json(progressive_pass1.TASTE_PROJECTION)
-        queue = progressive_pass1.load_jsonl(progressive_pass1.TASTE_QUEUE)
+    def test_historical_scope_backfill_reads_original_documents_without_research(self):
+        # Both real fixtures were eligible in this immutable pre-purchase scope.
+        # A purchase must remove a game from live work, not break historical CI.
+        # Preserve the two-candidate narrowing regression without requiring
+        # either AppID to remain in today's catalog. All replay is read-only.
+        scope_commit = "42b11d990efa7ee0994f3e820b6d6f615893a8f5"
+
+        def archived_bytes(path):
+            path = Path(path)
+            if path.is_absolute():
+                path = path.relative_to(ROOT)
+            return git("show", scope_commit + ":" + path.as_posix())
+
+        source = json.loads(archived_bytes(deep_lite.SOURCE_WORK))
+        context = [json.loads(line) for line in
+                   archived_bytes(progressive_pass1.PROGRESSIVE_CONTEXT).splitlines()
+                   if line.strip()]
+        projection = json.loads(archived_bytes(progressive_pass1.TASTE_PROJECTION))
+        queue = [json.loads(line) for line in
+                 archived_bytes(progressive_pass1.TASTE_QUEUE).splitlines()
+                 if line.strip()]
         generation, bindings, rows = progressive_pass1.current_bindings(context, projection, queue)
         selected = {family: binding for family, binding in bindings.items()
                     if str(binding.get("appid")) in REAL}
         self.assertEqual({str(row["appid"]) for row in selected.values()}, set(REAL))
-        # Use the real current work identities and original unchanged evidence;
+        # Use the archived exact work identities and original unchanged evidence;
         # the historical clock tests reuse before TTL expiry, not a live verdict.
         as_of = datetime.fromisoformat(git("show", "-s", "--format=%cI", REAL["208650"]).decode().strip())
         with patch.object(progressive_pass1, "current_bindings",
