@@ -106,7 +106,15 @@
     added_newest:{label:'Сначала новые',hint:'По дате добавления в каталог, не по дате обновления. Неизвестные даты — в конце.'},
     added_oldest:{label:'Сначала старые',hint:'По дате добавления в каталог, от более ранних. Неизвестные даты — в конце.'}
   };
-  function catalogSortMode(value){return Object.prototype.hasOwnProperty.call(CATALOG_SORTS,value)?value:'canonical'}
+  const V3_SORT_LABELS={canonical:'По рейтингу',taste:'По соответствию моему вкусу',value:'Баллы за 100 ₽'};
+  function catalogSortOptions(rows){
+    const v3=rows?.some(g=>g.purchase_v3);
+    return Object.entries(CATALOG_SORTS).filter(([id])=>!v3||!['total','purchase'].includes(id)).map(([id,x])=>[id,v3?(V3_SORT_LABELS[id]||x.label):x.label]);
+  }
+  function catalogSortMode(value,rows){
+    if(rows?.some(g=>g.purchase_v3)&&['total','purchase'].includes(value))return 'canonical';
+    return Object.prototype.hasOwnProperty.call(CATALOG_SORTS,value)?value:'canonical';
+  }
   // The producer rank is independent of every local queue/view override.
   function catalogCanonicalPosition(game){
     const rank=game?.priority_rank;
@@ -118,12 +126,17 @@
     return saleEndTimeMs(value);
   }
   function catalogNumber(value){return typeof value==='number'&&Number.isFinite(value)&&value>=0?value:null}
+  // The producer sets deep_lite only after the exact current work/profile/Dossier
+  // acceptance gate. Never promote last-accepted evidence or infer a new score.
+  function currentPersonalScore(game){
+    if(game?.analysis_semantic_source!=='deep_lite'||game.deep_lite_publication||game.analysis_state!=='analyzed_fit'||game.deep_lite?.fit_status!=='fit')return null;
+    const b=game.score_breakdown,p=catalogNumber(b?.personal_score);
+    return b?.personal_max===60&&p!=null&&p<=60?p:null;
+  }
   function catalogScores(game){
     if(game?.purchase_v3){
-      const p=catalogNumber(game.score_breakdown?.personal_score??game.personal_score);
-      const max=catalogNumber(game.score_breakdown?.personal_max)??60;
       const score=catalogNumber(game.purchase_v3.score);
-      return {taste:game.analysis_state==='analyzed_fit'&&p!=null&&max>0?p/max*60:null,total:score,purchase:score};
+      return {taste:currentPersonalScore(game),total:score,purchase:score};
     }
     if(game?.deep_two_stage_site_contract==='DEEP-TWO-STAGE-SITE-PROJECTION-V1'){
       const ready=game.stage2_status==='calibrated'&&catalogNumber(game.stage2_calibrated_deep_fit_score_0_56)!=null&&catalogNumber(game.personal_quality_score_0_60)!=null&&catalogNumber(game.total_score_0_100)!=null;
@@ -131,7 +144,7 @@
     }
     const b=game?.score_breakdown;
     const fit=game?.analysis_state==='analyzed_fit';
-    const p=fit?catalogNumber(b?.personal_score??game?.personal_score):null;
+    const p=fit&&!game.deep_lite_publication&&game.analysis_semantic_source!=='deep_lite_last_accepted'?catalogNumber(b?.personal_score??game?.personal_score):null;
     const max=catalogNumber(b?.personal_max)??60;
     const total=fit?catalogNumber(b?.total_score??game?.total_score):null;
     const purchase=catalogNumber(b?.purchase_score??game?.purchase_score);
@@ -157,7 +170,7 @@
     }
   }
   function sortCatalog(canonicalItems,requestedMode){
-    const mode=catalogSortMode(requestedMode),rows=[...(canonicalItems||[])];
+    const rows=[...(canonicalItems||[])],mode=catalogSortMode(requestedMode,rows);
     if(mode==='canonical')return rows;
     if(mode==='title')return rows.sort((a,b)=>deterministicTie(a,b));
     const ascending=mode==='cheapest'||mode==='ending'||mode==='added_oldest';
@@ -167,12 +180,11 @@
     }).map(x=>x.game);
   }
   function catalogSortHint(rows,requestedMode){
-    const mode=catalogSortMode(requestedMode),hint=CATALOG_SORTS[mode].hint;
+    const mode=catalogSortMode(requestedMode,rows),hint=CATALOG_SORTS[mode].hint;
     if(rows.some(g=>g.purchase_v3)){
-      if(mode==='canonical')return 'Место в опубликованном рейтинге; лента также учитывает ваши ручные перемещения.';
-      if(mode==='purchase'||mode==='total')return 'Опубликованный итоговый балл покупки из 100. Оба режима используют один и тот же балл.';
+      if(mode==='canonical')return 'Порядок текущей ленты с учётом ручных перемещений и настроек; номер на карточке — место в опубликованном рейтинге.';
       if(mode==='value')return 'Итоговые баллы за 100 ₽ текущей цены предложения; для расчётной цены показатель приблизительный. Это не процент скидки и не место в общем рейтинге.';
-      if(mode==='taste')return 'Прежняя опубликованная личная оценка основной игры; это не итоговая оценка покупки.';
+      if(mode==='taste')return 'Актуальная личная оценка основной игры из 60; предложения без неё — в конце. Это не рейтинг покупки.';
     }
     if(mode!=='added_newest'&&mode!=='added_oldest')return hint;
     if(!rows.length)return hint;
@@ -184,10 +196,11 @@
     const mode=catalogSortMode(requestedMode);
     if(['canonical','title','ending','cheapest','discount'].includes(mode))return '';
     const n=catalogMetric(game,mode);
+    if(n==null&&mode==='taste'&&(game.purchase_v3||game.deep_lite_publication))return 'Оценка ожидается';
     if(n==null)return mode==='added_newest'||mode==='added_oldest'?'Дата добавления неизвестна':'Нет данных для сортировки';
     if(mode==='added_newest'||mode==='added_oldest')return 'В списке с '+new Intl.DateTimeFormat('ru-RU',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23',timeZoneName:'shortOffset'}).format(n);
     const fmt=n.toLocaleString('ru-RU',{maximumFractionDigits:2});
-    if(mode==='taste')return (game.purchase_v3?'Прежняя личная оценка игры: ':'Личный балл: ')+fmt+'/60';
+    if(mode==='taste')return (game.purchase_v3?'Личная оценка: ':'Личный балл: ')+fmt+'/60';
     if(mode==='value')return (game.purchase_v3?.price_status==='conditional_estimate'?'≈ ':'')+fmt+(game.purchase_v3?' балла / 100 ₽':' балла / 100 ₽');
     if(mode==='total')return (game.purchase_v3?'Итог: ':'Итог: ')+fmt+'/100';
     if(mode==='purchase')return (game.purchase_v3?'Покупка: ':'Покупка: ')+fmt+(game.purchase_v3?'/100':'/40');
@@ -618,5 +631,5 @@
     ];
   }
 
-  return {CATALOG_SORTS,catalogSortMode,catalogCanonicalPosition,catalogMetric,sortCatalog,catalogSortHint,catalogMetricLabel,tierOf,rankingStageOf,rankingStageRank,urgencyOf,stageScore,compareGames,selectCatalogItems,sortItems,saleEndTimeMs,hasKnownExpiredSale,filterActiveSaleItems,cursorForVisibleIds,stageIndicators,formatLastWriteAt,quarantineRows,selectStatisticsStatus,statisticsSections};
+  return {CATALOG_SORTS,catalogSortOptions,currentPersonalScore,catalogSortMode,catalogCanonicalPosition,catalogMetric,sortCatalog,catalogSortHint,catalogMetricLabel,tierOf,rankingStageOf,rankingStageRank,urgencyOf,stageScore,compareGames,selectCatalogItems,sortItems,saleEndTimeMs,hasKnownExpiredSale,filterActiveSaleItems,cursorForVisibleIds,stageIndicators,formatLastWriteAt,quarantineRows,selectStatisticsStatus,statisticsSections};
 });
