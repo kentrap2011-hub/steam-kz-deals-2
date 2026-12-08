@@ -2,6 +2,7 @@
 const assert=require("node:assert/strict");
 const crypto=require("node:crypto");
 const {directResume:d,buildResumePlan,exportResumePlan}=require("./deep_lite_resume_bridge.js");
+const {assembleReady}=require("./deep_lite_resume_pack.cjs");
 const clone=x=>JSON.parse(JSON.stringify(x));
 const pin="1".repeat(40),nextPin="2".repeat(40),newPin="3".repeat(40);
 const h=(s)=>crypto.createHash("sha256").update(s).digest("hex");
@@ -21,7 +22,7 @@ const work=makeWork([item(1),item(2),item(3)]);
 const plan=buildResumePlan(work,pin),desc=d.describe(work,pin);
 const folder="/Deep-Lite-RESUME/active/"+desc.calibration_key;
 const disk=new Map(),history=new Map(),workPins=new Map([[pin,work]]);
-let reads=0,workReads=0,writes=0,serial=0;
+let reads=0,checkpointReads=0,workReads=0,writes=0,serial=0;
 function store(dir,artifact){
   assert.equal(h(artifact.payload),artifact.sha256);
   assert.equal(Buffer.byteLength(artifact.payload),artifact.bytes);
@@ -32,6 +33,13 @@ function store(dir,artifact){
 }
 function rawFile(dir,name,raw){
   return store(dir,{name,payload:raw,sha256:h(raw),bytes:Buffer.byteLength(raw)});
+}
+function saveReady(dir,recipe){
+  const read=f=>Buffer.from([...disk.values()].find(z=>z.file_id===f.file_id).raw,"utf8");
+  const raw=assembleReady(recipe,read);
+  assert.throws(()=>assembleReady(recipe,f=>Buffer.from(read(f).toString("utf8")+"x")),/digest/);
+  if(recipe.rows>1)assert.throws(()=>assembleReady({...recipe,files:[...recipe.files].reverse()},read),/digest/);
+  return rawFile(dir,recipe.name,raw.toString("utf8"));
 }
 const list=async q=>{
   const all=[...disk.values()].filter(f=>f.path.startsWith(q.library_path+"/")&&!f.path.slice(q.library_path.length+1).includes("/"));
@@ -44,6 +52,7 @@ const read=async q=>{
   reads++;assert.ok(q.read.length<=5);
   return {results:q.read.map(x=>{
     const f=[...disk.values()].find(z=>z.file_id===x.ref_id);assert.ok(f);
+    if(f.name.includes("checkpoint-"))checkpointReads++;
     const lines=f.raw.slice(0,-1).split("\n"),end=Math.min(lines.length,x.start_line+Math.min(x.max_lines,9)-1);
     return {start_line:x.start_line,end_line:end,total_lines:lines.length,content:lines.slice(x.start_line-1,end)};
   })};
@@ -114,8 +123,8 @@ async function test(){
   j=await d.restore(list,read,fetchFile,folder,newPlan);v=d.view(j,newPlan);
   assert.deepEqual(v.ranked.map(x=>x.row.appid),["2","3","1"]);
   assert.equal(v.pending_appids.length,0);
-  // Only a small intent is persisted. Rebuild the original batch in Code Mode,
-  // send once, then recover the pending state without a second create.
+  // Migrate old intent-only journals without changing their sealed bytes.
+  // Once the full ready file exists, never reread checkpoints to submit.
   const intent=await d.seal(list,read,fetchFile,folder,newPlan);
   assert.ok(intent.bytes<1000);assert.match(intent.name,/^\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}Z_intent-/);
   assert.equal(JSON.parse(intent.payload).schema,"DEEP-LITE-RESUME-INTENT-V3");
@@ -123,11 +132,23 @@ async function test(){
   const legacyIntent=intent.payload.replace("DEEP-LITE-RESUME-INTENT-V3","DEEP-LITE-RESUME-INTENT-V2");
   rawFile(folder,"intent-"+h(legacyIntent)+".json",legacyIntent);
   await assert.rejects(add(repin,nextPin,3,c.previous_sha),/sealed/);
+  workReads=0;
+  const migration=await d.reconcile(list,read,fetch,fetchFile,create,{folder,pin:nextPin,currentPlan:newPlan,submit:true});
+  assert.equal(migration.status,"prepare_ready");assert.equal(writes,0);
+  assert.equal(workReads,0,"sealed recovery requires no historical checkpoint plans");
+  assert.equal(migration.recipe.sha256,JSON.parse(intent.payload).batch_sha256);
+  const oldReady=saveReady(folder,migration.recipe);
+  const oldRawReady=oldReady.raw;
+  oldReady.raw=oldReady.raw.replace("Минус","Минyс");
+  await assert.rejects(d.reconcile(list,read,fetch,fetchFile,create,{folder,pin:nextPin,currentPlan:newPlan,submit:true}),/digest|byte count/);
+  oldReady.raw=oldRawReady;
+  checkpointReads=0;workReads=0;
   const first=await d.reconcile(list,read,fetch,fetchFile,create,{folder,pin:nextPin,currentPlan:newPlan,submit:true});
   assert.equal(first.status,"submitted_not_accepted");assert.equal(writes,1);
+  assert.equal(checkpointReads,0);assert.equal(workReads,0);
   assert.deepEqual(JSON.parse(history.get(newPlan.submission_path)).ranked_games.map(x=>x.appid),["2","3","1"]);
   const second=await d.reconcile(list,read,fetch,fetchFile,create,{folder,pin:nextPin,currentPlan:newPlan,submit:true});
-  assert.equal(second.status,"pending");assert.equal(writes,1);
+  assert.equal(second.status,"pending");assert.equal(writes,1);assert.equal(checkpointReads,0);
   // Drift: unchanged input keys reuse, changed Dossier/profile does not, anchors
   // change only placement context.
   const changed=clone(work);changed.items[0].dossier_content_sha256=h("changed dossier");
@@ -189,13 +210,19 @@ async function test(){
   const partial=d.render(recovered,batchPlan);
   const expected=Array.from({length:40},(_,i)=>String(139-i));
   assert.deepEqual(JSON.parse(partial.payload).ranked_games.map(x=>x.appid),expected);
-  const sealed=await d.seal(list,read,fetchFile,folder,batchPlan);
-  assert.equal(JSON.parse(sealed.payload).rows,40);store(folder,sealed);
+  const recipe=d.prepareReady(recovered,batchPlan);
+  assert.equal(recipe.rows,40);assert.equal(recipe.sha256,partial.sha256);
+  const ready40=saveReady(folder,recipe);
+  assert.equal(ready40.raw,partial.payload);
+  await assert.rejects(add(cw,cpin,141,cursor.previous_sha,cursor.input_key),/sealed/);
+  checkpointReads=0;workReads=0;
   const sent40=await d.reconcile(list,read,fetch,fetchFile,create,{folder,pin:cpin,currentPlan:batchPlan,submit:true});
   assert.equal(sent40.status,"submitted_not_accepted");assert.equal(sent40.rows,40);
   assert.deepEqual(JSON.parse(history.get(batchPlan.submission_path)).ranked_games.map(x=>x.appid),expected);
   assert.equal((await d.reconcile(list,read,fetch,fetchFile,create,{folder,pin:cpin,currentPlan:batchPlan,submit:true})).status,"pending");
   assert.equal(writes,2);
+  assert.equal(checkpointReads,0,"40-row submission and retry never reread journal");
+  assert.equal(workReads,0,"no historical plan reads for ready file");
   // Archive is allowed only after terminal acceptance in the actual worker.
   // Synthetic move here isolates the next cohort and verifies surplus reuse.
   const batchArchive="/Deep-Lite-RESUME/archive/"+batchPlan.calibration_key+"--"+d.planSha(buildResumePlan(bw,bp));
@@ -210,7 +237,10 @@ async function test(){
   const tj=await d.restore(list,read,fetchFile,folder,tp);
   assert.equal(d.view(tj,tp).batch_target,5);assert.equal(d.view(tj,tp).batch_ready,true);
   assert.equal(d.render(tj,tp).rows,5);
-  console.log("DIRECT RESUME PASS: dated/legacy names, V2 intent, exact 40 threshold, stale exclusion, surplus reuse, final remainder, one-write recovery");
+  const remainder=d.prepareReady(tj,tp);
+  assert.equal(remainder.rows,5);
+  assert.equal(saveReady(folder,remainder).raw,d.render(tj,tp).payload);
+  console.log("DIRECT RESUME PASS: old intent migration, exact ready bytes, zero checkpoint rereads on submission/retry, exact 40, stale exclusion, surplus reuse, final remainder");
 }
 module.exports=test;
 if(require.main===module)test().catch(e=>{console.error(e);process.exitCode=1;});

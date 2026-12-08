@@ -820,3 +820,6 @@ Currentness invariant after PPD-012:
 
 ## Deep Lite RESUME (2026-12-06, CHAT 4)
 - `config/deep_lite_resume_worker_prompt.md` + `scripts/deep_lite_resume_bridge.js::directResume` run exact pinned assignment, append-only Library checkpoints, comparative insertion and sealed batch reconstruction inside JavaScript Code Mode. No live Python, full plan file or manual plan/batch transfer. V1 journal recovery retained; same calibration reuses exact keys; profile/Dossier changes change key; anchors allow placement-only evidence reuse. CI `scripts/test_deep_lite_resume_direct.cjs` plus retained V1 tests. Existing GitHub ingest/scoring/purchase/schedule unchanged. Director merge and real cross-chat verification required.
+
+## Deep Lite RESUME — durable ready batch (2026-12-08)
+- `config/deep_lite_resume_worker_prompt.md` -> `scripts/deep_lite_resume_bridge.js::prepareReady/reconcile` -> `scripts/deep_lite_resume_pack.cjs`: exact ordered recipe, raw immutable checkpoint materialization only if missing, digest-bound complete Library ready file; retry reads only ready file and existing history checks, never rebuilds. Old sealed intent migrates once; no schedule/scoring/acceptance changes. Regression `scripts/test_deep_lite_resume_direct.cjs`; report `reviews/worker_reports/deep-lite-resume-durable-ready-batch-20261208.md`.
