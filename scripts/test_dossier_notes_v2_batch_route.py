@@ -43,9 +43,14 @@ def add(repo, path, doc, message):
 
 
 def source_copy():
+    # Disposable clones are removed immediately after synchronous assertions.
+    # Prevent detached Git maintenance from racing with TemporaryDirectory.cleanup.
+    # Repository-wide/production Git configuration remains untouched.
     temp=tempfile.TemporaryDirectory(prefix="notes-v2-reusable-")
     repo=Path(temp.name)/"sandbox"
-    subprocess.run(["git","clone","--quiet","--shared",str(ROOT),str(repo)],
+    subprocess.run(["git","clone","--quiet","--shared",
+                    "--config","gc.auto=0","--config","maintenance.auto=false",
+                    "--config","gc.autoDetach=false",str(ROOT),str(repo)],
                    check=True,capture_output=True)
     git(repo,"config","user.name","synthetic")
     git(repo,"config","user.email","synthetic@example.invalid")
@@ -354,7 +359,9 @@ class ReusableBatchTests(unittest.TestCase):
             origin=Path(tmp)/"origin.git"
             repo=Path(tmp)/"work"
             subprocess.run(["git","init","--bare","--quiet",str(origin)],check=True,capture_output=True)
-            subprocess.run(["git","clone","--quiet","--shared",str(ROOT),str(repo)],
+            subprocess.run(["git","clone","--quiet","--shared",
+                    "--config","gc.auto=0","--config","maintenance.auto=false",
+                    "--config","gc.autoDetach=false",str(ROOT),str(repo)],
                            check=True,capture_output=True)
             git(repo,"config","user.name","fixture")
             git(repo,"config","user.email","fixture@example.invalid")
