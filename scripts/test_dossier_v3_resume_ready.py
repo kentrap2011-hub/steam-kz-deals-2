@@ -86,3 +86,20 @@ class ResumeReadyTests(TestCase):
         self.assertIn("If the eight-read recovery bound is exhausted", prompt)
         self.assertNotIn("make at most one extra fresh ready read", prompt)
         self.assertNotIn("If pending, STOP without fresh research", prompt)
+
+    def test_complete_assignment_only_and_save_retry_policy(self):
+        root = ready.batch.ROOT
+        prompt = ready.instructions(root)["worker_prompt"]
+        import json
+        grant = json.loads((root / "config/execution_ownership_contract.json").read_text())["explicit_manual_semantic_worker_chats"]["dossier_v3_manual_40_trial"]["conditional_persistent_resume"]
+        self.assertEqual(grant["minimum_submission_rows"], 40)
+        self.assertTrue(grant["allow_smaller_submission_only_for_complete_github_issued_final_assignment"])
+        self.assertEqual(grant["library_checkpoint_max_upload_attempts"], 3)
+        self.assertIn("completed count == original assignment_count == original ordered_items.length", prompt)
+        self.assertIn("a checkpoint of 1..39 for a 40-item plan must never be sent", prompt)
+        self.assertIn("do NOT transfer it, do NOT archive it", prompt)
+        self.assertIn("up to three total upload attempts", prompt)
+        self.assertIn("A successful retry is not a STOP", prompt)
+        self.assertIn("continue the next missing game", prompt)
+        self.assertIn("never fall back to an older partial-publication rule", prompt)
+        self.assertNotIn("When all assigned items visited or an observed real STOP occurs, publish", prompt)
