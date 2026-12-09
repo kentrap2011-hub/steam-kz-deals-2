@@ -130,10 +130,12 @@ function deadlineText(value){
   const days=Math.ceil(ms/86400000);
   return `⏱ До ${fmtDate(value)} · осталось ${days} дн.`;
 }
+function purchaseUnavailable(){return !progressiveUi().purchaseRankingStatus(data).available}
+function purchaseEmptyMessage(normal){return purchaseUnavailable()?'Рейтинг временно недоступен.':normal}
 function sourceLabel(){
-  if(!data.source_mailing_updated_at_utc)return '';
-  const d=new Date(data.source_mailing_updated_at_utc);
-  return `Данные: ${new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}).format(d)}`;
+  const status=progressiveUi().purchaseRankingStatus(data);
+  const stamp=status.timestamp?new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}).format(new Date(status.timestamp)):'';
+  return status.available?(stamp?'Скидки: обновлено '+stamp:'Скидки: дата неизвестна'):'Рейтинг временно недоступен'+(stamp?' · коммерческие данные от '+stamp:'');
 }
 function urgencyFirstEnabled(){return !!state.settings?.urgency_first}
 function progressiveUi(){return window.ProgressivePersonalizationUI}
@@ -155,6 +157,8 @@ function canonicalQueueIds(){
 }
 function buildQueue(nowMs=Date.now()){
   syncActiveSaleItems(nowMs);
+  // An unavailable publication is not a new empty personal queue.
+  if(!progressiveUi().purchaseRankingStatus(data,nowMs).available)return;
   const source=data.source_mailing_updated_at_utc||'unknown';
   const signature=rankingSignature();
   const activeIds=new Set(items.map(x=>x.id));
@@ -388,7 +392,7 @@ function renderPriority(g){
 function renderFeed(){
   const g=currentGame();const pos=currentIndex();
   $('emptyFeed').classList.toggle('hidden',!!g);card.classList.toggle('hidden',!g);$('position').textContent=g?`Позиция в ленте: ${pos+1} из ${queueCount()}`:'';$('seenInfo').textContent=g?(rec(g.id).seen?`Показана раньше: ${rec(g.id).seen}×`:'Первый показ'):'';renderQueueControls(g,pos);
-  if(!g){$('prioritySection').classList.add('hidden');return}
+  if(!g){$('emptyFeed').textContent=purchaseEmptyMessage('Активных игр в этой очереди сейчас нет.');$('prioritySection').classList.add('hidden');return}
   currentShot=0;setShot(g,0);preloadNearby();
   const poster=$('detailPoster');if(poster&&document.querySelector?.('#detailPoster')){const art=posterArt(g);poster.classList.toggle('hidden',!art.src);poster.alt=art.src?'Обложка: '+g.title:'';poster.dataset.fallback=art.fallback; if(art.src)poster.src=art.src;else poster.removeAttribute('src');}
   const r=rec(g.id);$('newBadge').classList.toggle('hidden',!isNew(g.id));$('repeatBadge').classList.toggle('hidden',!(r.seen>0));$('repeatBadge').textContent=r.seen?`🔁 Показ №${r.seen+1}`:'';
@@ -456,9 +460,9 @@ function miniCard(g,status,catalogMode='canonical',canonicalPosition=null){
 }
 function renderLists(){
   const wishlist=items.filter(g=>g.wishlist),liked=items.filter(g=>rec(g.id).status==='liked'),finals=items.filter(g=>rec(g.id).status==='final');
-  $('wishlistList').innerHTML=wishlist.length?wishlist.map(g=>miniCard(g,'wishlist')).join(''):'<div class="empty">В текущем списке нет игр из вишлиста.</div>';
-  $('likedList').innerHTML=liked.length?liked.map(g=>miniCard(g,'liked')).join(''):'<div class="empty">Пока пусто.</div>';
-  $('finalList').innerHTML=finals.length?finals.map(g=>miniCard(g,'final')).join(''):'<div class="empty">Пока пусто.</div>';
+  $('wishlistList').innerHTML=wishlist.length?wishlist.map(g=>miniCard(g,'wishlist')).join(''):'<div class="empty">'+purchaseEmptyMessage('В текущем списке нет игр из вишлиста.')+'</div>';
+  $('likedList').innerHTML=liked.length?liked.map(g=>miniCard(g,'liked')).join(''):'<div class="empty">'+purchaseEmptyMessage('Пока пусто.')+'</div>';
+  $('finalList').innerHTML=finals.length?finals.map(g=>miniCard(g,'final')).join(''):'<div class="empty">'+purchaseEmptyMessage('Пока пусто.')+'</div>';
 }
 // The landing page and catalogue are alternative views of the existing published queue.
 function heroArt(g){return g?.header_image||shotUrls(g||{})[0]||''}
@@ -486,7 +490,7 @@ function renderHome(){
   const root=$('homeContent');if(!root)return;
   const ordered=state.queue.ids.map(id=>byId.get(id)).filter(Boolean);
   const hero=ordered[0];
-  if(!hero){root.innerHTML='<div class="empty">Активных игр сейчас нет.</div>';return}
+  if(!hero){root.innerHTML='<div class="empty">'+purchaseEmptyMessage('Активных игр сейчас нет.')+'</div>';return}
   const c=counts(),total=items.length;
   const resume=currentGame();
   const shelf=(name,rows,tab)=>rows.length?'<section class="home-shelf"><div class="home-shelf-heading"><h2>'+name+'</h2><button class="text-link" type="button" data-ui-tab="'+tab+'">Все ›</button></div><div class="home-rail">'+rows.slice(0,8).map(homeTile).join('')+'</div></section>':'';
@@ -512,7 +516,7 @@ function renderCatalog(){
   }
   if($('catalogSortHint'))$('catalogSortHint').textContent=ui.catalogSortHint(canonical,mode);
   $('catalogCount').textContent=ordered.length+' предложений';
-  $('catalogList').innerHTML=ordered.length?ordered.map(g=>miniCard(g,'catalog',mode,ui.catalogCanonicalPosition(g))).join(''):'<div class="empty">Активных предложений нет.</div>';
+  $('catalogList').innerHTML=ordered.length?ordered.map(g=>miniCard(g,'catalog',mode,ui.catalogCanonicalPosition(g))).join(''):'<div class="empty">'+purchaseEmptyMessage('Активных предложений нет.')+'</div>';
 }
 function renderSelectionStatistics(c){
   const root=$('selectionStatistics');if(!root)return;
@@ -583,7 +587,7 @@ function searchRender(){
   buildQueue();
   const q=$('searchInput').value.trim().toLocaleLowerCase('ru-RU');
   const results=q?items.filter(g=>[g.title,gameTitle(g)].some(title=>title.toLocaleLowerCase('ru-RU').includes(q))).slice(0,50):items.slice(0,30);
-  $('searchResults').innerHTML=results.length?results.map(g=>{const p=g.better_purchase_option;const pkg=!g.purchase_v3&&p&&p.package_price_rub!=null?` · 🎁 ${Number(p.covered_visible_game_count)||0} игр за ${fmtRub(p.package_price_rub)}`:'';return `<button class="search-item" type="button" data-search-focus="${escapeHtml(g.id)}"><b>${escapeHtml(gameTitle(g))}</b><span>${escapeHtml(gamePrice(g))} · ${escapeHtml(gameDiscount(g))}${pkg} · ${escapeHtml(g.purchase_v3?'Итоговый балл: '+v3Score(g):g.decision||'')}${v3AnchorLabel(g)?' · '+escapeHtml(v3AnchorLabel(g)):''}</span></button>`}).join(''):'<div class="empty">В текущем активном списке такой игры нет.</div>';
+  $('searchResults').innerHTML=results.length?results.map(g=>{const p=g.better_purchase_option;const pkg=!g.purchase_v3&&p&&p.package_price_rub!=null?` · 🎁 ${Number(p.covered_visible_game_count)||0} игр за ${fmtRub(p.package_price_rub)}`:'';return `<button class="search-item" type="button" data-search-focus="${escapeHtml(g.id)}"><b>${escapeHtml(gameTitle(g))}</b><span>${escapeHtml(gamePrice(g))} · ${escapeHtml(gameDiscount(g))}${pkg} · ${escapeHtml(g.purchase_v3?'Итоговый балл: '+v3Score(g):g.decision||'')}${v3AnchorLabel(g)?' · '+escapeHtml(v3AnchorLabel(g)):''}</span></button>`}).join(''):'<div class="empty">'+purchaseEmptyMessage('В текущем активном списке такой игры нет.')+'</div>';
 }
 
 async function init(){
@@ -620,7 +624,7 @@ function refreshPublishedVisibility(){
 }
 document.addEventListener?.('visibilitychange',()=>{if(document.visibilityState==='visible')refreshPublishedVisibility()});
 window.addEventListener?.('pageshow',event=>{if(event.persisted)refreshPublishedVisibility()});
-$('catalogSort')?.addEventListener?.('change',()=>{state.settings.catalog_sort=progressiveUi().catalogSortMode($('catalogSort').value);saveState();if(currentTab==='catalog'){buildQueue();renderCatalog();}});
+$('catalogSort')?.addEventListener?.('change',()=>{state.settings.catalog_sort=progressiveUi().catalogSortMode($('catalogSort').value,items);saveState();if(currentTab==='catalog'){buildQueue();renderCatalog();}});
 $('prevGameBtn')?.addEventListener?.('click',()=>navigate(-1));
 $('nextGameBtn')?.addEventListener?.('click',()=>navigate(1));
 document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{currentTab=b.dataset.tab;render();window.scrollTo({top:0,behavior:'auto'})}));

@@ -1,6 +1,6 @@
 """Optional V3 integration into existing pre-AI and full visual transactions.
 
-V2 remains canonical; disabled is the default. No independent scheduler.
+Legacy internal ranking inputs remain for compatibility; no public V2 fallback. No independent scheduler.
 """
 import ast
 import hashlib
@@ -341,14 +341,13 @@ def scoring_evidence(ownership, archive):
 
 def clear_view(ready,reason):
     ready.pop(VIEW,None)
-    ready['purchase_v3_status']={'status':'fallback_v2','reason':reason}
+    ready['purchase_v3_status']={'status':'unavailable','reason':reason}
 
 
 def attach_view(ready,items,payload,now):
     """Only at the full pre-cap scope. All canonical V2 fields stay intact."""
     if mode()!='visible':
-        ready.pop(VIEW,None)
-        ready.pop('purchase_v3_status',None)
+        clear_view(ready,'publication_mode_not_visible')
         return
     clear_view(ready,'full_scope_rebuild_required')
     try:
@@ -433,8 +432,7 @@ def retain_or_clear_view(ready,now):
     """Partial refresh cannot rebuild a full-scope ranking."""
     view=ready.get(VIEW)
     if mode()!='visible':
-        ready.pop(VIEW,None)
-        ready.pop('purchase_v3_status',None)
+        clear_view(ready,'publication_mode_not_visible')
         return
     if not isinstance(view,dict):
         clear_view(ready,'no_full_scope_view')

@@ -595,6 +595,16 @@ function expiryV3Fixture(ends){
 const v3Past='2026-12-07T18:00:00Z',v3Future='2026-12-08T18:00:00Z';
 const v3Day=expiryV3Fixture(Array.from({length:100},(_,i)=>i<24?v3Past:v3Future));
 const frozenV3=JSON.stringify(v3Day);
+for(const status of ['fallback_v2','unavailable','disabled','collect','partial',null]){
+  const missing={...v3Day,purchase_v3_status:{status}};
+  assert.deepStrictEqual(ui.selectCatalogItems(missing,v3Clock),[]);
+  assert.equal(ui.purchaseRankingStatus(missing,v3Clock).available,false);
+}
+assert.deepStrictEqual(ui.selectCatalogItems({items:v3Day.items},v3Clock),[]);
+assert.equal(ui.purchaseRankingStatus(v3Day,v3Clock).available,true);
+assert.equal(ui.purchaseRankingStatus(expiryV3Fixture([v3Past]),v3Clock).available,true);
+assert.equal(ui.purchaseRankingStatus(v3Day,Date.parse(v3Source)+18*3600000+1).available,false);
+assert.equal(ui.catalogSortOptions([]).length,10);
 assert.equal(ui.selectCatalogItems(v3Day,Date.parse(v3Past)-1).length,100);
 const v3Visible=ui.selectCatalogItems(v3Day,v3Clock);
 assert.deepStrictEqual(v3Visible,v3Day.purchase_v3_view.catalog_items.slice(24));
@@ -608,15 +618,15 @@ assert.deepStrictEqual(ui.selectCatalogItems(expiryV3Fixture([v3Past]),Date.pars
 assert.deepStrictEqual(ui.selectCatalogItems(expiryV3Fixture([v3Past,v3Past]),v3Clock),[]);
 for(const bad of ['not-a-date','',false]){
   const broken=expiryV3Fixture([bad,v3Future]);
-  assert.strictEqual(ui.selectCatalogItems(broken,v3Clock),broken.items);
+  assert.deepStrictEqual(ui.selectCatalogItems(broken,v3Clock),[]);
 }
 const expiredCorrupt=expiryV3Fixture([v3Past,v3Future]);
 expiredCorrupt.purchase_v3_view.catalog_items[0].purchase_v3.score=-1;
-assert.strictEqual(ui.selectCatalogItems(expiredCorrupt,v3Clock),expiredCorrupt.items,'expired rows still require full structural validation');
+assert.deepStrictEqual(ui.selectCatalogItems(expiredCorrupt,v3Clock),[],'expired rows still require full structural validation');
 const duplicate=expiryV3Fixture([v3Past,v3Future]);
 duplicate.purchase_v3_view.items[1].offer_id=duplicate.purchase_v3_view.items[0].offer_id;
-assert.strictEqual(ui.selectCatalogItems(duplicate,v3Clock),duplicate.items);
-assert.strictEqual(ui.selectCatalogItems(v3Day,Date.parse(v3Source)+18*3600000+1),v3Day.items,'stale source still fails closed');
+assert.deepStrictEqual(ui.selectCatalogItems(duplicate,v3Clock),[]);
+assert.deepStrictEqual(ui.selectCatalogItems(v3Day,Date.parse(v3Source)+18*3600000+1),[],'stale source still fails closed');
 
 {
   const current=(id,score)=>({id,purchase_v3:{score:80},analysis_state:'analyzed_fit',analysis_semantic_source:'deep_lite',deep_lite:{fit_status:'fit'},score_breakdown:{personal_score:score,personal_max:60}});

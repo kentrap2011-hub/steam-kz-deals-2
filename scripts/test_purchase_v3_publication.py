@@ -30,18 +30,18 @@ class PublicationTest(unittest.TestCase):
             ready={'items':[{'id':'game:1'}],'giveaways':[1],p.VIEW:{},'purchase_v3_status':{}}
             with patch.object(p,'mode',return_value=mode):
                 p.attach_view(ready,ready['items'],{},self.now)
-            self.assertEqual(ready,{'items':[{'id':'game:1'}],'giveaways':[1]})
+            self.assertEqual(ready,{'items':[{'id':'game:1'}],'giveaways':[1], 'purchase_v3_status':{'status':'unavailable','reason':'publication_mode_not_visible'}})
 
     def test_missing_source_and_rollback(self):
         ready={'items':[{'id':'game:1'}],p.VIEW:{'old':True}}
         with TemporaryDirectory() as td, patch.object(p,'SIDE',Path(td)/'missing.json'), patch.object(p,'mode',return_value='visible'):
             p.attach_view(ready,ready['items'],{'source_mailing_updated_at_utc':self.source},self.now)
             self.assertNotIn(p.VIEW,ready)
-            self.assertEqual(ready['purchase_v3_status']['status'],'fallback_v2')
+            self.assertEqual(ready['purchase_v3_status']['status'],'unavailable')
             self.assertEqual(ready['items'],[{'id':'game:1'}])
         with patch.object(p,'mode',return_value='disabled'):
             p.retain_or_clear_view(ready,self.now)
-            self.assertNotIn('purchase_v3_status',ready)
+            self.assertEqual(ready['purchase_v3_status']['status'],'unavailable')
 
     def test_collection_success_reuse_and_optional_failure(self):
         with TemporaryDirectory() as td:
@@ -176,7 +176,7 @@ class PublicationTest(unittest.TestCase):
             self.assertEqual(game,before)
             visual.project_v3_catalog(ready,[],previous,self.now)
             self.assertNotIn(p.VIEW,ready)
-            self.assertEqual(ready['purchase_v3_status']['status'],'fallback_v2')
+            self.assertEqual(ready['purchase_v3_status']['status'],'unavailable')
             self.assertEqual(ready['items'],v2)
 
     def test_live_and_shadow_share_real_edition_evidence(self):
