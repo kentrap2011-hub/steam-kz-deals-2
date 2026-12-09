@@ -34,11 +34,17 @@ Do not rerun external research or add a semantic/ranking/QA stage.
 List root/active metadata only as necessary to identify the one active folder.
 Use lightResume.listFiles for complete paginated listings; no journal restore,
 hash-chain replay, saved-result readability or historical plan checks.
-Use active/<calibration_key>. If an old calibration folder exists, move it
-to a unique archive destination (<old_calibration>--<UTC timestamp>); never
-delete or overwrite. Do not reread its rows or validate the move separately.
-Create the new active folder if absent. If scope is empty, do not analyze.
-Ignore diagnostics. If more than one active folder is listed, do not guess.
+Use active/<calibration_key>. If a folder from an older calibration exists,
+list its names once to identify old sealed transport (legacy compatibility
+below). Otherwise archive it without reading its contents. Use a unique
+archive name <old_calibration>--<UTC timestamp>: rename the folder using its
+stable folder ID, then move that same ID into /Deep-Lite-RESUME/archive.
+Perform the two ordered operations in one files__manage_library call; use
+returned status, no separate readback. Never delete or overwrite. If a launch
+was interrupted after rename but before move, finish archiving the renamed
+folder rather than creating a second active folder. Create missing folders
+only as authorized. If scope is empty, do not analyze. Ignore diagnostics.
+If more than one active folder is listed, do not guess.
 
     const files=await lightResume.listFiles(tools.files__list,folder);
     const v=lightResume.progress(plan,files);
@@ -80,7 +86,9 @@ For archive reuse, list archive metadata once per launch (recursive pagination),
 retain the exact-key lookup, and read only a matching row when needed.
 lightResume.archiveMatches(files,keys) selects the newest stored exact key.
 Reuse qualitative evidence and fit_status verbatim; compare current placement
-using current anchors. No full archived-journal replay or duplicate search.
+using current anchors. For same-calibration exact reuse retain the earlier
+interval and surviving relative order, using only the necessary archived
+comparison metadata or rows. No full archived-journal replay or duplicate search.
 Actual changed inputs have different keys; never rebind an old analysis to an
 unrelated new input. GitHub still verifies input validity on intake.
 
@@ -132,7 +140,8 @@ of a present path. GitHub intake owns repeat results. No retry on failure or
 ambiguous response; keep the saved rows. Report the real response.
 
 On confirmed create success, archive the active folder under a unique
-calibration--UTC timestamp path without further readback. This is archival
+calibration--UTC timestamp name using the rename/move procedure above,
+without further readback. This is archival
 of submitted transport, NOT a claim of acceptance. Stop after submission.
 A fresh explicit owner launch reads the next GitHub-prepared assignment.
 No polling, GitHub state check, direct canonical writes or scheduler changes.
