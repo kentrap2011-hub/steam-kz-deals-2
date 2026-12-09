@@ -298,7 +298,8 @@ def build_deep_lite_metrics(source):
     rejected = report.get('rejected')
     provisional = None
     if deep_lite.contract().get('publication_authority', {}).get('enabled'):
-        idx = progressive_personalization.build_lite_publication_index()
+        idx = progressive_personalization.build_lite_publication_index(
+            _verified_lite_source=(source, accepted))
         provisional = {kind: sum((v.get('last_accepted_publication') or {}).get('fit_status') == kind for v in idx.values()) for kind in ('fit', 'not_fit')}
     return {
         'deep_lite_provisional_fit_count': provisional['fit'] if provisional is not None else None,
@@ -513,7 +514,11 @@ def validate_document(doc, *, require_current_bindings=False):
     return doc
 
 
+@read_only_git_snapshot
 def write_current():
+    # Build and independently validate against one immutable Git checkout.
+    # The validation still reads current local documents and rechecks every
+    # source binding; only immutable Git object/history reads are shared.
     doc = build_document()
     validate_document(doc, require_current_bindings=True)
     OUT.parent.mkdir(parents=True, exist_ok=True)
