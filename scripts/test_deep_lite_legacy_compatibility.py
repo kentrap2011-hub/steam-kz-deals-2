@@ -112,6 +112,7 @@ class LegacyCompatibilityTests(unittest.TestCase):
             accepted = {"entries": {key: {
                 **{field: chosen[field] for field in deep_lite.IDENTITY_FIELDS if field != "item_id"},
                 "item_id": key, "fit_status": "fit",
+                "title": chosen["semantic_input"]["title"],
             }}}
             load_dossier.reset_mock()
             # Exact same output as the old full projection filtered by accepted
