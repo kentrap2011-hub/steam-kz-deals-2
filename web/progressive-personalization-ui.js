@@ -156,6 +156,19 @@
     const b=game.score_breakdown,p=catalogNumber(b?.personal_score);
     return b?.personal_max===60&&p!=null&&p<=60?p:null;
   }
+  // Display only the historical score already published by the producer.
+  // Never feed it into the current-only taste sorting metric.
+  function personalScoreLabel(game){
+    if(game?.purchase_snapshot_stale)return 'Личная оценка на дату снимка';
+    const current=currentPersonalScore(game);
+    if(current!=null)return 'Личная оценка: '+current.toLocaleString('ru-RU',{maximumFractionDigits:2})+'/60';
+    if(game?.analysis_semantic_source==='deep_lite_last_accepted'&&game.deep_lite_publication?.refresh_pending===true){
+      const b=game.score_breakdown,p=catalogNumber(b?.personal_score);
+      const old=b?.personal_max===60&&p!=null&&p<=60?' '+p.toLocaleString('ru-RU',{maximumFractionDigits:2})+'/60':'';
+      return 'Прежняя оценка:'+old+' · ожидает обновления';
+    }
+    return 'Оценка ожидается';
+  }
   function catalogScores(game){
     if(game?.purchase_v3){
       const score=catalogNumber(game.purchase_v3.score);
@@ -220,7 +233,7 @@
     const mode=catalogSortMode(requestedMode);
     if(['canonical','title','ending','cheapest','discount'].includes(mode))return '';
     const n=catalogMetric(game,mode);
-    if(n==null&&mode==='taste'&&(game.purchase_v3||game.deep_lite_publication))return 'Оценка ожидается';
+    if(n==null&&mode==='taste'&&(game.purchase_v3||game.deep_lite_publication))return personalScoreLabel(game);
     if(n==null)return mode==='added_newest'||mode==='added_oldest'?'Дата добавления неизвестна':'Нет данных для сортировки';
     if(mode==='added_newest'||mode==='added_oldest')return 'В списке с '+new Intl.DateTimeFormat('ru-RU',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23',timeZoneName:'shortOffset'}).format(n);
     const fmt=n.toLocaleString('ru-RU',{maximumFractionDigits:2});
@@ -655,5 +668,5 @@
     ];
   }
 
-  return {CATALOG_SORTS,catalogSortOptions,currentPersonalScore,catalogSortMode,catalogCanonicalPosition,catalogMetric,sortCatalog,catalogSortHint,catalogMetricLabel,tierOf,rankingStageOf,rankingStageRank,urgencyOf,stageScore,compareGames,selectCatalogItems,purchaseRankingStatus,sortItems,saleEndTimeMs,hasKnownExpiredSale,filterActiveSaleItems,cursorForVisibleIds,stageIndicators,formatLastWriteAt,quarantineRows,selectStatisticsStatus,statisticsSections};
+  return {CATALOG_SORTS,catalogSortOptions,currentPersonalScore,personalScoreLabel,catalogSortMode,catalogCanonicalPosition,catalogMetric,sortCatalog,catalogSortHint,catalogMetricLabel,tierOf,rankingStageOf,rankingStageRank,urgencyOf,stageScore,compareGames,selectCatalogItems,purchaseRankingStatus,sortItems,saleEndTimeMs,hasKnownExpiredSale,filterActiveSaleItems,cursorForVisibleIds,stageIndicators,formatLastWriteAt,quarantineRows,selectStatisticsStatus,statisticsSections};
 });
