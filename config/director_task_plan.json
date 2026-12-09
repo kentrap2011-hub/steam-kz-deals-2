@@ -2,7 +2,7 @@
   "schema_version": 1,
   "contract": "DIRECTOR-FORWARD-TASK-REGISTRY-V1",
   "source_board": "DIRECTOR_TASK_BOARD.md",
-  "last_curated_on": "2026-12-08",
+  "last_curated_on": "2026-12-09",
   "maintenance": "Director and task tooling must update this canonical forward registry together with the Board's forward sections. Publication validates current Board forward references and the Deep dependency map; historical accepted sections are not current state. Every changed item must receive its actual updated_at_utc timestamp (ISO UTC).",
   "items": [
     {
@@ -4433,18 +4433,36 @@
       "id": "purchase-ui-compact-details-sort-alternatives-01",
       "title": "Компактные карточки и понятные сортировки",
       "goal": "Упростить детализацию оценки, показывать цены только в рублях, раскрывать альтернативы кнопкой, убрать дубли сортировок и использовать актуальную личную оценку.",
-      "status": "active",
+      "status": "complete",
       "effort": "средняя",
       "effort_reason": "Локальная переработка интерфейса и проверка опубликованной личной оценки с мобильными регрессиями.",
       "urgency": "высокая",
       "urgency_reason": "Пользователь подтвердил проблемы в опубликованном интерфейсе, затрудняющие выбор покупки.",
       "task_file": "WORKER_TASK_PURCHASE_UI_COMPACT_DETAILS_SORT_ALTERNATIVES_01.md",
+      "worker_slot": null,
+      "order": null,
+      "depends_on": [],
+      "blocker": "",
+      "updated_on": "2026-12-09",
+      "updated_at_utc": "2026-12-09T03:50:00Z",
+      "recent_completion": true
+    },
+    {
+      "id": "purchase-v3-only-retire-v2-ranking-01",
+      "title": "Единственный рейтинг покупок без возврата к старому",
+      "goal": "Вывести старый покупочный рейтинг из эксплуатации, сохранить исследования и оценки, обеспечить честный режим при задержке обновления и проверить причины задержек.",
+      "status": "active",
+      "effort": "высокая",
+      "effort_reason": "Затрагивает зависимость публикации, безопасный резервный режим и очистку только доказанно неиспользуемого кода.",
+      "urgency": "высокая",
+      "urgency_reason": "При задержке сбора сайт снова показывает старую модель и меняет рейтинг и интерфейс.",
+      "task_file": "WORKER_TASK_PURCHASE_V3_ONLY_RETIRE_V2_RANKING_01.md",
       "worker_slot": "ЧАТ 1",
       "order": null,
       "depends_on": [],
       "blocker": "",
-      "updated_on": "2026-12-08",
-      "updated_at_utc": "2026-12-08T18:26:00Z",
+      "updated_on": "2026-12-09",
+      "updated_at_utc": "2026-12-09T03:50:00Z",
       "recent_completion": false
     }
   ]
