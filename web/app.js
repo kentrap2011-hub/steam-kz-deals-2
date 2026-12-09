@@ -526,7 +526,7 @@ function renderSelectionStatistics(c){
 function render(){buildQueue();renderTabs();renderStats();renderQueueMode();renderFeed();renderLists();if(currentTab==='home')renderHome();if(currentTab==='catalog')renderCatalog();saveState()}
 function markSeen(g){if(!g)return;const r=rec(g.id);r.seen=(r.seen||0)+1;r.last_seen=new Date().toISOString()}
 function navigate(delta){
-  const g=currentGame();const old=currentIndex();const next=Math.max(0,Math.min(state.queue.ids.length-1,old+delta));if(next===old)return;
+  const g=currentGame();if(!g)return;const old=currentIndex();const next=Math.max(0,Math.min(state.queue.ids.length-1,old+delta));if(next===old)return;
   markSeen(g);state.queue.cursor=next;saveState();render();window.scrollTo({top:0,behavior:'smooth'});
 }
 function markCurrent(kind){
@@ -561,7 +561,7 @@ function resetAllDeferred(){
 }
 function goToLast(){
   buildQueue();
-  if(!state.queue.ids.length||currentIndex()===state.queue.ids.length-1)return;
+  if(!items.length||!state.queue.ids.length||currentIndex()===state.queue.ids.length-1)return;
   state.queue.cursor=state.queue.ids.length-1;currentTab='feed';
   saveState();render();window.scrollTo({top:0,behavior:'smooth'});
 }
@@ -572,10 +572,10 @@ function toggleUrgencyFirst(){
   notify(urgencyFirstEnabled()?'Срочность включена внутри каждого уровня разбора':'Срочность отключена — порядок внутри уровней по баллам');
 }
 function focusGame(id){
-  const idx=state.queue.ids.indexOf(id);if(idx<0)return;state.queue.cursor=idx;currentTab='feed';$('searchDialog').open&&$('searchDialog').close();render();window.scrollTo({top:0,behavior:'smooth'});
+  const idx=state.queue.ids.indexOf(id);if(idx<0||!byId.has(id))return;state.queue.cursor=idx;currentTab='feed';$('searchDialog').open&&$('searchDialog').close();render();window.scrollTo({top:0,behavior:'smooth'});
 }
 function goToStart(){
-  if(!state.queue.ids.length||currentIndex()===0)return;state.queue.cursor=0;currentTab='feed';saveState();render();window.scrollTo({top:0,behavior:'smooth'});
+  if(!items.length||!state.queue.ids.length||currentIndex()===0)return;state.queue.cursor=0;currentTab='feed';saveState();render();window.scrollTo({top:0,behavior:'smooth'});
 }
 function openSteam(steamUrl,webUrl){
   if(!webUrl&&!steamUrl)return;

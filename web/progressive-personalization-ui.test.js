@@ -1,6 +1,7 @@
 const assert=require('assert');
 const fs=require('fs');
 const ui=require('./progressive-personalization-ui.js');
+const {withV3Fixture}=require('./purchase-v3-test-fixture.cjs');
 
 const deep60={id:'deep60',title:'Deep 60',analysis_state:'analyzed_fit',analysis_tier:1,ranking_stage:'deep_fit',ranking_stage_rank:1,total_score:60,priority_rank:1,sale_expiry_urgency_rank:2};
 const deep70={...deep60,id:'deep70',title:'Deep 70',total_score:70,priority_rank:1};
@@ -446,7 +447,10 @@ assert(!liteFallback.some(s=>s.key==='fast'||s.key==='deep'));
     ranking_stage:'deep_fit',ranking_stage_rank:1,total_score:score,...extra});
   let run=boot();
   const A=fixture('A',1,98,{wishlist:true}),B=fixture('B',2,90),C=fixture('C',3,80);
-  const load=(games,source)=>run('data='+JSON.stringify({items:games,source_mailing_updated_at_utc:source})+';render()');
+  const sourceClock=Date.now()-60000;
+  const sourceIndex={first:0,second:1,third:2,empty:3};
+  const load=(games,source)=>run('data='+JSON.stringify(withV3Fixture({items:games,
+    source_mailing_updated_at_utc:new Date(sourceClock+sourceIndex[source]*1000).toISOString()}))+';render()');
   const snapshot=()=>JSON.parse(storage.get('steam-deals-visual-state-v1'));
   const ids=()=>snapshot().queue.ids;
   const current=()=>ids()[snapshot().queue.cursor];
@@ -502,6 +506,10 @@ assert(!liteFallback.some(s=>s.key==='fast'||s.key==='deep'));
   // Inactive deferral reset also survives reappearance in later feed.
   load([...newer,fixture('inactive',5,50)],'third');
   assert.deepStrictEqual(ids(),['B','C','A','D','inactive']);
+  const beforeUnavailable=snapshot();
+  run("data={items:[{id:'legacy'}],purchase_v3_status:{status:'unavailable'}};render()");
+  assert.deepStrictEqual(snapshot(),beforeUnavailable,'unavailable data does not reset queue or records');
+  assert.strictEqual(run('items.length'),0);
   load([],'empty');
   run('goToLast();restoreCurrentDeferred();resetAllDeferred()');
   assert.deepStrictEqual(ids(),[]);

@@ -40,12 +40,12 @@ function test(){
     purchase_v3_view:{...doc,items:[offer],catalog_items:[card],mode:'optional_purchase_ranking_v3',publication_allowed:true,
       canonical_v2_retained:true,source_mailing_updated_at_utc:source}};
   assert.deepEqual(catalog.selectCatalogItems(payload,now),[card]);
-  assert.equal(catalog.selectCatalogItems(payload,now+19*3600000),v2);
+  assert.deepEqual(catalog.selectCatalogItems(payload,now+19*3600000),[]);
   assert.deepEqual(catalog.selectCatalogItems(payload,Date.parse(offer.end_utc)),[],'Valid V3 with every offer expired must stay empty, not fall back to V2');
-  assert.equal(catalog.selectCatalogItems({...payload,source_mailing_updated_at_utc:'other'},now),v2);
-  assert.equal(catalog.selectCatalogItems({...payload,purchase_v3_status:{status:'fallback_v2'}},now),v2);
-  assert.equal(catalog.selectCatalogItems({...payload,purchase_v3_view:{...payload.purchase_v3_view,catalog_items:[]}},now),v2);
-  assert.equal(catalog.selectCatalogItems({...payload,purchase_v3_view:{...payload.purchase_v3_view,catalog_items:[{...card,priority_rank:2}]}},now),v2);
+  assert.deepEqual(catalog.selectCatalogItems({...payload,source_mailing_updated_at_utc:'other'},now),[]);
+  assert.deepEqual(catalog.selectCatalogItems({...payload,purchase_v3_status:{status:'fallback_v2'}},now),[]);
+  assert.deepEqual(catalog.selectCatalogItems({...payload,purchase_v3_view:{...payload.purchase_v3_view,catalog_items:[]}},now),[]);
+  assert.deepEqual(catalog.selectCatalogItems({...payload,purchase_v3_view:{...payload.purchase_v3_view,catalog_items:[{...card,priority_rank:2}]}},now),[]);
   assert.deepEqual(catalog.selectCatalogItems(payload,now),[card]);
   assert.equal(catalog.catalogCanonicalPosition(card),1);
   assert.equal(catalog.catalogMetricLabel(card,'purchase'),'Покупка: 55/100');
