@@ -7,14 +7,15 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const progressive = require('./progressive-personalization-ui.js');
+const {withV3Fixture}=require('./purchase-v3-test-fixture.cjs');
 
 const root = __dirname;
 const appSource = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
 const NOW = Date.parse('2026-10-11T12:00:00Z');
 const fitId = index => `game:fit-${String(index).padStart(2, '0')}`;
 const otherId = index => `game:other-${String(index).padStart(2, '0')}`;
-const mockPayload = {
-  source_mailing_updated_at_utc: 'synthetic-not-production',
+const mockPayload = withV3Fixture({
+  source_mailing_updated_at_utc: '2026-10-11T11:00:00Z',
   items: [
     ...Array.from({length: 14}, (_, i) => ({
       id: fitId(i + 1), title: `Fit ${i + 1}`,
@@ -31,7 +32,7 @@ const mockPayload = {
       sale_end_utc: '2026-10-22T17:00:00Z',
     })),
   ],
-};
+},NOW);
 
 function runUi(savedState) {
   const store = new Map(savedState ? [['steam-deals-visual-state-v1', JSON.stringify(savedState)]] : []);
@@ -95,6 +96,6 @@ assert.equal(ordinary.games[fitId(9)].status, 'liked');
 assert.equal(ordinary.games[fitId(10)].status, 'final');
 assert.equal(ordinary.games[fitId(10)].seen, 10);
 assert.equal(Object.keys(ordinary.moved).length, 6);
-assert.equal(ordinary.source, 'synthetic-not-production');
+assert.equal(ordinary.source, '2026-10-11T11:00:00Z');
 
 console.log('PASS: fresh profile = 14 Deep-fit first; six manual-end overrides = 8 Deep-fit + 9 not-analyzed prefix + 6 deferred Deep-fit, all settings and cards retained.');

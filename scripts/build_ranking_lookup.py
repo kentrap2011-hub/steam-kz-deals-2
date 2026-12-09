@@ -1,5 +1,6 @@
 import json
 import shutil
+import purchase_v3_publication as publication
 from collections import defaultdict
 from pathlib import Path
 
@@ -72,9 +73,44 @@ def compact_row(game):
     }
 
 
+def v3_compact_row(game, snapshot_status):
+    """Only V3 commercial metrics; preserve independently accepted personal evidence."""
+    offer = game['purchase_v3']
+    historical = snapshot_status.get('status') == 'stale'
+    personal_prior = historical or bool(game.get('deep_lite_publication'))
+    shared = compact_row(game)
+    # Keep neutral personal/explanation metadata and compatible factual price names.
+    for field in ('rank','total_score','purchase_score','savings_points','price_points',
+                  'history_points','savings_rub','original_price_rub','current_price_rub','history_quality'):
+        shared.pop(field, None)
+    return {
+        **shared,
+        'ranking_contract': publication.RANKING_AUTHORITY,
+        'rank': offer['rank'], 'offer_id': offer['offer_id'],
+        'total_score': offer['score'], 'score_max': 100,
+        'components': offer.get('components') or {},
+        'personal_score': game.get('personal_score'),
+        'personal_score_status': 'historical' if personal_prior else 'current_or_provisional_as_bound',
+        'personal_provenance': game.get('deep_lite_publication'),
+        'snapshot_status': snapshot_status.get('status'),
+        'source_mailing_updated_at_utc': snapshot_status.get('source_mailing_updated_at_utc'),
+        'prices_historical': historical, 'price_status': offer.get('price_status'),
+        'price_rub': offer['price_rub'], 'price_range_rub': offer.get('price_range_rub'),
+        'current_price_rub': None if historical else offer['price_rub'],
+        'historical_price_rub': offer['price_rub'] if historical else None,
+        'original_price_rub': None if historical else game.get('original_price_rub'),
+        'sale_end_utc': offer.get('end_utc'), 'history_quality': offer.get('history_quality'),
+        'fit': game.get('fit'), 'wishlist': bool(game.get('wishlist')),
+        'store_url': offer.get('store_url'),
+        'play_role': game.get('play_role'),
+        'relative_start_priority': game.get('relative_start_priority'),
+    }
+
+
 def main():
     data = json.loads(SOURCE.read_text(encoding='utf-8'))
-    games = sorted(data.get('items') or [], key=lambda g: str(g.get('title') or '').casefold())
+    status = data.get('purchase_v3_status') or {}
+    games = sorted(publication.verified_diagnostic_cards(data), key=lambda g: str(g.get('title') or '').casefold())
 
     if LOOKUP_DIR.exists():
         shutil.rmtree(LOOKUP_DIR)
@@ -87,7 +123,7 @@ def main():
         title = str(game.get('title') or game.get('id') or '').strip()
         if not title:
             continue
-        buckets[bucket_for(title)][title] = compact_row(game)
+        buckets[bucket_for(title)][title] = v3_compact_row(game, status)
 
     counts = {}
     for bucket, rows in sorted(buckets.items()):
@@ -96,12 +132,14 @@ def main():
         counts[bucket] = len(rows)
 
     manifest = {
-        'schema_version': 4,
+        'schema_version': 5,
         'source': str(SOURCE),
         'bucket_rule': 'first case-folded title character; a-z, 0-9, or _',
         'item_count': sum(counts.values()),
         'bucket_counts': counts,
-        'ranking_contract': data.get('ranking_contract'),
+        'ranking_contract': publication.RANKING_AUTHORITY,
+        'snapshot_status': status.get('status', 'unavailable'),
+        'source_mailing_updated_at_utc': status.get('source_mailing_updated_at_utc'),
     }
     MANIFEST.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     print(f'RANKING_LOOKUP_ITEMS={manifest["item_count"]}')

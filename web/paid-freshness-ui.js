@@ -61,6 +61,7 @@
   if (root) root.PaidFreshnessUi = api;
 
   if (typeof document !== 'undefined' && typeof MutationObserver !== 'undefined') {
-    installPaidFreshnessUi();
+    // The production app labels its selected V3 snapshot, not an independent fetch.
+    if (!root?.ProgressivePersonalizationUI?.purchaseRankingStatus) installPaidFreshnessUi();
   }
 })(typeof window !== 'undefined' ? window : globalThis);

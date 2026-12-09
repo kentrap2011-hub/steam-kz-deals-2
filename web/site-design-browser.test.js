@@ -10,7 +10,7 @@ const {spawn,spawnSync}=require('node:child_process');
 const root=path.resolve(__dirname,'..'),base=path.resolve(process.argv[2]||'baseline-source'),out=path.resolve(process.argv[3]||'design-evidence');
 const chrome=process.env.CHROME_BIN||['google-chrome','chromium','chromium-browser'].find(x=>spawnSync(x,['--version'],{stdio:'ignore'}).status===0);
 assert(chrome,'Chromium required');
-const visual=fs.readFileSync(path.join(base,'data/production/visual/current.json'));
+const actualVisual=fs.readFileSync(path.join(base,'data/production/visual/current.json'));
 const exactFrozenV3=JSON.parse(fs.readFileSync(path.join(root,'web/test-fixtures/purchase-v3-skyhill-20261208.json')));
  // Test-only producer projection fields on the exact frozen first card; the
  // third alternative deliberately retains old missing-RUB schema, fourth is
@@ -30,7 +30,19 @@ for(const [id,score] of [['game:1137300',32],['game:40970',47.5]]){
   Object.assign(card,{analysis_state:'analyzed_fit',analysis_semantic_source:'deep_lite',deep_lite:{fit_status:'fit',positives:[],negatives:[],nuances:[],placement_reason:'Тестовая сравнительная оценка'},score_breakdown:{personal_score:score,personal_max:60}});
 }
 const frozenV3=Buffer.from(JSON.stringify(exactFrozenV3));
-const payload=JSON.parse(visual);assert(payload.items?.length>1,'Expected actual nonempty baseline visual');
+const staleV3=Buffer.from(JSON.stringify({...exactFrozenV3,
+  generated_at_utc:'2026-12-09T01:00:00Z',
+  purchase_v3_status:{status:'stale',prices_historical:true,
+    source_mailing_updated_at_utc:exactFrozenV3.purchase_v3_view.source_mailing_updated_at_utc,
+    verified_at_utc:'2026-12-08T09:03:50Z',verified_view_sha256:'a'.repeat(64)}}));
+const actualPayload=JSON.parse(actualVisual);assert(actualPayload.items?.length>1,'Expected actual nonempty baseline visual');
+// Keep actual stale/invalid baseline as an independent fail-closed regression.
+// Layout before/after needs an identical, real V3 commercial catalogue, not fabricated V2 cards.
+const ui=require('./progressive-personalization-ui.js');
+const actualClock=Date.parse(actualPayload.generated_at_utc);
+const actualAvailable=ui.selectCatalogItems(actualPayload,actualClock).length>1;
+const payload=actualAvailable?actualPayload:{...actualPayload,...exactFrozenV3,processing_status:actualPayload.processing_status,giveaways:actualPayload.giveaways};
+const visual=Buffer.from(JSON.stringify(payload));
 // Layout before/after must use the same frozen clock, rather than accidentally
 // comparing different commercial catalogues at a live expiry boundary. Expiry
 // itself is covered separately by the mobile V3 regression.
@@ -87,11 +99,11 @@ const browserStatus=statusDoc&&dossierExpected?Buffer.from(JSON.stringify({...st
 fs.mkdirSync(out,{recursive:true});
 const types={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.json':'application/json','.webmanifest':'application/manifest+json','.svg':'image/svg+xml','.png':'image/png','.ico':'image/x-icon'};
 const server=http.createServer((req,res)=>{
-  const u=new URL(req.url,'http://127.0.0.1'),match=u.pathname.match(/^\/(before|after)(-v3)?\/(.*)$/);
+  const u=new URL(req.url,'http://127.0.0.1'),match=u.pathname.match(/^\/(before|after)(-v3|-current|-stale)?\/(.*)$/);
   const send=(code,type,bytes)=>{res.writeHead(code,{'Content-Type':type,'Cache-Control':'no-store'});res.end(bytes)};
   if(!match)return send(404,'text/plain','not found');
   const [,mode,isFrozen,relative]=match,dir=path.join(mode==='before'?base:root,'web');
-  if(relative==='data/current.json')return send(200,'application/json',isFrozen?frozenV3:visual);
+  if(relative==='data/current.json')return send(200,'application/json',isFrozen==='-v3'?frozenV3:isFrozen==='-stale'?staleV3:isFrozen==='-current'?actualVisual:visual);
   if(relative==='data/status.json'&&browserStatus)return send(200,'application/json',browserStatus);
   const file=path.resolve(dir,relative||'index.html');
   if(!file.startsWith(dir+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile())return send(404,'text/plain','not found');
@@ -123,10 +135,21 @@ async function browserRun(mode,w,h,port){
     await call('Emulation.setDeviceMetricsOverride',{width:w,height:h,deviceScaleFactor:1,mobile:w<600});
     if(w<600)await call('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:1});
     await call('Page.addScriptToEvaluateOnNewDocument',{source:'Date.now=()=>'+snapshotClock});
+    if(mode==='after'&&!actualAvailable){
+      await call('Page.addScriptToEvaluateOnNewDocument',{source:'Date.now=()=>'+actualClock});
+      await call('Page.navigate',{url:'http://127.0.0.1:'+port+'/after-current/index.html'});
+      await poll(()=>evaluate("document.getElementById('homeContent')?.textContent.includes('Рейтинг временно недоступен')"),'actual unavailable baseline '+w);
+      assert(await evaluate("typeof items!=='undefined'&&items.length===0&&document.getElementById('gameCard').classList.contains('hidden')"));
+      await evaluate("document.getElementById('statisticsBtn').click()");
+      await poll(()=>evaluate("document.querySelectorAll('.statistics-stage').length>0"),'actual independent statistics');
+      await screenshot('actual-unavailable');
+      await call('Page.addScriptToEvaluateOnNewDocument',{source:'Date.now=()=>'+snapshotClock});
+    }
     await call('Page.navigate',{url:'http://127.0.0.1:'+port+'/'+mode+'/index.html'});
     if(mode==='after'){
       await poll(()=>evaluate("!!document.querySelector('#homeView:not(.hidden) .home-hero')"),'actual landing '+w);
-      assert(await evaluate("document.documentElement.scrollWidth<=innerWidth+1&&[...document.querySelectorAll('.tabs .tab-label')].every(e=>e.scrollWidth<=e.clientWidth+1&&getComputedStyle(e).whiteSpace==='nowrap')"),'Landing navigation overflow/wrap');
+      const landingLayout=await evaluate("({width:innerWidth,scrollWidth:document.documentElement.scrollWidth,labels:[...document.querySelectorAll('.tabs .tab-label')].map(e=>({label:e.textContent,scroll:e.scrollWidth,client:e.clientWidth,whiteSpace:getComputedStyle(e).whiteSpace})),overflow:[...document.querySelectorAll('body *')].filter(e=>{const r=e.getBoundingClientRect();return r.width&&r.right>innerWidth+1&&getComputedStyle(e).position!=='fixed'&&!e.closest('.home-rail')}).slice(0,10).map(e=>({tag:e.tagName,id:e.id,cls:String(e.className),right:e.getBoundingClientRect().right}))})");
+      assert(landingLayout.scrollWidth<=landingLayout.width+1&&landingLayout.labels.every(e=>e.scroll<=e.client+1&&e.whiteSpace==='nowrap'),'Landing navigation overflow/wrap '+JSON.stringify(landingLayout));
       await poll(()=>evaluate("document.querySelector('.home-hero-art img')?.complete"),'landing art',10000).catch(()=>{});
       assert(await evaluate("document.querySelector('.home-hero-art img')?.naturalWidth>0"),'Landing real artwork not loaded');
       await screenshot('home');
@@ -435,19 +458,31 @@ async function browserRun(mode,w,h,port){
         await evaluate("document.querySelector('.tab[data-tab=feed]').click()");await checkSky();
         await evaluate("window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true}))");await checkSky();
         assert(await evaluate("document.documentElement.scrollWidth<=innerWidth+1"),'V3 mobile overflow');
-        // Real source staleness (more than 18h) selects retained exact V2 rows,
-        // whose membership differs from V3. SKYHILL is not a V2 catalogue row.
+        // A stale unsealed old V3 payload must never select retained V2 rows.
         await call('Page.addScriptToEvaluateOnNewDocument',{source:"Date.now=()=>Date.parse('2026-12-09T01:00:00Z')"});
         await call('Page.reload');
-        await poll(()=>evaluate("typeof items!=='undefined'&&items.length===2&&items.every(g=>!g.purchase_v3)&&!!document.querySelector('#homeView:not(.hidden) .home-hero')"),'genuine stale V3 fallback');
+        await poll(()=>evaluate("typeof items!=='undefined'&&items.length===0&&document.getElementById('homeContent').textContent.includes('Рейтинг временно недоступен')"),'stale V3 fail closed');
         await evaluate("document.querySelector('.tab[data-tab=catalog]').click()");
-        assert.equal(await evaluate("document.querySelector('#catalogSort').options.length"),12);
-        await evaluate(focus(bundle));
-        assert.equal(await evaluate(field('title')),"Anna's Quest");
-        assert.match(await priority(),/64\/100/);
-        assert.doesNotMatch(await evaluate(field('decision')),/V3:/);
-        assert.match(await offers(),/рекомендуемый/);
-        console.log('V3_EXACT_AFTER_SKYHILL_BUNDLE_SORT_SEARCH_RELOAD_FALLBACK_OK',w);
+        assert.equal(await evaluate("document.querySelector('#catalogSort').options.length"),10);
+        assert.equal(await evaluate("document.querySelectorAll('#catalogList .list-card').length"),0);
+        await evaluate("document.querySelector('.tab[data-tab=feed]').click()");
+        assert(await evaluate("document.getElementById('gameCard').classList.contains('hidden')"));
+        const savedBefore=await evaluate("JSON.stringify(JSON.parse(localStorage.getItem('steam-deals-visual-state-v1')).games)");
+        await call('Page.navigate',{url:'http://127.0.0.1:'+port+'/after-stale/index.html'});
+        await poll(()=>evaluate("typeof items!=='undefined'&&items.length===90&&items.every(g=>g.purchase_snapshot_stale)&&!!document.querySelector('#homeView:not(.hidden) .home-hero')"),'producer-authorized historical V3');
+        assert.match(await evaluate(field('freshness')),/Устаревший рейтинг.*цены исторические/);
+        await evaluate("document.querySelector('.tab[data-tab=catalog]').click()");
+        assert.equal(await evaluate("document.querySelector('#catalogSort').options.length"),10);
+        assert.equal(await evaluate("document.querySelectorAll('#catalogList .list-card').length"),90);
+        await evaluate("document.querySelector('#catalogList [data-focus]').click()");
+        assert.match(await evaluate(field('price')),/^Было:/);
+        assert.match(await offers(),/историческая цена, проверьте Steam/);
+        assert.doesNotMatch(await offers(),/Рекомендуемый вариант|Другие варианты покупки/);
+        assert.match(await evaluate(field('personalScore')),/на дату снимка/);
+        assert.equal(await evaluate("JSON.stringify(JSON.parse(localStorage.getItem('steam-deals-visual-state-v1')).games)"),savedBefore);
+        await call('Page.reload');
+        await poll(()=>evaluate("typeof items!=='undefined'&&items.length===90&&items.every(g=>g.purchase_snapshot_stale)"),'historical reload');
+        console.log('V3_EXACT_AFTER_SKYHILL_BUNDLE_SORT_SEARCH_RELOAD_FAIL_CLOSED_AND_HISTORICAL_OK',w);
       }
     }
     console.log(mode,w,'actual title:',identity.title,'gallery image loaded:',imageLoaded);

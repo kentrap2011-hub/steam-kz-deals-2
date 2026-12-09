@@ -16,6 +16,107 @@ class PublicationTest(unittest.TestCase):
         self.now=datetime.now(timezone.utc)
         self.source=(self.now-timedelta(minutes=10)).isoformat()
 
+    def test_v3_personal_projection_independent_of_legacy_purchase_score(self):
+        import priority_ranking as rank
+        import progressive_personalization as progressive
+        rows=[
+            {'id':'game:1','title':'Current','base_appids':['1'],'family_type':'base_game',
+             'analysis_state':'analyzed_fit','ranking_stage':'deep_fit','fit':'strong',
+             'analysis_semantic_source':'deep_lite','deep_lite_fit_points':42.125,
+             'wishlist':True,'current_price_rub':100},
+            {'id':'game:2','title':'Prior','base_appids':['2'],'family_type':'base_game',
+             'analysis_state':'analyzed_fit','ranking_stage':'deep_fit','fit':'moderate',
+             'analysis_semantic_source':'deep_lite_last_accepted','deep_lite_fit_points':35,
+             'deep_lite_publication':{'refresh_pending':True},'current_price_rub':500},
+            {'id':'game:3','title':'Pending','base_appids':['3'],'family_type':'base_game',
+             'analysis_state':'not_analyzed','ranking_stage':'not_analyzed','current_price_rub':20},
+        ]
+        with patch.object(rank,'build_purchase_breakdown',side_effect=AssertionError('legacy scorer invoked')):
+            projected=progressive.prepare_personal_projection(deepcopy(rows),self.now)
+            accepted=m.accepted_game_index(projected)
+            self.assertEqual(set(accepted),{'1','2'})
+            self.assertEqual(accepted['1']['personal_score'],46.1)
+            self.assertEqual(accepted['2']['personal_score'],35)
+            self.assertTrue(accepted['2']['deep_lite_publication']['refresh_pending'])
+            self.assertTrue(all('total_score' not in x and 'priority_rank' not in x for x in projected))
+        legacy,_=progressive.apply_legacy_purchase_order(deepcopy(projected),self.now)
+        legacy_index=m.accepted_game_index(legacy)
+        self.assertEqual({k:v['personal_score'] for k,v in accepted.items()},
+                         {k:v['personal_score'] for k,v in legacy_index.items()})
+        self.assertEqual({k:v['ranking_stage_rank'] for k,v in accepted.items()},
+                         {k:v['ranking_stage_rank'] for k,v in legacy_index.items()})
+        self.assertEqual([x['priority_rank'] for x in legacy],[1,2,3])
+        # Exact old personal calculation compared against original Git code on
+        # both accepted and pending paths; no external fetch or rescoring.
+        historical=p.git_bytes('show',p.ARCHIVE_ORIGIN['prepared_commit']+':scripts/priority_ranking.py')
+        old={}
+        exec(compile(historical,'historical_priority_ranking.py','exec'),old)
+        policy=rank.load_final_policy()
+        for row in rows[:2]:
+            self.assertEqual(rank.build_score_breakdown(row,policy),old['build_score_breakdown'](row,policy))
+
+    def test_live_projection_and_diagnostics_do_not_use_v2(self):
+        import build_final_visual_payload as final
+        import build_ranking_lookup as lookup
+        import priority_ranking as rank
+        offer={'offer_id':'Sub_1','anchor_family_id':'game:1','rank':1,'score':77,
+               'price_rub':100,'price_kzt':500,'automatic_purchase_authorized':False,
+               'store_url':'https://store.steampowered.com/sub/1/',
+               'end_utc':(self.now+timedelta(days=2)).isoformat()}
+        family={'id':'game:1','title':'Game','personal_score':42,
+                'score_breakdown':{'personal_score':42,'personal_max':60,'purchase_score':31,'total_score':73},
+                'priority_rank':99,'purchase_score':31,'total_score':73}
+        card={**family,'priority_rank':1,'purchase_v3':offer,'current_price_rub':100,
+              'current_price_kzt':500,'sale_end_utc':offer['end_utc'],'web_url':offer['store_url']}
+        view={'mode':'optional_purchase_ranking_v3','publication_allowed':True,
+              'canonical_v2_retained':False,'ranking_authority':p.RANKING_AUTHORITY,
+              'source_mailing_updated_at_utc':self.source,
+              'commercial_observed_at_utc':self.now.isoformat(),
+              'semantic_snapshot_at_utc':self.now.isoformat(),
+              'source_observation_sha256':'a'*64,'source_sale_sha256':'b'*64,
+              'bindings':{'x':'y'},'item_count':1,'items':[offer],'catalog_items':[card]}
+        snapshot={'items':[family,{'id':'legacy-only','priority_rank':1,'purchase_score':40}],
+                  p.VIEW:view,'purchase_ranking_authority':p.RANKING_AUTHORITY,
+                  'purchase_v3_status':{'status':'available','source_mailing_updated_at_utc':self.source}}
+        with patch.object(p,'bindings',return_value={'x':'y'}),patch.object(final,'bound_paid_source_funnel',return_value=None):
+            p.seal_verified_view(snapshot,self.now)
+            with patch.object(rank,'build_purchase_breakdown',side_effect=AssertionError('old purchase scoring')):
+                final.cap_visible_paid_offers(snapshot,full_ranked_scope=True)
+            self.assertEqual([x['id'] for x in snapshot['items']],['game:1'])
+            self.assertEqual(snapshot['items'][0]['priority_rank'],1)
+            self.assertNotIn('purchase_score',snapshot['items'][0])
+            self.assertNotIn('purchase_score',snapshot['items'][0]['score_breakdown'])
+            self.assertEqual(snapshot['items'][0]['personal_score'],42)
+            self.assertEqual(snapshot['processing_status']['ranked_internal_paid_offer_count'],2)
+            self.assertEqual(snapshot['processing_status']['visible_paid_offer_count'],1)
+            row=lookup.v3_compact_row(p.verified_diagnostic_cards(snapshot)[0],snapshot['purchase_v3_status'])
+            self.assertEqual(row['total_score'],77)
+            self.assertNotIn('purchase_score',row)
+            self.assertFalse(row['prices_historical'])
+            import isolate_site_publication_defects as isolation
+            old_offer=deepcopy(snapshot[p.VIEW]['items'])
+            old_verified=snapshot['purchase_v3_status']['verified_at_utc']
+            snapshot['items'][0]['summary']='Проверенное описание'
+            snapshot['items'][0]['publication_presentation_state']={'explanations':'quarantined'}
+            self.assertTrue(isolation.finalize_v3_presentation(snapshot))
+            self.assertEqual(p.verified_diagnostic_cards(snapshot)[0]['summary'],'Проверенное описание')
+            self.assertEqual(snapshot[p.VIEW]['items'],old_offer)
+            self.assertEqual(snapshot['purchase_v3_status']['verified_at_utc'],old_verified)
+            self.assertEqual(p.verified_diagnostic_cards(snapshot)[0]['publication_presentation_state']['explanations'],'quarantined')
+            previous=deepcopy(snapshot)
+            snapshot['purchase_v3_status'].update(status='stale',prices_historical=True)
+            self.assertFalse(isolation.finalize_v3_presentation(snapshot))
+            final.cap_visible_paid_offers(snapshot,full_ranked_scope=False)
+            self.assertEqual(snapshot['items'],[])
+            self.assertEqual(snapshot['processing_status']['visible_paid_offer_count'],0)
+            row=lookup.v3_compact_row(p.verified_diagnostic_cards(snapshot)[0],snapshot['purchase_v3_status'])
+            self.assertTrue(row['prices_historical'])
+            self.assertEqual(row['personal_score_status'],'historical')
+            self.assertEqual(row['rank'],1)
+            previous[p.VIEW]['items'][0]['score']=99
+            self.assertEqual(p.verified_diagnostic_cards(previous),[])
+            self.assertEqual(p.verified_diagnostic_cards({'items':[family]}),[])
+
     def test_source_age_and_binding(self):
         doc={'status':'complete','source_mailing_updated_at_utc':self.source,
              'observed_at_utc':self.now.isoformat(),'bindings':{'x':'y'}}
@@ -30,18 +131,87 @@ class PublicationTest(unittest.TestCase):
             ready={'items':[{'id':'game:1'}],'giveaways':[1],p.VIEW:{},'purchase_v3_status':{}}
             with patch.object(p,'mode',return_value=mode):
                 p.attach_view(ready,ready['items'],{},self.now)
-            self.assertEqual(ready,{'items':[{'id':'game:1'}],'giveaways':[1]})
+            self.assertEqual(ready,{'items':[{'id':'game:1'}],'giveaways':[1], 'purchase_v3_status':{'status':'unavailable','reason':'publication_mode_not_visible'}})
 
     def test_missing_source_and_rollback(self):
         ready={'items':[{'id':'game:1'}],p.VIEW:{'old':True}}
         with TemporaryDirectory() as td, patch.object(p,'SIDE',Path(td)/'missing.json'), patch.object(p,'mode',return_value='visible'):
             p.attach_view(ready,ready['items'],{'source_mailing_updated_at_utc':self.source},self.now)
             self.assertNotIn(p.VIEW,ready)
-            self.assertEqual(ready['purchase_v3_status']['status'],'fallback_v2')
+            self.assertEqual(ready['purchase_v3_status']['status'],'unavailable')
             self.assertEqual(ready['items'],[{'id':'game:1'}])
         with patch.object(p,'mode',return_value='disabled'):
             p.retain_or_clear_view(ready,self.now)
-            self.assertNotIn('purchase_v3_status',ready)
+            self.assertEqual(ready['purchase_v3_status']['status'],'unavailable')
+
+    def test_verified_last_good_is_exact_and_fail_closed(self):
+        stamp=self.source
+        verified=self.now
+        offer={'offer_id':'Sub_1','anchor_family_id':'game:1','rank':1,'score':75,
+               'price_rub':100,'price_kzt':500,'automatic_purchase_authorized':False,
+               'store_url':'https://store.steampowered.com/sub/1/',
+               'end_utc':(verified+timedelta(days=2)).isoformat()}
+        card={'id':'game:1','priority_rank':1,'purchase_v3':deepcopy(offer),
+              'current_price_rub':100,'current_price_kzt':500,'sale_end_utc':offer['end_utc'],
+              'web_url':offer['store_url']}
+        view={'mode':'optional_purchase_ranking_v3','publication_allowed':True,
+              'canonical_v2_retained':True,'source_mailing_updated_at_utc':stamp,
+              'commercial_observed_at_utc':verified.isoformat(),
+              'semantic_snapshot_at_utc':verified.isoformat(),'bindings':{'x':'y'},
+              'source_observation_sha256':'a'*64,'source_sale_sha256':'b'*64,
+              'item_count':1,'items':[offer],'catalog_items':[card]}
+        previous={p.VIEW:view,'purchase_v3_status':{'status':'available','source_mailing_updated_at_utc':stamp}}
+        with patch.object(p,'mode',return_value='visible'),patch.object(p,'bindings',return_value={'x':'y'}):
+            p.seal_verified_view(previous,verified)
+            self.assertEqual(previous['purchase_v3_status']['status'],'available')
+            self.assertEqual(previous['purchase_v3_status']['verified_view_sha256'],p.view_sha256(view))
+            ready={'items':[{'id':'legacy'}]}
+            later=verified+timedelta(hours=20)
+            self.assertTrue(p.carry_last_good_view(ready,previous,later))
+            self.assertEqual(ready[p.VIEW],view)
+            self.assertEqual(ready['purchase_v3_status']['status'],'stale')
+            self.assertTrue(ready['purchase_v3_status']['prices_historical'])
+            self.assertEqual(ready['purchase_v3_status']['verified_at_utc'],verified.isoformat())
+            self.assertTrue(p.carry_last_good_view({},ready,later))
+            broken=deepcopy(previous)
+            broken[p.VIEW]['items'][0]['score']=99
+            self.assertFalse(p.carry_last_good_view({},broken,later))
+            unsealed=deepcopy(previous)
+            del unsealed['purchase_v3_status']['verified_view_sha256']
+            self.assertFalse(p.carry_last_good_view({},unsealed,later))
+            self.assertFalse(p.carry_last_good_view({},previous,verified-timedelta(seconds=1)))
+            with patch.object(p,'bindings',return_value={'x':'changed'}):
+                self.assertFalse(p.carry_last_good_view({},previous,later))
+            self.assertTrue(p.collection_delayed(None,stamp,later))
+            self.assertTrue(p.collection_delayed({'status':'complete','source_mailing_updated_at_utc':stamp,
+                'observed_at_utc':verified.isoformat()},stamp,later))
+            self.assertFalse(p.collection_delayed({'status':'complete','source_mailing_updated_at_utc':'bad'},stamp,later))
+
+    def test_registered_archive_recovery_uses_exact_real_git_source(self):
+        # This test runs in the existing full-depth package CI checkout.
+        import subprocess
+        base='e7d642883457dbbe6a9ad8129960140945527fcc'
+        previous=json.loads(p.git_bytes('show',base+':'+p.ARCHIVE_VISUAL))
+        original_git=p.git_bytes
+        def exact_base(*args):
+            if args==('show','HEAD:'+p.ARCHIVE_VISUAL):
+                return original_git('show',base+':'+p.ARCHIVE_VISUAL)
+            return original_git(*args)
+        # Reproduce the exact original pre-cutover state without modifying a file.
+        now=m.timestamp('2026-12-09T03:44:00Z')
+        with patch.object(p,'git_bytes',side_effect=exact_base),patch.object(p,'mode',return_value='visible'):
+            ready={}
+            self.assertTrue(p.recover_registered_legacy_view(ready,previous,now))
+            self.assertEqual(ready['purchase_v3_status']['status'],'stale')
+            self.assertEqual(ready['purchase_v3_status']['archive_origin'],p.ARCHIVE_ORIGIN)
+            historical=json.loads(original_git('show',p.ARCHIVE_ORIGIN['commit']+':'+p.ARCHIVE_VISUAL))
+            self.assertEqual(ready[p.VIEW],historical[p.VIEW])
+            self.assertEqual(ready[p.VIEW]['item_count'],100)
+            self.assertEqual(ready['purchase_v3_status']['verified_view_sha256'],p.view_sha256(historical[p.VIEW]))
+            self.assertTrue(p.carry_last_good_view({},ready,now+timedelta(minutes=1)))
+            with patch.object(p,'ARCHIVE_FALLBACK_BLOB','0'*40):
+                self.assertFalse(p.recover_registered_legacy_view({},previous,now))
+            self.assertFalse(p.recover_registered_legacy_view({},dict(previous,generated_at_utc='changed'),now))
 
     def test_collection_success_reuse_and_optional_failure(self):
         with TemporaryDirectory() as td:
@@ -176,7 +346,7 @@ class PublicationTest(unittest.TestCase):
             self.assertEqual(game,before)
             visual.project_v3_catalog(ready,[],previous,self.now)
             self.assertNotIn(p.VIEW,ready)
-            self.assertEqual(ready['purchase_v3_status']['status'],'fallback_v2')
+            self.assertEqual(ready['purchase_v3_status']['status'],'unavailable')
             self.assertEqual(ready['items'],v2)
 
     def test_live_and_shadow_share_real_edition_evidence(self):

@@ -1,12 +1,13 @@
 """Optional V3 integration into existing pre-AI and full visual transactions.
 
-V2 remains canonical; disabled is the default. No independent scheduler.
+Legacy internal ranking inputs remain for compatibility; no public V2 fallback. No independent scheduler.
 """
 import ast
 import hashlib
 import re
 import json
 import tempfile
+import subprocess
 from pathlib import Path
 from datetime import datetime, timezone, timedelta
 import purchase_offer_model_v3_shadow as model
@@ -19,6 +20,7 @@ CONTENT_EVIDENCE=ROOT/'config/purchase_v3_content_evidence.json'
 SIDE=PRE/'purchase_v3_current_observations.json'
 SALE=PRE/'purchase_v3_bundle_sale_observations.json'
 VIEW='purchase_v3_view'
+RANKING_AUTHORITY='PURCHASE-V3-ONLY-V1'
 FILES=('config/purchase_v3_publication.json','config/purchase_offer_model_v3_shadow.json',
        'config/steam_owned_library.json','config/mailing_policy.json',
        'config/purchase_v3_content_evidence.json',
@@ -32,9 +34,14 @@ def digest(path):
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
 
+PERSONAL_PROJECTION_FILES=('scripts/priority_ranking.py','scripts/progressive_personalization.py',
+                           'config/final_ranking_policy.json')
+
+
 def bindings():
     # Visibility changes do not invalidate already collected commercial facts.
     result={p:digest(ROOT/p) for p in FILES if p!='config/purchase_v3_publication.json'}
+    result.update({p:digest(ROOT/p) for p in PERSONAL_PROJECTION_FILES})
     cfg=model.load(CONFIG)
     cfg.pop('mode',None)
     result['config/purchase_v3_publication.json']=hashlib.sha256(
@@ -96,10 +103,25 @@ def collection_model_fingerprint(source=None):
     return hashlib.sha256('\n\n'.join(selected).encode()).hexdigest()
 
 
-def collection_bindings():
-    result={p:digest(ROOT/p) for p in COLLECTION_FILES}
+def collection_config_identity():
+    """Preserve the exact collection-only identity across the public cutover.
+
+    The old metadata described presentation, not observation scope. Normalize
+    only the new exact policy; all collection-affecting fields remain bound.
+    """
     cfg=model.load(CONFIG)
     cfg.pop('mode',None)
+    if (cfg.get('publication_policy')=='v3_only_verified_last_good_or_unavailable'
+            and cfg.get('canonical_fallback')=='none'):
+        cfg.pop('publication_policy')
+        cfg['canonical_fallback']='FINAL-PRIORITY-RANKING-V2'
+        cfg['notes']="Proposed integration release in draft PR #891; no activation until Director-approved merge. First V3 collection waits for the next new commercial source if today's V2 snapshot already exists. collect persists observations without changing UI; visible adds read-only V3 view alongside existing V2 catalogue. No new scheduler or same-cycle V3 refresh. disabled restores V2."
+    return cfg
+
+
+def collection_bindings():
+    result={p:digest(ROOT/p) for p in COLLECTION_FILES}
+    cfg=collection_config_identity()
     result['config/purchase_v3_publication.json']=hashlib.sha256(
         json.dumps(cfg,sort_keys=True,separators=(',',':')).encode()).hexdigest()
     result['model_collection_sha256']=collection_model_fingerprint()
@@ -339,16 +361,285 @@ def scoring_evidence(ownership, archive):
             'content_evidence':content,'comprehensive_offer_evidence':complete}
 
 
+def view_sha256(view):
+    return hashlib.sha256(json.dumps(view,sort_keys=True,separators=(',',':'),
+        ensure_ascii=False,allow_nan=False).encode('utf-8')).hexdigest()
+
+
+def verified_view_structure(view):
+    """Check the entire original projection; expiry never relaxes integrity."""
+    if (not isinstance(view,dict) or view.get('mode')!='optional_purchase_ranking_v3'
+            or view.get('publication_allowed') is not True
+            or not (view.get('canonical_v2_retained') is True or
+                    (view.get('canonical_v2_retained') is False and
+                     view.get('ranking_authority')==RANKING_AUTHORITY))):
+        return False
+    rows,cards=view.get('items'),view.get('catalog_items')
+    if (not isinstance(rows,list) or not isinstance(cards,list)
+            or not 1<=len(rows)<=100 or len(cards)!=len(rows)
+            or view.get('item_count')!=len(rows)):
+        return False
+    ids,offers=set(),set()
+    for rank,(offer,card) in enumerate(zip(rows,cards),1):
+        key=offer['offer_id']
+        family=str(offer['anchor_family_id'])
+        score,price=offer['score'],offer['price_rub']
+        store_url='https://store.steampowered.com/'+('sub/' if key.startswith('Sub_') else 'bundle/')+key.split('_',1)[1]+'/'
+        if (not model.canonical_key(key) or not family or family in ids or key in offers
+                or offer['rank']!=rank or card['priority_rank']!=rank
+                or str(card['id'])!=family or card['purchase_v3']!=offer
+                or type(score) not in (int,float) or not 0<=score<=100
+                or type(price) not in (int,float) or not 0<price<float('inf')
+                or offer['automatic_purchase_authorized'] is not False
+                or card['current_price_rub']!=price or card['current_price_kzt']!=offer['price_kzt']
+                or card['sale_end_utc']!=offer.get('end_utc')
+                or card['web_url']!=store_url or offer['store_url']!=store_url
+                or (offer.get('end_utc') is not None and model.timestamp(offer['end_utc']) is None)):
+            return False
+        ids.add(family)
+        offers.add(key)
+    return True
+
+
+def verified_diagnostic_cards(ready):
+    """Read the exact sealed V3 projection, never the old top-level family list."""
+    try:
+        view=ready[VIEW]
+        status=ready['purchase_v3_status']
+        if (status.get('status') not in ('available','stale')
+                or (status.get('status')=='stale' and status.get('prices_historical') is not True)
+                or status.get('source_mailing_updated_at_utc')!=view.get('source_mailing_updated_at_utc')
+                or status.get('verified_view_sha256')!=view_sha256(view)
+                or not verified_view_structure(view)):
+            return []
+        return view['catalog_items']
+    except (ValueError,TypeError,KeyError,AttributeError,IndexError):
+        return []
+
+
+def seal_verified_view(ready,now):
+    """Only the successful full producer may seal an exact fresh projection."""
+    view=ready.get(VIEW)
+    status=ready.get('purchase_v3_status') or {}
+    if status.get('status')!='available':
+        return
+    try:
+        start=model.timestamp(view['source_mailing_updated_at_utc'])
+        observed=model.timestamp(view['commercial_observed_at_utc'])
+        semantic=model.timestamp(view['semantic_snapshot_at_utc'])
+        if (not verified_view_structure(view) or view.get('bindings')!=bindings()
+                or status.get('source_mailing_updated_at_utc')!=view['source_mailing_updated_at_utc']
+                or not start or not observed or not semantic
+                or not start<=observed<=semantic<=now or now-start>timedelta(hours=18)
+                or not all(re.fullmatch(r'[0-9a-f]{64}',view.get(k,'')) for k in
+                           ('source_observation_sha256','source_sale_sha256'))):
+            raise ValueError('unverified V3 projection')
+        status.update(verified_view_sha256=view_sha256(view),verified_at_utc=now.isoformat())
+    except (OSError,ValueError,TypeError,KeyError,AttributeError,IndexError):
+        clear_view(ready,'v3_projection_integrity')
+
+
+def collection_delayed(doc,source,now):
+    """A missing/older collection is not equivalent to corrupt fresh evidence."""
+    if doc is None:
+        return True
+    if not isinstance(doc,dict) or doc.get('status')!='complete':
+        return False
+    start=model.timestamp(doc.get('source_mailing_updated_at_utc'))
+    observed=model.timestamp(doc.get('observed_at_utc'))
+    wanted=model.timestamp(source)
+    return bool(start and observed and wanted and start<=observed<=now
+        and (now-start>timedelta(hours=18) or start<wanted))
+
+
+# Exact known pre-cutover canonical fallback and preceding verified snapshot.
+# This is a one-time bounded compatibility migration, not a history search.
+ARCHIVE_VISUAL='data/production/visual/current.json'
+ARCHIVE_FALLBACK_BLOB='314e227ba08093af3fd6d189977c1533bfec1886'
+ARCHIVE_ORIGIN={'commit':'f16f8e515e25fd8e9806e8667b88f892df19a11c',
+                'prepared_commit':'f25d79a9343ba94134ff0e5381ee188777f9a800',
+                'visual_blob':'093be7ddeffc3a3f324a693562551273ab1fd0eb'}
+ARCHIVE_COMPATIBLE_PROJECTOR_BLOB='c3edc6fb1e2a1cb5b540d14bf6b9b6d6b90ae60a'
+
+
+def git_bytes(*args):
+    return subprocess.check_output(['git',*args],cwd=ROOT)
+
+
+def blob_of_bytes(raw):
+    return hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\0'+raw).hexdigest()
+
+
+def function_ast(source,name):
+    return next(node for node in ast.parse(source).body
+                if isinstance(node,ast.FunctionDef) and node.name==name)
+
+
+def scoring_tail(source):
+    body=next(node for node in function_ast(source,'attach_view').body if isinstance(node,ast.Try)).body
+    first=next(i for i,node in enumerate(body) if isinstance(node,ast.Assign)
+               and any(isinstance(t,ast.Name) and t.id=='clock' for t in node.targets))
+    return ast.dump(ast.Module(body=body[first:],type_ignores=[]))
+
+
+def recover_registered_legacy_view(ready,previous,now):
+    """Adopt only the exact already-published, reviewed Dec 8 source.
+
+    A changed initial canonical fallback, unavailable Git ancestry, different
+    scorer, changed ownership, different projection or bad evidence fails closed.
+    The immutable archived bytes are retained; only a historical status is added.
+    """
+    if mode()!='visible' or not isinstance(previous,dict):
+        return False
+    if previous.get('purchase_v3_status')!={'status':'fallback_v2','reason':'missing_or_stale_collection'}:
+        return False
+    try:
+        fallback=git_bytes('show','HEAD:'+ARCHIVE_VISUAL)
+        if blob_of_bytes(fallback)!=ARCHIVE_FALLBACK_BLOB or json.loads(fallback)!=previous:
+            return False
+        origin=ARCHIVE_ORIGIN
+        commit,prepared=origin['commit'],origin['prepared_commit']
+        if subprocess.run(['git','merge-base','--is-ancestor',commit,'HEAD'],cwd=ROOT).returncode:
+            return False
+        parents=git_bytes('rev-list','--parents','-n','1',commit).decode().split()
+        if len(parents)!=3 or parents[2]!=prepared:
+            return False
+        raw=git_bytes('show',commit+':'+ARCHIVE_VISUAL)
+        if (blob_of_bytes(raw)!=origin['visual_blob']
+                or git_bytes('show',prepared+':'+ARCHIVE_VISUAL)!=raw):
+            return False
+        doc=json.loads(raw)
+        view=doc[VIEW]
+        old_status=doc['purchase_v3_status']
+        if old_status.get('status')!='available' or not verified_view_structure(view):
+            return False
+        if old_status.get('source_mailing_updated_at_utc')!=view['source_mailing_updated_at_utc']:
+            return False
+        # The source snapshot itself binds its exact inputs, including the
+        # commercial observation and sale snapshots at the prepared commit.
+        for key,path in (('source_observation_sha256','data/production/pre_ai/purchase_v3_current_observations.json'),
+                         ('source_sale_sha256','data/production/pre_ai/purchase_v3_bundle_sale_observations.json')):
+            if hashlib.sha256(git_bytes('show',prepared+':'+path)).hexdigest()!=view.get(key):
+                return False
+        old_bindings=view['bindings']
+        current_bindings=bindings()
+        if set(old_bindings)!=set(FILES) or set(current_bindings)!=set(FILES)|set(PERSONAL_PROJECTION_FILES):
+            return False
+        for path in FILES:
+            historical=git_bytes('show',prepared+':'+path)
+            if path=='config/purchase_v3_publication.json':
+                old_cfg=json.loads(historical)
+                old_cfg.pop('mode',None)
+                if old_cfg!=collection_config_identity():
+                    return False
+                historical=json.dumps(old_cfg,sort_keys=True,separators=(',',':')).encode()
+            if hashlib.sha256(historical).hexdigest()!=old_bindings[path]:
+                return False
+            if path not in ('config/purchase_v3_publication.json','scripts/purchase_v3_publication.py',
+                            'scripts/project_purchase_model_v3_site_preview.py') and old_bindings[path]!=current_bindings[path]:
+                return False
+        # The shared personal extraction preserves the original exact component
+        # implementations and policy. Bind the new sources on future carry.
+        old_rank=git_bytes('show',prepared+':scripts/priority_ranking.py').decode()
+        new_rank=(ROOT/'scripts/priority_ranking.py').read_text(encoding='utf-8')
+        for name in ('_as_number','_round','_clamp','_taste_component','_wishlist_component',
+                     '_achievement_component','_duration_component','_risk_component','_effective_risk_codes'):
+            if ast.dump(function_ast(old_rank,name))!=ast.dump(function_ast(new_rank,name)):
+                return False
+        # Exact personal calculation/precision statements, excluding the old
+        # purchase and total operations and the combined return envelope.
+        old_body=function_ast(old_rank,'build_score_breakdown').body
+        new_body=function_ast(new_rank,'build_personal_breakdown').body
+        new_body=[node for node in new_body if not isinstance(node,ast.Expr)]
+        old_body=[node for node in old_body if not (isinstance(node,ast.Assign) and
+                   any(isinstance(t,ast.Name) and t.id in ('purchase','total') for t in node.targets))]
+        if ast.dump(ast.Module(body=old_body[:-1],type_ignores=[]))!=ast.dump(ast.Module(body=new_body[:-1],type_ignores=[])):
+            return False
+        if git_bytes('show',prepared+':config/final_ranking_policy.json')!=(ROOT/'config/final_ranking_policy.json').read_bytes():
+            return False
+        # The reviewed #921 change added only RUB/expiry presentation metadata;
+        # historical alternatives are not presented as active offers.
+        if git_blob(ROOT/'scripts/project_purchase_model_v3_site_preview.py')!=ARCHIVE_COMPATIBLE_PROJECTOR_BLOB:
+            return False
+        old_source=git_bytes('show',prepared+':scripts/purchase_v3_publication.py').decode()
+        new_source=Path(__file__).read_text(encoding='utf-8')
+        for name in ('scoring_evidence','collect_in_existing_step'):
+            if ast.dump(function_ast(old_source,name))!=ast.dump(function_ast(new_source,name)):
+                return False
+        if scoring_tail(old_source)!=scoring_tail(new_source):
+            return False
+        old_producer=git_bytes('show',prepared+':scripts/build_final_visual_payload.py').decode()
+        new_producer=(ROOT/'scripts/build_final_visual_payload.py').read_text(encoding='utf-8')
+        for name in ('project_v3_catalog','annotate_v3_provisional'):
+            if ast.dump(function_ast(old_producer,name))!=ast.dump(function_ast(new_producer,name)):
+                return False
+        verified=model.timestamp(git_bytes('show','-s','--format=%cI',commit).decode().strip())
+        start=model.timestamp(view['source_mailing_updated_at_utc'])
+        observed=model.timestamp(view['commercial_observed_at_utc'])
+        semantic=model.timestamp(view['semantic_snapshot_at_utc'])
+        if (not start or not observed or not semantic or not verified
+                or not start<=observed<=semantic<=verified<=now or verified-start>timedelta(hours=18)):
+            return False
+        ready[VIEW]=view
+        ready['purchase_v3_status']={**old_status,'status':'stale','reason':'commercial_collection_delayed',
+            'prices_historical':True,'verified_at_utc':verified.isoformat(),
+            'verified_view_sha256':view_sha256(view),'archive_origin':dict(origin),
+            'archive_compatibility_bindings':current_bindings}
+        return True
+    except (OSError,ValueError,TypeError,KeyError,AttributeError,IndexError,StopIteration,SyntaxError,
+            subprocess.CalledProcessError):
+        return False
+
+
+def carry_last_good_view(ready,previous,now):
+    """Carry one exact previously verified canonical view, without new scoring.
+
+    No legacy/unsealed view is promoted, no fresh price is asserted, and any
+    compatibility or integrity failure leaves the neutral unavailable state.
+    """
+    if mode()!='visible' or not isinstance(previous,dict):
+        return False
+    try:
+        view=previous[VIEW]
+        status=previous['purchase_v3_status']
+        start=model.timestamp(view['source_mailing_updated_at_utc'])
+        observed=model.timestamp(view['commercial_observed_at_utc'])
+        semantic=model.timestamp(view['semantic_snapshot_at_utc'])
+        verified=model.timestamp(status.get('verified_at_utc'))
+        expected=bindings()
+        compatible=(view.get('bindings')==expected or
+                    (status.get('archive_origin')==ARCHIVE_ORIGIN and
+                     status.get('archive_compatibility_bindings')==expected))
+        if (status.get('status') not in ('available','stale')
+                or status.get('source_mailing_updated_at_utc')!=view['source_mailing_updated_at_utc']
+                or not start or not observed or not semantic or not verified
+                or not start<=observed<=semantic<=verified<=now
+                or verified-start>timedelta(hours=18)
+                or not compatible
+                or status.get('verified_view_sha256')!=view_sha256(view)
+                or not verified_view_structure(view)):
+            return False
+        ready[VIEW]=view
+        ready['purchase_v3_status']={**status,'status':'stale','reason':'commercial_collection_delayed',
+                                     'prices_historical':True}
+        return True
+    except (OSError,ValueError,TypeError,KeyError,AttributeError,IndexError):
+        return False
+
+
+def carry_or_recover_view(ready,previous,now):
+    return carry_last_good_view(ready,previous,now) or recover_registered_legacy_view(ready,previous,now)
+
+
 def clear_view(ready,reason):
     ready.pop(VIEW,None)
-    ready['purchase_v3_status']={'status':'fallback_v2','reason':reason}
+    ready['purchase_v3_status']={'status':'unavailable','reason':reason}
 
 
 def attach_view(ready,items,payload,now):
     """Only at the full pre-cap scope. All canonical V2 fields stay intact."""
     if mode()!='visible':
-        ready.pop(VIEW,None)
-        ready.pop('purchase_v3_status',None)
+        clear_view(ready,'publication_mode_not_visible')
         return
     clear_view(ready,'full_scope_rebuild_required')
     try:
@@ -356,10 +647,14 @@ def attach_view(ready,items,payload,now):
         from collect_purchase_archive_history_v3 import collect
         from project_purchase_model_v3_site_preview import project
         source=payload.get('source_mailing_updated_at_utc')
-        current=model.load(SIDE)
+        try:
+            current=model.load(SIDE)
+        except FileNotFoundError:
+            current=None
         expected=bindings()
         if not usable(current,source,now):
-            clear_view(ready,'missing_or_stale_collection')
+            clear_view(ready,'missing_or_stale_collection' if collection_delayed(current,source,now)
+                       else 'invalid_collection')
             return
         clock=model.timestamp(current['observed_at_utc'])
         public=current['public']
@@ -429,20 +724,38 @@ def requires_full_build(payload, visual, now):
         return False
 
 
-def retain_or_clear_view(ready,now):
+def retain_or_clear_view(ready,now,previous=None):
     """Partial refresh cannot rebuild a full-scope ranking."""
     view=ready.get(VIEW)
     if mode()!='visible':
-        ready.pop(VIEW,None)
-        ready.pop('purchase_v3_status',None)
+        clear_view(ready,'publication_mode_not_visible')
         return
+    previous=dict(ready) if previous is None else previous
     if not isinstance(view,dict):
         clear_view(ready,'no_full_scope_view')
+        try:
+            source=ready.get('commercial_source_mailing_updated_at_utc') or ready.get('source_mailing_updated_at_utc')
+            try:
+                doc=model.load(SIDE)
+            except FileNotFoundError:
+                doc=None
+            if collection_delayed(doc,source,now):
+                recover_registered_legacy_view(ready,previous,now)
+        except (OSError,ValueError,TypeError,KeyError,AttributeError):
+            pass
         return
     try:
         source=ready.get('commercial_source_mailing_updated_at_utc') or ready.get('source_mailing_updated_at_utc')
-        doc=model.load(SIDE)
-        if (not usable(doc,source,now) or view.get('bindings')!=bindings()
+        try:
+            doc=model.load(SIDE)
+        except FileNotFoundError:
+            doc=None
+        if not usable(doc,source,now):
+            clear_view(ready,'full_scope_rebuild_required')
+            if collection_delayed(doc,source,now):
+                carry_or_recover_view(ready,previous,now)
+            return
+        if (view.get('bindings')!=bindings()
                 or view.get('source_mailing_updated_at_utc')!=source
                 or view.get('source_observation_sha256')!=digest(SIDE)
                 or view.get('source_sale_sha256')!=digest(SALE)

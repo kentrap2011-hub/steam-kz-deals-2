@@ -8,7 +8,8 @@
   ],
   "maximum_collection_age_hours": 18,
   "regular_price_polling": false,
-  "canonical_fallback": "FINAL-PRIORITY-RANKING-V2",
+  "canonical_fallback": "none",
   "semantic_scope_unchanged": true,
-  "notes": "Proposed integration release in draft PR #891; no activation until Director-approved merge. First V3 collection waits for the next new commercial source if today's V2 snapshot already exists. collect persists observations without changing UI; visible adds read-only V3 view alongside existing V2 catalogue. No new scheduler or same-cycle V3 refresh. disabled restores V2."
+  "notes": "V3 is the only public purchase ranking. Disabled and collect are legacy non-visible collector controls, not rollback to V2. Historical ranking requires a verified compatible previous V3 snapshot. No new scheduler or same-cycle collection.",
+  "publication_policy": "v3_only_verified_last_good_or_unavailable"
 }

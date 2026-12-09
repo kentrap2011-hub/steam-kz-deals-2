@@ -1,6 +1,7 @@
 const assert=require('assert');
 const fs=require('fs');
 const ui=require('./progressive-personalization-ui.js');
+const {withV3Fixture}=require('./purchase-v3-test-fixture.cjs');
 
 const deep60={id:'deep60',title:'Deep 60',analysis_state:'analyzed_fit',analysis_tier:1,ranking_stage:'deep_fit',ranking_stage_rank:1,total_score:60,priority_rank:1,sale_expiry_urgency_rank:2};
 const deep70={...deep60,id:'deep70',title:'Deep 70',total_score:70,priority_rank:1};
@@ -446,7 +447,10 @@ assert(!liteFallback.some(s=>s.key==='fast'||s.key==='deep'));
     ranking_stage:'deep_fit',ranking_stage_rank:1,total_score:score,...extra});
   let run=boot();
   const A=fixture('A',1,98,{wishlist:true}),B=fixture('B',2,90),C=fixture('C',3,80);
-  const load=(games,source)=>run('data='+JSON.stringify({items:games,source_mailing_updated_at_utc:source})+';render()');
+  const sourceClock=Date.now()-60000;
+  const sourceIndex={first:0,second:1,third:2,empty:3};
+  const load=(games,source)=>run('data='+JSON.stringify(withV3Fixture({items:games,
+    source_mailing_updated_at_utc:new Date(sourceClock+sourceIndex[source]*1000).toISOString()}))+';render()');
   const snapshot=()=>JSON.parse(storage.get('steam-deals-visual-state-v1'));
   const ids=()=>snapshot().queue.ids;
   const current=()=>ids()[snapshot().queue.cursor];
@@ -502,6 +506,10 @@ assert(!liteFallback.some(s=>s.key==='fast'||s.key==='deep'));
   // Inactive deferral reset also survives reappearance in later feed.
   load([...newer,fixture('inactive',5,50)],'third');
   assert.deepStrictEqual(ids(),['B','C','A','D','inactive']);
+  const beforeUnavailable=snapshot();
+  run("data={items:[{id:'legacy'}],purchase_v3_status:{status:'unavailable'}};render()");
+  assert.deepStrictEqual(snapshot(),beforeUnavailable,'unavailable data does not reset queue or records');
+  assert.strictEqual(run('items.length'),0);
   load([],'empty');
   run('goToLast();restoreCurrentDeferred();resetAllDeferred()');
   assert.deepStrictEqual(ids(),[]);
@@ -595,6 +603,34 @@ function expiryV3Fixture(ends){
 const v3Past='2026-12-07T18:00:00Z',v3Future='2026-12-08T18:00:00Z';
 const v3Day=expiryV3Fixture(Array.from({length:100},(_,i)=>i<24?v3Past:v3Future));
 const frozenV3=JSON.stringify(v3Day);
+const v3Only={...v3Day,purchase_v3_view:{...v3Day.purchase_v3_view,canonical_v2_retained:false,ranking_authority:'PURCHASE-V3-ONLY-V1'}};
+assert.deepStrictEqual(ui.selectCatalogItems(v3Only,v3Clock),ui.selectCatalogItems(v3Day,v3Clock));
+assert.deepStrictEqual(ui.selectCatalogItems({...v3Only,purchase_v3_view:{...v3Only.purchase_v3_view,ranking_authority:'unknown'}},v3Clock),[]);
+// Producer-authorized stale snapshot retains original rank and date, never unknown/expired offers.
+const staleClock=Date.parse('2026-12-08T05:00:00Z');
+const stale=expiryV3Fixture([v3Past,v3Future,null]);
+stale.purchase_v3_status={status:'stale',prices_historical:true,
+  source_mailing_updated_at_utc:v3Source,verified_at_utc:'2026-12-07T17:00:00Z',
+  verified_view_sha256:'a'.repeat(64)};
+stale.commercial_source_mailing_updated_at_utc='2026-12-08T04:00:00Z';
+const oldRows=ui.selectCatalogItems(stale,staleClock);
+assert.deepStrictEqual(oldRows.map(g=>g.priority_rank),[2]);
+assert(oldRows[0].purchase_snapshot_stale);
+assert.equal(ui.purchaseRankingStatus(stale,staleClock).timestamp,v3Source);
+assert.equal(ui.purchaseRankingStatus(stale,staleClock).stale,true);
+assert.equal(ui.currentPersonalScore({...oldRows[0],analysis_semantic_source:'deep_lite',analysis_state:'analyzed_fit',deep_lite:{fit_status:'fit'},score_breakdown:{personal_score:42,personal_max:60}}),null);
+assert.deepStrictEqual(ui.selectCatalogItems(stale,Date.parse(v3Future)),[]);
+assert.deepStrictEqual(ui.selectCatalogItems({...stale,purchase_v3_status:{...stale.purchase_v3_status,verified_view_sha256:'invalid'}},staleClock),[]);
+for(const status of ['fallback_v2','unavailable','disabled','collect','partial',null]){
+  const missing={...v3Day,purchase_v3_status:{status}};
+  assert.deepStrictEqual(ui.selectCatalogItems(missing,v3Clock),[]);
+  assert.equal(ui.purchaseRankingStatus(missing,v3Clock).available,false);
+}
+assert.deepStrictEqual(ui.selectCatalogItems({items:v3Day.items},v3Clock),[]);
+assert.equal(ui.purchaseRankingStatus(v3Day,v3Clock).available,true);
+assert.equal(ui.purchaseRankingStatus(expiryV3Fixture([v3Past]),v3Clock).available,true);
+assert.equal(ui.purchaseRankingStatus(v3Day,Date.parse(v3Source)+18*3600000+1).available,false);
+assert.equal(ui.catalogSortOptions([]).length,10);
 assert.equal(ui.selectCatalogItems(v3Day,Date.parse(v3Past)-1).length,100);
 const v3Visible=ui.selectCatalogItems(v3Day,v3Clock);
 assert.deepStrictEqual(v3Visible,v3Day.purchase_v3_view.catalog_items.slice(24));
@@ -608,15 +644,15 @@ assert.deepStrictEqual(ui.selectCatalogItems(expiryV3Fixture([v3Past]),Date.pars
 assert.deepStrictEqual(ui.selectCatalogItems(expiryV3Fixture([v3Past,v3Past]),v3Clock),[]);
 for(const bad of ['not-a-date','',false]){
   const broken=expiryV3Fixture([bad,v3Future]);
-  assert.strictEqual(ui.selectCatalogItems(broken,v3Clock),broken.items);
+  assert.deepStrictEqual(ui.selectCatalogItems(broken,v3Clock),[]);
 }
 const expiredCorrupt=expiryV3Fixture([v3Past,v3Future]);
 expiredCorrupt.purchase_v3_view.catalog_items[0].purchase_v3.score=-1;
-assert.strictEqual(ui.selectCatalogItems(expiredCorrupt,v3Clock),expiredCorrupt.items,'expired rows still require full structural validation');
+assert.deepStrictEqual(ui.selectCatalogItems(expiredCorrupt,v3Clock),[],'expired rows still require full structural validation');
 const duplicate=expiryV3Fixture([v3Past,v3Future]);
 duplicate.purchase_v3_view.items[1].offer_id=duplicate.purchase_v3_view.items[0].offer_id;
-assert.strictEqual(ui.selectCatalogItems(duplicate,v3Clock),duplicate.items);
-assert.strictEqual(ui.selectCatalogItems(v3Day,Date.parse(v3Source)+18*3600000+1),v3Day.items,'stale source still fails closed');
+assert.deepStrictEqual(ui.selectCatalogItems(duplicate,v3Clock),[]);
+assert.deepStrictEqual(ui.selectCatalogItems(v3Day,Date.parse(v3Source)+18*3600000+1),[],'stale source still fails closed');
 
 {
   const current=(id,score)=>({id,purchase_v3:{score:80},analysis_state:'analyzed_fit',analysis_semantic_source:'deep_lite',deep_lite:{fit_status:'fit'},score_breakdown:{personal_score:score,personal_max:60}});

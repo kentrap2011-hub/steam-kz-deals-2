@@ -15,7 +15,11 @@ CURRENT_VISUAL = Path('data/production/visual/current.json')
 
 def load_items(path):
     data = json.loads(Path(path).read_text(encoding='utf-8'))
-    items = data.get('items') or []
+    if data.get('purchase_ranking_authority')=='PURCHASE-V3-ONLY-V1':
+        import purchase_v3_publication as publication
+        items = publication.verified_diagnostic_cards(data) if (data.get('purchase_v3_status') or {}).get('status')=='available' else []
+    else:
+        items = data.get('items') or []  # historical validation inputs
     return sorted(items, key=lambda game: int(game.get('priority_rank') or 999999))
 
 

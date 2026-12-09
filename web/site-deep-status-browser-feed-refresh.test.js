@@ -7,6 +7,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 const {createFeedBootstrapResilience} = require('./feed-bootstrap.js');
 const progressive = require('./progressive-personalization-ui.js');
+const {withV3Fixture}=require('./purchase-v3-test-fixture.cjs');
 const appSource=fs.readFileSync(path.join(__dirname,'app.js'),'utf8');
 const DATA_ENDPOINT='https://example.test/steam-kz-deals-2/data/current.json';
 const STATUS_URL='https://example.test/steam-kz-deals-2/data/status.json';
@@ -29,7 +30,7 @@ function deferred(){
   return {promise,resolve};
 }
 function payload(minute,lit=false){
-  return {
+  return withV3Fixture({
     generated_at_utc:stamp(minute),
     source_mailing_updated_at_utc:stamp(minute),
     production_contract:{source_giveaway_snapshot_blob_sha:'sha-1'},
@@ -42,7 +43,7 @@ function payload(minute,lit=false){
        ranking_stage:lit?'deep_fit':'not_analyzed',ranking_stage_rank:lit?1:4,priority_rank:1,
        total_score:lit?88:null,sale_end_utc:'2026-11-01T12:00:00Z',screenshots:[]},
     ],
-  };
+  },FIXED_BROWSER_NOW);
 }
 function node(initialHidden=false,bubble){
   const flags=new Set(initialHidden?['hidden']:[]);

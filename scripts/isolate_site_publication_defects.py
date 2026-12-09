@@ -6,6 +6,7 @@ from pathlib import Path
 
 import giveaway_visual_handoff
 import site_publication_resilience
+import purchase_v3_publication as purchase_publication
 import validate_card_explanations
 from russian_description_quality import classify_description
 
@@ -107,6 +108,68 @@ def visual_source_binding(data):
     return binding
 
 
+V3_PRESENTATION_FIELDS = EXPLANATION_FIELDS + (
+    'header_image','screenshots','summary','description_status',
+    'description_source_locale','description_source_quality','description_source_appid',
+    'description_source_path','description_source_text','description_translation_request_id',
+    'description_translation_source_text_sha256','description_translation_source_version',
+    'publication_presentation_state',
+)
+V3_IMMUTABLE_FAMILY_FIELDS = (
+    'id','base_appids','analysis_state','analysis_semantic_source','deep_lite_publication',
+    'deep_lite_fit_points','personal_score','fit',
+)
+
+
+def finalize_v3_presentation(data):
+    """Apply the existing local quarantine and media corrections to actual V3 cards.
+
+    The source is already sealed by the full producer. Only whitelisted local
+    presentation fields may change; original commercial/semantic timestamps,
+    offer rows, scores, ranks and accepted-evidence identity stay unchanged.
+    Never mutate the exact historical view.
+    """
+    if data.get('purchase_ranking_authority') != purchase_publication.RANKING_AUTHORITY:
+        return False
+    status = data.get('purchase_v3_status') or {}
+    if status.get('status') != 'available':
+        return False
+    view = data.get(purchase_publication.VIEW)
+    cards = purchase_publication.verified_diagnostic_cards(data)
+    families = {str(row['id']):row for row in data.get('items') or []}
+    if not cards or any(
+        str(card['id']) not in families or any(
+            card.get(key)!=families[str(card['id'])].get(key)
+            for key in V3_IMMUTABLE_FAMILY_FIELDS)
+        for card in cards):
+        purchase_publication.clear_view(data,'v3_finalized_family_binding_mismatch')
+        data['items']=[]
+        data['item_count']=0
+        stats=data.setdefault('processing_status',{})
+        stats['visible_paid_offer_count']=0
+        stats['hidden_below_visible_line_count']=int(stats.get('ranked_internal_paid_offer_count') or 0)
+        cap=data.get('visible_paid_publication') or {}
+        cap.update(visible_count=0,internal_family_projection_count=0,
+                   hidden_below_visible_line_count=stats['hidden_below_visible_line_count'],
+                   purchase_ranking_state='unavailable')
+        return True
+    before = purchase_publication.view_sha256(view)
+    for card in cards:
+        family=families[str(card['id'])]
+        for field in V3_PRESENTATION_FIELDS:
+            if field in family:
+                card[field]=family[field]
+            else:
+                card.pop(field,None)
+    after = purchase_publication.view_sha256(view)
+    if after==before:
+        return False
+    if not purchase_publication.verified_view_structure(view):
+        raise RuntimeError('V3 presentation finalization broke exact offer bindings')
+    status['verified_view_sha256']=after
+    return True
+
+
 def isolate_document(
     data,
     *,
@@ -176,6 +239,8 @@ def isolate_document(
             state['description'] = 'quarantined'
             game['publication_presentation_state'] = state
             changed = True
+
+    changed = finalize_v3_presentation(data) or changed
 
     observed_at = observed_at_utc or data.get('generated_at_utc') or utc_now()
     quarantine, quarantine_changed = site_publication_resilience.reconcile_quarantine(

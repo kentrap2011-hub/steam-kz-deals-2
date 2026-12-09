@@ -8,12 +8,15 @@ const path=require('node:path');
 const http=require('node:http');
 const {spawn,spawnSync}=require('node:child_process');
 const root=__dirname;
+const {withV3Fixture}=require('./purchase-v3-test-fixture.cjs');
 const browser=process.env.CHROME_BIN||['google-chrome','chromium','chromium-browser'].find(cmd=>spawnSync(cmd,['--version'],{stdio:'ignore'}).status===0);
 assert(browser,'Chromium/Chrome required for real mobile layout check');
 
 const fixtureSource=String.raw`
 (function(){
-  window.makeFixture=(order,source)=>({
+  const withV3Fixture=${withV3Fixture.toString()};
+  Date.now=()=>Date.parse('2026-12-02T12:00:00Z');
+  window.makeFixture=(order,source)=>withV3Fixture({
     source_mailing_updated_at_utc:source,items:order.map((id,i)=>({
       id,title:'Игра '+id,analysis_state:'not_analyzed',ranking_stage:'not_analyzed',
       ranking_stage_rank:4,priority_rank:i+1,deterministic_purchase_score:30-i,
