@@ -4487,7 +4487,7 @@
       "id": "purchase-v3-savings-sort-integrity-01",
       "title": "Корректная экономия в рублях и проверка сортировок V3",
       "goal": "Исправить недостающую исходную цену выбранного предложения в рублях и проверить все десять сортировок без изменения рейтинга.",
-      "status": "active",
+      "status": "complete",
       "effort": "средняя",
       "effort_reason": "Локальная проекция источника цен и проверка сортировок с особым вниманием к составу наборов.",
       "urgency": "высокая",
@@ -4498,7 +4498,27 @@
       "depends_on": [],
       "blocker": "",
       "updated_on": "2026-12-09",
-      "updated_at_utc": "2026-12-09T13:08:42Z",
+      "updated_at_utc": "2026-12-09T16:36:00Z",
+      "recent_completion": true
+    },
+    {
+      "id": "purchase-v3-commercial-collector-consolidation-recon-01",
+      "title": "Диагностика объединения сбора цен и наборов V3",
+      "goal": "Найти лишние операции коммерческого сбора, измерить затраты и подготовить безопасный план объединения без изменения кода.",
+      "status": "active",
+      "effort": "средняя",
+      "effort_reason": "Карта действующих зависимостей, измерение затрат и план миграции.",
+      "urgency": "высокая",
+      "urgency_reason": "Повторные операции могут замедлять штатное обновление сайта.",
+      "task_file": "WORKER_TASK_PURCHASE_V3_COMMERCIAL_COLLECTOR_CONSOLIDATION_RECON_01.md",
+      "worker_slot": "ЧАТ 1",
+      "order": null,
+      "depends_on": [
+        "purchase-v3-savings-sort-integrity-01"
+      ],
+      "blocker": "",
+      "updated_on": "2026-12-09",
+      "updated_at_utc": "2026-12-09T16:36:00Z",
       "recent_completion": false
     }
   ]

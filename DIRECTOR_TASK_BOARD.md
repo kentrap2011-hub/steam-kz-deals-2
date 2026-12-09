@@ -5,6 +5,10 @@
 
 `DIRECTOR_HANDOFF_CURRENT.md` is the required compact entry point for the next Director chat. Do not reconstruct context by broadly scanning GitHub; read the handoff + current top Board state, then inspect only exact files needed for the user's current request.
 
+## НОВОЕ НАЗНАЧЕНИЕ — диагностика объединения коммерческого сбора V3, 2026-12-09
+- **НОВЫЙ ЧАТ — ЧАТ 1**: `purchase-v3-commercial-collector-consolidation-recon-01` → `WORKER_TASK_PURCHASE_V3_COMMERCIAL_COLLECTOR_CONSOLIDATION_RECON_01.md`. Владелец ответил «да» на предложение отдельной диагностики и плана оптимизации после отчёта #928. Только RECON/CONTRACT и report-only PR, карта зависимостей, измерение HTTP и времени, конкретный план и проверка связи с задержкой; реализация отдельно согласуется. Не менять формулы, сбор, расписания или semantic/production.
+- Предыдущий `purchase-v3-savings-sort-integrity-01` завершён: #928 merged, exact source HEAD 74028533fcec18fd8f4aa40261d2afcb1568945f, 13/13 workflows success. ЧАТ 1 освобождён по финальной сдаче. Фактическая публикация не заявляется. #929 не входит в scope.
+
 ## НОВОЕ НАЗНАЧЕНИЕ — экономия в рублях и десять сортировок V3, 2026-12-09
 - **НОВЫЙ ЧАТ — ЧАТ 1**: `purchase-v3-savings-sort-integrity-01` → `WORKER_TASK_PURCHASE_V3_SAVINGS_SORT_INTEGRITY_01.md`. Владелец согласовал исправление после скриншота 17:07: 100/100 current RUB и 0/100 original RUB; исходные цены только с доказанной идентичностью выбранного предложения, не anchor; conditional estimate отдельно и честно, unknown last. Проверить все десять существующих сортировок на реальном V3, формулу/порядок рейтинга и расписания не менять. Один source PR, existing CI, без ручного production/semantic.
 - Предыдущий `deep-lite-compatible-accepted-reuse-01` завершён по #926 (merged 42c76f343e2b3c2562574695a2de12d55b9a8641, 13/13 PR workflows success, live 107 current/521, 25 current/75 provisional top100, build/deploy success). ЧАТ 1 освобождён перед новым назначением.
