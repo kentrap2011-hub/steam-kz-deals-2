@@ -88,6 +88,31 @@ def effective_taste_entries():
     merged.update(deep_lite.current_fit_semantic_entries())
     return merged
 
+def lite_fit_entries_from_state_index(state_index):
+    """Reuse a strict, in-memory projection built from canonical acceptance.
+
+    Only definitive current Lite results can supply the effective taste map.
+    Never use a serialized card, a provisional historical result or a Fast/V2
+    semantic entry. The caller must own the same read-only projection.
+    """
+    entries = {}
+    for state in state_index.values():
+        if (state.get('analysis_semantic_source') != 'deep_lite'
+                or state.get('analysis_state') != 'analyzed_fit'
+                or state.get('deep_authoritative_completed') is not True):
+            continue
+        key = state['taste_subject_key']
+        entry = state['taste_entry']
+        if (not key or entry.get('key') != key
+                or entry.get('semantic_source') != 'deep_lite'
+                or entry.get('verdict') != 'INCLUDE'):
+            raise ValueError('inconsistent current Lite semantic projection')
+        if key in entries and entries[key] != entry:
+            raise ValueError('ambiguous current Lite semantic projection')
+        entries[key] = deepcopy(entry)
+    return entries
+
+
 def load_contract(path=CONTRACT):
     contract = load_json(path)
     if contract.get('contract') != 'PROGRESSIVE-PERSONALIZED-DEALS-V1':
@@ -216,7 +241,8 @@ def _last_accepted_lite_for_row(row, binding, lite_entry, historical_lite, queue
 
 @read_only_git_snapshot
 def build_state_index(context_rows=None, projection_doc=None, taste_entries=None, *,
-                      _pass1_work_only=False, _lite_publication_only=False):
+                      _pass1_work_only=False, _lite_publication_only=False,
+                      _verified_lite_source=None):
     """Build the full publication state, or its exact current PASS 1 work subset.
 
     Work preparation never consumes historical publication evidence, display
@@ -249,19 +275,37 @@ def build_state_index(context_rows=None, projection_doc=None, taste_entries=None
         dossier_work_doc = progressive_pass2.load_json(progressive_pass2.DOSSIER_WORK)
     deep_work_doc = progressive_pass2.load_json(progressive_pass2.WORK)
     lite_active = deep_lite.contract()['active']
-    lite_matches = deep_lite.accepted_current_index(
-        deep_work_doc, current_generation=generation,
-    )
+    # Only the site status producer may pass its own just-verified matches
+    # to this narrow projection. Require the exact same source work and
+    # generation; never use a published card or a persisted verdict cache.
+    if (_lite_publication_only and _verified_lite_source is not None
+            and _verified_lite_source[0] == deep_work_doc
+            and lite_active
+            and deep_lite._current_projection_source(deep_work_doc, generation)):
+        lite_matches = _verified_lite_source[1]
+    else:
+        lite_matches = deep_lite.accepted_current_index(
+            deep_work_doc, current_generation=generation,
+        )
     # Publication history is a separate read-only authority. Never pass it to
     # work preparation, ingest, current calibration or completion counters.
-    historical_lite = (
-        deep_lite_last_accepted.accepted_publication_index(appids={
-            str(appid) for row in context_rows if row.get('family_type') == 'base_game'
-            for appid in (row.get('semantic_condition') or {}).get('base_appids', [])
-        })
-        if not _pass1_work_only and lite_active and (deep_lite.contract().get('publication_authority') or {}).get('enabled') is True
-        else {}
-    )
+    # A current definitive assessment already supersedes history for this
+    # family. Only validate historical dossiers which can still be displayed;
+    # if another family for the same AppID needs history, keep it in scope.
+    historical_lite = {}
+    if (not _pass1_work_only and lite_active
+            and (deep_lite.contract().get('publication_authority') or {}).get('enabled') is True):
+        historical_appids = set()
+        for row in context_rows:
+            if row.get('family_type') != 'base_game':
+                continue
+            binding = pass1_bindings.get(str(row.get('family_id') or ''))
+            match = lite_matches.get(binding.get('work_id')) if binding else None
+            if match is not None and match[0].get('fit_status') in {'fit', 'not_fit'}:
+                continue
+            historical_appids.update(str(appid) for appid in
+                (row.get('semantic_condition') or {}).get('base_appids', []))
+        historical_lite = deep_lite_last_accepted.accepted_publication_index(appids=historical_appids)
     if _lite_publication_only:
         # Status needs only this exact historical selection, not per-family
         # Dossier stage/recovery, profile dates, legacy Deep history or scoring.
@@ -561,6 +605,8 @@ def build_state_index(context_rows=None, projection_doc=None, taste_entries=None
                 'dossier_content_sha256': lite_entry['dossier_content_sha256'],
             } if lite_complete else None
         )
+        if lite_complete and lite_work.get('current_compatibility'):
+            state['deep_lite']['current_compatibility'] = deepcopy(lite_work['current_compatibility'])
         state['deep_lite_fit_points'] = (
             lite_entry['fit_points'] if lite_complete and lite_entry['fit_status'] == 'fit'
             else None
@@ -579,9 +625,10 @@ def build_state_index(context_rows=None, projection_doc=None, taste_entries=None
     return index
 
 
-def build_lite_publication_index(context_rows=None, projection_doc=None):
+def build_lite_publication_index(context_rows=None, projection_doc=None, *, _verified_lite_source=None):
     """Status-only projection; exact same provisional evidence as full cards."""
-    return build_state_index(context_rows, projection_doc, _lite_publication_only=True)
+    return build_state_index(context_rows, projection_doc, _lite_publication_only=True,
+                             _verified_lite_source=_verified_lite_source)
 
 
 def build_pass1_work_state_index(context_rows=None, projection_doc=None, taste_entries=None):

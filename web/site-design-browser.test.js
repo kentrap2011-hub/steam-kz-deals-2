@@ -48,11 +48,14 @@ const visual=Buffer.from(JSON.stringify(payload));
 // itself is covered separately by the mobile V3 regression.
 const snapshotClock=Date.parse(payload.generated_at_utc);
 assert(Number.isFinite(snapshotClock),'Missing frozen generation timestamp');
+// The registered V3-only production route intentionally sets canonical_v2_retained=false.
+// Derive expectations from the exact published V3 catalogue, not the retired V2 marker.
 const v3=payload.purchase_v3_view;
 const source=payload.commercial_source_mailing_updated_at_utc||payload.source_mailing_updated_at_utc;
 const sourceTime=Date.parse(source);
-const v3Published=payload.purchase_v3_status?.status==='available'&&v3?.mode==='optional_purchase_ranking_v3'&&v3.publication_allowed===true&&v3.canonical_v2_retained===true&&v3.source_mailing_updated_at_utc===source&&Number.isFinite(sourceTime)&&snapshotClock>=sourceTime&&snapshotClock-sourceTime<=18*3600000&&v3.catalog_items?.length>0;
-const publishedRows=v3Published?v3.catalog_items:payload.items;
+const v3Published=payload.purchase_v3_status?.status==='available'&&v3?.mode==='optional_purchase_ranking_v3'&&v3.publication_allowed===true&&v3.source_mailing_updated_at_utc===source&&Number.isFinite(sourceTime)&&snapshotClock>=sourceTime&&snapshotClock-sourceTime<=18*3600000&&v3.catalog_items?.length>0;
+assert(v3Published,'Layout fixture must carry a valid published V3 catalogue');
+const publishedRows=v3.catalog_items;
 const publishedById=new Map(publishedRows.map(g=>[g.id,g]));
 function publishedCard(id){const card=publishedById.get(id);assert(card,'Rendered card not in selected published catalogue: '+id);return card;}
 const activePublishedIds=publishedRows.filter(g=>!(g.sale_end_utc&&Date.parse(g.sale_end_utc)<=snapshotClock)).map(g=>g.id);
@@ -391,7 +394,7 @@ async function browserRun(mode,w,h,port){
         await evaluate(focus('game:2073250'));
         assert.equal(await evaluate(field('decision')),'');
         assert(await evaluate("document.getElementById('decision').classList.contains('hidden')"));
-        assert.equal(await evaluate(field('personalScore')),'Оценка ожидается');
+        assert.equal(await evaluate(field('personalScore')),'Прежняя оценка: 41,3/60 · ожидает обновления');
         assert(!await evaluate("document.getElementById('personalScore').classList.contains('hidden')"));
         assert.equal(await evaluate("document.querySelector('.v3-rating-summary>div:first-child strong').textContent"),'№1');
         assert.equal(await evaluate("document.querySelector('.v3-rating-summary>div:last-child strong').textContent"),'51,6/100');

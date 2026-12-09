@@ -157,7 +157,19 @@
   "publication_authority": {
     "enabled": true,
     "owner": "github_control_plane",
-    "current_assessment": "strict_exact_profile_dossier_work_and_receipt_unchanged",
+    "current_assessment": "exact_or_proven_accepted_semantic_equivalence_v1",
+    "current_reconciliation": {
+      "contract": "DEEP-LITE-CURRENT-EQUIVALENCE-V1",
+      "authorization": "WORKER_TASK_DEEP_LITE_COMPATIBLE_ACCEPTED_REUSE_01.md",
+      "supersedes": "strict_exact_profile_dossier_work_and_receipt_unchanged_for_current_read_only_selection_only",
+      "semantic_identity": "same canonical profile repository/path/blob/content/bytes and semantic bindings, exact appid/product/work/context/fingerprint/Dossier/authorization",
+      "provenance": "original committed writer acceptance, original committed batch and manifest, acceptance-time work and original calibration, original row and current valid Dossier",
+      "reuse": "definitive only; original points, acceptance, order, identity and receipts immutable; current proof projected separately",
+      "selection": "shared GitHub-owned work exclusion, current anchors and publication; invalid same-item collision blocked, no reissue",
+      "transport": "existing exact new-submission and in-flight validation unchanged",
+      "invalidation": "changed content/model/context/Dossier/authorization or absent/invalid/ambiguous proof remains non-current",
+      "no_new_state_scheduler_attempt_or_scoring": true
+    },
     "provisional": "last_definitive_accepted_deep_lite_exact_product_only",
     "replacement": "new_current_definitive_fit_or_not_fit_supersedes",
     "insufficient_does_not_replace": true,

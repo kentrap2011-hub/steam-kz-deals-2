@@ -1111,7 +1111,7 @@ def main():
     previous_visual = base_builder.load_json(OUT) if OUT.exists() else None
     OUT.parent.mkdir(parents=True, exist_ok=True)
     base_builder.visual_builder.OUT = OUT
-    base_builder.visual_builder.main()
+    state_index = base_builder.visual_builder.main()
 
     ready = base_builder.load_json(OUT)
     apply_visual_semantic_status(ready, payload)
@@ -1119,7 +1119,9 @@ def main():
     ready = base_builder.enrich_history_and_remove_expired(ready, context_by_family, payload)
     achievement_distribution = base_builder.achievement_quality_distribution(ready.get('items') or [])
 
-    taste_entries = progressive_personalization.effective_taste_entries()
+    taste_entries = (progressive_personalization.lite_fit_entries_from_state_index(state_index)
+                     if state_index is not None and deep_lite.contract()['active']
+                     else progressive_personalization.effective_taste_entries())
     projections = (
         (refiner.load_json(refiner.TASTE_PROJECTION).get('entries') or {})
         if refiner.TASTE_PROJECTION.exists()
@@ -1223,7 +1225,7 @@ def main():
     )
     ready['items'] = refined
     ready['item_count'] = len(refined)
-    processing_status = progressive_personalization.stamp_processing_status(ready)
+    processing_status = progressive_personalization.stamp_processing_status(ready, state_index=state_index)
     processing_status['deep_lite_active'] = deep_lite.contract()['active']
     annotate_v3_provisional(ready, ready['items'])
     project_v3_catalog(ready, ready['items'], previous_visual, datetime.now(timezone.utc))

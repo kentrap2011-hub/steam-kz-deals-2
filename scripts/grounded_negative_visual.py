@@ -199,7 +199,7 @@ def has_current_personalized_binding(game, projection, taste_entry=None):
     )
 
 
-def apply_to_document(ready, *, contexts, taste_entries, projections):
+def apply_to_document(ready, *, contexts, taste_entries, projections, state_index=None):
     unresolved = []
     corrected = []
     negative_pending_count = 0
@@ -210,9 +210,11 @@ def apply_to_document(ready, *, contexts, taste_entries, projections):
 
     # Resolve from canonical state, independently of the serialized card.
     # No current-generation semantic entry is fabricated for historical cards.
-    history_states = (progressive_personalization.build_state_index()
-                      if any(row.get('analysis_semantic_source') == 'deep_lite_last_accepted'
-                             for row in ready.get('items') or []) else {})
+    history_states = state_index if state_index is not None else (
+        progressive_personalization.build_state_index()
+        if any(row.get('analysis_semantic_source') == 'deep_lite_last_accepted'
+               for row in ready.get('items') or []) else None
+    )
     for game in ready.get('items') or []:
         if game.get('analysis_state') in {'analysis_incomplete', 'not_analyzed'}:
             progressive_personalization.strip_unresolved_personalization(game)
@@ -229,7 +231,7 @@ def apply_to_document(ready, *, contexts, taste_entries, projections):
         readiness = negative_readiness(taste_entry)
         provisional = game.get('analysis_semantic_source') == 'deep_lite_last_accepted'
         if provisional:
-            strict = history_states.get(family_id)
+            strict = (history_states or {}).get(family_id)
             current_bound = progressive_personalization.publication_card_matches(game, strict)
             taste_entry = (progressive_personalization.publication_state(strict)['taste_entry']
                            if current_bound else {})
@@ -325,7 +327,7 @@ def apply_to_document(ready, *, contexts, taste_entries, projections):
     ranked, final_priority_order = progressive_personalization.apply_progressive_order(ready.get('items') or [])
     ready['items'] = ranked
     ready['item_count'] = len(ranked)
-    if history_states:
+    if history_states is not None:
         progressive_personalization.stamp_processing_status(ready, state_index=history_states)
     else:
         progressive_personalization.stamp_processing_status(ready)
@@ -363,7 +365,13 @@ def apply_to_current_visual():
         for row in load_jsonl(PURCHASE_CONTEXT)
         if row.get('family_id')
     }
-    taste_entries = progressive_personalization.effective_taste_entries()
+    # Validate canonical state once in this separate rendering subprocess.
+    # Never derive authority from the serialized visual cards.
+    state_index = (progressive_personalization.build_state_index()
+                   if progressive_personalization.deep_lite.contract()['active'] else None)
+    taste_entries = (progressive_personalization.lite_fit_entries_from_state_index(state_index)
+                     if state_index is not None
+                     else progressive_personalization.effective_taste_entries())
     projections = (load_json(TASTE_PROJECTION).get('entries') or {}) if TASTE_PROJECTION.exists() else {}
 
     before = json.dumps(ready, ensure_ascii=False, sort_keys=True, separators=(',', ':'))
@@ -372,6 +380,7 @@ def apply_to_current_visual():
         contexts=contexts,
         taste_entries=taste_entries,
         projections=projections,
+        state_index=state_index,
     )
     after = json.dumps(ready, ensure_ascii=False, sort_keys=True, separators=(',', ':'))
     changed = before != after

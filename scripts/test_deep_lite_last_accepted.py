@@ -118,6 +118,36 @@ class LastAccepted(unittest.TestCase):
         self.assertEqual(explanations.historical_lite_visible_positives(original),original[1:])
         self.assertEqual(original[0],"Низкая цена игры.")
 
+    def test_original_manual_candidate_requires_exact_manifest_and_self_hash(self):
+        material = {"contract": deep_lite.WORK_CONTRACT, "schema_version": 1,
+                    "mode": "production_active", "active": True, "items": []}
+        manifest = deep_lite.sha256(material)
+        path = "data/ai_inbox/deep_lite/results/batch_" + manifest + ".json"
+        work = {**material, "manual_manifest_id": manifest,
+                "manual_submission_path": path}
+        self.assertEqual(history._historical_manual_candidate(work, manifest, path), work)
+        for bad in ({**work, "active": False}, {**work, "mode": "pilot_only"},
+                    {**work, "manual_submission_path": "wrong"},
+                    {**work, "manual_manifest_id": "0"*64},
+                    {**work, "extra": "changed bytes"}):
+            self.assertIsNone(history._historical_manual_candidate(bad, manifest, path))
+        batch = {"manifest_id": manifest}
+        history._original_manual_work.cache_clear()
+        try:
+            with patch.object(history, "_committed_json", return_value=batch), \
+                 patch.object(history, "_nearby_original_manual_work", return_value=None), \
+                 patch("ingest_deep_lite.committed_manual_work", return_value=work) as fallback:
+                self.assertEqual(history._original_manual_work("a"*40, path), (work, batch))
+                fallback.assert_called_once_with(path, batch)
+            history._original_manual_work.cache_clear()
+            with patch.object(history, "_committed_json", return_value=batch), \
+                 patch.object(history, "_nearby_original_manual_work", return_value=None), \
+                 patch("ingest_deep_lite.committed_manual_work", return_value=None):
+                with self.assertRaises(ValueError):
+                    history._original_manual_work("a"*40, path)
+        finally:
+            history._original_manual_work.cache_clear()
+
     def test_real_committed_history(self):
         original=deep_lite.state()
         if not original["entries"]:
@@ -147,6 +177,291 @@ class LastAccepted(unittest.TestCase):
             self.assertFalse(s["deep_authoritative_completed"])
             self.assertTrue(progressive.publication_state(s)["deep_lite_publication"]["refresh_pending"])
         print("verified historical AppIDs",len(verified),"current provisional families",len(provisional))
+
+
+    @deep_lite.read_only_git_snapshot
+    def test_frozen_repin_census(self):
+        """Actual frozen 09 Dec state and canonical work; no writer or semantic run."""
+        import json
+        import shutil
+        import subprocess
+        import sys
+        import tempfile
+        from pathlib import Path
+        import progressive_pass1
+
+        pin = "d9b0806a2ac6a71b508de1af2d71583f2124d244"
+        expected = "74b952d3981cf09bd345cf4d8d291bab679c9f58"
+        root = deep_lite.ROOT
+        def blob(path):
+            return subprocess.check_output(
+                ["git", "-C", str(root), "hash-object", str(path)], text=True).strip()
+        actual = blob(deep_lite.STATE)
+        if (actual != expected
+                or blob(deep_lite.SOURCE_WORK) != "56b6933d0cb502a808150bc8ab8abe0592a240e3"
+                or blob(root / "data/production/visual/current.json") != "46ae510884259c0f22f7f936d6544688fa13cf97"
+                or blob(root / "data/production/site/current_status.json") != "67c8f38a1d833ad85a60329b104ec6a07a2b79a4"):
+            # Even if main advances while CI is queued, test exactly the issued
+            # actual snapshot, with only the source/test overlay in a disposable checkout.
+            with tempfile.TemporaryDirectory() as tmp:
+                frozen = Path(tmp) / "frozen"
+                subprocess.run(["git", "-C", str(root), "worktree", "add",
+                                "--detach", str(frozen), pin], check=True)
+                try:
+                    for rel in ("scripts/deep_lite.py", "scripts/deep_lite_last_accepted.py",
+                                "scripts/progressive_personalization.py",
+                                "scripts/build_visual_feed_v2.py", "scripts/build_final_visual_payload.py",
+                                "scripts/grounded_negative_visual.py", "scripts/build_site_status.py",
+                                "scripts/test_deep_lite_last_accepted.py", "config/deep_lite_contract.json"):
+                        shutil.copyfile(root / rel, frozen / rel)
+                    subprocess.run([sys.executable, "scripts/test_deep_lite_last_accepted.py",
+                                    "LastAccepted.test_frozen_repin_census"],
+                                   cwd=frozen, check=True)
+                finally:
+                    subprocess.run(["git", "-C", str(root), "worktree", "remove",
+                                    "--force", str(frozen)], check=True)
+            return
+        self.assertEqual(subprocess.check_output(
+            ["git", "-C", str(root), "hash-object", str(deep_lite.SOURCE_WORK)],
+            text=True).strip(), "56b6933d0cb502a808150bc8ab8abe0592a240e3")
+        state = deep_lite.state()
+        saved = copy.deepcopy(state)
+        source = deep_lite.load(deep_lite.SOURCE_WORK)
+        prior_work = deep_lite.load(deep_lite.WORK)
+        when = deep_lite.utc("2026-12-09T07:10:05.614736+00:00")
+        current_profile = source["semantic_bindings"]["profile_semantic_sha256"]
+        same = [e for e in state["entries"].values()
+                if e["profile_semantic_sha256"] == current_profile]
+        today = [e for e in same if e["accepted_at_utc"].startswith("2026-12-09")]
+        self.assertEqual((len(state["entries"]), len(same), len(today)), (503, 71, 40))
+        generation, bindings, _ = progressive_pass1.current_bindings()
+        self.assertEqual(len(bindings), 521)
+        self.assertEqual(len(source["items"]), 421)
+        old_cfg = copy.deepcopy(deep_lite.contract())
+        old_cfg["publication_authority"]["current_assessment"] = "strict_exact_profile_dossier_work_and_receipt_unchanged"
+        with patch.object(deep_lite, "contract", return_value=old_cfg):
+            self.assertEqual(deep_lite.accepted_current_index(source, state, when,
+                                                              current_generation=generation), {})
+        # The real two source batches must resolve on the bounded immutable
+        # first-parent route. A future old batch may legitimately need fallback,
+        # but these frozen fixtures must not decompress the entire work history.
+        history._original_manual_work.cache_clear()
+        with patch("ingest_deep_lite.committed_manual_work",
+                   side_effect=AssertionError("frozen recent batch used full pickaxe search")):
+            selected = deep_lite.accepted_current_index(source, state, when,
+                                                        current_generation=generation)
+        print("FROZEN_REPIN_BOUNDED_MANIFEST_PROOF_OK")
+        selected_ids = {e["item_id"] for e, item in selected.values()}
+        candidate_ids = {e["item_id"] for e in same if any(
+            deep_lite.item_id(i) == e["item_id"] for i in source["items"])}
+        self.assertEqual(len(candidate_ids), 67)
+        self.assertEqual(selected_ids, candidate_ids,
+                         "A real accepted equivalent must have original receipt/work/batch proof")
+        self.assertEqual(sum(e["item_id"] in selected_ids for e in today), 38)
+        self.assertTrue(all(i.get("current_compatibility", {}).get("contract")
+                            == "DEEP-LITE-CURRENT-EQUIVALENCE-V1" for e, i in selected.values()))
+        self.assertEqual({e["appid"] for e in same if e["item_id"] not in selected_ids},
+                         {"552500", "922050", "527430", "463530"})
+        self.assertNotIn("552500", {e["appid"] for e, _ in selected.values()})
+        self.assertTrue({"922050", "527430", "463530"}.isdisjoint(
+            {b["appid"] for b in bindings.values()}))
+        # Price/queue/repin changes do not consume new attempts, and only the
+        # shared current definitive selection seeds calibration.
+        baseline = [a for a in prior_work["reference_anchors"]
+                    if a["source"] == "historical_owner_rating"]
+        with patch.object(deep_lite, "_baseline_anchors", return_value=baseline):
+            rebuilt = deep_lite.build_work(source, state, when)
+            again = deep_lite.build_work(source, state, when)
+        self.assertEqual(rebuilt, again)
+        self.assertEqual([i["item_id"] for i in rebuilt["items"]],
+                         [i["item_id"] for i in prior_work["items"]])
+        self.assertEqual(len(rebuilt["items"]), 354)
+        anchors = rebuilt["items"][0]["reference_anchors"]
+        self.assertEqual({a["anchor_id"].removeprefix("lite:") for a in anchors
+                          if a["source"] == "accepted_lite"}, selected_ids)
+        # Adverse original proof and material input mutations fail closed.
+        entry_, item = next(iter(selected.values()))
+        lite_item = deep_lite._lite_item(item)
+        context = history.current_reuse_context()
+        proof = history.compatible_current_evidence(entry_, lite_item, source, context)
+        self.assertIsNotNone(proof)
+        self.assertIsNone(history.compatible_current_evidence(entry_, lite_item, source, None))
+        for field in ("candidate_context_sha256", "taste_fingerprint", "dossier_content_sha256",
+                      "authorization_id", "title", "work_id"):
+            self.assertIsNone(history.compatible_current_evidence(
+                entry_, {**lite_item, field: "invalid"}, source, context), field)
+        for field in ("taste_model_version", "taste_semantics_sha256", "candidate_context_contract_blob_sha"):
+            bad = copy.deepcopy(source)
+            bad["semantic_bindings"][field] = "changed"
+            self.assertIsNone(history.compatible_current_evidence(entry_, lite_item, bad, context), field)
+        bad = copy.deepcopy(source)
+        bad["profile_pin"] = {}
+        self.assertIsNone(history.compatible_current_evidence(entry_, lite_item, bad, context))
+        for field, value in (("fit_points", 0), ("fit_status", "insufficient"),
+                             ("result_sha256", "0"*64), ("accepted_at_utc", "invalid")):
+            self.assertIsNone(history.compatible_current_evidence(
+                {**entry_, field: value}, lite_item, source, context), field)
+        with patch.object(history, "_original_manual_work", side_effect=ValueError("missing original work")):
+            self.assertIsNone(history.compatible_current_evidence(entry_, lite_item, source, context))
+        with patch.object(history, "_original_dossier_valid", return_value=False):
+            self.assertIsNone(history.compatible_current_evidence(entry_, lite_item, source, context))
+        # Published V3 cards are a bounded projection of the frozen actual list,
+        # not a new commercial/production run. The old 100 all used provisional
+        # scores; only 17 have an equivalent current accepted assessment.
+        visual = deep_lite.load(root / "data/production/visual/current.json")
+        cards = visual["purchase_v3_view"]["catalog_items"]
+        self.assertEqual(len(cards), 100)
+        self.assertTrue(all(c["analysis_semantic_source"] == "deep_lite_last_accepted" for c in cards))
+        import time
+        with patch.object(deep_lite, "accepted_current_index", return_value=selected):
+            started = time.perf_counter()
+            idx = progressive.build_state_index()
+            print("FROZEN_STRICT_PROJECTION_SECONDS", round(time.perf_counter() - started, 3))
+            expected_taste = deep_lite.current_fit_semantic_entries()
+        # The final renderer and the grounded-negative stage use the strict
+        # projection, never the serialized cards. It must yield precisely the
+        # same independent current semantic lookup, including every fit score.
+        with patch.object(deep_lite, "accepted_current_index",
+                          side_effect=AssertionError("duplicate acceptance lookup")):
+            actual_taste = progressive.lite_fit_entries_from_state_index(idx)
+            self.assertEqual(actual_taste, expected_taste)
+            self.assertEqual(len(actual_taste), 67)
+            started = time.perf_counter()
+            narrow = progressive.build_lite_publication_index(
+                _verified_lite_source=(source, selected))
+            print("FROZEN_SHARED_STATUS_PROJECTION_SECONDS", round(time.perf_counter() - started, 3))
+        self.assertEqual(narrow, {
+            k: {"last_accepted_publication": v.get("last_accepted_publication")}
+            for k, v in idx.items()})
+        # A caller with a different source cannot reuse the old matches.
+        with patch.object(deep_lite, "accepted_current_index", return_value=selected) as rebuild:
+            changed_source = {**source, "unexpected_test_source_change": True}
+            mismatch = progressive.build_lite_publication_index(
+                _verified_lite_source=(changed_source, {}))
+            rebuild.assert_called_once()
+            self.assertEqual(mismatch, narrow)
+        print("FROZEN_SHARED_PROJECTIONS_EQUIVALENCE_OK", len(idx), len(actual_taste))
+        current_count = sum(1 for v in idx.values() if v["deep_authoritative_completed"])
+        self.assertEqual(current_count, 67)
+        counts = {"current": 0, "provisional": 0, "unassessed": 0}
+        for card in cards:
+            family = card["purchase_v3"]["anchor_family_id"]
+            projection = progressive.publication_state(idx[family])
+            if projection["analysis_semantic_source"] == "deep_lite":
+                counts["current"] += 1
+                self.assertEqual(projection["deep_lite_fit_points"], card["deep_lite_fit_points"])
+                self.assertEqual(projection["deep_lite"]["item_id"], card["deep_lite"]["item_id"])
+            elif projection["analysis_semantic_source"] == "deep_lite_last_accepted":
+                counts["provisional"] += 1
+            else:
+                counts["unassessed"] += 1
+        self.assertEqual(counts, {"current": 17, "provisional": 83, "unassessed": 0})
+        cards_from_snapshot = cards
+        # Re-run the actual V3 producer on the entire frozen family scope,
+        # without calling visual main(), any collectors or any network service.
+        # All commercial facts remain the exact committed observation files.
+        import purchase_v3_publication as publication
+        import build_final_visual_payload as final
+        import build_site_status as site_status
+        from collect_purchase_archive_history_v3 import collect
+        from unittest.mock import patch as scoped_patch
+        contexts = progressive.load_jsonl(progressive.PROGRESSIVE_CONTEXT)
+        self.assertEqual(len(contexts), 521)
+        families = {r["family_id"]: r for r in deep_lite.load(
+            root / "data/production/pre_ai/family_graph.json")["families"]}
+        historical = history.accepted_publication_index(state, appids={
+            e["appid"] for e, _ in selected.values()})
+        before = copy.deepcopy(idx)
+        for e, item in selected.values():
+            old = before[item["family_id"]]
+            prior = historical.get(e["appid"])
+            self.assertIsNotNone(prior)
+            old.update(analysis_state="not_analyzed", effective_analysis_source="none",
+                       analysis_semantic_source="deep_lite_pending",
+                       deep_authoritative_completed=False, last_accepted_publication=prior)
+        def scoring_projection(index):
+            cards = []
+            for row in contexts:
+                family = row["family_id"]
+                p = progressive.publication_state(index[family])
+                if p["analysis_state"] == "analyzed_not_fit":
+                    continue
+                scenario = progressive.selected_scenario(row, p.get("fit"))
+                if p["analysis_state"] == "analyzed_fit" and scenario.get("disposition") != "INCLUDE":
+                    continue
+                purchase = row.get("purchase") or {}
+                end = publication.model.timestamp(purchase.get("sale_end_utc"))
+                if end and end <= when:
+                    continue
+                card = {
+                    "id": family, "family_type": row.get("family_type"),
+                    "title": purchase.get("title"),
+                    "base_appids": (row.get("semantic_condition") or {}).get("base_appids")
+                                   or (families.get(family) or {}).get("base_appids") or [],
+                    "wishlist": bool((row.get("context_only") or {}).get("wishlist")),
+                    "fit": p.get("fit"), "sale_end_utc": purchase.get("sale_end_utc"),
+                    "current_price_rub": purchase.get("current_price_rub_display"),
+                    "practical": {},
+                }
+                progressive.apply_state_fields(card, p)
+                cards.append(card)
+            return progressive.prepare_personal_projection(cards, when)
+        payload = deep_lite.load(root / "data/production/pre_ai/chatgpt_payload.json")
+        old_cards, new_cards = scoring_projection(before), scoring_projection(idx)
+        self.assertEqual([x["id"] for x in old_cards], [x["id"] for x in new_cards])
+        self.assertEqual({x["id"]: x.get("personal_score") for x in old_cards},
+                         {x["id"]: x.get("personal_score") for x in new_cards})
+        observations = publication.model.load(publication.SIDE)
+        self.assertTrue(publication.usable(observations, payload["source_mailing_updated_at_utc"], when))
+        archive = collect(publication.model.timestamp(observations["observed_at_utc"]))
+        def replay(cards):
+            result = {}
+            with scoped_patch("collect_purchase_archive_history_v3.collect", return_value=archive):
+                publication.attach_view(result, cards, payload, when)
+            self.assertEqual(result["purchase_v3_status"]["status"], "available", result)
+            final.annotate_v3_provisional(result, cards)
+            final.project_v3_catalog(result, cards, visual, when)
+            result["purchase_ranking_authority"] = publication.RANKING_AUTHORITY
+            result["purchase_v3_view"].update(canonical_v2_retained=False,
+                ranking_authority=publication.RANKING_AUTHORITY)
+            publication.seal_verified_view(result, when)
+            rendered = publication.verified_diagnostic_cards(result)
+            self.assertEqual(len(rendered), 100)
+            return rendered
+        old_top, new_top = replay(old_cards), replay(new_cards)
+        def ranks(cards):
+            return [(c["id"], c["purchase_v3"]["offer_id"], c["purchase_v3"]["score"]) for c in cards]
+        self.assertEqual(ranks(old_top), ranks(new_top))
+        full_top_counts = {"current": 0, "provisional": 0, "unassessed": 0}
+        for c in new_top:
+            source_name = c.get("analysis_semantic_source")
+            kind = {"deep_lite": "current", "deep_lite_last_accepted": "provisional"}.get(source_name, "unassessed")
+            full_top_counts[kind] += 1
+        self.assertTrue(full_top_counts["current"] > 0)
+        self.assertEqual(full_top_counts["unassessed"], 0)
+        self.assertTrue(all(c["analysis_semantic_source"] == "deep_lite_last_accepted" for c in old_top))
+        with scoped_patch.object(deep_lite, "accepted_current_index", return_value=selected), \
+             scoped_patch.object(progressive, "build_lite_publication_index", return_value=idx):
+            metrics = site_status.build_deep_lite_metrics(source)
+        self.assertEqual((metrics["deep_lite_accepted_count"], metrics["deep_lite_fit_count"],
+                          metrics["deep_lite_not_fit_count"], metrics["deep_lite_insufficient_count"],
+                          metrics["deep_lite_ready_count"]), (67, 67, 0, 0, 354))
+        status = deep_lite.load(root / "data/production/site/current_status.json")["processing_status"]
+        self.assertEqual(status["dossier_accepted_count"], 0)
+        self.assertEqual(status["dossier_v3_queue_progress"]["fresh"], 421)
+        print("FULL_FROZEN_V3_REPLAY", json.dumps({
+            "full_scoring_scope": len(new_cards), "before_top100": {"current": 0, "provisional": 100},
+            "after_top100": full_top_counts, "same_order_and_scores": True,
+            "matches_original_published_top100": ranks(old_top) == ranks(cards_from_snapshot),
+            "site_metrics": metrics,
+        }, sort_keys=True))
+        self.assertEqual(state, saved)
+        print("FROZEN_REPIN_CENSUS", json.dumps({
+            "scope": len(bindings), "ready_dossiers": len(source["items"]),
+            "old_current": 0, "new_current": len(selected), "today_current": 38,
+            "pending": len(rebuilt["items"]), "fixed_published_top100": counts,
+            "excluded_context": 1, "outside_scope": 3,
+        }, sort_keys=True))
 
 
 if __name__=="__main__":
