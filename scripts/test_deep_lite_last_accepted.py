@@ -284,6 +284,105 @@ class LastAccepted(unittest.TestCase):
             else:
                 counts["unassessed"] += 1
         self.assertEqual(counts, {"current": 17, "provisional": 83, "unassessed": 0})
+        cards_from_snapshot = cards
+        # Re-run the actual V3 producer on the entire frozen family scope,
+        # without calling visual main(), any collectors or any network service.
+        # All commercial facts remain the exact committed observation files.
+        import purchase_v3_publication as publication
+        import build_final_visual_payload as final
+        import build_site_status as site_status
+        from collect_purchase_archive_history_v3 import collect
+        from unittest.mock import patch as scoped_patch
+        contexts = progressive.load_jsonl(progressive.PROGRESSIVE_CONTEXT)
+        self.assertEqual(len(contexts), 521)
+        families = {r["family_id"]: r for r in deep_lite.load(
+            root / "data/production/pre_ai/family_graph.json")["families"]}
+        historical = history.accepted_publication_index(state, appids={
+            e["appid"] for e, _ in selected.values()})
+        before = copy.deepcopy(idx)
+        for e, item in selected.values():
+            old = before[item["family_id"]]
+            prior = historical.get(e["appid"])
+            self.assertIsNotNone(prior)
+            old.update(analysis_state="not_analyzed", effective_analysis_source="none",
+                       analysis_semantic_source="deep_lite_pending",
+                       deep_authoritative_completed=False, last_accepted_publication=prior)
+        def scoring_projection(index):
+            cards = []
+            for row in contexts:
+                family = row["family_id"]
+                p = progressive.publication_state(index[family])
+                if p["analysis_state"] == "analyzed_not_fit":
+                    continue
+                scenario = progressive.selected_scenario(row, p.get("fit"))
+                if p["analysis_state"] == "analyzed_fit" and scenario.get("disposition") != "INCLUDE":
+                    continue
+                purchase = row.get("purchase") or {}
+                end = publication.model.timestamp(purchase.get("sale_end_utc"))
+                if end and end <= when:
+                    continue
+                card = {
+                    "id": family, "family_type": row.get("family_type"),
+                    "title": purchase.get("title"),
+                    "base_appids": (row.get("semantic_condition") or {}).get("base_appids")
+                                   or (families.get(family) or {}).get("base_appids") or [],
+                    "wishlist": bool((row.get("context_only") or {}).get("wishlist")),
+                    "fit": p.get("fit"), "sale_end_utc": purchase.get("sale_end_utc"),
+                    "current_price_rub": purchase.get("current_price_rub_display"),
+                    "practical": {},
+                }
+                progressive.apply_state_fields(card, p)
+                cards.append(card)
+            return progressive.prepare_personal_projection(cards, when)
+        payload = deep_lite.load(root / "data/production/pre_ai/chatgpt_payload.json")
+        old_cards, new_cards = scoring_projection(before), scoring_projection(idx)
+        self.assertEqual([x["id"] for x in old_cards], [x["id"] for x in new_cards])
+        self.assertEqual({x["id"]: x.get("personal_score") for x in old_cards},
+                         {x["id"]: x.get("personal_score") for x in new_cards})
+        observations = publication.model.load(publication.SIDE)
+        self.assertTrue(publication.usable(observations, payload["source_mailing_updated_at_utc"], when))
+        archive = collect(publication.model.timestamp(observations["observed_at_utc"]))
+        def replay(cards):
+            result = {}
+            with scoped_patch("collect_purchase_archive_history_v3.collect", return_value=archive):
+                publication.attach_view(result, cards, payload, when)
+            self.assertEqual(result["purchase_v3_status"]["status"], "available", result)
+            final.annotate_v3_provisional(result, cards)
+            final.project_v3_catalog(result, cards, visual, when)
+            result["purchase_ranking_authority"] = publication.RANKING_AUTHORITY
+            result["purchase_v3_view"].update(canonical_v2_retained=False,
+                ranking_authority=publication.RANKING_AUTHORITY)
+            publication.seal_verified_view(result, when)
+            rendered = publication.verified_diagnostic_cards(result)
+            self.assertEqual(len(rendered), 100)
+            return rendered
+        old_top, new_top = replay(old_cards), replay(new_cards)
+        def ranks(cards):
+            return [(c["id"], c["purchase_v3"]["offer_id"], c["purchase_v3"]["score"]) for c in cards]
+        self.assertEqual(ranks(old_top), ranks(new_top))
+        full_top_counts = {"current": 0, "provisional": 0, "unassessed": 0}
+        for c in new_top:
+            source_name = c.get("analysis_semantic_source")
+            kind = {"deep_lite": "current", "deep_lite_last_accepted": "provisional"}.get(source_name, "unassessed")
+            full_top_counts[kind] += 1
+        self.assertTrue(full_top_counts["current"] > 0)
+        self.assertEqual(full_top_counts["unassessed"], 0)
+        self.assertTrue(all(c["analysis_semantic_source"] == "deep_lite_last_accepted" for c in old_top))
+        with scoped_patch.object(deep_lite, "accepted_current_index", return_value=selected), \
+             scoped_patch.object(progressive, "build_lite_publication_index", return_value=idx):
+            metrics = site_status.build_deep_lite_metrics(source)
+        self.assertEqual((metrics["deep_lite_accepted_count"], metrics["deep_lite_fit_count"],
+                          metrics["deep_lite_not_fit_count"], metrics["deep_lite_insufficient_count"],
+                          metrics["deep_lite_ready_count"]), (67, 67, 0, 0, 354))
+        status = deep_lite.load(root / "data/production/site/current_status.json")["processing_status"]
+        self.assertEqual(status["dossier_accepted_count"], 0)
+        self.assertEqual(status["dossier_v3_queue_progress"]["fresh"], 421)
+        print("FULL_FROZEN_V3_REPLAY", json.dumps({
+            "full_scoring_scope": len(new_cards), "before_top100": {"current": 0, "provisional": 100},
+            "after_top100": full_top_counts, "same_order_and_scores": True,
+            "matches_original_published_top100": ranks(old_top) == ranks(cards_from_snapshot),
+            "site_metrics": metrics,
+        }, sort_keys=True))
         self.assertEqual(state, saved)
         print("FROZEN_REPIN_CENSUS", json.dumps({
             "scope": len(bindings), "ready_dossiers": len(source["items"]),
