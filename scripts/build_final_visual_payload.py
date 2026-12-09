@@ -1229,6 +1229,7 @@ def main():
     processing_status['deep_lite_active'] = deep_lite.contract()['active']
     annotate_v3_provisional(ready, ready['items'])
     project_v3_catalog(ready, ready['items'], previous_visual, datetime.now(timezone.utc))
+    purchase_v3_publication.project_selected_offer_savings(ready)
     # Seal only an actual fresh full-scope result. Historical carry is exact
     # and does not pass through projection or current commercial calculation.
     if isinstance(ready.get('purchase_v3_view'), dict):

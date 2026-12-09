@@ -5,6 +5,10 @@
 
 `DIRECTOR_HANDOFF_CURRENT.md` is the required compact entry point for the next Director chat. Do not reconstruct context by broadly scanning GitHub; read the handoff + current top Board state, then inspect only exact files needed for the user's current request.
 
+## НОВОЕ НАЗНАЧЕНИЕ — экономия в рублях и десять сортировок V3, 2026-12-09
+- **НОВЫЙ ЧАТ — ЧАТ 1**: `purchase-v3-savings-sort-integrity-01` → `WORKER_TASK_PURCHASE_V3_SAVINGS_SORT_INTEGRITY_01.md`. Владелец согласовал исправление после скриншота 17:07: 100/100 current RUB и 0/100 original RUB; исходные цены только с доказанной идентичностью выбранного предложения, не anchor; conditional estimate отдельно и честно, unknown last. Проверить все десять существующих сортировок на реальном V3, формулу/порядок рейтинга и расписания не менять. Один source PR, existing CI, без ручного production/semantic.
+- Предыдущий `deep-lite-compatible-accepted-reuse-01` завершён по #926 (merged 42c76f343e2b3c2562574695a2de12d55b9a8641, 13/13 PR workflows success, live 107 current/521, 25 current/75 provisional top100, build/deploy success). ЧАТ 1 освобождён перед новым назначением.
+
 ## НОВОЕ НАЗНАЧЕНИЕ — восстановление актуальности Deep Lite при неизменном профиле, 2026-12-09
 - **НОВЫЙ ЧАТ — ЧАТ 1**: `deep-lite-compatible-accepted-reuse-01` → `WORKER_TASK_DEEP_LITE_COMPATIBLE_ACCEPTED_REUSE_01.md`. Владелец согласовал исправление актуальности после проверки 503 сохранённых записей/0 current и 100/100 provisional видимых предложений; сегодня приняты 40. Доказан repin byte-identical профиля, но полное per-item совпадение проверять строго. GitHub-owned reconciliation, неизменные original receipts/оценки; не переисследовать совместимые игры, не выдавать несовместимые за текущие, не менять формулу или расписания. Один source PR, существующий CI, без ручного production/semantic.
 - Предыдущий `purchase-v3-only-retire-v2-ranking-01` завершён по #924 (merged 9962e8fd228edf450b370a154e2747ef1bed2606, 13/13 PR workflows success, live V3 available, build/deploy success); ЧАТ 1 освобождён перед новым назначением.

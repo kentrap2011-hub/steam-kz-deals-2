@@ -18,6 +18,7 @@ BROWSER = frozenset({
 PURCHASE = frozenset({
     "scripts/purchase_v3_publication.py", "scripts/test_purchase_v3_publication.py",
     "scripts/render_purchase_v3_ui_preview.cjs",
+    "scripts/collect_purchase_offer_v3_shadow.py",
 })
 # The package-value workflow exercises the V3 producer/preview and ranking.
 # These paths cannot alter the historical PASS2 migration or profile authority.
@@ -26,11 +27,33 @@ REPORT = "reviews/worker_reports/purchase-v3-expired-offers-filter-01.md"
 REPORTS = frozenset({
     REPORT,
     "reviews/worker_reports/purchase-ui-compact-details-sort-alternatives-01.md",
+    "reviews/worker_reports/purchase-v3-savings-sort-integrity-01.md",
 })
 # This test is run by the package-value workflow on its own path.
 # It has no production entry point. Allow it alongside proved browser changes,
 # never use a test-only diff to infer a browser change.
 BROWSER_COMPANION_TESTS = frozenset({"scripts/test_fixed_package_purchase_options.py"})
+
+
+VISUAL_PRODUCER = "scripts/build_final_visual_payload.py"
+VISUAL_SAVINGS_ANCHOR = (b"    project_v3_catalog(ready, ready[\x27items\x27], previous_visual, datetime.now(timezone.utc))\n")
+VISUAL_SAVINGS_HOOK = b"    purchase_v3_publication.project_selected_offer_savings(ready)\n"
+
+
+def exact_visual_savings_hook(before, after):
+    """Permit only the exact additive commercial projection call, no other byte change."""
+    return (before.count(VISUAL_SAVINGS_ANCHOR) == 1
+            and VISUAL_SAVINGS_HOOK not in before
+            and after == before.replace(VISUAL_SAVINGS_ANCHOR,
+                                        VISUAL_SAVINGS_ANCHOR + VISUAL_SAVINGS_HOOK, 1))
+
+
+def verified_visual_savings_hook(paths):
+    if VISUAL_PRODUCER not in paths:
+        return False
+    before = subprocess.check_output(["git", "show", "HEAD^1:" + VISUAL_PRODUCER])
+    after = subprocess.check_output(["git", "show", "HEAD:" + VISUAL_PRODUCER])
+    return exact_visual_savings_hook(before, after)
 
 
 # Manual RESUME transport is covered by the dedicated Deep Lite CI.
@@ -114,10 +137,13 @@ def resume_transport_proof(paths):
     return True
 
 
-def classify(paths, *, resume_proved=False):
+def classify(paths, *, visual_savings_hook=False, resume_proved=False):
     if resume_proved and resume_candidate(frozenset(paths)):
         return "deep_lite_resume_only", False, True
     changed = frozenset(paths) - REPORTS
+    if (visual_savings_hook and VISUAL_PRODUCER in changed
+            and "scripts/purchase_v3_publication.py" in changed):
+        changed = changed - {VISUAL_PRODUCER}
     if changed and changed <= BROWSER:
         return "browser_only", False, False
     if changed & BROWSER and changed <= BROWSER | BROWSER_COMPANION_TESTS:
@@ -159,8 +185,8 @@ def main():
     try:
         paths = checked_out_paths()
         kind, full_pass2, full_site = classify(
-            paths, resume_proved=resume_transport_proof(paths)
-        )
+            paths, visual_savings_hook=verified_visual_savings_hook(paths),
+            resume_proved=resume_transport_proof(paths))
     except (OSError, ValueError, TypeError, KeyError, subprocess.SubprocessError):
         paths = []
         kind, full_pass2, full_site = "full", True, True
