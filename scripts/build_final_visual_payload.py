@@ -1125,7 +1125,16 @@ def main():
     for index, game in enumerate(taste_sorted, 1):
         game['taste_rank'] = index
 
-    refined, final_priority_order = progressive_personalization.apply_progressive_order(refined)
+    # V3 receives the entire independent accepted personal projection before
+    # calculating historical V2 purchase diagnostics. No old price score or
+    # priority rank is an input to V3's ranking formula.
+    rank_clock = datetime.now(timezone.utc)
+    refined = progressive_personalization.prepare_personal_projection(refined, rank_clock)
+    ready['items'] = refined
+    purchase_v3_publication.attach_view(ready, list(refined), payload, rank_clock)
+    # Existing internal compatibility consumers still require the historical
+    # diagnostic envelope and rank/lookup. They never select the public view.
+    refined, final_priority_order = progressive_personalization.apply_legacy_purchase_order(refined, rank_clock)
 
     # Capture complete canonical analyzed scope before any paid top-100 cut.
     ready['giveaway_analysis_source'] = giveaway_analysis_reuse.capture_canonical_sources(
@@ -1135,7 +1144,6 @@ def main():
     ready['item_count'] = len(refined)
     processing_status = progressive_personalization.stamp_processing_status(ready)
     processing_status['deep_lite_active'] = deep_lite.contract()['active']
-    purchase_v3_publication.attach_view(ready, list(ready['items']), payload, datetime.now(timezone.utc))
     annotate_v3_provisional(ready, ready['items'])
     project_v3_catalog(ready, ready['items'], previous_visual, datetime.now(timezone.utc))
     # Seal only an actual fresh full-scope result. Historical carry is exact

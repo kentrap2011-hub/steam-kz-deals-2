@@ -740,7 +740,8 @@ def build_purchase_breakdown(game, policy=None):
     }
 
 
-def build_score_breakdown(game, policy):
+def build_personal_breakdown(game, policy):
+    """Shared accepted personal projection; never read prices or compute V2 purchase points."""
     model = policy['score_model']
     digits = int(model.get('round_digits', 1))
     personal_cfg = model['personal']
@@ -762,11 +763,6 @@ def build_score_breakdown(game, policy):
     personal_raw = sum(_as_number(row.get('points')) for row in personal_components)
     personal_score = _round(_clamp(personal_raw, 0, _as_number(personal_cfg.get('max'))), digits)
 
-    purchase = build_purchase_breakdown(game, policy)
-    total = _round(
-        _clamp(personal_score + purchase['purchase_score'], 0, _as_number(model.get('total_max'))),
-        digits,
-    )
     precision = {
         'code': taste['source'],
         'label': taste['source_label'],
@@ -774,16 +770,72 @@ def build_score_breakdown(game, policy):
     }
 
     return {
-        'contract': policy['contract'],
-        'total_score': total,
-        'total_max': _as_number(model.get('total_max')),
         'personal_score': personal_score,
         'personal_max': _as_number(personal_cfg.get('max')),
         'personal_label': personal_cfg.get('label') or 'Насколько подходит тебе',
-        **purchase,
         'personal_components': personal_components,
         'precision': precision,
     }
+
+
+def build_score_breakdown(game, policy):
+    """Historical V2 score envelope; shared personal points are independent."""
+    return combine_legacy_purchase_breakdown(game, policy, build_personal_breakdown(game, policy))
+
+
+def combine_legacy_purchase_breakdown(game, policy, personal):
+    model = policy['score_model']
+    digits = int(model.get('round_digits', 1))
+    purchase = build_purchase_breakdown(game, policy)
+    total = _round(
+        _clamp(personal['personal_score'] + purchase['purchase_score'], 0, _as_number(model.get('total_max'))),
+        digits,
+    )
+    return {
+        'contract': policy['contract'],
+        'total_score': total,
+        'total_max': _as_number(model.get('total_max')),
+        'personal_score': personal['personal_score'],
+        'personal_max': personal['personal_max'],
+        'personal_label': personal['personal_label'],
+        **purchase,
+        'personal_components': personal['personal_components'],
+        'precision': personal['precision'],
+    }
+
+
+def stamp_personal_projection(game, policy, now):
+    """Prepare V3's independent accepted personal score and non-commercial metadata."""
+    urgency_rank, urgency_code = sale_expiry_urgency(game, now)
+    game['sale_expiry_urgency'] = urgency_code
+    game['sale_expiry_urgency_rank'] = urgency_rank
+    game['practical_or_personal_risk_rank'] = practical_risk_rank(game, policy)
+    game['risk_status'] = build_risk_status(game, policy)
+    breakdown = build_personal_breakdown(game, policy)
+    game['score_breakdown'] = breakdown
+    game['personal_score'] = breakdown['personal_score']
+    risk_component = next(
+        (row for row in breakdown['personal_components'] if row['id'] == 'risk'),
+        None,
+    )
+    game['risk_status']['score_penalty'] = (
+        -_as_number(risk_component.get('points')) if risk_component else 0
+    )
+
+
+def stamp_legacy_purchase_diagnostics(game, policy):
+    """Legacy envelope only. No ranking or personal recalculation here."""
+    breakdown = combine_legacy_purchase_breakdown(game, policy, game['score_breakdown'])
+    game['score_breakdown'] = breakdown
+    game['total_score'] = breakdown['total_score']
+    game['purchase_score'] = breakdown['purchase_score']
+    game['purchase_route'] = breakdown['purchase_route']
+    game['package_value_points'] = (
+        max(0.0, _as_number(breakdown.get('package_score_delta_vs_standalone'), 0))
+        if breakdown.get('purchase_route') == 'fixed_package'
+        else 0.0
+    )
+    game['savings_rub'] = breakdown.get('standalone_savings_rub')
 
 
 def factor_value(name, game, now, policy):
@@ -873,30 +925,8 @@ def apply_final_priority_order(items, now=None, policy_path=POLICY):
     order = list(policy['completed_fit_stage_order'])
 
     for game in items:
-        urgency_rank, urgency_code = sale_expiry_urgency(game, now)
-        game['sale_expiry_urgency'] = urgency_code
-        game['sale_expiry_urgency_rank'] = urgency_rank
-        game['practical_or_personal_risk_rank'] = practical_risk_rank(game, policy)
-        game['risk_status'] = build_risk_status(game, policy)
-        game['score_breakdown'] = build_score_breakdown(game, policy)
-        breakdown = game['score_breakdown']
-        game['total_score'] = breakdown['total_score']
-        game['personal_score'] = breakdown['personal_score']
-        game['purchase_score'] = breakdown['purchase_score']
-        game['purchase_route'] = breakdown['purchase_route']
-        game['package_value_points'] = (
-            max(0.0, _as_number(breakdown.get('package_score_delta_vs_standalone'), 0))
-            if breakdown.get('purchase_route') == 'fixed_package'
-            else 0.0
-        )
-        game['savings_rub'] = breakdown.get('standalone_savings_rub')
-        risk_component = next(
-            (row for row in breakdown['personal_components'] if row['id'] == 'risk'),
-            None,
-        )
-        game['risk_status']['score_penalty'] = (
-            -_as_number(risk_component.get('points')) if risk_component else 0
-        )
+        stamp_personal_projection(game, policy, now)
+        stamp_legacy_purchase_diagnostics(game, policy)
 
     items.sort(key=lambda game: sort_key(game, order, now, policy))
     for index, game in enumerate(items, 1):

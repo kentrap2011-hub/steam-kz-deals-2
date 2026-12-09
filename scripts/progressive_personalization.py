@@ -890,52 +890,57 @@ def _priority_vs_next(current, next_game):
     }
 
 
-def apply_progressive_order(items, now=None):
-    """Apply canonical Deep-first order without comparing scores across stages."""
+def prepare_personal_projection(items, now=None):
+    """Prepare full eligible scope for V3 without calculating or sorting V2 purchase scores."""
     now = now or datetime.now(timezone.utc)
-    contract = load_contract()
+    policy = priority_ranking.load_final_policy()
     visible = [
         game for game in items
         if game.get('analysis_state') in {'analyzed_fit', 'analysis_incomplete', 'not_analyzed'}
     ]
-
-    deep_fit = []
-    fast_fit = []
-    unresolved = []
     for game in visible:
         stage = stamp_ranking_stage(game)
-        if stage == 'deep_fit':
-            deep_fit.append(game)
-        elif stage == 'fast_fit':
-            fast_fit.append(game)
+        if stage in {'deep_fit', 'fast_fit'}:
+            priority_ranking.stamp_personal_projection(game, policy, now)
         elif stage in {'analysis_incomplete', 'not_analyzed'}:
-            unresolved.append(game)
+            strip_unresolved_personalization(game)
         else:
             raise ValueError(f'visible game missing canonical ranking stage: {game.get("id")}')
+    return visible
 
-    # Score calculation remains exactly the existing V2 scorer, but Deep and
-    # provisional/Fast rows are scored/sorted independently so score can never
-    # cross the authority-stage boundary.
-    for group in (deep_fit, fast_fit):
-        if group:
-            priority_ranking.apply_final_priority_order(group, now=now)
-            for game in group:
-                game.pop('personalized_priority_rank', None)
-                game.pop('priority_rank', None)
-                game.pop('priority_factors', None)
-                game.pop('priority_vs_next', None)
-                game.pop('deterministic_purchase_score', None)
 
-    for game in unresolved:
-        urgency_rank, urgency_code = priority_ranking.sale_expiry_urgency(game, now)
-        purchase = priority_ranking.build_purchase_breakdown(game)
-        game['sale_expiry_urgency'] = urgency_code
-        game['sale_expiry_urgency_rank'] = urgency_rank
-        game['deterministic_purchase_score'] = purchase['purchase_score']
-        game['purchase_route'] = purchase['purchase_route']
-        game['purchase_score'] = purchase['purchase_score']
-        game['progressive_purchase_breakdown'] = purchase
-        strip_unresolved_personalization(game)
+def apply_legacy_purchase_order(items, now=None):
+    """Non-public compatibility envelope for current legacy consumers.
+
+    The caller has already prepared personal evidence. The redundant old
+    per-stage sort is retired: only the historical cross-stage ordering is
+    retained for its existing validators/lookup/review consumers.
+    """
+    now = now or datetime.now(timezone.utc)
+    contract = load_contract()
+    policy = priority_ranking.load_final_policy()
+    deep_fit, fast_fit, unresolved = [], [], []
+    for game in items:
+        stage = game['ranking_stage']
+        if stage in {'deep_fit', 'fast_fit'}:
+            priority_ranking.stamp_legacy_purchase_diagnostics(game, policy)
+            for field in ('personalized_priority_rank', 'priority_rank', 'priority_factors',
+                          'priority_vs_next', 'deterministic_purchase_score'):
+                game.pop(field, None)
+            (deep_fit if stage == 'deep_fit' else fast_fit).append(game)
+        elif stage in {'analysis_incomplete', 'not_analyzed'}:
+            urgency_rank, urgency_code = priority_ranking.sale_expiry_urgency(game, now)
+            purchase = priority_ranking.build_purchase_breakdown(game, policy)
+            game['sale_expiry_urgency'] = urgency_code
+            game['sale_expiry_urgency_rank'] = urgency_rank
+            game['deterministic_purchase_score'] = purchase['purchase_score']
+            game['purchase_route'] = purchase['purchase_route']
+            game['purchase_score'] = purchase['purchase_score']
+            game['progressive_purchase_breakdown'] = purchase
+            strip_unresolved_personalization(game)
+            unresolved.append(game)
+        else:
+            raise ValueError(f'unprepared compatibility row: {game.get("id")}')
 
     ordered = sorted(deep_fit + fast_fit + unresolved, key=_default_ranking_key)
     for index, game in enumerate(ordered, 1):
@@ -946,6 +951,12 @@ def apply_progressive_order(items, now=None):
         game['priority_vs_next'] = _priority_vs_next(game, next_game)
 
     return ordered, list((contract.get('sorting') or {})['canonical_default_order'])
+
+
+def apply_progressive_order(items, now=None):
+    """Compatibility entry point for older partial producers and validators."""
+    now = now or datetime.now(timezone.utc)
+    return apply_legacy_purchase_order(prepare_personal_projection(items, now), now)
 
 
 

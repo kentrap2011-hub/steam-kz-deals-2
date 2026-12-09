@@ -16,6 +16,45 @@ class PublicationTest(unittest.TestCase):
         self.now=datetime.now(timezone.utc)
         self.source=(self.now-timedelta(minutes=10)).isoformat()
 
+    def test_v3_personal_projection_independent_of_legacy_purchase_score(self):
+        import priority_ranking as rank
+        import progressive_personalization as progressive
+        rows=[
+            {'id':'game:1','title':'Current','base_appids':['1'],'family_type':'base_game',
+             'analysis_state':'analyzed_fit','ranking_stage':'deep_fit','fit':'strong',
+             'analysis_semantic_source':'deep_lite','deep_lite_fit_points':42.125,
+             'wishlist':True,'current_price_rub':100},
+            {'id':'game:2','title':'Prior','base_appids':['2'],'family_type':'base_game',
+             'analysis_state':'analyzed_fit','ranking_stage':'deep_fit','fit':'moderate',
+             'analysis_semantic_source':'deep_lite_last_accepted','deep_lite_fit_points':35,
+             'deep_lite_publication':{'refresh_pending':True},'current_price_rub':500},
+            {'id':'game:3','title':'Pending','base_appids':['3'],'family_type':'base_game',
+             'analysis_state':'not_analyzed','ranking_stage':'not_analyzed','current_price_rub':20},
+        ]
+        with patch.object(rank,'build_purchase_breakdown',side_effect=AssertionError('legacy scorer invoked')):
+            projected=progressive.prepare_personal_projection(deepcopy(rows),self.now)
+            accepted=m.accepted_game_index(projected)
+            self.assertEqual(set(accepted),{'1','2'})
+            self.assertEqual(accepted['1']['personal_score'],46.1)
+            self.assertEqual(accepted['2']['personal_score'],35)
+            self.assertTrue(accepted['2']['deep_lite_publication']['refresh_pending'])
+            self.assertTrue(all('total_score' not in x and 'priority_rank' not in x for x in projected))
+        legacy,_=progressive.apply_legacy_purchase_order(deepcopy(projected),self.now)
+        legacy_index=m.accepted_game_index(legacy)
+        self.assertEqual({k:v['personal_score'] for k,v in accepted.items()},
+                         {k:v['personal_score'] for k,v in legacy_index.items()})
+        self.assertEqual({k:v['ranking_stage_rank'] for k,v in accepted.items()},
+                         {k:v['ranking_stage_rank'] for k,v in legacy_index.items()})
+        self.assertEqual([x['priority_rank'] for x in legacy],[1,2,3])
+        # Exact old personal calculation compared against original Git code on
+        # both accepted and pending paths; no external fetch or rescoring.
+        historical=p.git_bytes('show',p.ARCHIVE_ORIGIN['prepared_commit']+':scripts/priority_ranking.py')
+        old={}
+        exec(compile(historical,'historical_priority_ranking.py','exec'),old)
+        policy=rank.load_final_policy()
+        for row in rows[:2]:
+            self.assertEqual(rank.build_score_breakdown(row,policy),old['build_score_breakdown'](row,policy))
+
     def test_source_age_and_binding(self):
         doc={'status':'complete','source_mailing_updated_at_utc':self.source,
              'observed_at_utc':self.now.isoformat(),'bindings':{'x':'y'}}

@@ -33,9 +33,14 @@ def digest(path):
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
 
+PERSONAL_PROJECTION_FILES=('scripts/priority_ranking.py','scripts/progressive_personalization.py',
+                           'config/final_ranking_policy.json')
+
+
 def bindings():
     # Visibility changes do not invalidate already collected commercial facts.
     result={p:digest(ROOT/p) for p in FILES if p!='config/purchase_v3_publication.json'}
+    result.update({p:digest(ROOT/p) for p in PERSONAL_PROJECTION_FILES})
     cfg=model.load(CONFIG)
     cfg.pop('mode',None)
     result['config/purchase_v3_publication.json']=hashlib.sha256(
@@ -499,7 +504,7 @@ def recover_registered_legacy_view(ready,previous,now):
                 return False
         old_bindings=view['bindings']
         current_bindings=bindings()
-        if set(old_bindings)!=set(current_bindings):
+        if set(old_bindings)!=set(FILES) or set(current_bindings)!=set(FILES)|set(PERSONAL_PROJECTION_FILES):
             return False
         for path in FILES:
             historical=git_bytes('show',prepared+':'+path)
@@ -514,6 +519,25 @@ def recover_registered_legacy_view(ready,previous,now):
             if path not in ('config/purchase_v3_publication.json','scripts/purchase_v3_publication.py',
                             'scripts/project_purchase_model_v3_site_preview.py') and old_bindings[path]!=current_bindings[path]:
                 return False
+        # The shared personal extraction preserves the original exact component
+        # implementations and policy. Bind the new sources on future carry.
+        old_rank=git_bytes('show',prepared+':scripts/priority_ranking.py').decode()
+        new_rank=(ROOT/'scripts/priority_ranking.py').read_text(encoding='utf-8')
+        for name in ('_as_number','_round','_clamp','_taste_component','_wishlist_component',
+                     '_achievement_component','_duration_component','_risk_component','_effective_risk_codes'):
+            if ast.dump(function_ast(old_rank,name))!=ast.dump(function_ast(new_rank,name)):
+                return False
+        # Exact personal calculation/precision statements, excluding the old
+        # purchase and total operations and the combined return envelope.
+        old_body=function_ast(old_rank,'build_score_breakdown').body
+        new_body=function_ast(new_rank,'build_personal_breakdown').body
+        new_body=[node for node in new_body if not isinstance(node,ast.Expr)]
+        old_body=[node for node in old_body if not (isinstance(node,ast.Assign) and
+                   any(isinstance(t,ast.Name) and t.id in ('purchase','total') for t in node.targets))]
+        if ast.dump(ast.Module(body=old_body[:-1],type_ignores=[]))!=ast.dump(ast.Module(body=new_body[:-1],type_ignores=[])):
+            return False
+        if git_bytes('show',prepared+':config/final_ranking_policy.json')!=(ROOT/'config/final_ranking_policy.json').read_bytes():
+            return False
         # The reviewed #921 change added only RUB/expiry presentation metadata;
         # historical alternatives are not presented as active offers.
         if git_blob(ROOT/'scripts/project_purchase_model_v3_site_preview.py')!=ARCHIVE_COMPATIBLE_PROJECTOR_BLOB:
