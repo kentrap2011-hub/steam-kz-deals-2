@@ -1,13 +1,49 @@
 # ЧАТ 1 — purchase-v3-savings-sort-integrity-01
 
-Status: needs_fix — source implementation and regressions prepared; exact PR CI/Chromium and all-mode frozen replay acceptance remain pending.
+Status: needs_fix (acceptance not yet closed: remaining exact-source CI runs in progress). Source implementation and actual Chromium ten-sort replay verified; no further defect asserted.
 
-Registration: #927, exact HEAD 7ba8a5cc2d71b85ac6317d5bcf5ab086a7f495a5. Source base 90a7105252c6b0f7d80933f3ae127e9fc4f861b4 (main). No shared handoff/registry edits while registration pending.
+Registration: #927, exact HEAD 7ba8a5cc2d71b85ac6317d5bcf5ab086a7f495a5; source base main@90a7105252c6b0f7d80933f3ae127e9fc4f861b4. Implementation PR #928, tested source HEAD 50e330bd98621c333784013925c1f7239fcf2dc0. This report-only follow-up leaves those source and test bytes unchanged. No shared handoff/registry edits while registration pending.
 
-Root cause: collector discarded exact Sub original price; producer matched URL/discount/RUB against anchor routes, while inherited anchor KZT baseline survived. No percent inversion. New optional original minor units are retained in the same response, with exact option consensus, no network/collection change; full source binding retained, previous collector bytes accepted only by exact additive byte proof and all other original gates. Historical sealed view not recalculated; browser no longer falls back to inherited V3 old prices. Fresh full projection has source/offer/membership/time/region/frozen FX evidence and a precomputed savings value; original sealed view integrity remains required. Fixed Sub and conditional paid component sums are separate descending groups, stable ties, unknown last. Conditional estimates are not checkout observations.
+## Root cause and repair
 
-Frozen snapshot inspection (read-only exact base, before new projection execution): 100 selected offers, 80 public fixed and 20 conditional. 0 original RUB. Same-cache matching package evidence identified for 43 fixed offers, original_component_prices_verified for 20 conditional; 37 fixed missing. These are candidate counts, not yet verified execution results. Strayed Lights Sub_773509 current 828 KZT, matching cached original 3600 KZT; Stronghold Collection Sub_4375 current 495 KZT, no matching same-cycle cached original, never use anchor 1850 KZT; Crypt AND Rift Bundle_49274 current estimate 1087 KZT, paid Sub_47831/740746 original component sum 9300 KZT, conditional. Frozen FX 5.543432 KZT/RUB. Later store/fixed snapshot 11:52/11:53 UTC is not the V3 observation 04:51 UTC and must not be mixed.
+collector discarded exact Sub original price; producer matched URL/discount/RUB against anchor routes, while inherited anchor KZT baseline survived. No percent inversion. New optional original minor units are retained in the same response, with exact option consensus, no network/collection change; full source binding retained, previous collector bytes accepted only by exact additive byte proof and all other original gates. Historical sealed view not recalculated; browser no longer falls back to inherited V3 old prices. Fresh full projection has source/offer/membership/time/region/frozen FX evidence and a precomputed savings value; original sealed view integrity remains required. Fixed Sub and conditional paid component sums are separate descending groups, stable ties, unknown last. Conditional estimates are not checkout observations.
 
-No formula, rank, scope, schedule, semantic/recovery, production dispatch, state/history, or self-merge changes. Browser only reads producer savings and groups comparable metrics. Initial source HEAD 99d7263aee50d2341add7e8fb2b4cee6709a86e1: synthetic browser regression passed; actual Chromium 320 detected unknown old-price text changed from dash to empty (corrected). Title mode also corrected to selected offer rather than anchor title. Existing Chromium suite extended to replay actual matching source and independently compare all ten DOM orders, stable ties, rank badges, labels and navigation for each width; pending exact-head execution. Container cannot resolve GitHub, connector used for source access. Actual Chromium and exact PR-head CI must be checked before approval; all ten actual sort order coverage and after counts still require executable verification.
+Title mode additionally used the anchor's title rather than selected offer title. V3 local title ordering now uses displayed offer title, retains incoming order on equal titles, and places missing titles last. Other sorting formulas unchanged. Unknown old price remains an em dash; conditional baseline is not displayed as an observed regular price.
 
-Next step: complete exact-head CI and frozen replay/browser evidence; fix any failures before Director acceptance. Publication/readback separate.
+## Actual frozen replay
+
+Base visual generated 2026-12-09T12:00:35.768820+00:00; V3 source 2026-12-09T04:50:02.327793+00:00, observed 04:51:35.608137 UTC. Bound KZ and frozen FX 5.543432 KZT/RUB. 100 rows: 80 fixed and 20 conditional. Before: 0/100 original RUB; inherited original KZT not evidence. After: producer replay 43 exact fixed, 20 conditional estimates, 37 unknown fixed. Unknown fixed baseline not preserved from the anchor. No current prices, offer IDs, V3 ranks, or semantic evidence changed.
+
+| Sort | Before known / unknown | After known / unknown | Conditional offers among known |
+|---|---:|---:|---:|
+| Canonical | 100 / 0 | 100 / 0 | 20 (not a price estimate metric) |
+| Taste | 25 / 75 | 25 / 75 | 3 (personal score, not price) |
+| Points per 100 RUB | 100 / 0 | 100 / 0 | 20 |
+| Cheapest | 100 / 0 | 100 / 0 | 20 |
+| Discount | 100 / 0 | 100 / 0 | 20 (lower bound) |
+| Savings | 0 / 100 | 63 / 37 | 20 (separate group) |
+| Expiry | 100 / 0 | 100 / 0 | 20 (not price) |
+| Title | 100 / 0 | 100 / 0 | 20 (not price) |
+| Added newest | 100 / 0 | 100 / 0 | 20 (not price) |
+| Added oldest | 100 / 0 | 100 / 0 | 20 (not price) |
+
+Taste unknown because only current accepted Deep Lite scores are eligible; 75 provisional preserved, not reclassified. Savings unknown because exact same-offer original amount not captured in old source, with no compatible component evidence. Future original minor units are captured from existing response, conflicting values fail closed.
+
+### Examples
+* Strayed Lights Sub_773509: exact cached package evidence 3600 KZT -> 649.42 RUB, current 828 KZT -> 149.37 RUB, savings 500.05 RUB.
+* Stronghold Collection Sub_4375: 495 KZT -> 89.29 RUB; original and savings unknown, five entitlements, never substitute standalone anchor price. Later store/fixed snapshot 11:52/11:53 UTC is not the bound V3 observation at 04:51 UTC.
+* Crypt AND Rift Bundle_49274: paid packages 47831/740746, paid entitlements 247080/2073250, compatible original component sum 4100+5200=9300 KZT -> 1677.66 RUB; current estimate 1087 KZT -> 196.09 RUB, approximate savings 1481.57 RUB versus component sum. Not checkout verification; discount >=88% distinct from public discount 84%.
+* Conditional group follows exact fixed group; descending within each group, unknown last, stable ties. Historical old view never repriced or resealed on live data.
+
+## Executable evidence
+
+Initial head 99d7263aee50d2341add7e8fb2b4cee6709a86e1: synthetic browser passed; actual Chromium detected missing-price empty text rather than dash. Fixed without weakening regression. Tested source HEAD 50e330bd98621c333784013925c1f7239fcf2dc0:
+* [Browser workflow 48314184515](https://github.com/kentrap2011-hub/steam-kz-deals-2/actions/runs/48314184515) success: synthetic browser job 148339036008 and real Chromium job 148339035347 success. Log V3_ACTUAL_PROJECTED_TEN_SORTS at 320, 393, 1440 widths; all 100 rows on each, actual producer replay and independent expected ordering for every mode, rank badges, labels, navigation. Each log reports 43 verified_fixed, 20 conditional_estimate, 37 unknown. V3_EXACT_AFTER_SKYHILL_BUNDLE_SORT_SEARCH_RELOAD_FAIL_CLOSED_AND_HISTORICAL_OK 393. Existing prior checks retained.
+* Package workflow 48314184568: validate job 148339035746 success; shadow-v3 job 148339035219 in progress at report observation. Frozen producer test adds exact examples, unknown and conflicting prices, wrong membership, tamper rejection and exact additive collector compatibility.
+* Success: site task registry, site Deep count queue, giveaway identity, Deep site mirror UI, production shortlist validation, backlog dispositions, site deploy isolation, browser. Remaining site publication resilience, Deep Lite one-pass, Progressive PASS 2 core, package shadow-v3 not yet concluded at report observation.
+
+Container cannot resolve github.com; source inspected through connector. Actual automated GitHub CI/Chromium evidence above is authoritative, not a local execution claim.
+
+No production dispatch, semantic work, new collection phase, schedule, retry loop, state/history modification, ranking formula change, V2 fallback, or self-merge. Existing collection and publication only. No claim live publication. #927 registration not merged at last check.
+
+Next step: director checks registration and exact PR-head validation (including remaining CI), then normal source acceptance if green; publication/readback separately through ordinary route.
