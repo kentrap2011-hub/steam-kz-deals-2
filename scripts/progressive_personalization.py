@@ -561,6 +561,8 @@ def build_state_index(context_rows=None, projection_doc=None, taste_entries=None
                 'dossier_content_sha256': lite_entry['dossier_content_sha256'],
             } if lite_complete else None
         )
+        if lite_complete and lite_work.get('current_compatibility'):
+            state['deep_lite']['current_compatibility'] = deepcopy(lite_work['current_compatibility'])
         state['deep_lite_fit_points'] = (
             lite_entry['fit_points'] if lite_complete and lite_entry['fit_status'] == 'fit'
             else None
