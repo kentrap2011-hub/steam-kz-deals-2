@@ -413,8 +413,8 @@ function renderFeed(){
   if(scoreBadge){
     const show=!g.purchase_v3&&personalized&&score?.personal_score!=null&&score?.personal_max!=null&&Number.isFinite(Number(score.personal_score))&&Number.isFinite(Number(score.personal_max))&&Number(score.personal_max)>0;
     scoreBadge.classList.toggle('hidden',!show&&!g.purchase_v3);
-    scoreBadge.title=show&&g.deep_lite_publication?'Предыдущий профиль: '+g.deep_lite_publication.profile_semantic_sha256+' · принято '+g.deep_lite_publication.accepted_at_utc:'';
-    scoreBadge.textContent=g.purchase_snapshot_stale?'Личная оценка на дату снимка':g.purchase_v3?(progressiveUi().currentPersonalScore(g)==null?'Оценка ожидается':'Личная оценка: '+v3Number(progressiveUi().currentPersonalScore(g))+'/60'):show?(g.deep_lite_publication?'Прежний личный балл (ожидает обновления): ':'Личный балл: ')+Number(score.personal_score).toLocaleString('ru-RU',{maximumFractionDigits:1})+'/'+Number(score.personal_max).toLocaleString('ru-RU',{maximumFractionDigits:0}):'';
+    scoreBadge.title=(show||g.purchase_v3)&&g.deep_lite_publication?'Предыдущий профиль: '+g.deep_lite_publication.profile_semantic_sha256+' · принято '+g.deep_lite_publication.accepted_at_utc:'';
+    scoreBadge.textContent=g.purchase_snapshot_stale?'Личная оценка на дату снимка':g.purchase_v3?progressiveUi().personalScoreLabel(g):show?(g.deep_lite_publication?'Прежний личный балл (ожидает обновления): ':'Личный балл: ')+Number(score.personal_score).toLocaleString('ru-RU',{maximumFractionDigits:1})+'/'+Number(score.personal_max).toLocaleString('ru-RU',{maximumFractionDigits:0}):'';
   }
   $('histPrice').textContent=g.purchase_v3?(V3_HISTORY[g.purchase_v3.history_quality]||'История не подтверждена'):g.previously_free?'Ранее была бесплатной':`Ист. минимум: ${g.historical_minimum_rub==null?'нет данных':fmtRub(g.historical_minimum_rub)}`;
   $('deadline').textContent=(g.purchase_snapshot_stale?'По снимку: ':'')+deadlineText(g.sale_end_utc);$('summary').textContent=g.summary||'Краткое описание пока недоступно.';
