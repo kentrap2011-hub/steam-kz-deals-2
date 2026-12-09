@@ -1,3 +1,8 @@
+## Deep Lite RESUME — owner minimal transport correction (2026-12-09)
+
+- Source branch `fix/deep-lite-resume-minimal-transport-20261209`; implementation complete, Code Mode synthetic mixed legacy/new transport smoke PASS. Exact final HEAD CI and Director review/merge pending. No production execution, live Library mutation, schedule or scoring change.
+- Worker report: `reviews/worker_reports/deep-lite-resume-minimal-transport-20261209.md`. Main stays authoritative until reviewed merge; all other handoffs preserved.
+
 ## Deep Lite RESUME — dated filenames and 40-result submissions (2026-12-07)
 - Owner-authorized source-only change on branch `fix/deep-lite-resume-batch40-dated-files-20261207`; preserve old immutable journal and all other active work. New 40-exact-current-result transport threshold with exhausted final remainder and UTC filenames. Real read-only recovery: 33/40 current, 34 total checkpoints; 7 to first submission. Synthetic direct regression passed; exact-head native CI and Director merge pending. No live dispatch, state writes, Library mutation, scoring or schedule changes. Report: `reviews/worker_reports/deep-lite-resume-batch40-dated-files-20261207.md`.
 
