@@ -118,6 +118,36 @@ class LastAccepted(unittest.TestCase):
         self.assertEqual(explanations.historical_lite_visible_positives(original),original[1:])
         self.assertEqual(original[0],"Низкая цена игры.")
 
+    def test_original_manual_candidate_requires_exact_manifest_and_self_hash(self):
+        material = {"contract": deep_lite.WORK_CONTRACT, "schema_version": 1,
+                    "mode": "production_active", "active": True, "items": []}
+        manifest = deep_lite.sha256(material)
+        path = "data/ai_inbox/deep_lite/results/batch_" + manifest + ".json"
+        work = {**material, "manual_manifest_id": manifest,
+                "manual_submission_path": path}
+        self.assertEqual(history._historical_manual_candidate(work, manifest, path), work)
+        for bad in ({**work, "active": False}, {**work, "mode": "pilot_only"},
+                    {**work, "manual_submission_path": "wrong"},
+                    {**work, "manual_manifest_id": "0"*64},
+                    {**work, "extra": "changed bytes"}):
+            self.assertIsNone(history._historical_manual_candidate(bad, manifest, path))
+        batch = {"manifest_id": manifest}
+        history._original_manual_work.cache_clear()
+        try:
+            with patch.object(history, "_committed_json", return_value=batch), \
+                 patch.object(history, "_nearby_original_manual_work", return_value=None), \
+                 patch("ingest_deep_lite.committed_manual_work", return_value=work) as fallback:
+                self.assertEqual(history._original_manual_work("a"*40, path), (work, batch))
+                fallback.assert_called_once_with(path, batch)
+            history._original_manual_work.cache_clear()
+            with patch.object(history, "_committed_json", return_value=batch), \
+                 patch.object(history, "_nearby_original_manual_work", return_value=None), \
+                 patch("ingest_deep_lite.committed_manual_work", return_value=None):
+                with self.assertRaises(ValueError):
+                    history._original_manual_work("a"*40, path)
+        finally:
+            history._original_manual_work.cache_clear()
+
     def test_real_committed_history(self):
         original=deep_lite.state()
         if not original["entries"]:
@@ -210,8 +240,15 @@ class LastAccepted(unittest.TestCase):
         with patch.object(deep_lite, "contract", return_value=old_cfg):
             self.assertEqual(deep_lite.accepted_current_index(source, state, when,
                                                               current_generation=generation), {})
-        selected = deep_lite.accepted_current_index(source, state, when,
-                                                    current_generation=generation)
+        # The real two source batches must resolve on the bounded immutable
+        # first-parent route. A future old batch may legitimately need fallback,
+        # but these frozen fixtures must not decompress the entire work history.
+        history._original_manual_work.cache_clear()
+        with patch("ingest_deep_lite.committed_manual_work",
+                   side_effect=AssertionError("frozen recent batch used full pickaxe search")):
+            selected = deep_lite.accepted_current_index(source, state, when,
+                                                        current_generation=generation)
+        print("FROZEN_REPIN_BOUNDED_MANIFEST_PROOF_OK")
         selected_ids = {e["item_id"] for e, item in selected.values()}
         candidate_ids = {e["item_id"] for e in same if any(
             deep_lite.item_id(i) == e["item_id"] for i in source["items"])}
