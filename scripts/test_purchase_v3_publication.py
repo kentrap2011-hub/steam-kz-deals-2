@@ -718,6 +718,18 @@ class PublicationTest(unittest.TestCase):
             self.assertTrue(p.usable(doc,source,clock))
             self.assertEqual(set(m.load(fixed.OUT)['packages']),{'Sub_30'})
             self.assertEqual(m.load(fx.OUT)['fx']['kzt_per_rub'],5)
+            fx_payload={'source_mailing_updated_at_utc':source,'fx_binding':{
+                k:m.load(fx.OUT)['fx'][k] for k in ('kzt_per_rub','provider_updated_at_utc')}}
+            self.assertTrue(c.bound_payload_fx_matches(doc,fx_payload))
+            self.assertTrue(p.requires_full_build(fx_payload,{},clock))
+            for key,value in (('kzt_per_rub',6),('provider_updated_at_utc','different')):
+                bad=deepcopy(fx_payload)
+                bad['fx_binding'][key]=value
+                self.assertFalse(c.bound_payload_fx_matches(doc,bad))
+                self.assertFalse(p.requires_full_build(bad,{},clock))
+                ready={}
+                p.attach_view(ready,[],bad,clock)
+                self.assertEqual(ready['purchase_v3_status']['reason'],'v3_fx_binding_mismatch')
             for key,path in c.projection_paths().items():
                 before=m.load(old_paths[key]); after=m.load(path)
                 for obj in (before,after):

@@ -290,6 +290,20 @@ def validate_bound_projection(doc, scope, now, *, paths=None, require_reusable=F
     return manifest
 
 
+def bound_payload_fx_matches(doc, payload):
+    """The canonical payload must use the exact FX projection, not another rate."""
+    if doc.get('schema_version') != 3:
+        return True
+    try:
+        frozen = pub.model.load(fx.OUT)['fx']
+        binding = payload['fx_binding']
+        return (binding['kzt_per_rub'] == frozen['kzt_per_rub']
+                == doc['projection_manifest']['fx_rate']
+                and binding['provider_updated_at_utc'] == frozen['provider_updated_at_utc'])
+    except (OSError, ValueError, TypeError, AttributeError, KeyError):
+        return False
+
+
 def same_source(path, source):
     try:
         row = pub.model.load(path)

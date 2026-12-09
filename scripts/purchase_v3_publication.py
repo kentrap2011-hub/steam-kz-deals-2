@@ -889,6 +889,11 @@ def attach_view(ready,items,payload,now):
             clear_view(ready,'missing_or_stale_collection' if collection_delayed(current,source,now)
                        else 'invalid_collection')
             return
+        if current.get('schema_version')==3:
+            from collect_commercial_snapshot_v3 import bound_payload_fx_matches
+            if not bound_payload_fx_matches(current,payload):
+                clear_view(ready,'v3_fx_binding_mismatch')
+                return
         clock=model.timestamp(current['observed_at_utc'])
         public=current['public']
         personal=current['personal']
@@ -945,12 +950,18 @@ def requires_full_build(payload, visual, now):
         expected=bindings()
         if not usable(current,source,now):
             return False
+        if current.get('schema_version')==3:
+            from collect_commercial_snapshot_v3 import bound_payload_fx_matches
+            if not bound_payload_fx_matches(current,payload):
+                return False
         view=visual.get(VIEW)
         return not (isinstance(view,dict) and visual.get('purchase_v3_status',{}).get('status')=='available'
                     and view.get('source_mailing_updated_at_utc')==source
                     and view.get('source_observation_sha256')==digest(SIDE)
                     and view.get('source_sale_sha256')==digest(SALE)
                     and view.get('bindings')==expected
+                    and (current.get('schema_version')!=3
+                         or view.get('fx_rate_from_frozen_payload')==current['projection_manifest']['fx_rate'])
                     and not any(c.get('end_utc') is not None and model.timestamp(c.get('end_utc')) is None
                                 for c in view.get('items',[])))
     except (OSError,ValueError,TypeError,AttributeError):
@@ -992,6 +1003,8 @@ def retain_or_clear_view(ready,now,previous=None):
                 or view.get('source_mailing_updated_at_utc')!=source
                 or view.get('source_observation_sha256')!=digest(SIDE)
                 or view.get('source_sale_sha256')!=digest(SALE)
+                or (doc.get('schema_version')==3
+                    and view.get('fx_rate_from_frozen_payload')!=doc['projection_manifest']['fx_rate'])
                 or any(c.get('end_utc') is not None and model.timestamp(c.get('end_utc')) is None
                        for c in view.get('items',[]))):
             clear_view(ready,'full_scope_rebuild_required')
