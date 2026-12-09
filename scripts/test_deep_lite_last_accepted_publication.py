@@ -143,6 +143,14 @@ def main():
         if current.get('schema_version') in (1,2):
             assert len(captured)==len(attach_inputs)==len(archived_inputs)==1
             compare_legacy_replay(captured[0],attach_inputs[0],archived_inputs[0],old_visual,clock)
+            # Private runner-local handoff to the pre-existing isolated
+            # commercial audit; never upload personal inputs as an artifact.
+            runner=os.environ.get('RUNNER_TEMP')
+            if runner and os.environ.get('GITHUB_ACTIONS')=='true':
+                target=Path(runner)/'v3-frozen-personal-input.json'
+                target.write_text(json.dumps({'items':attach_inputs[0][0],
+                    'payload':attach_inputs[0][1],'archive':archived_inputs[0],
+                    'previous':old_visual},ensure_ascii=False,separators=(',',':')),encoding='utf-8')
     assert len(captured)==1,'full producer did not reach pre-cap capture'
     ready=captured[0]
     items=ready['items']

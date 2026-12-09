@@ -174,10 +174,13 @@ jobs:
           import purchase_offer_model_v3_shadow as model
           import build_fixed_package_purchase_options as fixed
           import collect_purchase_archive_history_v3 as archive
+          from test_purchase_v3_real_response_parity import Capture, replay
+          import urllib.request
           out=Path(os.environ['RUNNER_TEMP'])
           side=out/'purchase-model-v3-current-observations.json'
           sale=out/'purchase-model-v3-bundle-sale-observations.json'
-          with patch.object(pub,'mode',return_value='collect'), patch.object(pub,'SIDE',side), patch.object(pub,'SALE',sale), patch.object(fixed,'OUT',out/'fixed_package_options.json'):
+          capture=Capture()
+          with patch.object(urllib.request,'urlopen',side_effect=capture), patch.object(pub,'mode',return_value='collect'), patch.object(pub,'SIDE',side), patch.object(pub,'SALE',sale), patch.object(fixed,'OUT',out/'fixed_package_options.json'):
               pub.collect_in_existing_step()
           current=model.load(side)
           assert current['status']=='complete',current
@@ -208,6 +211,7 @@ jobs:
               assert set(recovered)==set(sales['entries'])
               assert all(x['daily_prices'][0]['source_commit']==sha for x in recovered.values())
               assert all(x['observation_days']==1 for x in recovered.values())
+          replay(capture,current,out)
           print('V3_ACTUAL_OPTIMIZED_PERSISTENCE',json.dumps({'http_batches':sum(metrics['requests_by_phase'].values()),'requests_by_phase':metrics['requests_by_phase'],'pruned_bundles':metrics['optimization_audit']['pruned_bundles'],'durable_series_recovered':len(recovered),'sale_bytes':sale.stat().st_size,'current_bytes':side.stat().st_size,'isolated_git_commit':True,'production_write':False}))
           PY
       - name: Replay frozen baseline and joint live conditional ranking
@@ -239,4 +243,5 @@ jobs:
             ${{ runner.temp }}/purchase-model-v3-current-observations.json
             ${{ runner.temp }}/purchase-model-v3-bundle-sale-observations.json
             ${{ runner.temp }}/purchase-model-v3-collection-metrics.json
+            ${{ runner.temp }}/purchase-model-v3-real-response-fixture.json.gz
           if-no-files-found: warn
