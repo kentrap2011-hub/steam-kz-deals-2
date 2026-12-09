@@ -210,6 +210,8 @@ class LastAccepted(unittest.TestCase):
                 try:
                     for rel in ("scripts/deep_lite.py", "scripts/deep_lite_last_accepted.py",
                                 "scripts/progressive_personalization.py",
+                                "scripts/build_visual_feed_v2.py", "scripts/build_final_visual_payload.py",
+                                "scripts/grounded_negative_visual.py", "scripts/build_site_status.py",
                                 "scripts/test_deep_lite_last_accepted.py", "config/deep_lite_contract.json"):
                         shutil.copyfile(root / rel, frozen / rel)
                     subprocess.run([sys.executable, "scripts/test_deep_lite_last_accepted.py",
@@ -310,8 +312,35 @@ class LastAccepted(unittest.TestCase):
         cards = visual["purchase_v3_view"]["catalog_items"]
         self.assertEqual(len(cards), 100)
         self.assertTrue(all(c["analysis_semantic_source"] == "deep_lite_last_accepted" for c in cards))
+        import time
         with patch.object(deep_lite, "accepted_current_index", return_value=selected):
+            started = time.perf_counter()
             idx = progressive.build_state_index()
+            print("FROZEN_STRICT_PROJECTION_SECONDS", round(time.perf_counter() - started, 3))
+            expected_taste = deep_lite.current_fit_semantic_entries()
+        # The final renderer and the grounded-negative stage use the strict
+        # projection, never the serialized cards. It must yield precisely the
+        # same independent current semantic lookup, including every fit score.
+        with patch.object(deep_lite, "accepted_current_index",
+                          side_effect=AssertionError("duplicate acceptance lookup")):
+            actual_taste = progressive.lite_fit_entries_from_state_index(idx)
+            self.assertEqual(actual_taste, expected_taste)
+            self.assertEqual(len(actual_taste), 67)
+            started = time.perf_counter()
+            narrow = progressive.build_lite_publication_index(
+                _verified_lite_source=(source, selected))
+            print("FROZEN_SHARED_STATUS_PROJECTION_SECONDS", round(time.perf_counter() - started, 3))
+        self.assertEqual(narrow, {
+            k: {"last_accepted_publication": v.get("last_accepted_publication")}
+            for k, v in idx.items()})
+        # A caller with a different source cannot reuse the old matches.
+        with patch.object(deep_lite, "accepted_current_index", return_value=selected) as rebuild:
+            changed_source = {**source, "unexpected_test_source_change": True}
+            mismatch = progressive.build_lite_publication_index(
+                _verified_lite_source=(changed_source, {}))
+            rebuild.assert_called_once()
+            self.assertEqual(mismatch, narrow)
+        print("FROZEN_SHARED_PROJECTIONS_EQUIVALENCE_OK", len(idx), len(actual_taste))
         current_count = sum(1 for v in idx.values() if v["deep_authoritative_completed"])
         self.assertEqual(current_count, 67)
         counts = {"current": 0, "provisional": 0, "unassessed": 0}
