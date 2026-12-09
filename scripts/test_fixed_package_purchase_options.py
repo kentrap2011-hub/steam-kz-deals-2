@@ -438,7 +438,7 @@ def test_ui_has_explicit_package_block_contract():
     ]
     for fragment in stale_override:
         assert fragment not in override, f'stale package UI override contract leaked back: {fragment}'
-    assert 'package-deal-ui.js?v=purchase-v3-single-authority-20261208' in index
+    assert 'package-deal-ui.js?v=purchase-compact-20261208' in index
 
 
 def test_canonical_purchase_equivalence_config_is_purchase_only():

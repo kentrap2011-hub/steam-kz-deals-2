@@ -119,7 +119,7 @@
     const open=expanded===true;
     more.hidden=!open;
     button.setAttribute('aria-expanded',String(open));
-    button.textContent=open?'Свернуть варианты':(button.dataset.collapsedLabel||'Показать другие варианты');
+    button.textContent=open?(button.dataset.v3OtherOptions?'Скрыть другие варианты':'Свернуть варианты'):(button.dataset.collapsedLabel||'Показать другие варианты');
     return true;
   }
 
