@@ -149,6 +149,7 @@ class LastAccepted(unittest.TestCase):
         print("verified historical AppIDs",len(verified),"current provisional families",len(provisional))
 
 
+    @deep_lite.read_only_git_snapshot
     def test_frozen_repin_census(self):
         """Actual frozen 09 Dec state and canonical work; no writer or semantic run."""
         import json
@@ -162,9 +163,14 @@ class LastAccepted(unittest.TestCase):
         pin = "d9b0806a2ac6a71b508de1af2d71583f2124d244"
         expected = "74b952d3981cf09bd345cf4d8d291bab679c9f58"
         root = deep_lite.ROOT
-        actual = subprocess.check_output(
-            ["git", "-C", str(root), "hash-object", str(deep_lite.STATE)], text=True).strip()
-        if actual != expected:
+        def blob(path):
+            return subprocess.check_output(
+                ["git", "-C", str(root), "hash-object", str(path)], text=True).strip()
+        actual = blob(deep_lite.STATE)
+        if (actual != expected
+                or blob(deep_lite.SOURCE_WORK) != "56b6933d0cb502a808150bc8ab8abe0592a240e3"
+                or blob(root / "data/production/visual/current.json") != "46ae510884259c0f22f7f936d6544688fa13cf97"
+                or blob(root / "data/production/site/current_status.json") != "67c8f38a1d833ad85a60329b104ec6a07a2b79a4"):
             # Even if main advances while CI is queued, test exactly the issued
             # actual snapshot, with only the source/test overlay in a disposable checkout.
             with tempfile.TemporaryDirectory() as tmp:
