@@ -228,7 +228,7 @@ def _baseline_anchors(cfg, profile):
 
 def anchors(cfg, profile, current_state):
     # The caller supplies only the shared reconciled current selection.
-    out = _baseline_anchors(cfg, profile)
+    out = list(_baseline_anchors(cfg, profile))
     for entry in current_state.get("entries", {}).values():
         if entry.get("fit_status") == "fit" and entry.get("profile_semantic_sha256") == (
             (profile.get("semantic_bindings") or {}).get("profile_semantic_sha256")
@@ -424,6 +424,7 @@ def _accepted_matches(source, items, current_state, at, cfg):
     return out
 
 
+@read_only_git_snapshot
 def build_work(source=None, current_state=None, at=None):
     cfg = contract()
     source = source if source is not None else load(SOURCE_WORK)
