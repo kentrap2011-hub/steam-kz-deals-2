@@ -526,5 +526,61 @@ class PublicationTest(unittest.TestCase):
                 self.assertFalse(p.requires_full_build({'source_mailing_updated_at_utc':source},{},clock))
 
 
+    def test_selected_offer_savings_frozen_snapshot(self):
+        # Real immutable source, read only. Never fetch Steam or modify snapshot.
+        import subprocess
+        pin='90a7105252c6b0f7d80933f3ae127e9fc4f861b4'
+        def frozen(path):
+            return json.loads(subprocess.check_output(['git','show',pin+':'+path],cwd=p.ROOT))
+        visual=frozen('data/production/visual/current.json')
+        obs=frozen('data/production/pre_ai/purchase_v3_current_observations.json')
+        view=deepcopy(visual[p.VIEW])
+        original=deepcopy(view)
+        p.savings_projection(view,obs)
+        self.assertEqual(len(view['catalog_items']),100)
+        self.assertEqual(view['items'],original['items'])
+        self.assertTrue(p.verified_view_structure(view))
+        cards={c['purchase_v3']['offer_id']:c for c in view['catalog_items']}
+        a=cards['Sub_773509']
+        self.assertEqual(a['original_price_kzt'],3600)
+        self.assertEqual(a['savings_evidence']['status'],'verified_fixed')
+        self.assertEqual(a['savings_rub'],round(round(3600/view['fx_rate_from_frozen_payload'],2)-a['current_price_rub'],2))
+        b=cards['Sub_4375']
+        self.assertIsNone(b['original_price_kzt'])
+        self.assertIsNone(b['savings_rub'])
+        c=cards['Bundle_49274']
+        self.assertEqual(c['original_price_kzt'],9300)
+        self.assertEqual(c['savings_evidence']['status'],'conditional_estimate')
+        self.assertFalse(c['savings_evidence']['account_quote_verified'])
+        self.assertEqual(c['savings_evidence']['paid_package_ids'],['47831','740746'])
+        bad=deepcopy(view)
+        bad['catalog_items'][0]['savings_rub']=99999
+        self.assertFalse(p.verified_view_structure(bad))
+        # Future direct exact-price field is used; anchor's unrelated price is not.
+        row=next(x for x in obs['public']['public_offer_observations'] if x['id']=='Sub_4375')
+        row['public_original_price_in_cents']=330000  # synthetic response, not historical fact
+        p.savings_projection(view,obs)
+        self.assertEqual(b['original_price_kzt'],3300)
+        self.assertEqual(b['savings_evidence']['source'],'public_offer_observations')
+        row['public_original_price_in_cents']=None
+        p.savings_projection(view,obs)
+        self.assertIsNone(b['original_price_rub'])
+        row['public_original_price_in_cents']=330000
+        row['entitlement_ids']=['40970']
+        p.savings_projection(view,obs)
+        self.assertIsNone(b['savings_rub'])
+
+    def test_collector_original_price_additive_exact_only(self):
+        import collect_purchase_offer_v3_shadow as c
+        from datetime import datetime, timezone
+        item={'id':1,'item_type':1,'included_appids':[2],
+              'purchase_options':[{'packageid':1,'final_price_in_cents':5000,'original_price_in_cents':20000,'discount_pct':75}]}
+        first=c.normalize(item,'Sub_1',datetime.now(timezone.utc))
+        self.assertEqual(first['public_original_price_in_cents'],20000)
+        item['purchase_options'].append(dict(item['purchase_options'][0],original_price_in_cents=21000))
+        self.assertIsNone(c.normalize(item,'Sub_1',datetime.now(timezone.utc))['public_original_price_in_cents'])
+        self.assertEqual(p.previous_savings_collector_digest(),p.SAVINGS_PREVIOUS_COLLECTOR_SHA256)
+
+
 if __name__=='__main__':
     unittest.main()

@@ -45,6 +45,7 @@ def normalize(item, key, observed):
     if not exact or len(prices)!=1 or None in prices or next(iter(prices))<=0:
         return {'id':key,'status':'exact_public_price_unverified'}
     opt = exact[0]
+    originals = [o.get('original_price_in_cents') for o in exact]
     members = store_api.all_included_appids(item)
     # StoreBrowse can expose nested included packages; preserve their IDs and
     # flag incomplete coverage unless the underlying entitlement rows exist.
@@ -67,6 +68,7 @@ def normalize(item, key, observed):
     return {'id':key,'title':item.get('name') or opt.get('purchase_option_name'),
             'status':'public_observation_only','source':'IStoreBrowseService/GetItems KZ anonymous',
             'observed_at_utc':observed.isoformat(),'public_final_kzt':next(iter(prices)),
+            **({'public_original_price_in_cents': originals[0] if all(type(v) is int and v == originals[0] and v / 100 >= next(iter(prices)) for v in originals) else None} if not is_bundle else {}),
             'discount_percent':opt.get('discount_pct'),'entitlement_ids':[str(x) for x in members],
             'nested_package_ids':nested_ids,'membership_requires_review':not members or unresolved_nested,
             'end_utc':datetime.fromtimestamp(min(end_values),tz=timezone.utc).isoformat() if end_values else None,

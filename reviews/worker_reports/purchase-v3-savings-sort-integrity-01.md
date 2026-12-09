@@ -1,0 +1,13 @@
+# ЧАТ 1 — purchase-v3-savings-sort-integrity-01
+
+Status: needs_fix — source implementation and regressions prepared; exact PR CI/Chromium and all-mode frozen replay acceptance remain pending.
+
+Registration: #927, exact HEAD 7ba8a5cc2d71b85ac6317d5bcf5ab086a7f495a5. Source base 90a7105252c6b0f7d80933f3ae127e9fc4f861b4 (main). No shared handoff/registry edits while registration pending.
+
+Root cause: collector discarded exact Sub original price; producer matched URL/discount/RUB against anchor routes, while inherited anchor KZT baseline survived. No percent inversion. New optional original minor units are retained in the same response, with exact option consensus, no network/collection change; full source binding retained, previous collector bytes accepted only by exact additive byte proof and all other original gates. Historical sealed view not recalculated; browser no longer falls back to inherited V3 old prices. Fresh full projection has source/offer/membership/time/region/frozen FX evidence and a precomputed savings value; original sealed view integrity remains required. Fixed Sub and conditional paid component sums are separate descending groups, stable ties, unknown last. Conditional estimates are not checkout observations.
+
+Frozen snapshot inspection (read-only exact base, before new projection execution): 100 selected offers, 80 public fixed and 20 conditional. 0 original RUB. Same-cache matching package evidence identified for 43 fixed offers, original_component_prices_verified for 20 conditional; 37 fixed missing. These are candidate counts, not yet verified execution results. Strayed Lights Sub_773509 current 828 KZT, matching cached original 3600 KZT; Stronghold Collection Sub_4375 current 495 KZT, no matching same-cycle cached original, never use anchor 1850 KZT; Crypt AND Rift Bundle_49274 current estimate 1087 KZT, paid Sub_47831/740746 original component sum 9300 KZT, conditional. Frozen FX 5.543432 KZT/RUB. Later store/fixed snapshot 11:52/11:53 UTC is not the V3 observation 04:51 UTC and must not be mixed.
+
+No formula, rank, scope, schedule, semantic/recovery, production dispatch, state/history, or self-merge changes. Browser only reads producer savings and groups comparable metrics. Existing browser/producer tests extended; not yet run. Container cannot resolve GitHub, connector used for source access. Actual Chromium and exact PR-head CI must be checked before approval; all ten actual sort order coverage and after counts still require executable verification.
+
+Next step: complete exact-head CI and frozen replay/browser evidence; fix any failures before Director acceptance. Publication/readback separate.

@@ -408,7 +408,7 @@ function renderFeed(){
   const personalized=!twoStage&&g.analysis_state==='analyzed_fit';
   $('stageIndicators').innerHTML=stageIndicatorsHtml(g);
   $('title').textContent=gameTitle(g);$('decision').classList.toggle('hidden',!!g.purchase_v3||(!personalized&&!twoStage));
-  $('decision').textContent=g.purchase_v3?'':twoStage?window.DeepTwoStageUI.compactScore(g):(personalized?`${g.decision||''}${packageBadge}`:'');$('price').textContent=gamePrice(g);$('oldPrice').textContent=fmtRub(g.original_price_rub);$('discount').textContent=gameDiscount(g);
+  $('decision').textContent=g.purchase_v3?'':twoStage?window.DeepTwoStageUI.compactScore(g):(personalized?`${g.decision||''}${packageBadge}`:'');$('price').textContent=gamePrice(g);$('oldPrice').textContent=g.purchase_v3?(g.savings_evidence?.offer_id===g.purchase_v3.offer_id&&g.savings_evidence.status==='verified_fixed'?fmtRub(g.original_price_rub):''):fmtRub(g.original_price_rub);$('discount').textContent=gameDiscount(g);
   const scoreBadge=$('personalScore'),score=g.score_breakdown;
   if(scoreBadge){
     const show=!g.purchase_v3&&personalized&&score?.personal_score!=null&&score?.personal_max!=null&&Number.isFinite(Number(score.personal_score))&&Number.isFinite(Number(score.personal_max))&&Number(score.personal_max)>0;

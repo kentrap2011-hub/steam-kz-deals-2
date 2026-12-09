@@ -197,6 +197,10 @@
       case 'cheapest':return price;
       case 'discount':return catalogNumber(game?.discount_percent);
       case 'savings':{
+        if(game?.purchase_v3){
+          const e=game.savings_evidence;
+          return e?.offer_id===game.purchase_v3.offer_id&&['verified_fixed','conditional_estimate'].includes(e.status)?catalogNumber(game.savings_rub):null;
+        }
         const old=catalogNumber(game?.original_price_rub);
         return price!=null&&old!=null&&old>=price?old-price:null;
       }
@@ -212,6 +216,11 @@
     const ascending=mode==='cheapest'||mode==='ending'||mode==='added_oldest';
     return rows.map((game,index)=>({game,index,value:catalogMetric(game,mode)})).sort((a,b)=>{
       if(a.value==null||b.value==null)return a.value==null&&b.value==null?a.index-b.index:a.value==null?1:-1;
+      // A conditional component sum is not an observed fixed-offer discount.
+      if(mode==='savings'&&a.game.purchase_v3&&b.game.purchase_v3){
+        const group=x=>x.game.savings_evidence?.status==='conditional_estimate'?1:0;
+        if(group(a)!==group(b))return group(a)-group(b);
+      }
       return (ascending?a.value-b.value:b.value-a.value)||a.index-b.index;
     }).map(x=>x.game);
   }
@@ -222,6 +231,7 @@
       if(mode==='canonical')return 'Порядок текущей ленты с учётом ручных перемещений и настроек; номер на карточке — место в опубликованном рейтинге.';
       if(mode==='value')return 'Итоговые баллы за 100 ₽ текущей цены предложения; для расчётной цены показатель приблизительный. Это не процент скидки и не место в общем рейтинге.';
       if(mode==='taste')return 'Актуальная личная оценка основной игры из 60; предложения без неё — в конце. Это не рейтинг покупки.';
+      if(mode==='savings')return 'Сначала точная экономия по выбранному предложению, затем условная экономия к сумме исходных цен оплачиваемых компонентов, затем неизвестная. Внутри каждой группы — по убыванию.';
     }
     if(mode!=='added_newest'&&mode!=='added_oldest')return hint;
     if(!rows.length)return hint;
@@ -234,6 +244,11 @@
     if(['canonical','title','ending','cheapest','discount'].includes(mode))return '';
     const n=catalogMetric(game,mode);
     if(n==null&&mode==='taste'&&(game.purchase_v3||game.deep_lite_publication))return personalScoreLabel(game);
+    if(n==null&&mode==='savings'&&game.purchase_v3){
+      const reason=game.savings_evidence?.reason;
+      const reasons={fixed_offer_identity_mismatch:'Не подтверждено совпадение предложения',conditional_paid_scope_unverified:'Не подтверждён состав оплачиваемых компонентов',conditional_original_components_unverified:'Нет подтверждённых исходных цен компонентов',baseline_below_current:'Исходная цена несовместима с текущей',offer_price_or_membership_unverified:'Не подтверждена цена или состав'};
+      return reasons[reason]||'Исходная цена выбранного предложения не подтверждена';
+    }
     if(n==null)return mode==='added_newest'||mode==='added_oldest'?'Дата добавления неизвестна':'Нет данных для сортировки';
     if(mode==='added_newest'||mode==='added_oldest')return 'В списке с '+new Intl.DateTimeFormat('ru-RU',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23',timeZoneName:'shortOffset'}).format(n);
     const fmt=n.toLocaleString('ru-RU',{maximumFractionDigits:2});
@@ -241,7 +256,10 @@
     if(mode==='value')return (game.purchase_v3?.price_status==='conditional_estimate'?'≈ ':'')+fmt+(game.purchase_v3?' балла / 100 ₽':' балла / 100 ₽');
     if(mode==='total')return (game.purchase_v3?'Итог: ':'Итог: ')+fmt+'/100';
     if(mode==='purchase')return (game.purchase_v3?'Покупка: ':'Покупка: ')+fmt+(game.purchase_v3?'/100':'/40');
-    if(mode==='savings')return 'Экономия: '+fmt+' ₽';
+    if(mode==='savings'){
+      const prefix=game.purchase_snapshot_stale?'На дату снимка: ':'';
+      return prefix+(game.savings_evidence?.status==='conditional_estimate'?'Экономия ≈ '+fmt+' ₽ к сумме исходных цен компонентов':'Экономия: '+fmt+' ₽');
+    }
     return '';
   }
 

@@ -681,3 +681,16 @@ assert.deepStrictEqual(ui.selectCatalogItems(v3Day,Date.parse(v3Source)+18*36000
   assert.equal(ui.catalogMetricLabel(b,'taste'),'Личная оценка: 50/60');
   assert.equal(ui.catalogMetric({...old,purchase_v3:undefined},'taste'),null);
 }
+
+{
+  const fixed=(id,savings,rank)=>({id,priority_rank:rank,purchase_v3:{offer_id:'Sub_'+rank},savings_rub:savings,savings_evidence:{offer_id:'Sub_'+rank,status:'verified_fixed'}});
+  const estimate={id:'conditional',priority_rank:1,purchase_v3:{offer_id:'Bundle_1'},savings_rub:1000,savings_evidence:{offer_id:'Bundle_1',status:'conditional_estimate'}};
+  const missing={id:'missing',priority_rank:4,purchase_v3:{offer_id:'Sub_4'},current_price_rub:10,original_price_rub:999};
+  const rows=[estimate,fixed('fixed-1',100,2),fixed('fixed-2',100,3),missing];
+  assert.deepEqual(ui.sortCatalog(rows,'savings').map(g=>g.id),['fixed-1','fixed-2','conditional','missing']);
+  assert.equal(ui.catalogMetric(missing,'savings'),null);
+  assert.match(ui.catalogMetricLabel(estimate,'savings'),/≈.*компонентов/);
+  assert.match(ui.catalogMetricLabel(missing,'savings'),/не подтверждена/);
+  assert.equal(ui.catalogMetric({...rows[1],savings_evidence:{offer_id:'Sub_999',status:'verified_fixed'}},'savings'),null);
+  assert.match(ui.catalogMetricLabel({...rows[1],purchase_snapshot_stale:true},'savings'),/На дату снимка/);
+}
