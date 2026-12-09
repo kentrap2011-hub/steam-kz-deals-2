@@ -26,6 +26,15 @@
     "preserve_verified_top_level_included_content": true,
     "included_content_requires_storebrowse_app_identity": true
   },
+  "same_cycle_projection": {
+    "owner": "existing GitHub pre-AI producer",
+    "manifest": "data/production/pre_ai/purchase_v3_current_observations.json",
+    "manifest_schema_version": 3,
+    "reuse": "only exact source, request, collector, owner and complete bound Store/content/fixed/FX bytes; preserve original observation clocks",
+    "unbound_or_expired_same_source": "fail closed before HTTP; keep last committed commercial snapshot; next new discovery source uses normal collection",
+    "legacy_projection_retained_for_active_and_archive_readers": true,
+    "request_identity": "exact typed App/Sub/Bundle identity in KZ; retain original Store positional/cardinality gates; do not share alias-only responses"
+  },
   "comparison": {
     "minimum_visible_base_game_family_count": 2,
     "count_distinct_families_once": true,
