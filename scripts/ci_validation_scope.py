@@ -56,7 +56,90 @@ def verified_visual_savings_hook(paths):
     return exact_visual_savings_hook(before, after)
 
 
-def classify(paths, *, visual_savings_hook=False):
+# Manual RESUME transport is covered by the dedicated Deep Lite CI.
+# Prove the exact diff, including shared contracts and semantic handoff.
+RESUME_TRIGGER = frozenset({
+    "config/deep_lite_contract.json",
+    "config/deep_lite_worker_prompt.md",
+    "config/deep_lite_resume_worker_prompt.md",
+    "scripts/deep_lite_resume_bridge.js",
+    "scripts/test_deep_lite_resume_direct.cjs",
+})
+RESUME_OWNERSHIP = "config/execution_ownership_contract.json"
+RESUME_PATHS = RESUME_TRIGGER | frozenset({
+    RESUME_OWNERSHIP, "CHAT_PROTOCOL.md", "CURRENT_TASK.md",
+    "PROJECT_DECISIONS.md", "PROJECT_ROUTES.md",
+    "scripts/ci_validation_scope.py", "scripts/test_ci_validation_scope.py",
+})
+
+
+def resume_candidate(paths):
+    changed = frozenset(p for p in paths if not re.fullmatch(
+        r"reviews/worker_reports/deep-lite-resume-[a-z0-9-]+\.md", p
+    ))
+    return bool(changed & RESUME_TRIGGER) and changed <= RESUME_PATHS
+
+
+def only_json_fields_changed(before, after, section, fields):
+    def without_transport(raw):
+        doc = json.loads(raw)
+        node = doc
+        for key in section:
+            node = node[key]
+        if not isinstance(node, dict):
+            raise TypeError("expected transport object")
+        for key in fields:
+            node.pop(key, None)
+        return json.dumps(doc, sort_keys=True, separators=(",", ":"))
+
+    return without_transport(before) == without_transport(after)
+
+
+def only_resume_handoff_changed(before, after):
+    def without_handoff(raw):
+        lines = raw.splitlines(keepends=True)
+        if sum(line.startswith("**RESUME:**") for line in lines) != 1:
+            raise ValueError("unrecognized RESUME handoff")
+        return [line for line in lines if not line.startswith("**RESUME:**")]
+
+    return without_handoff(before) == without_handoff(after)
+
+
+def resume_transport_proof(paths):
+    # checked_out_paths already verified the PR merge's exact first parent.
+    # No PR title, number or branch name is evidence.
+    paths = frozenset(paths)
+    if not resume_candidate(paths):
+        return False
+
+    def versions(path):
+        return tuple(subprocess.check_output(
+            ["git", "show", f"{ref}:{path}"], text=True
+        ) for ref in ("HEAD^1", "HEAD"))
+
+    if RESUME_OWNERSHIP in paths and not only_json_fields_changed(
+        *versions(RESUME_OWNERSHIP),
+        ("explicit_manual_semantic_worker_chats", "deep_lite_one_shot",
+         "conditional_persistent_resume"), {"worker_may"},
+    ):
+        return False
+    if "config/deep_lite_contract.json" in paths and not only_json_fields_changed(
+        *versions("config/deep_lite_contract.json"),
+        ("manual_execution", "resume"),
+        {"journal", "transport", "journal_filename", "failed_save",
+         "owner_transport_correction"},
+    ):
+        return False
+    if "config/deep_lite_worker_prompt.md" in paths and not only_resume_handoff_changed(
+        *versions("config/deep_lite_worker_prompt.md")
+    ):
+        return False
+    return True
+
+
+def classify(paths, *, visual_savings_hook=False, resume_proved=False):
+    if resume_proved and resume_candidate(frozenset(paths)):
+        return "deep_lite_resume_only", False, True
     changed = frozenset(paths) - REPORTS
     if (visual_savings_hook and VISUAL_PRODUCER in changed
             and "scripts/purchase_v3_publication.py" in changed):
@@ -102,7 +185,8 @@ def main():
     try:
         paths = checked_out_paths()
         kind, full_pass2, full_site = classify(
-            paths, visual_savings_hook=verified_visual_savings_hook(paths))
+            paths, visual_savings_hook=verified_visual_savings_hook(paths),
+            resume_proved=resume_transport_proof(paths))
     except (OSError, ValueError, TypeError, KeyError, subprocess.SubprocessError):
         paths = []
         kind, full_pass2, full_site = "full", True, True

@@ -240,7 +240,56 @@ async function test(){
   const remainder=d.prepareReady(tj,tp);
   assert.equal(remainder.rows,5);
   assert.equal(saveReady(folder,remainder).raw,d.render(tj,tp).payload);
+  await testLight();
   console.log("DIRECT RESUME PASS: old intent migration, exact ready bytes, zero checkpoint rereads on submission/retry, exact 40, stale exclusion, surplus reuse, final remainder");
+}
+
+async function testLight(){
+  // Minimal transport, mixed legacy/new files, non-contiguous sequence, reordered
+  // work, no integrity readback and exactly one create-only write.
+  const w=makeWork([item(201),item(202),item(203)],h("light"));
+  const p=buildResumePlan(w,pin);
+  const target="/Deep-Lite-RESUME/active/light-test";
+  const l=require("./deep_lite_resume_bridge.js").lightResume;
+  // Construct legacy file using actual format, without invoking the full journal
+  // helper against another cohort's active folder.
+  const legacyItem=p.items[0];
+  const oldDoc={schema:"DEEP-LITE-RESUME-CHECKPOINT-V2",seq:1,previous_sha:null,
+    plan_sha:d.planSha(p),plan_pin:pin,input_key:legacyItem.input_key,
+    item_id:legacyItem.item_id,before_key:null,row:row(201)};
+  const stable=x=>Array.isArray(x)?x.map(stable):x&&typeof x==="object"?
+    Object.fromEntries(Object.keys(x).sort().map(k=>[k,stable(x[k])])):x;
+  const raw=JSON.stringify(stable(oldDoc),null,2)+"\n";
+  const f1=rawFile(target,"checkpoint-1-"+legacyItem.input_key+"-"+h(raw)+".json",raw);
+  const b=l.prepare(p,{appid:"202",seq:3,row:row(202),before_key:legacyItem.input_key});
+  const f2=rawFile(target,b.name,b.payload);
+  const count=reads;
+  const v=l.progress(p,await l.listFiles(list,target));
+  assert.equal(reads,count,"metadata-only start performs zero content reads");
+  assert.equal(v.next_seq,4);assert.equal(v.saved_current,2);
+  assert.deepEqual(v.pending_appids,["203"]);
+  const order=await l.ranking(read,p,v.records);
+  assert.deepEqual(order.map(x=>x.key),[p.items[1].input_key,p.items[0].input_key]);
+  const c=l.prepare(p,{appid:"203",seq:4,row:row(203),before_key:null});
+  const f3=rawFile(target,c.name,c.payload);
+  const q=l.progress(p,await l.listFiles(list,target));
+  const n=reads;
+  const next=l.prepare(p,{appid:"203",seq:5,row:row(203)});
+  assert.equal(reads,n,"checkpoint serialization performs zero content reads");
+  assert.ok(next.payload.includes('"appid": "203"'));
+  const r=await l.submit(list,read,create,{folder:target,plan:p});
+  assert.equal(r.status,"submitted_not_accepted");
+  assert.equal(r.rows,3);
+  assert.deepEqual(JSON.parse(history.get(p.submission_path)).ranked_games.map(x=>x.appid),["202","201","203"]);
+  assert.deepEqual((await l.readRows(read,[l.records([f2])[0]])).map(x=>x.row),[row(202)]);
+  assert.equal(l.archiveMatches([f1,f2,f3],[p.items[1].input_key])[0].file_id,f2.file_id);
+  const newer=buildResumePlan(makeWork([item(204),item(203),item(202),item(201)],h("light-drift")),nextPin);
+  const drift=l.progress(newer,await l.listFiles(list,target));
+  assert.deepEqual(drift.pending_appids,["204"]);
+  const wbefore=writes;
+  assert.equal((await l.submit(list,read,create,{folder:target,plan:newer})).status,"incomplete");
+  assert.equal(writes,wbefore);
+  console.log("LIGHT RESUME PASS: metadata-only start, pure write payload, legacy headers, gap recovery, exact rank order and one create-only submission");
 }
 module.exports=test;
 if(require.main===module)test().catch(e=>{console.error(e);process.exitCode=1;});

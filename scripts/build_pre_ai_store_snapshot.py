@@ -93,7 +93,7 @@ def requested_ids(feed):
     return requested
 
 
-def fetch_batches(requested):
+def fetch_batches(requested, *, on_validated_batch=None):
     paired = []
     request_count = 0
     for start in range(0, len(requested), BATCH_SIZE):
@@ -147,6 +147,8 @@ def fetch_batches(requested):
             if not identity_ok:
                 raise SystemExit(f'StoreBrowse identity mismatch for {key}')
             paired.append((key, store_item))
+        if on_validated_batch is not None:
+            on_validated_batch(batch, returned)
     return paired, request_count
 
 
@@ -321,7 +323,7 @@ def compare_with_control(metadata_entries):
     }
 
 
-def main():
+def main(*, on_validated_batch=None):
     started = time.monotonic()
     manifest = json.loads(MANIFEST.read_text(encoding='utf-8'))
     shortlist_index = json.loads(SHORTLIST_INDEX.read_text(encoding='utf-8'))
@@ -339,7 +341,8 @@ def main():
 
     index, feed = load_feed(index)
     requested = requested_ids(feed)
-    paired, request_count = fetch_batches(requested)
+    paired, request_count = (fetch_batches(requested) if on_validated_batch is None else
+                             fetch_batches(requested, on_validated_batch=on_validated_batch))
     observed = datetime.now(timezone.utc)
     discovery_freshness = require_fresh_discovery(
         manifest,

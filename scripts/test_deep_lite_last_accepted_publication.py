@@ -21,7 +21,7 @@ import deep_lite
 def main():
     current=model.load(pub.SIDE)
     payload=model.load(pub.PRE/'chatgpt_payload.json')
-    clock=model.timestamp(current['observed_at_utc'])
+    clock=model.timestamp((current.get('projection_manifest') or {}).get('completed_at_utc') or current['observed_at_utc'])
     assert pub.usable(current,payload['source_mailing_updated_at_utc'],clock), "stored commercial binding invalid"
     assert pub.digest(pub.SALE)==current['sale_sha256']
     before_state=deep_lite.sha256(deep_lite.state())

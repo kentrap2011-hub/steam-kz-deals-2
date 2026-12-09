@@ -586,6 +586,174 @@ class PublicationTest(unittest.TestCase):
         self.assertIsNone(c.normalize(item,'Sub_1',datetime.now(timezone.utc))['public_original_price_in_cents'])
         self.assertEqual(p.previous_savings_collector_digest(),p.SAVINGS_PREVIOUS_COLLECTOR_SHA256)
 
+    def test_consolidated_exact_store_seed_keeps_alias_and_omission_separate(self):
+        import collect_commercial_snapshot_v3 as c
+        from unittest.mock import Mock
+        raw={'item_type':0,'id':11,'purchase_options':[]}
+        alias={'item_type':0,'id':99,'purchase_options':[{'packageid':22}]}
+        exact_sub={'item_type':1,'id':22,'included_appids':[11]}
+        fetch=Mock(side_effect=lambda batch:
+            [exact_sub] if batch==[{'packageid':22}] else [])
+        cache=c.CommercialFetch(fetch)
+        cache.seed_validated_store_batch([('App_11',{'appid':11}),('Sub_22',{'packageid':22})],[raw,alias])
+        self.assertEqual(cache([{'appid':11}]),[raw])
+        fetch.assert_not_called()
+        self.assertEqual(cache([{'packageid':22}]),[exact_sub])
+        fetch.assert_called_once_with([{'packageid':22}])
+        self.assertFalse(cache.store_inputs['Sub_22']['shared'])
+        self.assertEqual(cache([{'bundleid':22}]),[])
+        self.assertEqual(cache([{'bundleid':22}]),[])
+        self.assertEqual(fetch.call_count,2)
+        self.assertIsNone(cache.fact_manifest()['Bundle_22'])
+        self.assertNotEqual(cache.fact_manifest()['Sub_22'],cache.store_inputs['Sub_22']['response_sha256'])
+
+    def test_consolidated_fresh_and_same_cycle_offline(self):
+        import collect_commercial_snapshot_v3 as c
+        import build_pre_ai_store_snapshot as store
+        import build_pre_ai_fx_snapshot as fx
+        import collect_purchase_offer_v3_shadow as discovery
+        import purchase_ownership_evidence_v3 as ownership
+        from contextlib import ExitStack
+        import urllib.request
+        from urllib.parse import urlparse, parse_qs
+        from io import BytesIO
+        import time
+        clock=datetime(2026,12,9,8,0,tzinfo=timezone.utc)
+        source=(clock-timedelta(minutes=10)).isoformat()
+        end=int((clock+timedelta(hours=1)).timestamp())
+        class Frozen(datetime):
+            @classmethod
+            def now(cls,tz=None):
+                return clock.astimezone(tz) if tz else clock.replace(tzinfo=None)
+        def option(pid,price):
+            return {'packageid':pid,'final_price_in_cents':price,'original_price_in_cents':price*2,
+                    'discount_pct':50,'active_discounts':[{'discount_end_date':end}]}
+        app1={'item_type':0,'id':11,'name':'A','purchase_options':[option(21,10000),option(30,15000)]}
+        app2={'item_type':0,'id':12,'name':'B','purchase_options':[option(22,10000),option(30,15000)]}
+        rows={('appid',11):app1,('appid',12):app2,
+              ('packageid',21):{'item_type':1,'id':21,'included_appids':[11],'purchase_options':[option(21,10000)]},
+              ('packageid',22):{'item_type':1,'id':22,'included_appids':[12],'purchase_options':[option(22,10000)]},
+              ('packageid',30):{'item_type':1,'id':30,'included_appids':[11,12],'purchase_options':[option(30,15000)]}}
+        with TemporaryDirectory() as td, ExitStack() as stack:
+            root=Path(td)
+            index=root/'index.json'; chunk=root/'chunk001.tsv'
+            chunk.write_text('App_11\t11\t50\t100\tA\nApp_12\t12\t50\t100\tB\nSub_30\t\t50\t150\tAB\n')
+            p.write(index,{'source_updated_at_utc':source,'source_complete':True,'manifest_complete':True,
+                'columns':['key','appid','discount_percent','final_kzt','title'],'chunk_count':1,
+                'chunk_pattern':str(root/'chunkNNN.tsv'),'item_count':3,'source_item_count':3,
+                'integrity_attestation':{'mailing_chunks':[{'path':str(chunk),'sha256':p.digest(chunk)}]}})
+            manifest=root/'manifest.json'; shortlist=root/'shortlist.json'
+            p.write(manifest,{'updated_at_utc':source,'complete':True,'shortlist_items':3})
+            p.write(shortlist,{'source_updated_at_utc':source,'source_complete':True,'item_count':3})
+            for module in (c,p,store,fixed,fx,discovery,ownership):
+                stack.enter_context(patch.object(module,'datetime',Frozen))
+            for module, values in ((p,{'SIDE':root/'side.json','SALE':root/'sale.json'}),
+                (store,{'MAILING_INDEX':index,'MANIFEST':manifest,'SHORTLIST_INDEX':shortlist,
+                        'OLD_METADATA':root/'missing','OUT_DIR':root,'STORE_OUT':root/'store.json',
+                        'METADATA_OUT':root/'content.json'}),
+                (fixed,{'MAILING_INDEX':index,'OUT':root/'fixed.json'}),(fx,{'OUT':root/'fx.json'})):
+                for key,value in values.items():
+                    stack.enter_context(patch.object(module,key,value))
+            stack.enter_context(patch.object(p,'mode',return_value='visible'))
+            http=[]
+            def respond(req,timeout):
+                url=req.full_url
+                if 'GetItems' in url:
+                    payload=json.loads(parse_qs(urlparse(url).query)['input_json'][0])
+                    self.assertEqual(payload['context'],c.REQUEST['context'])
+                    self.assertEqual(payload['data_request'],c.REQUEST['data_request'])
+                    keys=[next(iter(x.items())) for x in payload['ids']]
+                    http.append(('steam',keys))
+                    return BytesIO(json.dumps({'response':{'store_items':[rows[k] for k in keys]}}).encode())
+                http.append(('fx',url))
+                return BytesIO(json.dumps({'result':'success','base_code':'RUB','rates':{'KZT':5},
+                    'time_last_update_unix':int(clock.timestamp())}).encode())
+            stack.enter_context(patch.object(urllib.request,'urlopen',side_effect=respond))
+            # Existing isolated collector is the old baseline, on exactly the
+            # same raw responses and frozen clock. No live Steam or FX calls.
+            old=root/'old'; old.mkdir()
+            old_paths={k:old/v.name for k,v in c.projection_paths().items()}
+            with ExitStack() as previous:
+                previous.enter_context(patch.object(store,'OUT_DIR',old))
+                previous.enter_context(patch.object(store,'STORE_OUT',old_paths['store']))
+                previous.enter_context(patch.object(store,'METADATA_OUT',old_paths['content']))
+                previous.enter_context(patch.object(fixed,'OUT',old_paths['fixed']))
+                previous.enter_context(patch.object(fx,'OUT',old_paths['fx']))
+                previous.enter_context(patch.object(p,'SIDE',old/'side.json'))
+                previous.enter_context(patch.object(p,'SALE',old/'sale.json'))
+                started=time.monotonic()
+                store.main()
+                p.collect_in_existing_step()
+                fx.main()
+                old_wall=time.monotonic()-started
+            old_http=deepcopy(http); http.clear()
+            started=time.monotonic()
+            c.main()
+            fresh_wall=time.monotonic()-started
+            initial=deepcopy(http)
+            self.assertEqual(len([v for kind,v in old_http if kind=='steam']),3)
+            self.assertEqual(len([v for kind,v in http if kind=='steam']),2)
+            self.assertEqual(len([v for kind,v in http if kind=='fx']),1)
+            doc=m.load(p.SIDE); old_doc=m.load(old/'side.json')
+            self.assertEqual(doc['status'],'complete')
+            self.assertEqual(doc['schema_version'],3)
+            self.assertTrue(p.usable(doc,source,clock))
+            self.assertEqual(set(m.load(fixed.OUT)['packages']),{'Sub_30'})
+            self.assertEqual(m.load(fx.OUT)['fx']['kzt_per_rub'],5)
+            for key,path in c.projection_paths().items():
+                before=m.load(old_paths[key]); after=m.load(path)
+                for obj in (before,after):
+                    for field in ('elapsed_seconds','elapsed_seconds_shared_pass'):
+                        obj.pop(field,None)
+                self.assertEqual(before,after,key)
+            self.assertEqual(old_doc['public'],doc['public'])
+            self.assertEqual(old_doc['personal'],doc['personal'])
+            self.assertEqual((old/'sale.json').read_bytes(),p.SALE.read_bytes())
+            all_paths=[p.SIDE,p.SALE,*c.projection_paths().values()]
+            before={path:path.read_bytes() for path in all_paths}
+            started=time.monotonic()
+            c.main()
+            reuse_wall=time.monotonic()-started
+            self.assertEqual(http,initial)
+            self.assertEqual({path:path.read_bytes() for path in all_paths},before)
+            print('V3_CONSOLIDATED_STUB_PARITY',json.dumps({
+                'old_steam_http':3,'new_steam_http':2,'reuse_steam_http':0,
+                'old_fx_http':1,'new_fx_http':1,'reuse_fx_http':0,
+                'old_wall_seconds':old_wall,'new_wall_seconds':fresh_wall,'reuse_wall_seconds':reuse_wall,
+                'old_cache_reads':old_doc['metrics']['reused_item_reads'],
+                'new_cache_reads':doc['metrics']['reused_item_reads'],
+                'old_projection_bytes':sum(x.stat().st_size for x in old_paths.values()),
+                'new_projection_bytes':sum(x.stat().st_size for x in c.projection_paths().values()),
+                'old_side_bytes':(old/'side.json').stat().st_size,'new_side_bytes':p.SIDE.stat().st_size}))
+            # Exact byte, FX, request and owner changes fail closed without HTTP.
+            for path in (fixed.OUT,fx.OUT,store.METADATA_OUT,p.SALE):
+                path.write_bytes(before[path]+b' ')
+                self.assertFalse(p.usable(doc,source,clock))
+                with self.assertRaises(SystemExit):
+                    c.main()
+                self.assertEqual(http,initial)
+                path.write_bytes(before[path])
+            with patch.object(c,'REQUEST',{**c.REQUEST,'context':{**c.REQUEST['context'],'country_code':'US'}}):
+                self.assertFalse(p.usable(doc,source,clock))
+                with self.assertRaises(SystemExit):
+                    c.main()
+            with patch.object(p,'collection_bindings',return_value={'changed_owner':'yes'}):
+                with self.assertRaises(SystemExit):
+                    c.main()
+            clock=clock+timedelta(hours=2)
+            with self.assertRaises(SystemExit):
+                c.main()
+            clock=clock-timedelta(hours=2)
+            raw=chunk.read_bytes()
+            chunk.write_bytes(raw+b'\n')
+            with self.assertRaises(ValueError):
+                c.main()
+            chunk.write_bytes(raw)
+            p.SIDE.unlink()
+            with self.assertRaises(SystemExit):
+                c.main()
+            self.assertEqual(http,initial)
+
 
 if __name__=='__main__':
     unittest.main()

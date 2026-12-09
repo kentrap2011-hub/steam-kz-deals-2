@@ -231,7 +231,12 @@ def usable(doc, source, now):
         expected=collection_bindings()
         if scope['source']!=source or digest(SALE)!=doc.get('sale_sha256'):
             return False
-        if doc.get('schema_version')==2:
+        if doc.get('schema_version')==3:
+            from collect_commercial_snapshot_v3 import validate_bound_projection, consolidated_bindings
+            if not fresh(doc,source,now,consolidated_bindings()):
+                return False
+            validate_bound_projection(doc,scope,now)
+        elif doc.get('schema_version')==2:
             if (doc.get('scope')!=scope or not (fresh(doc,source,now,expected)
                     or fresh(doc,source,now,compatible_savings_collection(doc,expected)))):
                 return False

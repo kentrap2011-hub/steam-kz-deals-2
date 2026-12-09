@@ -108,5 +108,78 @@ class BrowserScopeTests(unittest.TestCase):
         self.assertIn("run: node web/site-design-browser.test.js", workflow)
 
 
+class ResumeScopeTests(unittest.TestCase):
+    def setUp(self):
+        self.paths = sorted(scope.RESUME_PATHS) + [
+            "reviews/worker_reports/deep-lite-resume-minimal-transport-20261209.md"]
+        self.ownership = {
+            "explicit_manual_semantic_worker_chats": {"deep_lite_one_shot": {
+                "conditional_persistent_resume": {"worker_may": "old", "active": True}
+            }},
+            "other_owner": "github",
+        }
+        self.contract = {"manual_execution": {"resume": {
+            "journal": "old", "active": True, "submission_batch_size": 40
+        }}, "active": True}
+
+    def proof(self, ownership=None, contract=None, handoff=None):
+        import json
+        from copy import deepcopy
+        new_owner = deepcopy(self.ownership) if ownership is None else ownership
+        new_owner["explicit_manual_semantic_worker_chats"]["deep_lite_one_shot"][
+            "conditional_persistent_resume"]["worker_may"] = "new"
+        new_contract = deepcopy(self.contract) if contract is None else contract
+        new_contract["manual_execution"]["resume"]["journal"] = "new"
+        versions = {
+            scope.RESUME_OWNERSHIP: (json.dumps(self.ownership), json.dumps(new_owner)),
+            "config/deep_lite_contract.json": (json.dumps(self.contract), json.dumps(new_contract)),
+            "config/deep_lite_worker_prompt.md": (
+                "semantic rules\n**RESUME:** old\n",
+                handoff or "semantic rules\n**RESUME:** new\n"
+            ),
+        }
+        def show(command, **kwargs):
+            ref, path = command[-1].split(":", 1)
+            return versions[path][0 if ref == "HEAD^1" else 1]
+        with patch.object(scope.subprocess, "check_output", side_effect=show):
+            return scope.resume_transport_proof(self.paths)
+
+    def test_exact_resume_transport_routes_only_heavy_pass2_away(self):
+        self.assertTrue(self.proof())
+        self.assertEqual(scope.classify(self.paths, resume_proved=True),
+                         ("deep_lite_resume_only", False, True))
+        self.assertEqual(scope.classify(self.paths), ("full", True, True))
+
+    def test_shared_contract_and_semantic_changes_keep_full(self):
+        from copy import deepcopy
+        owner = deepcopy(self.ownership)
+        owner["other_owner"] = "chat"
+        self.assertFalse(self.proof(ownership=owner))
+        contract = deepcopy(self.contract)
+        contract["manual_execution"]["resume"]["submission_batch_size"] = 20
+        self.assertFalse(self.proof(contract=contract))
+        self.assertFalse(self.proof(handoff="changed semantic rules\n**RESUME:** new\n"))
+
+    def test_unrelated_paths_and_missing_trigger_keep_full(self):
+        for paths in ([], [scope.RESUME_OWNERSHIP],
+                      self.paths + ["scripts/progressive_pass2.py"],
+                      self.paths + ["data/cache/progressive_pass2_state.json"]):
+            self.assertFalse(scope.resume_transport_proof(paths))
+            self.assertEqual(scope.classify(paths, resume_proved=True), ("full", True, True))
+
+    def test_missing_proof_cannot_reduce_scope(self):
+        with patch.object(scope.subprocess, "check_output", side_effect=OSError("missing")):
+            with self.assertRaises(OSError):
+                scope.resume_transport_proof(self.paths)
+        self.assertEqual(scope.classify(self.paths), ("full", True, True))
+
+    def test_dedicated_ci_triggers_exist(self):
+        from pathlib import Path
+        workflow = (Path(__file__).resolve().parents[1] /
+                    ".github/workflows/validate-deep-lite.yml").read_text()
+        for path in scope.RESUME_TRIGGER:
+            self.assertIn(f'- "{path}"', workflow)
+
+
 if __name__ == "__main__":
     unittest.main()
