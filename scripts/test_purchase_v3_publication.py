@@ -544,6 +544,7 @@ class PublicationTest(unittest.TestCase):
         counts=Counter(c['savings_evidence']['status'] for c in view['catalog_items'])
         print('V3_FROZEN_SAVINGS_COVERAGE',dict(counts))
         self.assertEqual(sum(counts.values()),100)
+        self.assertEqual(dict(counts),{'verified_fixed':43,'conditional_estimate':20,'unknown':37})
         self.assertEqual(sum(c.get('original_price_rub') is not None for c in original['catalog_items']),0)
         cards={c['purchase_v3']['offer_id']:c for c in view['catalog_items']}
         a=cards['Sub_773509']
@@ -684,7 +685,7 @@ class PublicationTest(unittest.TestCase):
                 started=time.monotonic()
                 store.main()
                 p.collect_in_existing_step()
-                fx.main()
+                fx.main(store_path=old_paths['store'])
                 old_wall=time.monotonic()-started
             old_http=deepcopy(http); http.clear()
             started=time.monotonic()
