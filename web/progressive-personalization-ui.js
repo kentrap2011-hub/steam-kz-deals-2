@@ -156,8 +156,14 @@
     const b=game.score_breakdown,p=catalogNumber(b?.personal_score);
     return b?.personal_max===60&&p!=null&&p<=60?p:null;
   }
-  // Display only the historical score already published by the producer.
-  // Never feed it into the current-only taste sorting metric.
+  // Only accepted producer evidence, including the last accepted fit score
+  // during refresh. Its provisional status remains visible and is never promoted.
+  function lastAcceptedPersonalScore(game){
+    const pub=game?.deep_lite_publication,b=game?.score_breakdown,p=catalogNumber(b?.personal_score);
+    if(game?.purchase_snapshot_stale||game?.analysis_semantic_source!=='deep_lite_last_accepted'||pub?.status!=='provisional_last_accepted'||pub.refresh_pending!==true||pub.fit_status!=='fit'||game.analysis_state!=='analyzed_fit'||game.deep_lite?.fit_status!=='fit')return null;
+    return b?.personal_max===60&&p!=null&&p<=60?p:null;
+  }
+  // Display the historical score already published by the producer.
   function personalScoreLabel(game){
     if(game?.purchase_snapshot_stale)return 'Личная оценка на дату снимка';
     const current=currentPersonalScore(game);
@@ -172,7 +178,7 @@
   function catalogScores(game){
     if(game?.purchase_v3){
       const score=catalogNumber(game.purchase_v3.score);
-      return {taste:currentPersonalScore(game),total:score,purchase:score};
+      return {taste:currentPersonalScore(game)??lastAcceptedPersonalScore(game),total:score,purchase:score};
     }
     if(game?.deep_two_stage_site_contract==='DEEP-TWO-STAGE-SITE-PROJECTION-V1'){
       const ready=game.stage2_status==='calibrated'&&catalogNumber(game.stage2_calibrated_deep_fit_score_0_56)!=null&&catalogNumber(game.personal_quality_score_0_60)!=null&&catalogNumber(game.total_score_0_100)!=null;
@@ -197,6 +203,10 @@
       case 'cheapest':return price;
       case 'discount':return catalogNumber(game?.discount_percent);
       case 'savings':{
+        if(game?.purchase_v3){
+          const e=game.savings_evidence;
+          return e?.offer_id===game.purchase_v3.offer_id&&['verified_fixed','conditional_estimate'].includes(e.status)?catalogNumber(game.savings_rub):null;
+        }
         const old=catalogNumber(game?.original_price_rub);
         return price!=null&&old!=null&&old>=price?old-price:null;
       }
@@ -208,10 +218,22 @@
   function sortCatalog(canonicalItems,requestedMode){
     const rows=[...(canonicalItems||[])],mode=catalogSortMode(requestedMode,rows);
     if(mode==='canonical')return rows;
-    if(mode==='title')return rows.sort((a,b)=>deterministicTie(a,b));
+    if(mode==='title'){
+      if(!rows.some(g=>g.purchase_v3))return rows.sort((a,b)=>deterministicTie(a,b));
+      const title=g=>String(g.purchase_v3?.title||g.title||'').trim();
+      return rows.map((game,index)=>({game,index,title:title(game)})).sort((a,b)=>{
+        if(!a.title||!b.title)return a.title? -1:b.title?1:a.index-b.index;
+        return a.title.localeCompare(b.title,'ru',{sensitivity:'base'})||a.index-b.index;
+      }).map(x=>x.game);
+    }
     const ascending=mode==='cheapest'||mode==='ending'||mode==='added_oldest';
     return rows.map((game,index)=>({game,index,value:catalogMetric(game,mode)})).sort((a,b)=>{
       if(a.value==null||b.value==null)return a.value==null&&b.value==null?a.index-b.index:a.value==null?1:-1;
+      // A conditional component sum is not an observed fixed-offer discount.
+      if(mode==='savings'&&a.game.purchase_v3&&b.game.purchase_v3){
+        const group=x=>x.game.savings_evidence?.status==='conditional_estimate'?1:0;
+        if(group(a)!==group(b))return group(a)-group(b);
+      }
       return (ascending?a.value-b.value:b.value-a.value)||a.index-b.index;
     }).map(x=>x.game);
   }
@@ -221,7 +243,9 @@
     if(rows.some(g=>g.purchase_v3)){
       if(mode==='canonical')return 'Порядок текущей ленты с учётом ручных перемещений и настроек; номер на карточке — место в опубликованном рейтинге.';
       if(mode==='value')return 'Итоговые баллы за 100 ₽ текущей цены предложения; для расчётной цены показатель приблизительный. Это не процент скидки и не место в общем рейтинге.';
-      if(mode==='taste')return 'Актуальная личная оценка основной игры из 60; предложения без неё — в конце. Это не рейтинг покупки.';
+      if(mode==='taste')return 'Последняя принятая личная оценка основной игры из 60: актуальная или прежняя до обновления. Оценки равноправны, предложения без оценки — в конце. Это не рейтинг покупки.';
+      if(mode==='title')return 'По названию выбранного предложения; одинаковые названия сохраняют порядок ленты.';
+      if(mode==='savings')return 'Сначала точная экономия по выбранному предложению, затем условная экономия к сумме исходных цен оплачиваемых компонентов, затем неизвестная. Внутри каждой группы — по убыванию.';
     }
     if(mode!=='added_newest'&&mode!=='added_oldest')return hint;
     if(!rows.length)return hint;
@@ -233,7 +257,12 @@
     const mode=catalogSortMode(requestedMode);
     if(['canonical','title','ending','cheapest','discount'].includes(mode))return '';
     const n=catalogMetric(game,mode);
-    if(n==null&&mode==='taste'&&(game.purchase_v3||game.deep_lite_publication))return personalScoreLabel(game);
+    if(mode==='taste'&&(game.purchase_v3||(n==null&&game.deep_lite_publication)))return personalScoreLabel(game);
+    if(n==null&&mode==='savings'&&game.purchase_v3){
+      const reason=game.savings_evidence?.reason;
+      const reasons={fixed_offer_identity_mismatch:'Не подтверждено совпадение предложения',conditional_paid_scope_unverified:'Не подтверждён состав оплачиваемых компонентов',conditional_original_components_unverified:'Нет подтверждённых исходных цен компонентов',baseline_below_current:'Исходная цена несовместима с текущей',offer_price_or_membership_unverified:'Не подтверждена цена или состав'};
+      return reasons[reason]||'Исходная цена выбранного предложения не подтверждена';
+    }
     if(n==null)return mode==='added_newest'||mode==='added_oldest'?'Дата добавления неизвестна':'Нет данных для сортировки';
     if(mode==='added_newest'||mode==='added_oldest')return 'В списке с '+new Intl.DateTimeFormat('ru-RU',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23',timeZoneName:'shortOffset'}).format(n);
     const fmt=n.toLocaleString('ru-RU',{maximumFractionDigits:2});
@@ -241,7 +270,10 @@
     if(mode==='value')return (game.purchase_v3?.price_status==='conditional_estimate'?'≈ ':'')+fmt+(game.purchase_v3?' балла / 100 ₽':' балла / 100 ₽');
     if(mode==='total')return (game.purchase_v3?'Итог: ':'Итог: ')+fmt+'/100';
     if(mode==='purchase')return (game.purchase_v3?'Покупка: ':'Покупка: ')+fmt+(game.purchase_v3?'/100':'/40');
-    if(mode==='savings')return 'Экономия: '+fmt+' ₽';
+    if(mode==='savings'){
+      const prefix=game.purchase_snapshot_stale?'На дату снимка: ':'';
+      return prefix+(game.savings_evidence?.status==='conditional_estimate'?'Экономия ≈ '+fmt+' ₽ к сумме исходных цен компонентов':'Экономия: '+fmt+' ₽');
+    }
     return '';
   }
 

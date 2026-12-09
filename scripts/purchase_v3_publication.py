@@ -152,6 +152,37 @@ def collection_scope():
             'direct_subids':['Sub_'+str(a) for a in fixed.directly_discounted_subids(index)]}
 
 
+
+# Narrow compatibility for the additive original-price capture only. Verify
+# the exact prior collector bytes; all other source bindings remain mandatory.
+SAVINGS_COLLECTOR = 'scripts/collect_purchase_offer_v3_shadow.py'
+SAVINGS_PREVIOUS_COLLECTOR_SHA256 = 'eace140297e04812b01c5f612e04885ca4437b6f3392b7a4a493d944c3af4bb1'
+SAVINGS_ADDITIVE_LINES = (
+    "    originals = [o.get('original_price_in_cents') for o in exact]\n",
+    "            **({'public_original_price_in_cents': originals[0] if all(type(v) is int and v == originals[0] and v / 100 >= next(iter(prices)) for v in originals) else None} if not is_bundle else {}),\n",
+)
+
+
+def previous_savings_collector_digest():
+    raw = (ROOT / SAVINGS_COLLECTOR).read_bytes()
+    for line in SAVINGS_ADDITIVE_LINES:
+        encoded = line.encode()
+        if raw.count(encoded) != 1:
+            return None
+        raw = raw.replace(encoded, b'', 1)
+    result = hashlib.sha256(raw).hexdigest()
+    return result if result == SAVINGS_PREVIOUS_COLLECTOR_SHA256 else None
+
+
+def compatible_savings_collection(doc, expected):
+    old = previous_savings_collector_digest()
+    if (not old or expected.get(SAVINGS_COLLECTOR) != digest(ROOT / SAVINGS_COLLECTOR)
+            or any('public_original_price_in_cents' in row for row in
+                   doc['public']['public_offer_observations'])):
+        return expected
+    return {**expected, SAVINGS_COLLECTOR: old}
+
+
 def legacy_compatible(doc, expected, scope):
     old=doc.get('bindings') or {}
     return (git_blob(SIDE)==LEGACY_SIDE_BLOB and scope.get('index_blob')==LEGACY_INDEX_BLOB
@@ -201,7 +232,8 @@ def usable(doc, source, now):
         if scope['source']!=source or digest(SALE)!=doc.get('sale_sha256'):
             return False
         if doc.get('schema_version')==2:
-            if doc.get('scope')!=scope or not fresh(doc,source,now,expected):
+            if (doc.get('scope')!=scope or not (fresh(doc,source,now,expected)
+                    or fresh(doc,source,now,compatible_savings_collection(doc,expected)))):
                 return False
         elif doc.get('schema_version')==1:
             if not fresh(doc,source,now,doc.get('bindings')) or not legacy_compatible(doc,expected,scope):
@@ -396,9 +428,200 @@ def verified_view_structure(view):
                 or card['web_url']!=store_url or offer['store_url']!=store_url
                 or (offer.get('end_utc') is not None and model.timestamp(offer['end_utc']) is None)):
             return False
+        if 'savings_projection_version' in view and (view['savings_projection_version'] != 1
+                or not verified_savings_card(view,card,offer)):
+            return False
         ids.add(family)
         offers.add(key)
     return True
+
+
+
+def savings_projection(view, observations):
+    """Project savings only from the same sealed collection and selected offer."""
+    public = observations['public']
+    personal = observations['personal']
+    start = model.timestamp(public.get('observed_at_utc'))
+    end = model.timestamp(personal.get('observed_at_utc'))
+    rate = view.get('fx_rate_from_frozen_payload')
+    if (public.get('country_code') != 'KZ' or personal.get('country_code') != 'KZ'
+            or not start or not end or start > end
+            or (end-start).total_seconds() > 900
+            or end != model.timestamp(observations.get('observed_at_utc'))
+            or end != model.timestamp(view.get('commercial_observed_at_utc'))
+            or observations.get('source_mailing_updated_at_utc') != view.get('source_mailing_updated_at_utc')
+            or not model.number(rate) or rate <= 0):
+        raise ValueError('savings source or FX mismatch')
+    public_by = {r['id']: r for r in public['public_offer_observations']}
+    personal_by = {r['id']: r for r in personal['rows']}
+    if (len(public_by) != len(public['public_offer_observations'])
+            or len(personal_by) != len(personal['rows'])):
+        raise ValueError('ambiguous savings observation')
+    # SharedFetch is keyed by exact type/ID; component evidence can establish
+    # a fixed Sub baseline from the same cached response in old snapshots.
+    components = {}
+    for row in personal_by.values():
+        e = row.get('public_package_evidence') or {}
+        if (e.get('contents_complete') is not True or e.get('country_code') != 'KZ'
+                or e.get('id') != row['id']):
+            continue
+        for p in e.get('packages') or []:
+            components.setdefault('Sub_'+str(p.get('packageid')), []).append((row['id'], p))
+
+    def cents(v):
+        return type(v) is int and v >= 0
+
+    def membership(values):
+        return sorted(model.ids(values), key=int)
+
+    def publish(card, original, status, reason, **proof):
+        offer = card['purchase_v3']
+        original_kzt = original / 100 if original is not None else None
+        original_rub = round(original_kzt / rate, 2) if original_kzt is not None else None
+        current = offer['price_rub']
+        if original_rub is not None and original_rub < current:
+            original_kzt = original_rub = None
+            status, reason = 'unknown', 'baseline_below_current'
+        card.update(original_price_kzt=original_kzt, original_price_rub=original_rub,
+                    savings_rub=round(original_rub-current, 2) if original_rub is not None else None,
+                    savings_evidence=dict(status=status, reason=reason,
+                        offer_id=offer['offer_id'], country_code='KZ',
+                        source_observation_sha256=view['source_observation_sha256'],
+                        source_mailing_updated_at_utc=view['source_mailing_updated_at_utc'],
+                        fx_kzt_per_rub=rate, original_price_kzt=original_kzt,
+                        original_price_rub=original_rub, current_price_kzt=offer['price_kzt'],
+                        current_price_rub=current, **proof))
+
+    for card in view['catalog_items']:
+        offer = card['purchase_v3']
+        key = offer['offer_id']
+        row = public_by.get(key) or {}
+        members = membership([x.get('appid') for x in offer.get('content_inventory', [])])
+        price = offer['price_kzt']
+        common = dict(entitlement_ids=members)
+        if (not members or not model.number(price) or price <= 0
+                or offer.get('price_rub') != round(price/rate, 2)
+                or card.get('current_price_rub') != offer['price_rub']
+                or card.get('current_price_kzt') != price):
+            publish(card,None,'unknown','offer_price_or_membership_unverified',**common)
+            continue
+        if key.startswith('Sub_') and offer.get('price_status') == 'public_fixed_observation':
+            common.update(observed_at_utc=public['observed_at_utc'])
+            if (row.get('status') != 'public_observation_only' or row.get('pricing_mode') != 'fixed_sub'
+                    or row.get('membership_requires_review') is not False
+                    or model.timestamp(row.get('observed_at_utc')) != start
+                    or membership(row.get('entitlement_ids')) != members
+                    or row.get('public_final_kzt') != price
+                    or row.get('discount_percent') != card.get('discount_percent')
+                    or row.get('end_utc') != offer.get('end_utc')):
+                publish(card,None,'unknown','fixed_offer_identity_mismatch',**common)
+                continue
+            if 'public_original_price_in_cents' in row:
+                original = row['public_original_price_in_cents']
+                if cents(original) and original/100 >= price:
+                    publish(card,original,'verified_fixed','same_offer_original_price',
+                            baseline_type='exact_fixed_offer_original',source='public_offer_observations',**common)
+                else:
+                    publish(card,None,'unknown','fixed_original_missing_or_ambiguous',**common)
+                continue
+            matches = components.get(key, [])
+            if (matches and all(cents(p.get('final_price_in_cents'))
+                    and p['final_price_in_cents']/100 == price
+                    and cents(p.get('original_price_in_cents'))
+                    and p['original_price_in_cents']/100 >= price
+                    and membership(p.get('appids')) == members
+                    and p['original_price_in_cents'] == matches[0][1].get('original_price_in_cents')
+                    for _,p in matches)):
+                publish(card,matches[0][1]['original_price_in_cents'],'verified_fixed','same_cached_sub_original_price',
+                        baseline_type='exact_fixed_offer_original',source='shared_cached_package_evidence',
+                        component_evidence_bundle_ids=sorted({bid for bid,_ in matches}),**common)
+            else:
+                publish(card,None,'unknown','fixed_original_missing_or_ambiguous',**common)
+        elif key.startswith('Bundle_') and offer.get('price_status') == 'conditional_estimate':
+            b = personal_by.get(key) or {}
+            est = b.get('conditional_estimate') or {}
+            evidence = b.get('public_package_evidence') or {}
+            all_packages = evidence.get('packages') or []
+            package_ids = membership([p.get('packageid') for p in all_packages])
+            paid_ids = membership(est.get('paid_package_ids'))
+            paid = [p for p in all_packages if str(p.get('packageid')) in paid_ids]
+            paid_members = membership([a for p in paid for a in p.get('appids', [])])
+            prices = est.get('estimates_kzt') or []
+            common.update(observed_at_utc=personal['observed_at_utc'],
+                          paid_package_ids=paid_ids, paid_entitlement_ids=paid_members,
+                          ownership_observed_date=personal.get('ownership_observed_date'))
+            if (row.get('id') != key or est.get('id') != key or evidence.get('id') != key
+                    or evidence.get('country_code') != 'KZ' or evidence.get('contents_complete') is not True
+                    or est.get('status') != 'estimated_not_checkout_verified'
+                    or est.get('account_quote_verified') is not False
+                    or evidence.get('pricing_mode') not in ('complete_the_set','must_purchase_together')
+                    or len(package_ids) != len(all_packages)
+                    or not paid_ids or len(paid) != len(paid_ids)
+                    or not paid_members or paid_members != membership(est.get('paid_entitlement_ids'))
+                    or membership([a for p in all_packages for a in p.get('appids', [])]) != members
+                    or not prices or not all(model.number(v) and v > 0 for v in prices)
+                    or [min(prices),max(prices)] != offer.get('price_range_kzt') or max(prices) != price
+                    or evidence.get('end_utc') != offer.get('end_utc')
+                    or est.get('personal_discount_lower_bound') != card.get('discount_percent')):
+                publish(card,None,'unknown','conditional_paid_scope_unverified',**common)
+                continue
+            if (est.get('original_component_prices_verified') is not True
+                    or not all(cents(p.get('final_price_in_cents'))
+                               and cents(p.get('original_price_in_cents'))
+                               and p['original_price_in_cents'] >= p['final_price_in_cents']
+                               for p in paid)):
+                publish(card,None,'unknown','conditional_original_components_unverified',**common)
+                continue
+            original = sum(p['original_price_in_cents'] for p in paid)
+            publish(card,original,'conditional_estimate','original_paid_component_sum',
+                    baseline_type='paid_component_original_sum',source='personal.public_package_evidence',
+                    account_quote_verified=False,current_price_range_kzt=offer['price_range_kzt'],**common)
+        else:
+            publish(card,None,'unknown','unsupported_offer_price_status',**common)
+    view['savings_projection_version'] = 1
+
+
+def project_selected_offer_savings(ready):
+    """Only invoked for the newly built view before its original seal."""
+    view = ready.get(VIEW)
+    if not isinstance(view, dict):
+        return
+    try:
+        if digest(SIDE) != view['source_observation_sha256']:
+            raise ValueError('savings observation changed')
+        savings_projection(view, model.load(SIDE))
+        if digest(SIDE) != view['source_observation_sha256']:
+            raise ValueError('savings observation changed')
+    except (OSError,ValueError,TypeError,KeyError,AttributeError,IndexError):
+        clear_view(ready,'v3_savings_projection_integrity')
+
+
+def verified_savings_card(view, card, offer):
+    e = card.get('savings_evidence')
+    if not isinstance(e, dict) or e.get('offer_id') != offer['offer_id']:
+        return False
+    if (e.get('source_observation_sha256') != view.get('source_observation_sha256')
+            or e.get('source_mailing_updated_at_utc') != view.get('source_mailing_updated_at_utc')
+            or e.get('country_code') != 'KZ'
+            or e.get('fx_kzt_per_rub') != view.get('fx_rate_from_frozen_payload')
+            or e.get('current_price_rub') != offer['price_rub']
+            or e.get('current_price_kzt') != offer['price_kzt']
+            or e.get('original_price_rub') != card.get('original_price_rub')
+            or e.get('original_price_kzt') != card.get('original_price_kzt')):
+        return False
+    original = card.get('original_price_kzt')
+    rub = card.get('original_price_rub')
+    savings = card.get('savings_rub')
+    if e.get('status') == 'unknown':
+        return original is None and rub is None and savings is None
+    status = {'public_fixed_observation': ('verified_fixed','exact_fixed_offer_original'),
+              'conditional_estimate': ('conditional_estimate','paid_component_original_sum')}.get(offer.get('price_status'))
+    rate = view.get('fx_rate_from_frozen_payload')
+    return bool(status and (e.get('status'),e.get('baseline_type')) == status
+                and model.number(rate) and rate > 0 and model.number(original)
+                and original >= offer['price_kzt'] and model.number(rub)
+                and rub == round(original/rate,2)
+                and savings == round(rub-offer['price_rub'],2))
 
 
 def verified_diagnostic_cards(ready):
@@ -537,7 +760,8 @@ def recover_registered_legacy_view(ready,previous,now):
                 return False
             if path not in ('config/purchase_v3_publication.json','scripts/purchase_v3_publication.py',
                             'scripts/project_purchase_model_v3_site_preview.py') and old_bindings[path]!=current_bindings[path]:
-                return False
+                if path != SAVINGS_COLLECTOR or old_bindings[path] != previous_savings_collector_digest():
+                    return False
         # The shared personal extraction preserves the original exact component
         # implementations and policy. Bind the new sources on future carry.
         old_rank=git_bytes('show',prepared+':scripts/priority_ranking.py').decode()
