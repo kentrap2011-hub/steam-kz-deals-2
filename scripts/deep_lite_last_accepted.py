@@ -210,6 +210,7 @@ def _original_dossier_valid(head, path, digest, appid, title, accepted_at):
         return False
 
 
+@deep_lite.read_only_git_snapshot
 def accepted_publication_index(current_state=None, *, appids=None):
     """Return verified history indexed by AppID; no effect on current authority."""
     state = current_state if current_state is not None else deep_lite.state()
