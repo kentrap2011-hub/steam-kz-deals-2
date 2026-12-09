@@ -227,6 +227,7 @@ def _baseline_anchors(cfg, profile):
 
 
 def anchors(cfg, profile, current_state):
+    # The caller supplies only the shared reconciled current selection.
     out = _baseline_anchors(cfg, profile)
     for entry in current_state.get("entries", {}).values():
         if entry.get("fit_status") == "fit" and entry.get("profile_semantic_sha256") == (
@@ -349,6 +350,80 @@ def _current_v3_backfill(source, known_work_ids, at, *, publication_work_ids=Non
     return list(result)
 
 
+def _lite_item(src, baseline=None):
+    id_ = item_id(src)
+    row = {
+        **{name: src[name] for name in (
+            "appid", "work_id", "profile_pin_sha256", "profile_semantic_sha256",
+            "dossier_path", "dossier_content_sha256", "authorization_id"
+        )},
+        "item_id": id_, "title": src["semantic_input"]["title"],
+        "semantic_input": src["semantic_input"],
+        "family_id": src["family_id"],
+        "taste_subject_key": src["taste_subject_key"],
+        "taste_fingerprint": src["taste_fingerprint"],
+        "candidate_context_sha256": src["candidate_context_sha256"],
+        "semantic_generation_id": src["semantic_generation_id"],
+        "submission_path": f"data/ai_inbox/deep_lite/results/{id_}.json",
+    }
+    if baseline is not None:
+        row["reference_anchors"] = baseline
+    return row
+
+
+def _accepted_matches(source, items, current_state, at, cfg):
+    """Single read-only selection for queue exclusion, anchors and publication.
+
+    Exact current acceptance retains its existing authority (including new
+    in-memory ingest rows). Historical repins require independent immutable
+    acceptance and original input proof. Missing proof never becomes current.
+    """
+    from deep_lite_last_accepted import compatible_current_evidence, current_reuse_context
+
+    entries = current_state.get("entries") or {}
+    profile = source.get("profile_pin") or {}
+    semantic = (source.get("semantic_bindings") or {}).get("profile_semantic_sha256")
+    reuse_enabled = (cfg.get("publication_authority") or {}).get("current_assessment") == (
+        "exact_or_proven_accepted_semantic_equivalence_v1")
+    history = None
+    history_loaded = False
+    out = {}
+    for item in items:
+        if item.get("work_mode") != "normal_first_pass":
+            continue
+        if (item.get("profile_pin_sha256") != profile.get("pin_sha256")
+                or item.get("profile_semantic_sha256") != semantic):
+            continue
+        key = item_id(item)
+        entry = entries.get(key)
+        if not isinstance(entry, dict) or entry.get("fit_status") not in {"fit", "not_fit", "insufficient"}:
+            continue
+        lite_item = _lite_item(item)
+        if (any(entry.get(k) != lite_item.get(k) for k in IDENTITY_FIELDS
+                if k != "profile_pin_sha256")
+                or entry.get("title") != lite_item["title"]):
+            continue
+        try:
+            exact_dossier(item, at=at)
+        except (ValueError, KeyError, TypeError, OSError):
+            continue
+        if entry.get("profile_pin_sha256") != item.get("profile_pin_sha256"):
+            if not reuse_enabled or entry["fit_status"] == "insufficient":
+                continue
+            if not history_loaded:
+                history = current_reuse_context()
+                history_loaded = True
+            evidence = compatible_current_evidence(entry, lite_item, source, history)
+            if evidence is None:
+                continue
+            item = {**item, "current_compatibility": evidence}
+        work_id = item["work_id"]
+        if work_id in out and out[work_id] != (entry, item):
+            raise ValueError("ambiguous current Deep Lite work")
+        out[work_id] = (entry, item)
+    return out
+
+
 def build_work(source=None, current_state=None, at=None):
     cfg = contract()
     source = source if source is not None else load(SOURCE_WORK)
@@ -366,9 +441,6 @@ def build_work(source=None, current_state=None, at=None):
         raise ValueError("Upstream Deep scope inactive")
     out = []
     blocked = []
-    baseline = anchors(cfg, {**profile, "semantic_bindings": source.get("semantic_bindings")}, current_state)
-    if not baseline:
-        raise ValueError("current profile version has no verified comparison anchors")
     primary = [src for src in source.get("items") or [] if src.get("work_mode") == "normal_first_pass"]
     known_work_ids = {row["work_id"] for row in primary}
     # During active cutover the old V2 authoritative completions may no longer
@@ -377,7 +449,13 @@ def build_work(source=None, current_state=None, at=None):
         _current_v3_backfill(source, known_work_ids, at)
         if cfg["active"] else []
     )
-    for src in primary + backfill:
+    eligible = primary + backfill
+    matches = _accepted_matches(source, eligible, current_state, at, cfg)
+    baseline = anchors(cfg, {**profile, "semantic_bindings": source.get("semantic_bindings")},
+                       {"entries": {entry["item_id"]: entry for entry, _ in matches.values()}})
+    if not baseline:
+        raise ValueError("current profile version has no verified comparison anchors")
+    for src in eligible:
         if src.get("work_mode") != "normal_first_pass":
             continue
         if (
@@ -389,28 +467,20 @@ def build_work(source=None, current_state=None, at=None):
             blocked.append({"appid": src.get("appid"), "reason": "profile_pin_mismatch"})
             continue
         id_ = item_id(src)
+        if src["work_id"] in matches:
+            continue
         if id_ in (current_state.get("entries") or {}):
+            # Immutable collision: failed proof is not permission to reissue
+            # or overwrite an already accepted exact item ID.
+            blocked.append({"appid": src["appid"],
+                            "reason": "immutable_existing_result_not_current_compatible"})
             continue
         try:
             exact_dossier(src, at=at)
         except (ValueError, KeyError, TypeError, OSError) as exc:
             blocked.append({"appid": src.get("appid"), "reason": str(exc)})
             continue
-        out.append({
-            **{name: src[name] for name in (
-                "appid", "work_id", "profile_pin_sha256", "profile_semantic_sha256",
-                "dossier_path", "dossier_content_sha256", "authorization_id"
-            )},
-            "item_id": id_, "title": src["semantic_input"]["title"],
-            "semantic_input": src["semantic_input"],
-            "family_id": src["family_id"],
-            "taste_subject_key": src["taste_subject_key"],
-            "taste_fingerprint": src["taste_fingerprint"],
-            "candidate_context_sha256": src["candidate_context_sha256"],
-            "semantic_generation_id": src["semantic_generation_id"],
-            "reference_anchors": baseline,
-            "submission_path": f"data/ai_inbox/deep_lite/results/{id_}.json",
-        })
+        out.append(_lite_item(src, baseline))
     # Historical analysis is per AppID, not the current profile/Dossier key.
     # Partition the entire eligible queue (primary and backfill) stably, so
     # re-analysis cannot preempt a game with no accepted Deep Lite history.
@@ -671,14 +741,15 @@ def _current_projection_source(source_work, generation):
 
 @read_only_git_snapshot
 def accepted_current_index(source_work=None, current_state=None, at=None, *, current_generation=None):
-    """Only exactly current, receipt-accepted Lite results may override Fast/legacy Deep.
+    """Select exact current or proved already-accepted semantic equivalents.
 
     This is a read-only consumer, not a work producer or an ingest authority.
-    During the daily generation handoff, publish no old-generation authority;
-    retain every historical result unchanged. Work preparation still calls the
-    strict _current_v3_backfill guard, and ingest still requires exact bindings.
+    During the daily generation handoff, publish no old-generation authority.
+    The original immutable accepted record and new-submission checks remain
+    unchanged.
     """
-    if not contract()["active"]:
+    cfg = contract()
+    if not cfg["active"]:
         return {}
     source_work = source_work if source_work is not None else load(SOURCE_WORK)
     if source_work.get("contract") != "PROGRESSIVE-PASS2-WORK-V1":
@@ -703,26 +774,7 @@ def accepted_current_index(source_work=None, current_state=None, at=None, *, cur
     items.extend(_current_v3_backfill(
         source_work, known_ids, at, publication_work_ids=publication_work_ids,
     ))
-    out = {}
-    for item in items:
-        if item.get("work_mode") != "normal_first_pass":
-            continue
-        entry = (current_state.get("entries") or {}).get(item_id(item))
-        if not isinstance(entry, dict):
-            continue
-        if entry.get("fit_status") not in {"fit", "not_fit", "insufficient"}:
-            continue
-        if any(entry.get(k) != item.get(k) for k in (
-            "appid", "work_id", "profile_pin_sha256", "profile_semantic_sha256",
-            "dossier_path", "dossier_content_sha256", "authorization_id",
-        )):
-            continue
-        try:
-            exact_dossier(item, at=at)
-        except (ValueError, KeyError, TypeError, OSError):
-            continue
-        out[item["work_id"]] = (entry, item)
-    return out
+    return _accepted_matches(source_work, items, current_state, at, cfg)
 
 
 def semantic_taste_entry(entry, item):
@@ -766,15 +818,14 @@ def current_fit_semantic_entries(source_work=None, current_state=None):
 
 
 def current_entry(binding, current_state=None):
-    """Current authority requires meaningful Deep/profile/Dossier identity, not a daily hash."""
-    s = current_state if current_state is not None else state()
-    for entry in (s.get("entries") or {}).values():
-        if (
-            entry.get("work_id") == binding.get("work_id")
-            and entry.get("appid") == binding.get("appid")
-            and entry.get("profile_semantic_sha256") == binding.get("profile_semantic_sha256")
-            and entry.get("dossier_content_sha256") == binding.get("dossier_content_sha256")
-            and entry.get("authorization_id") == binding.get("authorization_id")
-        ):
-            return entry
-    return None
+    """Use the same current authority as work preparation and publication."""
+    match = accepted_current_index(current_state=current_state).get(binding.get("work_id"))
+    if match is None:
+        return None
+    entry, item = match
+    if any(item.get(k) != binding.get(k) for k in (
+        "work_id", "appid", "profile_semantic_sha256", "dossier_content_sha256",
+        "authorization_id",
+    )):
+        return None
+    return entry
