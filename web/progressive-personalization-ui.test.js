@@ -673,7 +673,11 @@ assert.deepStrictEqual(ui.selectCatalogItems(v3Day,Date.parse(v3Source)+18*36000
   assert.equal(ui.currentPersonalScore({...b,deep_lite_publication:{refresh_pending:true}}),null);
   assert.equal(ui.currentPersonalScore({...b,score_breakdown:{personal_score:61,personal_max:60}}),null);
   assert.equal(ui.currentPersonalScore(zero),0);
-  assert.equal(ui.catalogMetricLabel(old,'taste'),'Оценка ожидается');
+  assert.equal(ui.catalogMetricLabel(old,'taste'),'Прежняя оценка: 59/60 · ожидает обновления');
+  assert.equal(ui.personalScoreLabel(old),'Прежняя оценка: 59/60 · ожидает обновления');
+  assert.equal(ui.personalScoreLabel({...old,score_breakdown:null}),'Прежняя оценка: · ожидает обновления');
+  assert.equal(ui.personalScoreLabel({...old,analysis_semantic_source:'deep_lite_pending',deep_lite_publication:null}),'Оценка ожидается');
+  assert.equal(ui.catalogMetric(old,'taste'),null);
   assert.equal(ui.catalogMetricLabel(b,'taste'),'Личная оценка: 50/60');
   assert.equal(ui.catalogMetric({...old,purchase_v3:undefined},'taste'),null);
 }
