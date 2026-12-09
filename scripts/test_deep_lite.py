@@ -47,7 +47,11 @@ class DeepLiteWorkPriorityTest(unittest.TestCase):
             "older-10": {"appid": "10", "dossier_content_sha256": "old-dossier"},
             "old-30": {"appid": "30", "fit_status": "not_fit", "fit_points": None},
             "old-60": {"appid": 60},
-            deep_lite.item_id(primary[-1]): {"appid": "50"},
+            deep_lite.item_id(primary[-1]): {
+                **{k: primary[-1][k] for k in deep_lite.IDENTITY_FIELDS if k != "item_id"},
+                "item_id": deep_lite.item_id(primary[-1]),
+                "title": "Game 50", "fit_status": "fit", "fit_points": 40,
+            },
         }, "order": []}
         before = copy.deepcopy(state)
         with patch.object(deep_lite, "contract", return_value={"active": True, "status": "production_active"}), \
