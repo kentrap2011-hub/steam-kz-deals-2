@@ -299,5 +299,33 @@ class DeepLiteCardPublicationTests(unittest.TestCase):
         self.assertTrue(validate_item(tampered))
 
 
+def _temporary_v3_inventory():
+    """Temporary read-only inventory at immutable main; remove before acceptance."""
+    import subprocess
+    import collections
+    base = '682c4ac320018cd7c7f5901b3c93f275bb516ceb'
+    def git(*args):
+        return subprocess.check_output(['git', *args], text=True)
+    entries = git('ls-tree', '-r', '--name-only', base).splitlines()
+    print('V3_INVENTORY_BEGIN', base, len(entries), flush=True)
+    print('V3_INVENTORY_COVERAGE', dict(collections.Counter(p.split('/')[0] for p in entries if '/' in p)), flush=True)
+    pattern = r'fixed_package_options|PACKAGE_OPTIONS|fixed_package_purchase_options|fixed_package_helper_blob_sha|package_complete_content_value'
+    # Search all tracked text paths, excluding only data payloads and narrative archives.
+    exclusions = [':(exclude)data/**', ':(exclude)reviews/**', ':(exclude)reports/**']
+    args = ['git', 'grep', '-I', '-n', '-E', pattern, base, '--', '.', *exclusions]
+    proc = subprocess.run(args, text=True, capture_output=True)
+    assert proc.returncode == 0, (proc.returncode, proc.stderr)
+    matches = proc.stdout.splitlines()
+    live = [line for line in matches if not line.split(':', 2)[1].endswith('.md')]
+    print('V3_INVENTORY_COUNTS', len(matches), len(live), flush=True)
+    for line in live:
+        print('V3_REF', line[:320], flush=True)
+    for path in entries:
+        if path.startswith(('data/', 'reviews/', 'reports/')) and path.endswith(('.py','.js','.ts','.sh','.yml','.yaml')):
+            print('V3_EXCLUDED_EXECUTABLE', path, flush=True)
+    print('V3_INVENTORY_END', flush=True)
+
+
 if __name__ == '__main__':
+    _temporary_v3_inventory()
     unittest.main()
