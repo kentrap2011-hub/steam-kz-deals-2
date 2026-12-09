@@ -15,3 +15,8 @@ Code Mode executed the exact new bridge with synthetic mixed V2/light rows, gap 
 
 ## Status
 SOURCE_IMPLEMENTED_PENDING_CI_AND_DIRECTOR_REVIEW. The main launcher remains unchanged until merge.
+
+## Owner-authorized CI scope correction
+- PASS2 core run 48324033608 exhausted the 8-minute job budget after legacy reanalysis (4m31s) and evidence explainability (1m29s). The PR changes manual RESUME transport, not PASS2 producers or scoring.
+- Exact checked-out PR diff plus JSON-field/semantic-handoff proof routes transport-only changes to `deep_lite_resume_only`: retain standard PASS2 regressions and full site validation, omit only the five existing full_pass2-gated heavy checks. Unknown paths, shared ownership changes outside worker_may, semantic prompt changes, missing base proof or parse errors keep full CI. Dedicated Deep Lite workflow remains triggered by existing path filters. No workflow timeout, production logic, schedule or scoring change.
+- Actual base/head shared contract and semantic prompt comparison confirmed transport-only. Added routing regressions; exact final HEAD native CI pending.
