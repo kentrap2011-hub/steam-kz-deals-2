@@ -212,7 +212,14 @@
   function sortCatalog(canonicalItems,requestedMode){
     const rows=[...(canonicalItems||[])],mode=catalogSortMode(requestedMode,rows);
     if(mode==='canonical')return rows;
-    if(mode==='title')return rows.sort((a,b)=>deterministicTie(a,b));
+    if(mode==='title'){
+      if(!rows.some(g=>g.purchase_v3))return rows.sort((a,b)=>deterministicTie(a,b));
+      const title=g=>String(g.purchase_v3?.title||g.title||'').trim();
+      return rows.map((game,index)=>({game,index,title:title(game)})).sort((a,b)=>{
+        if(!a.title||!b.title)return a.title? -1:b.title?1:a.index-b.index;
+        return a.title.localeCompare(b.title,'ru',{sensitivity:'base'})||a.index-b.index;
+      }).map(x=>x.game);
+    }
     const ascending=mode==='cheapest'||mode==='ending'||mode==='added_oldest';
     return rows.map((game,index)=>({game,index,value:catalogMetric(game,mode)})).sort((a,b)=>{
       if(a.value==null||b.value==null)return a.value==null&&b.value==null?a.index-b.index:a.value==null?1:-1;
@@ -231,6 +238,7 @@
       if(mode==='canonical')return 'Порядок текущей ленты с учётом ручных перемещений и настроек; номер на карточке — место в опубликованном рейтинге.';
       if(mode==='value')return 'Итоговые баллы за 100 ₽ текущей цены предложения; для расчётной цены показатель приблизительный. Это не процент скидки и не место в общем рейтинге.';
       if(mode==='taste')return 'Актуальная личная оценка основной игры из 60; предложения без неё — в конце. Это не рейтинг покупки.';
+      if(mode==='title')return 'По названию выбранного предложения; одинаковые названия сохраняют порядок ленты.';
       if(mode==='savings')return 'Сначала точная экономия по выбранному предложению, затем условная экономия к сумме исходных цен оплачиваемых компонентов, затем неизвестная. Внутри каждой группы — по убыванию.';
     }
     if(mode!=='added_newest'&&mode!=='added_oldest')return hint;

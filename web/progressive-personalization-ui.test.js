@@ -694,3 +694,8 @@ assert.deepStrictEqual(ui.selectCatalogItems(v3Day,Date.parse(v3Source)+18*36000
   assert.equal(ui.catalogMetric({...rows[1],savings_evidence:{offer_id:'Sub_999',status:'verified_fixed'}},'savings'),null);
   assert.match(ui.catalogMetricLabel({...rows[1],purchase_snapshot_stale:true},'savings'),/На дату снимка/);
 }
+
+{
+  const rows=[{id:'z',title:'A',purchase_v3:{title:'Z'}},{id:'a',title:'Z',purchase_v3:{title:'A'}},{id:'b',title:'B',purchase_v3:{title:'a'}},{id:'m',purchase_v3:{}}];
+  assert.deepEqual(ui.sortCatalog(rows,'title').map(g=>g.id),['a','b','z','m']);
+}

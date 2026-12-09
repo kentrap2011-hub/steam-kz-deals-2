@@ -540,6 +540,11 @@ class PublicationTest(unittest.TestCase):
         self.assertEqual(len(view['catalog_items']),100)
         self.assertEqual(view['items'],original['items'])
         self.assertTrue(p.verified_view_structure(view))
+        from collections import Counter
+        counts=Counter(c['savings_evidence']['status'] for c in view['catalog_items'])
+        print('V3_FROZEN_SAVINGS_COVERAGE',dict(counts))
+        self.assertEqual(sum(counts.values()),100)
+        self.assertEqual(sum(c.get('original_price_rub') is not None for c in original['catalog_items']),0)
         cards={c['purchase_v3']['offer_id']:c for c in view['catalog_items']}
         a=cards['Sub_773509']
         self.assertEqual(a['original_price_kzt'],3600)

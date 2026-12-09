@@ -11,6 +11,24 @@ const root=path.resolve(__dirname,'..'),base=path.resolve(process.argv[2]||'base
 const chrome=process.env.CHROME_BIN||['google-chrome','chromium','chromium-browser'].find(x=>spawnSync(x,['--version'],{stdio:'ignore'}).status===0);
 assert(chrome,'Chromium required');
 const actualVisual=fs.readFileSync(path.join(base,'data/production/visual/current.json'));
+// Replay the same actual source with the producer, never the browser. No disk/state writes.
+const replay=spawnSync('python3',['-c',[
+  "import sys,json",
+  "sys.path.insert(0,'scripts')",
+  "import purchase_v3_publication as p",
+  "d=json.load(open('data/production/visual/current.json'))",
+  "v=d.get(p.VIEW)",
+  "o=p.model.load(p.SIDE)",
+  "ok=bool(v and d.get('purchase_v3_status',{}).get('status')=='available' and p.digest(p.SIDE)==v.get('source_observation_sha256') and p.verified_view_structure(v))",
+  "if ok:",
+  "    p.savings_projection(v,o)",
+  "    assert p.verified_view_structure(v)",
+  "print(json.dumps(d if ok else None,ensure_ascii=False))"
+].join('\n')],{cwd:root,encoding:'utf8',maxBuffer:64*1024*1024});
+assert.equal(replay.status,0,replay.stderr);
+const savingsPayload=JSON.parse(replay.stdout);
+const savingsVisual=Buffer.from(replay.stdout);
+if(!savingsPayload)console.log('ACTUAL_SAVINGS_REPLAY_UNAVAILABLE: no matching available observation');
 const exactFrozenV3=JSON.parse(fs.readFileSync(path.join(root,'web/test-fixtures/purchase-v3-skyhill-20261208.json')));
  // Test-only producer projection fields on the exact frozen first card; the
  // third alternative deliberately retains old missing-RUB schema, fourth is
@@ -102,11 +120,11 @@ const browserStatus=statusDoc&&dossierExpected?Buffer.from(JSON.stringify({...st
 fs.mkdirSync(out,{recursive:true});
 const types={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.json':'application/json','.webmanifest':'application/manifest+json','.svg':'image/svg+xml','.png':'image/png','.ico':'image/x-icon'};
 const server=http.createServer((req,res)=>{
-  const u=new URL(req.url,'http://127.0.0.1'),match=u.pathname.match(/^\/(before|after)(-v3|-current|-stale)?\/(.*)$/);
+  const u=new URL(req.url,'http://127.0.0.1'),match=u.pathname.match(/^\/(before|after)(-v3|-current|-stale|-savings)?\/(.*)$/);
   const send=(code,type,bytes)=>{res.writeHead(code,{'Content-Type':type,'Cache-Control':'no-store'});res.end(bytes)};
   if(!match)return send(404,'text/plain','not found');
   const [,mode,isFrozen,relative]=match,dir=path.join(mode==='before'?base:root,'web');
-  if(relative==='data/current.json')return send(200,'application/json',isFrozen==='-v3'?frozenV3:isFrozen==='-stale'?staleV3:isFrozen==='-current'?actualVisual:visual);
+  if(relative==='data/current.json')return send(200,'application/json',isFrozen==='-savings'?savingsVisual:isFrozen==='-v3'?frozenV3:isFrozen==='-stale'?staleV3:isFrozen==='-current'?actualVisual:visual);
   if(relative==='data/status.json'&&browserStatus)return send(200,'application/json',browserStatus);
   const file=path.resolve(dir,relative||'index.html');
   if(!file.startsWith(dir+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile())return send(404,'text/plain','not found');
@@ -487,6 +505,60 @@ async function browserRun(mode,w,h,port){
         await poll(()=>evaluate("typeof items!=='undefined'&&items.length===90&&items.every(g=>g.purchase_snapshot_stale)"),'historical reload');
         console.log('V3_EXACT_AFTER_SKYHILL_BUNDLE_SORT_SEARCH_RELOAD_FAIL_CLOSED_AND_HISTORICAL_OK',w);
       }
+    }
+    if(mode==='after'&&savingsPayload){
+      const clock=Date.parse(savingsPayload.generated_at_utc);
+      await evaluate("localStorage.clear()");
+      await call('Page.addScriptToEvaluateOnNewDocument',{source:'Date.now=()=>'+clock});
+      await call('Page.navigate',{url:'http://127.0.0.1:'+port+'/after-savings/index.html'});
+      await poll(()=>evaluate("!!document.querySelector('#homeView:not(.hidden) .home-hero')"),'producer savings home');
+      await evaluate("document.querySelector('.tab[data-tab=catalog]').click()");
+      await poll(()=>evaluate("!!document.querySelector('#catalogView:not(.hidden) .list-card')"),'producer savings catalog');
+      const rows=savingsPayload.purchase_v3_view.catalog_items.filter(g=>!(g.sale_end_utc&&Date.parse(g.sale_end_utc)<=clock));
+      const ids=rows.map(g=>g.id);
+      const n=x=>typeof x==='number'&&Number.isFinite(x)&&x>=0?x:null;
+      const date=x=>typeof x==='string'&&Number.isFinite(Date.parse(x))?Date.parse(x):null;
+      const metrics={
+        canonical:g=>g.priority_rank,
+        taste:g=>g.analysis_semantic_source==='deep_lite'&&!g.deep_lite_publication&&g.analysis_state==='analyzed_fit'&&g.deep_lite?.fit_status==='fit'&&g.score_breakdown?.personal_max===60&&n(g.score_breakdown.personal_score)!=null&&g.score_breakdown.personal_score<=60?g.score_breakdown.personal_score:null,
+        value:g=>g.current_price_rub>0?g.purchase_v3.score/g.current_price_rub*100:null,
+        cheapest:g=>n(g.current_price_rub),discount:g=>n(g.discount_percent),
+        savings:g=>n(g.savings_rub),ending:g=>date(g.sale_end_utc),
+        title:g=>String(g.purchase_v3.title||g.title||'').trim()||null,
+        added_newest:g=>date(g.catalog_added_at_utc),added_oldest:g=>date(g.catalog_added_at_utc)
+      };
+      const expectedOrder=key=>rows.map((g,i)=>({g,i,v:metrics[key](g)})).sort((a,b)=>{
+        if(a.v==null||b.v==null)return a.v==null&&b.v==null?a.i-b.i:a.v==null?1:-1;
+        if(key==='title')return a.v.localeCompare(b.v,'ru',{sensitivity:'base'})||a.i-b.i;
+        if(key==='savings'){
+          const group=x=>x.g.savings_evidence.status==='conditional_estimate'?1:0;
+          if(group(a)!==group(b))return group(a)-group(b);
+        }
+        return (['canonical','cheapest','ending','added_oldest'].includes(key)?a.v-b.v:b.v-a.v)||a.i-b.i;
+      }).map(x=>x.g.id);
+      const getOrder=()=>evaluate("[...document.querySelectorAll('#catalogList [data-focus]')].map(e=>e.dataset.focus)");
+      const modes=await evaluate("[...document.querySelector('#catalogSort').options].map(o=>o.value)");
+      assert.deepEqual(modes,Object.keys(metrics));
+      const coverage={};
+      for(const key of modes){
+        await evaluate("(()=>{const s=document.querySelector('#catalogSort');s.value="+JSON.stringify(key)+";s.dispatchEvent(new Event('change',{bubbles:true}))})()");
+        assert.deepEqual(await getOrder(),expectedOrder(key),'actual projected order '+w+' '+key);
+        assert.deepEqual(await evaluate("Object.fromEntries([...document.querySelectorAll('#catalogList .list-card')].map(e=>[e.querySelector('[data-focus]').dataset.focus,e.querySelector('.catalog-position').textContent]))"),Object.fromEntries(rows.map(g=>[g.id,'№'+g.priority_rank])));
+        coverage[key]={known:rows.filter(g=>metrics[key](g)!=null).length,unknown:rows.filter(g=>metrics[key](g)==null).length};
+      }
+      await evaluate("(()=>{const s=document.querySelector('#catalogSort');s.value='savings';s.dispatchEvent(new Event('change',{bubbles:true}))})()");
+      const labels=await evaluate("Object.fromEntries([...document.querySelectorAll('#catalogList .list-card')].map(e=>[e.querySelector('[data-focus]').dataset.focus,e.querySelector('.catalog-sort-metric')?.textContent||'']))");
+      for(const g of rows){
+        const label=labels[g.id],s=g.savings_evidence.status;
+        if(s==='conditional_estimate')assert.match(label,/≈.*компонентов/);
+        else if(s==='verified_fixed')assert.match(label,/₽/);
+        else assert.match(label,/не подтвержд|несовместима/);
+        assert(!/₸|KZT/.test(label));
+      }
+      assert.equal(new Set(await getOrder()).size,ids.length);
+      await evaluate("document.querySelector('.tab[data-tab=home]').click();document.querySelector('.tab[data-tab=catalog]').click()");
+      assert.deepEqual(await getOrder(),expectedOrder('savings'));
+      console.log('V3_ACTUAL_PROJECTED_TEN_SORTS',w,ids.length,JSON.stringify(coverage),JSON.stringify(rows.reduce((a,g)=>(a[g.savings_evidence.status]=(a[g.savings_evidence.status]||0)+1,a),{})));
     }
     console.log(mode,w,'actual title:',identity.title,'gallery image loaded:',imageLoaded);
     return {identity,statistics,otherStatistics,dossierWrite,newDossier,imageLoaded};
