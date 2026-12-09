@@ -18,7 +18,7 @@ import build_pre_ai_store_snapshot as store
 import build_fixed_package_purchase_options as fixed
 import build_pre_ai_fx_snapshot as fx
 import purchase_v3_publication as pub
-from purchase_v3_shared_collection import SharedFetch, compact_sale_snapshot
+from purchase_v3_shared_collection import SharedFetch
 from discovery_freshness import require_fresh_discovery, require_store_snapshot_freshness
 
 REQUEST = {
@@ -56,6 +56,14 @@ def canonical_digest(value):
 def consolidated_bindings():
     return {**pub.collection_bindings(), **{p: pub.digest(pub.ROOT / p) for p in BOUND_FILES},
             'request_shape_sha256': canonical_digest(REQUEST)}
+
+
+def v3_evidence_digest(doc):
+    if doc.get('status') == 'complete':
+        return canonical_digest({k:doc[k] for k in ('public','personal','metrics')})
+    if doc.get('status') == 'unavailable' and not any(k in doc for k in ('public','personal','metrics')):
+        return None
+    raise ValueError('invalid bound V3 evidence status')
 
 
 def projection_paths():
@@ -161,6 +169,7 @@ def validate_bound_projection(doc, scope, now, *, paths=None, require_reusable=F
             or doc.get('source_mailing_updated_at_utc') != scope['source']
             or doc.get('bindings') != consolidated_bindings()
             or manifest['schema_version'] != 1 or manifest['request'] != REQUEST
+            or manifest['v3_evidence_sha256'] != v3_evidence_digest(doc)
             or manifest['sha256'] != canonical_digest({k: v for k, v in manifest.items() if k != 'sha256'})
             or manifest['artifact_sha256'] != {k: pub.digest(p) for k, p in paths.items()}):
         raise ValueError('commercial manifest/material mismatch')
@@ -213,12 +222,50 @@ def validate_bound_projection(doc, scope, now, *, paths=None, require_reusable=F
                 or type(row['shared']) is not bool
                 or (row['shared'] and facts[row['identity']] != row['response_sha256'])):
             raise ValueError('Store response manifest mismatch')
+    if any(facts['App_'+str(x)] is None for x in scope['appids']):
+        raise ValueError('missing source App evidence')
+    if doc['status'] == 'complete':
+        for row in doc['public']['public_offer_observations']:
+            if not facts.get(row['id']):
+                raise ValueError('unbound returned V3 offer')
+        for key in doc['public']['missing_offer_ids']:
+            if key not in facts or facts[key] is not None:
+                raise ValueError('unbound V3 omission')
+        for row in doc['personal']['rows']:
+            evidence = row.get('public_package_evidence') or {}
+            if evidence.get('contents_complete') is True:
+                for component in evidence['packages']:
+                    if not facts.get('Sub_'+str(component['packageid'])):
+                        raise ValueError('unbound V3 component')
+    selected_singletons = set()
     for key, package in fp['packages'].items():
         if (facts[key] is None or package['key'] != key
                 or package.get('included_content_complete_for_all_included_appids') is not True
                 or {str(x) for x in package['all_included_appids']} !=
                    {str(x['appid']) for x in package['included_content']}):
             raise ValueError('incomplete bound fixed membership')
+        for row in package['included_content']:
+            aid='App_'+str(row['appid'])
+            if not facts.get(aid):
+                raise ValueError('unbound fixed content App')
+            pid=row.get('standalone_purchase_packageid')
+            if pid is not None:
+                sub='Sub_'+str(pid)
+                if not facts.get(sub):
+                    raise ValueError('unbound fixed singleton Sub')
+                selected_singletons.add(aid+'/'+sub)
+    singleton_ends=manifest['singleton_expiry_epochs']
+    if (not set(singleton_ends)<=selected_singletons
+            or (manifest['selected_singleton_evidence_unambiguous'] is True
+                and set(singleton_ends)!=selected_singletons)
+            or any(v is not None and (type(v) is not int or v<=0) for v in singleton_ends.values())):
+        raise ValueError('unbound singleton expiry')
+    known_ends=[int(checked_time(row['discount_end_utc']).timestamp())
+                for row in (*st['entries'].values(),*fp['packages'].values())
+                if row.get('discount_end_utc') is not None]
+    known_ends.extend(v for v in singleton_ends.values() if v is not None)
+    if manifest['earliest_known_expiry_epoch']!=min(known_ends,default=None):
+        raise ValueError('changed known price expiry')
     rate = fd['fx']['kzt_per_rub']
     if (fd['fx']['base'] != 'RUB' or fd['fx']['quote'] != 'KZT'
             or not math.isfinite(rate) or rate <= 0 or manifest['fx_rate'] != rate):
@@ -310,7 +357,7 @@ def main():
                 public=pub.model.load(tmp/'purchase-model-v3-public-bundles.json')
                 personal=pub.model.load(tmp/'purchase-model-v3-personal-bundles.json')
                 metrics=pub.model.load(tmp/'purchase-model-v3-collection-metrics.json')
-                sale=compact_sale_snapshot(public,personal,pub.model.load(pub.OWNER),source)
+                sale=pub.model.load(tmp/'purchase-model-v3-bundle-sale-observations.json')
                 doc.update(status='complete',observed_at_utc=personal['observed_at_utc'],
                            public=public,personal=personal,metrics=metrics)
                 if not pub.fresh(doc,source,datetime.now(timezone.utc),expected):
@@ -328,6 +375,7 @@ def main():
                     'completed_at_utc':datetime.now(timezone.utc).isoformat(),
                     'artifact_sha256':{k:pub.digest(p) for k,p in staged.items()},
                     'facts':cache.fact_manifest(),'store_inputs':cache.store_inputs,
+                    'v3_evidence_sha256':v3_evidence_digest(doc),
                     'earliest_known_expiry_epoch':end,'singleton_expiry_epochs':singleton_ends,
                     'selected_singleton_evidence_unambiguous':reusable,
                     'fx_rate':pub.model.load(staged['fx'])['fx']['kzt_per_rub']}

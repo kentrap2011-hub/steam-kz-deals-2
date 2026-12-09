@@ -473,7 +473,7 @@ class PublicationTest(unittest.TestCase):
         # Use the actual committed snapshot, at its own observation clock;
         # never refresh Steam or move the real files.
         current=m.load(p.SIDE)
-        clock=m.timestamp(current['observed_at_utc'])
+        clock=m.timestamp((current.get('projection_manifest') or {}).get('completed_at_utc') or current['observed_at_utc'])
         source=current['source_mailing_updated_at_utc']
         scope=p.collection_scope()
         expected=p.collection_bindings()
@@ -496,6 +496,7 @@ class PublicationTest(unittest.TestCase):
             sale.write_bytes(p.SALE.read_bytes())
             with patch.object(p,'SIDE',side),patch.object(p,'SALE',sale):
                 doc=deepcopy(current)
+                doc.pop('projection_manifest',None)  # explicit historical compatibility fixture
                 doc.update(schema_version=2,scope=scope,bindings=expected)
                 p.write(side,doc)
                 self.assertTrue(p.usable(doc,source,clock))
@@ -657,6 +658,18 @@ class PublicationTest(unittest.TestCase):
                     stack.enter_context(patch.object(module,key,value))
             stack.enter_context(patch.object(p,'mode',return_value='visible'))
             http=[]
+            measured_io=[0.0]
+            def timed_file_method(method):
+                original=getattr(Path,method)
+                def measured(path,*args,**kwargs):
+                    started=time.perf_counter()
+                    try:
+                        return original(path,*args,**kwargs)
+                    finally:
+                        measured_io[0]+=time.perf_counter()-started
+                return measured
+            for method in ('read_bytes','read_text','write_bytes','write_text'):
+                stack.enter_context(patch.object(Path,method,timed_file_method(method)))
             def respond(req,timeout):
                 url=req.full_url
                 if 'GetItems' in url:
@@ -682,15 +695,19 @@ class PublicationTest(unittest.TestCase):
                 previous.enter_context(patch.object(fx,'OUT',old_paths['fx']))
                 previous.enter_context(patch.object(p,'SIDE',old/'side.json'))
                 previous.enter_context(patch.object(p,'SALE',old/'sale.json'))
+                measured_io[0]=0.0
                 started=time.monotonic()
                 store.main()
                 p.collect_in_existing_step()
                 fx.main(store_path=old_paths['store'])
                 old_wall=time.monotonic()-started
+                old_io=measured_io[0]
             old_http=deepcopy(http); http.clear()
+            measured_io[0]=0.0
             started=time.monotonic()
             c.main()
             fresh_wall=time.monotonic()-started
+            fresh_io=measured_io[0]
             initial=deepcopy(http)
             self.assertEqual(len([v for kind,v in old_http if kind=='steam']),3)
             self.assertEqual(len([v for kind,v in http if kind=='steam']),2)
@@ -712,15 +729,18 @@ class PublicationTest(unittest.TestCase):
             self.assertEqual((old/'sale.json').read_bytes(),p.SALE.read_bytes())
             all_paths=[p.SIDE,p.SALE,*c.projection_paths().values()]
             before={path:path.read_bytes() for path in all_paths}
+            measured_io[0]=0.0
             started=time.monotonic()
             c.main()
             reuse_wall=time.monotonic()-started
+            reuse_io=measured_io[0]
             self.assertEqual(http,initial)
             self.assertEqual({path:path.read_bytes() for path in all_paths},before)
             print('V3_CONSOLIDATED_STUB_PARITY',json.dumps({
                 'old_steam_http':3,'new_steam_http':2,'reuse_steam_http':0,
                 'old_fx_http':1,'new_fx_http':1,'reuse_fx_http':0,
                 'old_wall_seconds':old_wall,'new_wall_seconds':fresh_wall,'reuse_wall_seconds':reuse_wall,
+                'old_path_io_seconds':old_io,'new_path_io_seconds':fresh_io,'reuse_path_io_seconds':reuse_io,
                 'old_cache_reads':old_doc['metrics']['reused_item_reads'],
                 'new_cache_reads':doc['metrics']['reused_item_reads'],
                 'old_projection_bytes':sum(x.stat().st_size for x in old_paths.values()),
@@ -734,6 +754,21 @@ class PublicationTest(unittest.TestCase):
                     c.main()
                 self.assertEqual(http,initial)
                 path.write_bytes(before[path])
+            for mutate in (
+                lambda d: d['public']['public_offer_observations'][0].update(public_final_kzt=999999),
+                lambda d: d['projection_manifest']['facts'].pop('App_11'),
+                lambda d: d['scope'].update(index_blob='changed'),
+                lambda d: d['projection_manifest'].update(earliest_known_expiry_epoch=end+1),
+                lambda d: d.update(schema_version=2,bindings=p.collection_bindings()),
+            ):
+                damaged=deepcopy(doc)
+                mutate(damaged)
+                p.write(p.SIDE,damaged)
+                self.assertFalse(p.usable(damaged,source,clock))
+                with self.assertRaises(SystemExit):
+                    c.main()
+                self.assertEqual(http,initial)
+                p.SIDE.write_bytes(before[p.SIDE])
             with patch.object(c,'REQUEST',{**c.REQUEST,'context':{**c.REQUEST['context'],'country_code':'US'}}):
                 self.assertFalse(p.usable(doc,source,clock))
                 with self.assertRaises(SystemExit):

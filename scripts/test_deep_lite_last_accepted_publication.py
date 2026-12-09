@@ -4,6 +4,8 @@ No new Steam collection; freeze time to the already committed complete observati
 Never claim exact reproduction of the older pre-policy published catalogue.
 """
 import json
+import copy
+import types
 import os
 import tempfile
 from contextlib import ExitStack
@@ -18,7 +20,63 @@ import progressive_personalization as progressive
 import deep_lite
 
 
+def frozen_partition():
+    # Immutable diagnostic fixture, not a moving current production count.
+    pin='ab3f34dabed52321f807893df75759c0b2d1fd19'
+    def frozen(name):
+        return pub.git_bytes('show',pin+':data/production/pre_ai/'+name)
+    payload=json.loads(frozen('chatgpt_payload.json'))
+    families=json.loads(frozen('family_graph.json'))['families']
+    candidates=[json.loads(line) for line in frozen('progressive_candidate_context.jsonl').splitlines()]
+    source={row['family_id'] for row in families}
+    included={row['family_id'] for row in candidates}
+    excluded_primary=set(payload['deterministically_excluded_primary_keys'])
+    excluded={row['family_id'] for row in families if row['primary_key'] in excluded_primary}
+    assert (len(source),len(included),len(excluded))==(541,521,20)
+    assert len(source)==len(families) and len(included)==len(candidates)
+    assert not included & excluded and included | excluded==source
+    bridge=payload['fixed_package_bridge_evidence']
+    assert bridge=={'status':'complete','source_aligned':True,'stable_positive_family_count':153,
+                    'reconsiderable_candidate_count':0,'strict_savings_candidate_count':0,'bridge_family_ids':[]}
+    from collect_commercial_snapshot_v3 import canonical_digest
+    dispositions={fid:'included' if fid in included else 'excluded' for fid in sorted(source)}
+    print('V3_FROZEN_PARTITION',pin,len(source),len(included),len(excluded),canonical_digest(dispositions),json.dumps(bridge))
+    for name in ('family_graph.json','progressive_candidate_context.jsonl','chatgpt_payload.json',
+                 'fixed_package_options.json','store_snapshot.json','content_metadata.json','fx_snapshot.json'):
+        # Diagnostic fixture is historical; only report actual byte identity.
+        if (pub.PRE/name).read_bytes()==frozen(name):
+            print('V3_FROZEN_MATERIAL_MATCH',name)
+
+
+def compare_legacy_replay(ready, inputs, archive, previous, clock):
+    # Compare both publication versions on the exact same captured personal
+    # scope and archive evidence, without another full visual or Steam run.
+    source=pub.git_bytes('show','3720a694c85424e0a2a9a8419e09274014dc50e8:scripts/purchase_v3_publication.py')
+    assert pub.blob_of_bytes(source)=='5085f08c3dea57cfd8737a8c49bbb67bb979af6c'
+    old=types.ModuleType('frozen_pre_consolidation_publication')
+    old.__file__=pub.__file__
+    exec(compile(source,old.__file__,'exec'),old.__dict__)
+    items,payload,rank_clock=inputs
+    baseline={'items':copy.deepcopy(ready['items'])}
+    with patch('collect_purchase_archive_history_v3.collect',return_value=copy.deepcopy(archive)):
+        old.attach_view(baseline,items,payload,rank_clock)
+    assert baseline.get('purchase_v3_status',{}).get('status')=='available',baseline.get('purchase_v3_status')
+    producer.annotate_v3_provisional(baseline,baseline['items'])
+    producer.project_v3_catalog(baseline,baseline['items'],previous,clock)
+    old.project_selected_offer_savings(baseline)
+    baseline[pub.VIEW].update(canonical_v2_retained=False,ranking_authority=pub.RANKING_AUTHORITY)
+    old.seal_verified_view(baseline,clock)
+    assert baseline.get('purchase_v3_status',{}).get('status')=='available',baseline.get('purchase_v3_status')
+    assert baseline[pub.VIEW]==ready[pub.VIEW], 'exact frozen V3 offers/cards/score/alternatives/FX/savings parity'
+    assert baseline['purchase_v3_status']==ready['purchase_v3_status']
+    assert len(ready[pub.VIEW]['items'])==100
+    from collect_commercial_snapshot_v3 import canonical_digest
+    print('V3_FROZEN_FULL_VIEW_PARITY',len(items),len(ready[pub.VIEW]['items']),
+          canonical_digest(ready[pub.VIEW]['items']),canonical_digest(ready[pub.VIEW]['catalog_items']))
+
+
 def main():
+    frozen_partition()
     current=model.load(pub.SIDE)
     payload=model.load(pub.PRE/'chatgpt_payload.json')
     clock=model.timestamp((current.get('projection_manifest') or {}).get('completed_at_utc') or current['observed_at_utc'])
@@ -36,6 +94,8 @@ def main():
     class Captured(Exception):
         pass
     captured=[]
+    attach_inputs=[]
+    archived_inputs=[]
     def capture(ready,*,full_ranked_scope):
         assert full_ranked_scope
         captured.append(ready)
@@ -54,6 +114,19 @@ def main():
         stack.enter_context(patch.object(producer.base_builder.visual_builder,'practical_facts',return_value={}))
         stack.enter_context(patch.object(producer.refiner,'fetch_bound_profile',return_value=(None,None)))
         stack.enter_context(patch.object(pub,'collect_in_existing_step',side_effect=AssertionError('unexpected collection')))
+        if current.get('schema_version') in (1,2):
+            import collect_purchase_archive_history_v3 as archive_module
+            original_archive=archive_module.collect
+            original_attach=pub.attach_view
+            def capture_archive(*args,**kwargs):
+                result=original_archive(*args,**kwargs)
+                archived_inputs.append(copy.deepcopy(result))
+                return result
+            def capture_attach(ready,items,payload,now):
+                attach_inputs.append((copy.deepcopy(items),copy.deepcopy(payload),now))
+                return original_attach(ready,items,payload,now)
+            stack.enter_context(patch.object(archive_module,'collect',side_effect=capture_archive))
+            stack.enter_context(patch.object(pub,'attach_view',side_effect=capture_attach))
         stack.enter_context(patch.object(producer.priority_ranking,'build_purchase_breakdown',side_effect=AssertionError('live V2 purchase scoring forbidden')))
         import urllib.request
         import requests
@@ -67,6 +140,9 @@ def main():
             producer.main()
         except Captured:
             pass
+        if current.get('schema_version') in (1,2):
+            assert len(captured)==len(attach_inputs)==len(archived_inputs)==1
+            compare_legacy_replay(captured[0],attach_inputs[0],archived_inputs[0],old_visual,clock)
     assert len(captured)==1,'full producer did not reach pre-cap capture'
     ready=captured[0]
     items=ready['items']

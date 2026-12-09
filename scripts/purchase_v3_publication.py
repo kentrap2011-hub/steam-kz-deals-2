@@ -237,17 +237,21 @@ def usable(doc, source, now):
                 return False
             validate_bound_projection(doc,scope,now)
         elif doc.get('schema_version')==2:
+            if 'projection_manifest' in doc:
+                return False
             if (doc.get('scope')!=scope or not (fresh(doc,source,now,expected)
                     or fresh(doc,source,now,compatible_savings_collection(doc,expected)))):
                 return False
         elif doc.get('schema_version')==1:
+            if 'projection_manifest' in doc:
+                return False
             if not fresh(doc,source,now,doc.get('bindings')) or not legacy_compatible(doc,expected,scope):
                 return False
         else:
             return False
         validate_evidence(doc,scope,model.load(SALE))
         return True
-    except (OSError,ValueError,TypeError,AttributeError,KeyError,SyntaxError,SystemExit):
+    except (OSError,ValueError,TypeError,AttributeError,KeyError,IndexError,OverflowError,SyntaxError,SystemExit):
         return False
 
 
