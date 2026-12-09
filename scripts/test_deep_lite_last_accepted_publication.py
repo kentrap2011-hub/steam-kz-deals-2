@@ -54,6 +54,7 @@ def main():
         stack.enter_context(patch.object(producer.base_builder.visual_builder,'practical_facts',return_value={}))
         stack.enter_context(patch.object(producer.refiner,'fetch_bound_profile',return_value=(None,None)))
         stack.enter_context(patch.object(pub,'collect_in_existing_step',side_effect=AssertionError('unexpected collection')))
+        stack.enter_context(patch.object(producer.priority_ranking,'build_purchase_breakdown',side_effect=AssertionError('live V2 purchase scoring forbidden')))
         import urllib.request
         import requests
         stack.enter_context(patch.object(urllib.request,'urlopen',side_effect=AssertionError('unexpected HTTP')))
@@ -85,6 +86,10 @@ def main():
     assert view.get('source_sale_sha256')==before_prices[1]
     assert view.get('items')
     assert view.get('bindings')==pub.bindings()
+    assert view.get('canonical_v2_retained') is False
+    assert view.get('ranking_authority')==pub.RANKING_AUTHORITY
+    assert all(not any(k in r for k in ('total_score','purchase_score','deterministic_purchase_score','priority_rank')) for r in items)
+    assert pub.verified_diagnostic_cards(ready)==view['catalog_items']
     assert len(items)>100, 'must use full scope, not visible slice'
     if pub.git_blob(pub.SIDE)==pub.LEGACY_SIDE_BLOB:
         offers={r['offer_id']:r for r in view['items']}

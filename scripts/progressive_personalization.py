@@ -890,6 +890,29 @@ def _priority_vs_next(current, next_game):
     }
 
 
+LEGACY_PURCHASE_FIELDS = (
+    'total_score', 'purchase_score', 'purchase_route', 'package_value_points',
+    'deterministic_purchase_score', 'progressive_purchase_breakdown',
+    'personalized_priority_rank', 'priority_rank', 'priority_factors',
+    'priority_vs_next', 'savings_rub',
+)
+PERSONAL_BREAKDOWN_FIELDS = (
+    'personal_score', 'personal_max', 'personal_label', 'personal_components', 'precision',
+)
+
+
+def remove_legacy_purchase_fields(game):
+    """Retain accepted personal evidence; discard obsolete commercial score envelope."""
+    for field in LEGACY_PURCHASE_FIELDS:
+        game.pop(field, None)
+    breakdown = game.get('score_breakdown')
+    if isinstance(breakdown, dict):
+        game['score_breakdown'] = {key: breakdown[key] for key in PERSONAL_BREAKDOWN_FIELDS if key in breakdown}
+        if not game['score_breakdown']:
+            game.pop('score_breakdown')
+    return game
+
+
 def prepare_personal_projection(items, now=None):
     """Prepare full eligible scope for V3 without calculating or sorting V2 purchase scores."""
     now = now or datetime.now(timezone.utc)
@@ -899,6 +922,7 @@ def prepare_personal_projection(items, now=None):
         if game.get('analysis_state') in {'analyzed_fit', 'analysis_incomplete', 'not_analyzed'}
     ]
     for game in visible:
+        remove_legacy_purchase_fields(game)
         stage = stamp_ranking_stage(game)
         if stage in {'deep_fit', 'fast_fit'}:
             priority_ranking.stamp_personal_projection(game, policy, now)

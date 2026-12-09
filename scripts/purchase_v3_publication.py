@@ -20,6 +20,7 @@ CONTENT_EVIDENCE=ROOT/'config/purchase_v3_content_evidence.json'
 SIDE=PRE/'purchase_v3_current_observations.json'
 SALE=PRE/'purchase_v3_bundle_sale_observations.json'
 VIEW='purchase_v3_view'
+RANKING_AUTHORITY='PURCHASE-V3-ONLY-V1'
 FILES=('config/purchase_v3_publication.json','config/purchase_offer_model_v3_shadow.json',
        'config/steam_owned_library.json','config/mailing_policy.json',
        'config/purchase_v3_content_evidence.json',
@@ -369,7 +370,9 @@ def verified_view_structure(view):
     """Check the entire original projection; expiry never relaxes integrity."""
     if (not isinstance(view,dict) or view.get('mode')!='optional_purchase_ranking_v3'
             or view.get('publication_allowed') is not True
-            or view.get('canonical_v2_retained') is not True):
+            or not (view.get('canonical_v2_retained') is True or
+                    (view.get('canonical_v2_retained') is False and
+                     view.get('ranking_authority')==RANKING_AUTHORITY))):
         return False
     rows,cards=view.get('items'),view.get('catalog_items')
     if (not isinstance(rows,list) or not isinstance(cards,list)
@@ -396,6 +399,22 @@ def verified_view_structure(view):
         ids.add(family)
         offers.add(key)
     return True
+
+
+def verified_diagnostic_cards(ready):
+    """Read the exact sealed V3 projection, never the old top-level family list."""
+    try:
+        view=ready[VIEW]
+        status=ready['purchase_v3_status']
+        if (status.get('status') not in ('available','stale')
+                or (status.get('status')=='stale' and status.get('prices_historical') is not True)
+                or status.get('source_mailing_updated_at_utc')!=view.get('source_mailing_updated_at_utc')
+                or status.get('verified_view_sha256')!=view_sha256(view)
+                or not verified_view_structure(view)):
+            return []
+        return view['catalog_items']
+    except (ValueError,TypeError,KeyError,AttributeError,IndexError):
+        return []
 
 
 def seal_verified_view(ready,now):

@@ -197,8 +197,59 @@ def bound_paid_source_funnel(ready, path=None):
             'discovery_source_updated_at_utc': visual_source}
 
 
+def cap_v3_family_projection(ready, *, full_ranked_scope):
+    """Non-public bounded current V3 anchor-family projection, no legacy score."""
+    rows = ready.get('items') or []
+    by_id = {str(row['id']): row for row in rows}
+    if len(by_id) != len(rows):
+        raise ValueError('duplicate internal family identity')
+    status = ready.setdefault('processing_status', {})
+    previous = status.get('ranked_internal_paid_offer_count')
+    internal = len(rows) if full_ranked_scope else max(len(rows), int(previous or 0))
+    if full_ranked_scope:
+        funnel = bound_paid_source_funnel(ready)
+        if funnel is not None:
+            status.update(funnel['metrics'])
+            ready['paid_source_partitions_funnel'] = funnel['partitions']
+    state = (ready.get('purchase_v3_status') or {}).get('status')
+    cards = purchase_v3_publication.verified_diagnostic_cards(ready) if state == 'available' else []
+    if state == 'available' and not cards:
+        purchase_v3_publication.clear_view(ready, 'unverified_current_v3_projection')
+        state = 'unavailable'
+    visible = []
+    for card in cards:
+        row = by_id.get(str(card['id']))
+        if row is None:
+            if full_ranked_scope:
+                raise ValueError('V3 current offer lacks exact anchor family')
+            continue
+        progressive_personalization.remove_legacy_purchase_fields(row)
+        row['priority_rank'] = card['priority_rank']
+        visible.append(row)
+    current_count = len(cards)
+    status.update(ranked_internal_paid_offer_count=internal,
+                  visible_paid_offer_count=current_count,
+                  visible_paid_offer_limit=100,
+                  hidden_below_visible_line_count=max(0, internal-current_count))
+    ready['visible_paid_publication'] = {
+        'maximum': 100, 'ranked_internal_count': internal,
+        'visible_count': current_count,
+        'hidden_below_visible_line_count': max(0, internal-current_count),
+        'mode': 'v3_only_bound_family_projection',
+        'purchase_ranking_state': state,
+        'internal_family_projection_count': len(visible),
+        'full_ranked_scope_at_build': full_ranked_scope,
+        'deep_scope_truncated': False,
+    }
+    ready['items'] = visible
+    ready['item_count'] = len(visible)
+    return ready['visible_paid_publication']
+
+
 def cap_visible_paid_offers(ready, *, full_ranked_scope):
-    """Publication-only cap after producer ranking; never truncate Deep work."""
+    """Current V3 cap; retain legacy branch for explicit historical tests."""
+    if ready.get('purchase_ranking_authority') == purchase_v3_publication.RANKING_AUTHORITY:
+        return cap_v3_family_projection(ready, full_ranked_scope=full_ranked_scope)
     rule = json.loads(
         Path('config/mailing_policy.json').read_text(encoding='utf-8')
     ).get('visible_paid_publication') or {}
@@ -536,7 +587,7 @@ def project_v3_catalog(ready, items, previous, now):
 
 
 def apply_deterministic_purchase_refresh(ready):
-    """Reapply producer-owned purchase options and the one canonical ranking policy.
+    """Historical V2 helper, retained for archive compatibility regressions only.
 
     This path is intentionally price/Taste independent: it operates on an already
     accepted visual snapshot and is safe while semantic Taste work is still queued.
@@ -592,6 +643,34 @@ def apply_deterministic_purchase_refresh(ready):
         'fixed_package_touched_game_count': package_stats.get('visible_game_count_with_better_package'),
     })
     return package_stats, final_priority_order
+
+
+def refresh_v3_family_projection(ready):
+    """Scoped refresh never invokes an old purchase scorer or invents V3 ranks."""
+    package_stats = package_options.apply_current_artifacts_to_visual(ready)
+    for game in ready.get('items') or []:
+        progressive_personalization.remove_legacy_purchase_fields(game)
+    ready['purchase_ranking_authority'] = purchase_v3_publication.RANKING_AUTHORITY
+    contract = ready.setdefault('production_contract', {})
+    contract.update({
+        'ranking_helper_blob_sha': base_builder.git_sha('scripts/priority_ranking.py'),
+        'ranking_policy_blob_sha': base_builder.git_sha('config/final_ranking_policy.json'),
+        'fixed_package_helper_blob_sha': base_builder.git_sha('scripts/apply_fixed_package_purchase_options.py'),
+        'fixed_package_options_blob_sha': package_options.git_blob_sha(package_options.PACKAGE_OPTIONS),
+        'purchase_equivalence_blob_sha': package_options.git_blob_sha(package_options.PURCHASE_EQUIVALENCE),
+        'duration_enrichment_helper_blob_sha': base_builder.git_sha('scripts/duration_enrichment.py'),
+        'duration_enrichment_contract_blob_sha': base_builder.git_sha('config/duration_enrichment_contract.json'),
+        'duration_cache_blob_sha': base_builder.git_sha('data/cache/duration_estimates.json'),
+        'card_explanation_policy_blob_sha': base_builder.git_sha('scripts/card_explanation_policy.py'),
+        'ranking_stage': 'v3_only_no_scoped_ranking_recalculation',
+        'priority_factors': ['published_v3_rank'],
+        'priority_ranking_contract': purchase_v3_publication.RANKING_AUTHORITY,
+        'fixed_package_qualifying_count': package_stats.get('qualifying_package_count'),
+        'fixed_package_strict_savings_count': package_stats.get('strict_savings_package_count'),
+        'fixed_package_verified_equivalence_count': package_stats.get('verified_equivalence_package_count'),
+        'fixed_package_touched_game_count': package_stats.get('visible_game_count_with_better_package'),
+    })
+    return package_stats, ['published_v3_rank']
 
 
 def current_commercial_lineage():
@@ -805,7 +884,7 @@ def refresh_existing_commercial_only():
     giveaway_contract_before = {key: contract_before.get(key) for key in giveaway_contract_keys}
 
     stats = commercial_refresh.refresh_visual_commercial_fields(ready)
-    package_stats, _ = apply_deterministic_purchase_refresh(ready)
+    package_stats, _ = refresh_v3_family_projection(ready)
     stamp_paid_list_freshness(
         ready,
         scope='commercial_only',
@@ -813,6 +892,8 @@ def refresh_existing_commercial_only():
     )
 
     purchase_v3_publication.retain_or_clear_view(ready, datetime.now(timezone.utc), previous=json.loads(before))
+    if ready.get('purchase_ranking_authority') == purchase_v3_publication.RANKING_AUTHORITY:
+        cap_visible_paid_offers(ready, full_ranked_scope=False)
     stamp_catalog_added_dates(ready, json.loads(before))
     semantic_after = semantic_preservation_snapshot(ready.get('items') or [])
     for family_id, fields in semantic_after.items():
@@ -934,7 +1015,7 @@ def refresh_existing_media():
 
     # Even when there is no new semantic Taste result, package/equivalence/price/duration
     # logic is deterministic and must be allowed to refresh the current visual snapshot.
-    package_stats, _ = apply_deterministic_purchase_refresh(ready)
+    package_stats, _ = refresh_v3_family_projection(ready)
     items = ready.get('items') or []
 
     with_screenshots = sum(bool(game.get('screenshots')) for game in items)
@@ -964,6 +1045,8 @@ def refresh_existing_media():
     contract['giveaway_visual_schema_version'] = 1
 
     purchase_v3_publication.retain_or_clear_view(ready, datetime.now(timezone.utc), previous=json.loads(before))
+    if ready.get('purchase_ranking_authority') == purchase_v3_publication.RANKING_AUTHORITY:
+        cap_visible_paid_offers(ready, full_ranked_scope=False)
     stamp_catalog_added_dates(ready, json.loads(before))
     after = json.dumps(ready, ensure_ascii=False, separators=(',', ':'))
     if after == before:
@@ -1125,16 +1208,14 @@ def main():
     for index, game in enumerate(taste_sorted, 1):
         game['taste_rank'] = index
 
-    # V3 receives the entire independent accepted personal projection before
-    # calculating historical V2 purchase diagnostics. No old price score or
-    # priority rank is an input to V3's ranking formula.
+    # V3 receives the entire independent accepted personal projection.
+    # No old price score or priority rank is calculated by the live producer.
     rank_clock = datetime.now(timezone.utc)
     refined = progressive_personalization.prepare_personal_projection(refined, rank_clock)
     ready['items'] = refined
     purchase_v3_publication.attach_view(ready, list(refined), payload, rank_clock)
-    # Existing internal compatibility consumers still require the historical
-    # diagnostic envelope and rank/lookup. They never select the public view.
-    refined, final_priority_order = progressive_personalization.apply_legacy_purchase_order(refined, rank_clock)
+    ready['purchase_ranking_authority'] = purchase_v3_publication.RANKING_AUTHORITY
+    final_priority_order = ['published_v3_rank']
 
     # Capture complete canonical analyzed scope before any paid top-100 cut.
     ready['giveaway_analysis_source'] = giveaway_analysis_reuse.capture_canonical_sources(
@@ -1148,6 +1229,9 @@ def main():
     project_v3_catalog(ready, ready['items'], previous_visual, datetime.now(timezone.utc))
     # Seal only an actual fresh full-scope result. Historical carry is exact
     # and does not pass through projection or current commercial calculation.
+    if isinstance(ready.get('purchase_v3_view'), dict):
+        ready['purchase_v3_view'].update(canonical_v2_retained=False,
+                                         ranking_authority=purchase_v3_publication.RANKING_AUTHORITY)
     purchase_v3_publication.seal_verified_view(ready, datetime.now(timezone.utc))
     if (ready.get('purchase_v3_status') or {}).get('reason') == 'missing_or_stale_collection':
         purchase_v3_publication.carry_or_recover_view(ready, previous_visual, datetime.now(timezone.utc))
@@ -1212,10 +1296,10 @@ def main():
         'complete_family_partition': payload.get('complete_family_partition'),
         'canonical_profile_blob_sha': (payload.get('profile_binding') or {}).get('canonical_profile_blob_sha'),
         'taste_model_version': (payload.get('profile_binding') or {}).get('taste_model_version'),
-        'ranking_stage': 'deep_first_then_stage_score_after_purchase_option_enrichment',
+        'ranking_stage': 'v3_only_full_scope_accepted_personal_projection',
         'progressive_processing_status': processing_status,
         'priority_factors': final_priority_order,
-        'priority_ranking_contract': 'FINAL-PRIORITY-RANKING-V2',
+        'priority_ranking_contract': purchase_v3_publication.RANKING_AUTHORITY,
         'card_explanation_rule': 'positive requires specific Taste evidence; visible negative requires grounded provenance; scoring/ranking semantics unchanged',
         'play_priority_context_rule': 'play role and relative start priority are producer-owned semantic context; they do not change eligibility, fit, sale urgency, total_score, priority_rank, or create a second sorter',
         'play_priority_context_distribution': play_priority_context.distributions(refined),

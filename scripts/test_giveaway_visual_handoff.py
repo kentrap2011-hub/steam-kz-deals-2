@@ -322,7 +322,7 @@ class GiveawayOffscreenTop100CompatibilityTests(unittest.TestCase):
                               'resolve_description_for_appids', return_value={}), \
                  patch.object(producer.progressive_personalization,
                               'strip_unresolved_personalization'), \
-                 patch.object(producer, 'apply_deterministic_purchase_refresh',
+                 patch.object(producer, 'refresh_v3_family_projection',
                               return_value=({}, False)):
                 changed, touched, media_count, stats = producer.refresh_existing_media()
             after_media = __import__('json').loads(out.read_text(encoding='utf-8'))

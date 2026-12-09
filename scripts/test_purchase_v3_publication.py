@@ -55,6 +55,57 @@ class PublicationTest(unittest.TestCase):
         for row in rows[:2]:
             self.assertEqual(rank.build_score_breakdown(row,policy),old['build_score_breakdown'](row,policy))
 
+    def test_live_projection_and_diagnostics_do_not_use_v2(self):
+        import build_final_visual_payload as final
+        import build_ranking_lookup as lookup
+        import priority_ranking as rank
+        offer={'offer_id':'Sub_1','anchor_family_id':'game:1','rank':1,'score':77,
+               'price_rub':100,'price_kzt':500,'automatic_purchase_authorized':False,
+               'store_url':'https://store.steampowered.com/sub/1/',
+               'end_utc':(self.now+timedelta(days=2)).isoformat()}
+        family={'id':'game:1','title':'Game','personal_score':42,
+                'score_breakdown':{'personal_score':42,'personal_max':60,'purchase_score':31,'total_score':73},
+                'priority_rank':99,'purchase_score':31,'total_score':73}
+        card={**family,'priority_rank':1,'purchase_v3':offer,'current_price_rub':100,
+              'current_price_kzt':500,'sale_end_utc':offer['end_utc'],'web_url':offer['store_url']}
+        view={'mode':'optional_purchase_ranking_v3','publication_allowed':True,
+              'canonical_v2_retained':False,'ranking_authority':p.RANKING_AUTHORITY,
+              'source_mailing_updated_at_utc':self.source,
+              'commercial_observed_at_utc':self.now.isoformat(),
+              'semantic_snapshot_at_utc':self.now.isoformat(),
+              'source_observation_sha256':'a'*64,'source_sale_sha256':'b'*64,
+              'bindings':{'x':'y'},'item_count':1,'items':[offer],'catalog_items':[card]}
+        snapshot={'items':[family,{'id':'legacy-only','priority_rank':1,'purchase_score':40}],
+                  p.VIEW:view,'purchase_ranking_authority':p.RANKING_AUTHORITY,
+                  'purchase_v3_status':{'status':'available','source_mailing_updated_at_utc':self.source}}
+        with patch.object(p,'bindings',return_value={'x':'y'}),patch.object(final,'bound_paid_source_funnel',return_value=None):
+            p.seal_verified_view(snapshot,self.now)
+            with patch.object(rank,'build_purchase_breakdown',side_effect=AssertionError('old purchase scoring')):
+                final.cap_visible_paid_offers(snapshot,full_ranked_scope=True)
+            self.assertEqual([x['id'] for x in snapshot['items']],['game:1'])
+            self.assertEqual(snapshot['items'][0]['priority_rank'],1)
+            self.assertNotIn('purchase_score',snapshot['items'][0])
+            self.assertNotIn('purchase_score',snapshot['items'][0]['score_breakdown'])
+            self.assertEqual(snapshot['items'][0]['personal_score'],42)
+            self.assertEqual(snapshot['processing_status']['ranked_internal_paid_offer_count'],2)
+            self.assertEqual(snapshot['processing_status']['visible_paid_offer_count'],1)
+            row=lookup.v3_compact_row(p.verified_diagnostic_cards(snapshot)[0],snapshot['purchase_v3_status'])
+            self.assertEqual(row['total_score'],77)
+            self.assertNotIn('purchase_score',row)
+            self.assertFalse(row['prices_historical'])
+            previous=deepcopy(snapshot)
+            snapshot['purchase_v3_status'].update(status='stale',prices_historical=True)
+            final.cap_visible_paid_offers(snapshot,full_ranked_scope=False)
+            self.assertEqual(snapshot['items'],[])
+            self.assertEqual(snapshot['processing_status']['visible_paid_offer_count'],0)
+            row=lookup.v3_compact_row(p.verified_diagnostic_cards(snapshot)[0],snapshot['purchase_v3_status'])
+            self.assertTrue(row['prices_historical'])
+            self.assertEqual(row['personal_score_status'],'historical')
+            self.assertEqual(row['rank'],1)
+            previous[p.VIEW]['items'][0]['score']=99
+            self.assertEqual(p.verified_diagnostic_cards(previous),[])
+            self.assertEqual(p.verified_diagnostic_cards({'items':[family]}),[])
+
     def test_source_age_and_binding(self):
         doc={'status':'complete','source_mailing_updated_at_utc':self.source,
              'observed_at_utc':self.now.isoformat(),'bindings':{'x':'y'}}

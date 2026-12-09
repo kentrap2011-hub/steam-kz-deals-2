@@ -73,7 +73,8 @@
       /^[0-9a-f]{64}$/.test(status.verified_view_sha256||'')&&
       Number.isFinite(verified)&&stamp<=verified&&verified<=now&&verified-stamp<=18*3600000;
     if((status?.status!=='available'&&!historical)||v?.mode!=='optional_purchase_ranking_v3'||
-       v.publication_allowed!==true||v.canonical_v2_retained!==true||
+       v.publication_allowed!==true||
+       !(v.canonical_v2_retained===true||(v.canonical_v2_retained===false&&v.ranking_authority==='PURCHASE-V3-ONLY-V1'))||
        (!historical&&(v.source_mailing_updated_at_utc!==source||now-stamp>18*3600000))||
        !Number.isFinite(stamp)||!Number.isFinite(now)||stamp>now||
        !Array.isArray(v.items)||!Array.isArray(v.catalog_items)||!v.items.length||v.items.length>100||

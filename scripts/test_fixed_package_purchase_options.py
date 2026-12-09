@@ -399,7 +399,8 @@ def test_deterministic_refresh_reapplies_package_before_ranking():
 
 def test_force_refresh_path_wires_deterministic_purchase_refresh():
     source = Path('scripts/build_final_visual_payload.py').read_text(encoding='utf-8')
-    assert 'package_stats, _ = apply_deterministic_purchase_refresh(ready)' in source
+    assert 'package_stats, _ = refresh_v3_family_projection(ready)' in source
+    assert 'package_stats, _ = apply_deterministic_purchase_refresh(ready)' not in source
     assert 'mode=deterministic_refresh' in source
     assert 'purchase_equivalence_blob_sha' in source
 
