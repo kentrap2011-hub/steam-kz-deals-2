@@ -245,3 +245,147 @@ def publication_entry(index, *, appid, title, current_entry=None):
     if not entry or entry.get("appid") != appid or entry.get("title") != title:
         return None
     return entry
+
+
+# Current reconciliation is separate from provisional publication. Cache only
+# immutable Git inputs by exact acceptance commit/batch, never mutable verdicts.
+@lru_cache(maxsize=32)
+def _acceptance_work(commit):
+    work = deep_lite.expand_work(_committed_json(commit + "^", "data/production/pre_ai/deep_lite_work.json"))
+    manifest = work.get("manual_manifest_id")
+    material = {k: v for k, v in work.items()
+                if k not in ("manual_manifest_id", "manual_submission_path")}
+    if (work.get("active") is not True or work.get("mode") != "production_active"
+            or not isinstance(manifest, str) or not HASH.fullmatch(manifest)
+            or deep_lite.sha256(material) != manifest
+            or work.get("manual_submission_path") !=
+                f"data/ai_inbox/deep_lite/results/batch_{manifest}.json"):
+        raise ValueError("unproved acceptance work")
+    return work
+
+
+@lru_cache(maxsize=32)
+def _original_manual_work(commit, path):
+    from ingest_deep_lite import committed_manual_work
+    if not SOURCE.fullmatch(path) or not Path(path).name.startswith("batch_"):
+        raise ValueError("not a canonical manual batch")
+    batch = _committed_json(commit + "^", path)
+    work = committed_manual_work(path, batch)
+    if not work:
+        raise ValueError("unproved original manual work")
+    return work, batch
+
+
+def current_reuse_context():
+    """Use committed state even during an in-memory ingest transaction."""
+    try:
+        head = _git("rev-parse", "HEAD").decode().strip()
+        committed = _committed_json(head, STATE_PATH)
+        receipts = _accepted_receipts(head, deep_lite.sha256(committed))
+        return head, committed.get("entries") or {}, receipts
+    except (ValueError, KeyError, TypeError, OSError, subprocess.CalledProcessError):
+        return None
+
+
+def _verified_profile(work):
+    from progressive_pass1 import validate_profile_pin, profile_semantic_identity
+    pin = validate_profile_pin(work.get("profile_pin"))
+    identity = profile_semantic_identity(pin)
+    bindings = work.get("semantic_bindings") or {}
+    if (bindings.get("profile_semantic_sha256") != identity["profile_semantic_sha256"]
+            or bindings.get("profile_blob_sha") != identity["blob_sha"]
+            or bindings.get("profile_content_sha256") != identity["content_sha256"]
+            or not all(isinstance(bindings.get(k), str) and bindings[k] for k in (
+                "taste_model_version", "taste_semantics_sha256", "candidate_context_contract_blob_sha"))):
+        raise ValueError("unproved semantic profile binding")
+    return identity
+
+
+def compatible_current_evidence(entry, current_item, current_work, context):
+    """Prove a provenance-only repin of an already accepted definitive result.
+
+    Original acceptance, batch, work, context, Dossier and ordinal score are
+    unchanged. A different work/authorization/receipt/content is not a repin.
+    No transport, result, state, score or attempt is rewritten.
+    """
+    if context is None:
+        return None
+    try:
+        head, committed, receipts = context
+        key = current_item["item_id"]
+        commit = receipts.get(key)
+        if (not commit or committed.get(key) != entry or not _valid_shape(key, entry)
+                or entry["fit_status"] not in DEFINITIVE):
+            return None
+        if any(entry.get(k) != current_item.get(k)
+               for k in deep_lite.IDENTITY_FIELDS if k != "profile_pin_sha256"):
+            return None
+        old_work = _acceptance_work(commit)
+        original_work, batch = _original_manual_work(commit, entry["source_path"])
+        if not (_verified_profile(old_work) == _verified_profile(original_work)
+                == _verified_profile(current_work)):
+            return None
+        old_items = [i for i in old_work["items"] if i.get("item_id") == key]
+        original_items = [i for i in original_work["items"] if i.get("item_id") == key]
+        if len(old_items) != 1 or len(original_items) != 1:
+            return None
+        old, original = old_items[0], original_items[0]
+        if (any(entry.get(k) != old.get(k) for k in deep_lite.IDENTITY_FIELDS)
+                or entry["title"] != old["title"]
+                or not deep_lite._same_manual_input(original, old, original_work, old_work)
+                or not deep_lite._same_manual_input(old, current_item, old_work, current_work)):
+            return None
+        # The source batch is the original comparison authority, including
+        # anchor drift allowed at ingest. Check the original qualitative row,
+        # exact anchor interval, and original provenance if it was rebound.
+        if entry.get("source_manifest_id") is not None:
+            if (entry["source_manifest_id"] != original_work["manual_manifest_id"]
+                    or entry.get("source_profile_pin_sha256") != original["profile_pin_sha256"]):
+                return None
+        elif (entry.get("source_profile_pin_sha256") is not None
+              or original["profile_pin_sha256"] != entry["profile_pin_sha256"]):
+            return None
+        rows = [r for r in batch["ranked_games"] if isinstance(r, dict)
+                and str(r.get("appid")) == entry["appid"]]
+        if len(rows) != 1:
+            return None
+        row = rows[0]
+        if any(row.get(k) != entry.get(k) for k in
+               (*deep_lite.SECTIONS, "placement_reason", "fit_status")):
+            return None
+        span = [row.get("higher_anchor_id"), row.get("lower_anchor_id")]
+        if entry["fit_status"] == "fit":
+            if span != entry["anchor_span"]:
+                return None
+        elif span != [None, None]:
+            return None
+        result = {
+            "contract": deep_lite.CONTRACT, "schema_version": 1,
+            **{name: original[name] for name in deep_lite.IDENTITY_FIELDS},
+            **{name: row[name] for name in (*deep_lite.SECTIONS, "placement_reason", "fit_status")},
+            "relative_placement": {"higher_anchor_id": span[0], "lower_anchor_id": span[1]},
+        }
+        deep_lite.validate_result(result, original)
+        if entry["fit_status"] == "fit":
+            levels = {a["anchor_id"]: a["fit_points"] for a in original["reference_anchors"]}
+            hi = 56.0 if span[0] is None else levels[span[0]]
+            lo = 0.0 if span[1] is None else levels[span[1]]
+            if not lo < entry["fit_points"] < hi:
+                return None
+        if not _original_dossier_valid(head, entry["dossier_path"], entry["dossier_content_sha256"],
+                                       entry["appid"], entry["title"], entry["accepted_at_utc"]):
+            return None
+        return {
+            "contract": "DEEP-LITE-CURRENT-EQUIVALENCE-V1",
+            "acceptance_commit": commit,
+            "original_manifest_id": original_work["manual_manifest_id"],
+            "accepted_item_id": key,
+            "accepted_profile_pin_sha256": entry["profile_pin_sha256"],
+            "current_profile_pin_sha256": current_item["profile_pin_sha256"],
+            "profile_semantic_sha256": entry["profile_semantic_sha256"],
+            "current_work_id": current_item["work_id"],
+            "current_authorization_id": current_item["authorization_id"],
+            "dossier_content_sha256": entry["dossier_content_sha256"],
+        }
+    except (ValueError, KeyError, TypeError, OSError, subprocess.CalledProcessError):
+        return None
