@@ -78,7 +78,13 @@ def v3_compact_row(game, snapshot_status):
     offer = game['purchase_v3']
     historical = snapshot_status.get('status') == 'stale'
     personal_prior = historical or bool(game.get('deep_lite_publication'))
+    shared = compact_row(game)
+    # Keep neutral personal/explanation metadata and compatible factual price names.
+    for field in ('rank','total_score','purchase_score','savings_points','price_points',
+                  'history_points','savings_rub','original_price_rub','current_price_rub','history_quality'):
+        shared.pop(field, None)
     return {
+        **shared,
         'ranking_contract': publication.RANKING_AUTHORITY,
         'rank': offer['rank'], 'offer_id': offer['offer_id'],
         'total_score': offer['score'], 'score_max': 100,
@@ -90,6 +96,9 @@ def v3_compact_row(game, snapshot_status):
         'source_mailing_updated_at_utc': snapshot_status.get('source_mailing_updated_at_utc'),
         'prices_historical': historical, 'price_status': offer.get('price_status'),
         'price_rub': offer['price_rub'], 'price_range_rub': offer.get('price_range_rub'),
+        'current_price_rub': None if historical else offer['price_rub'],
+        'historical_price_rub': offer['price_rub'] if historical else None,
+        'original_price_rub': None if historical else game.get('original_price_rub'),
         'sale_end_utc': offer.get('end_utc'), 'history_quality': offer.get('history_quality'),
         'fit': game.get('fit'), 'wishlist': bool(game.get('wishlist')),
         'store_url': offer.get('store_url'),

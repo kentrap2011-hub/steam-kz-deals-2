@@ -148,7 +148,8 @@ async function browserRun(mode,w,h,port){
     await call('Page.navigate',{url:'http://127.0.0.1:'+port+'/'+mode+'/index.html'});
     if(mode==='after'){
       await poll(()=>evaluate("!!document.querySelector('#homeView:not(.hidden) .home-hero')"),'actual landing '+w);
-      assert(await evaluate("document.documentElement.scrollWidth<=innerWidth+1&&[...document.querySelectorAll('.tabs .tab-label')].every(e=>e.scrollWidth<=e.clientWidth+1&&getComputedStyle(e).whiteSpace==='nowrap')"),'Landing navigation overflow/wrap');
+      const landingLayout=await evaluate("({width:innerWidth,scrollWidth:document.documentElement.scrollWidth,labels:[...document.querySelectorAll('.tabs .tab-label')].map(e=>({label:e.textContent,scroll:e.scrollWidth,client:e.clientWidth,whiteSpace:getComputedStyle(e).whiteSpace})),overflow:[...document.querySelectorAll('body *')].filter(e=>{const r=e.getBoundingClientRect();return r.width&&r.right>innerWidth+1&&getComputedStyle(e).position!=='fixed'&&!e.closest('.home-rail')}).slice(0,10).map(e=>({tag:e.tagName,id:e.id,cls:String(e.className),right:e.getBoundingClientRect().right}))})");
+      assert(landingLayout.scrollWidth<=landingLayout.width+1&&landingLayout.labels.every(e=>e.scroll<=e.client+1&&e.whiteSpace==='nowrap'),'Landing navigation overflow/wrap '+JSON.stringify(landingLayout));
       await poll(()=>evaluate("document.querySelector('.home-hero-art img')?.complete"),'landing art',10000).catch(()=>{});
       assert(await evaluate("document.querySelector('.home-hero-art img')?.naturalWidth>0"),'Landing real artwork not loaded');
       await screenshot('home');

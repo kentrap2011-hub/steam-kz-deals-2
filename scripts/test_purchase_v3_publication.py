@@ -93,8 +93,19 @@ class PublicationTest(unittest.TestCase):
             self.assertEqual(row['total_score'],77)
             self.assertNotIn('purchase_score',row)
             self.assertFalse(row['prices_historical'])
+            import isolate_site_publication_defects as isolation
+            old_offer=deepcopy(snapshot[p.VIEW]['items'])
+            old_verified=snapshot['purchase_v3_status']['verified_at_utc']
+            snapshot['items'][0]['summary']='Проверенное описание'
+            snapshot['items'][0]['publication_presentation_state']={'explanations':'quarantined'}
+            self.assertTrue(isolation.finalize_v3_presentation(snapshot))
+            self.assertEqual(p.verified_diagnostic_cards(snapshot)[0]['summary'],'Проверенное описание')
+            self.assertEqual(snapshot[p.VIEW]['items'],old_offer)
+            self.assertEqual(snapshot['purchase_v3_status']['verified_at_utc'],old_verified)
+            self.assertEqual(p.verified_diagnostic_cards(snapshot)[0]['publication_presentation_state']['explanations'],'quarantined')
             previous=deepcopy(snapshot)
             snapshot['purchase_v3_status'].update(status='stale',prices_historical=True)
+            self.assertFalse(isolation.finalize_v3_presentation(snapshot))
             final.cap_visible_paid_offers(snapshot,full_ranked_scope=False)
             self.assertEqual(snapshot['items'],[])
             self.assertEqual(snapshot['processing_status']['visible_paid_offer_count'],0)

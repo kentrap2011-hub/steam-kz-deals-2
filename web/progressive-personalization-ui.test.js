@@ -603,6 +603,9 @@ function expiryV3Fixture(ends){
 const v3Past='2026-12-07T18:00:00Z',v3Future='2026-12-08T18:00:00Z';
 const v3Day=expiryV3Fixture(Array.from({length:100},(_,i)=>i<24?v3Past:v3Future));
 const frozenV3=JSON.stringify(v3Day);
+const v3Only={...v3Day,purchase_v3_view:{...v3Day.purchase_v3_view,canonical_v2_retained:false,ranking_authority:'PURCHASE-V3-ONLY-V1'}};
+assert.deepStrictEqual(ui.selectCatalogItems(v3Only,v3Clock),ui.selectCatalogItems(v3Day,v3Clock));
+assert.deepStrictEqual(ui.selectCatalogItems({...v3Only,purchase_v3_view:{...v3Only.purchase_v3_view,ranking_authority:'unknown'}},v3Clock),[]);
 // Producer-authorized stale snapshot retains original rank and date, never unknown/expired offers.
 const staleClock=Date.parse('2026-12-08T05:00:00Z');
 const stale=expiryV3Fixture([v3Past,v3Future,null]);

@@ -187,20 +187,31 @@ jobs:
           visual=json.loads(Path('data/production/visual/current.json').read_text())
           current=deep_lite.accepted_current_index()
           ids={entry['item_id']: entry for entry,item in current.values() if entry['fit_status']=='fit'}
-          rows=[row for row in visual['items'] if row.get('analysis_semantic_source')=='deep_lite']
-          if ids:
-              assert rows, 'accepted current fit results not represented in visual'
+          import purchase_v3_publication as pub
+          ranking_state=visual.get('purchase_v3_status',{}).get('status')
+          assert visual['purchase_ranking_authority']==pub.RANKING_AUTHORITY
+          cards=pub.verified_diagnostic_cards(visual) if ranking_state=='available' else []
+          if ranking_state=='available':
+              assert cards, 'current V3 lacks verified cards'
+              assert visual['purchase_v3_view']['canonical_v2_retained'] is False
+              assert [row['priority_rank'] for row in cards]==list(range(1,len(cards)+1))
+          else:
+              assert not visual['items'], 'no active paid family projection without current V3'
+          rows=[row for row in cards if row.get('analysis_semantic_source')=='deep_lite']
+          if ids and ranking_state=='available':
+              assert rows, 'accepted current fit results not represented in V3'
           for row in rows:
               entry=ids[row['deep_lite']['item_id']]
               assert row['deep_lite_fit_points']==entry['fit_points']
-              assert isinstance(row['total_score'], (float,int))
-          assert [row['priority_rank'] for row in visual['items']]==list(range(1,len(visual['items'])+1))
+              assert isinstance(row['purchase_v3']['score'], (float,int))
+              assert not any(key in row for key in ('total_score','purchase_score','deterministic_purchase_score'))
+          assert [row['priority_rank'] for row in visual['items']]==[row['priority_rank'] for row in cards]
           assert status['deep_lite_fit_count']==len(ids)
           assert not (status.get('site_quarantine_category_counts') or {}).get('card_binding'), 'current Lite binding quarantined'
           import progressive_personalization as progressive
           from validate_card_explanations import validate_item
-          history_rows=[row for row in visual['items'] if row.get('analysis_semantic_source')=='deep_lite_last_accepted']
-          if status.get('deep_lite_provisional_fit_count') and not ids:
+          history_rows=[row for row in cards if row.get('analysis_semantic_source')=='deep_lite_last_accepted']
+          if status.get('deep_lite_provisional_fit_count') and not ids and ranking_state=='available':
               assert history_rows, 'historical positive results disappeared from actual visual'
           states=progressive.build_state_index() if history_rows else {}
           if history_rows:
