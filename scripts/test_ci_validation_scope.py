@@ -78,6 +78,27 @@ class BrowserScopeTests(unittest.TestCase):
             ("purchase_v3_only", False, True),
         )
 
+    def test_exact_savings_producer_hook_only(self):
+        before = b"prefix\n" + scope.VISUAL_SAVINGS_ANCHOR + b"suffix\n"
+        after = before.replace(scope.VISUAL_SAVINGS_ANCHOR,
+                               scope.VISUAL_SAVINGS_ANCHOR + scope.VISUAL_SAVINGS_HOOK)
+        self.assertTrue(scope.exact_visual_savings_hook(before, after))
+        for bad in (before, after + b"extra", after.replace(b"prefix", b"other"),
+                    after.replace(scope.VISUAL_SAVINGS_HOOK, b"    other()\n")):
+            self.assertFalse(scope.exact_visual_savings_hook(before, bad))
+        self.assertFalse(scope.exact_visual_savings_hook(before + before, after + before))
+        paths = ["scripts/build_final_visual_payload.py", "scripts/purchase_v3_publication.py",
+                 "scripts/collect_purchase_offer_v3_shadow.py", "scripts/test_purchase_v3_publication.py",
+                 "web/app.js", "web/index.html", "web/progressive-personalization-ui.js",
+                 "web/progressive-personalization-ui.test.js", "web/site-design-browser.test.js",
+                 "reviews/worker_reports/purchase-v3-savings-sort-integrity-01.md"]
+        self.assertEqual(scope.classify(paths), ("full", True, True))
+        self.assertEqual(scope.classify(paths, visual_savings_hook=True), ("purchase_v3_only", False, True))
+        for additional in ("scripts/ci_validation_scope.py", "scripts/progressive_pass2.py",
+                           "config/execution_ownership_contract.json", "data/cache/progressive_pass2_state.json"):
+            self.assertEqual(scope.classify(paths + [additional], visual_savings_hook=True), ("full", True, True))
+        self.assertEqual(scope.classify([scope.VISUAL_PRODUCER], visual_savings_hook=True), ("full", True, True))
+
     def test_added_assets_trigger_actual_browser_workflow(self):
         from pathlib import Path
         workflow = (Path(__file__).resolve().parents[1] /
