@@ -5,6 +5,10 @@
 
 `DIRECTOR_HANDOFF_CURRENT.md` is the required compact entry point for the next Director chat. Do not reconstruct context by broadly scanning GitHub; read the handoff + current top Board state, then inspect only exact files needed for the user's current request.
 
+## НОВОЕ НАЗНАЧЕНИЕ — единственный рейтинг покупок без V2, 2026-12-09
+- **НОВЫЙ ЧАТ — ЧАТ 1**: `purchase-v3-only-retire-v2-ranking-01` → `WORKER_TASK_PURCHASE_V3_ONLY_RETIRE_V2_RANKING_01.md`. Владелец явно согласовал отказ от старого покупочного рейтинга и сохранение всех ранее принятых исследований/совместимых личных оценок. V3 only, безопасная последняя корректная выдача с честной датой/устареванием либо недоступность, expired/invalid fail closed. Удалять только доказанно ненужные зависимости V2; не трогать другие схемы. Проверить причины задержек штатного сбора, без изменений расписания и ручного production. Формула V3 и семантический scope неизменны.
+- Предыдущий `purchase-ui-compact-details-sort-alternatives-01` завершён по #921 (merged 6418f2d9119b61114943ddb06d47d7aa8402e110, 14/14 exact HEAD, deploy success); screenshot выявил новый отдельный fallback из-за freshness, не откат UI. Один source PR, existing CI, без отдельной QA. ЧАТ 1 освобождён перед новым назначением.
+
 ## НОВОЕ НАЗНАЧЕНИЕ — компактная детализация и раскрываемые альтернативы, 2026-12-08
 - **НОВЫЙ ЧАТ — ЧАТ 1**: `purchase-ui-compact-details-sort-alternatives-01` → `WORKER_TASK_PURCHASE_UI_COMPACT_DETAILS_SORT_ALTERNATIVES_01.md`. Владелец подтвердил появление RUB на сайте и согласовал отдельное UI исправление: единая компактная детализация, только рубли, другие варианты под кнопкой, убрать дублирующие сортировки, актуальная личная оценка без ложной актуальности, краткие пояснения. Формула, scope и расписания неизменны.
 - Предыдущий `purchase-v3-first-rank-and-display-clarity-01` завершён: #919 merged 759aa4907a7b4e7954302d984e26fb7409a9ff99, 13/13 exact HEAD; владелец подтвердил публикацию цен, остальные замечания — новый scope. ЧАТ 1 свободен перед новой резервацией. Один source PR, existing CI, без отдельной QA и ручного production/deploy.
