@@ -88,6 +88,31 @@ def effective_taste_entries():
     merged.update(deep_lite.current_fit_semantic_entries())
     return merged
 
+def lite_fit_entries_from_state_index(state_index):
+    """Reuse a strict, in-memory projection built from canonical acceptance.
+
+    Only definitive current Lite results can supply the effective taste map.
+    Never use a serialized card, a provisional historical result or a Fast/V2
+    semantic entry. The caller must own the same read-only projection.
+    """
+    entries = {}
+    for state in state_index.values():
+        if (state.get('analysis_semantic_source') != 'deep_lite'
+                or state.get('analysis_state') != 'analyzed_fit'
+                or state.get('deep_authoritative_completed') is not True):
+            continue
+        key = state['taste_subject_key']
+        entry = state['taste_entry']
+        if (not key or entry.get('key') != key
+                or entry.get('semantic_source') != 'deep_lite'
+                or entry.get('verdict') != 'INCLUDE'):
+            raise ValueError('inconsistent current Lite semantic projection')
+        if key in entries and entries[key] != entry:
+            raise ValueError('ambiguous current Lite semantic projection')
+        entries[key] = deepcopy(entry)
+    return entries
+
+
 def load_contract(path=CONTRACT):
     contract = load_json(path)
     if contract.get('contract') != 'PROGRESSIVE-PERSONALIZED-DEALS-V1':
