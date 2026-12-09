@@ -683,3 +683,168 @@ const directResume = (() => {
   return {describe,page,verifyCapsule,interval,insert,listAll,readText,readMany,restore,view,readRanked,prepare,confirm,render,seal,prepareReady,reconcile,planSha};
 })();
 if(typeof module!=="undefined")module.exports.directResume=directResume;
+
+
+// Owner-authorized lightweight transport. New filenames carry only the
+// metadata necessary for resuming and preserving the analyst's rank order.
+// No hash chain, upload readback, historical plan replay or local batch QA.
+// Existing V1/V2 checkpoints remain readable; old sealed journals retain
+// their legacy recovery path. GitHub is the sole result acceptance authority.
+const lightResume = (() => {
+  const ROOT="/Deep-Lite-RESUME";
+  const oldName=/^(?:\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}Z_)?checkpoint-(\d+)-([a-f0-9]{64})-[a-f0-9]{64}\.json$/;
+  const newName=/^\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}Z_light-(\d+)-([a-f0-9]{64})-(x|\d+)-(x|\d+)-(end|[a-f0-9]{64})\.json$/;
+  const stamp=()=>new Date().toISOString().slice(0,19).replace("T","_").replace(/:/g,"-")+"Z_";
+  async function listFiles(list,folder,recursive=false){
+    let cursor, all=[];
+    do {
+      const r=await list({surface:"library",library_path:folder,recursive,limit:100,...(cursor?{cursor}:{})});
+      if(!Array.isArray(r?.items)||r.warnings?.length)throw Error("Library listing unavailable or incomplete");
+      all.push(...r.items);cursor=r.next_cursor;
+    }while(cursor);
+    return all;
+  }
+  function record(f){
+    const name=f.name??f.path?.split("/").at(-1);
+    const n=newName.exec(name),o=oldName.exec(name);
+    if(!n&&!o)return null;
+    const m=n||o;
+    return {name,path:f.path,file_id:f.file_id,seq:Number(m[1]),key:m[2],
+      ...(n?{hi:n[3]==="x"?null:Number(n[3]),lo:n[4]==="x"?null:Number(n[4]),before_key:n[5]==="end"?null:n[5]}:{legacy:true})};
+  }
+  function records(files){return files.map(record).filter(Boolean).sort((a,b)=>a.seq-b.seq||a.name.localeCompare(b.name));}
+  function progress(plan,files){
+    const saved=records(files),done=new Set(saved.map(x=>x.key));
+    const pending=(plan?.items??[]).filter(x=>!done.has(x.input_key));
+    const current=(plan?.items.length??0)-pending.length,target=Math.min(40,plan?.items.length??0);
+    return {current_count:plan?.items.length??0,saved_current:current,saved_total:saved.length,
+      next_seq:(saved.at(-1)?.seq??0)+1,last_file:saved.at(-1)?.name??null,
+      batch_target:target,remaining_to_batch:Math.max(0,target-current),
+      pending_appids:pending.map(x=>x.appid),records:saved,
+      legacy_sealed:files.some(f=>/(?:^|_)(?:ready-|intent-|batch_)/.test(f.name??"")||f.name==="sent.json")};
+  }
+  function levels(plan){return [...new Set([56,...Object.values(plan.anchor_levels),0])].sort((a,b)=>b-a);}
+  function placement(plan,row){
+    if(row.fit_status!=="fit")return {hi:null,lo:null};
+    const l=levels(plan);
+    return {hi:l.indexOf(row.higher_anchor_id===null?56:plan.anchor_levels[row.higher_anchor_id]),
+      lo:l.indexOf(row.lower_anchor_id===null?0:plan.anchor_levels[row.lower_anchor_id])};
+  }
+  // Serialize only. No Library or GitHub tool is called, no readback required.
+  function prepare(plan,{appid,seq,row,before_key=null}){
+    const item=plan.items.find(x=>x.appid===String(appid));
+    if(!item)throw Error("game outside pinned assignment");
+    const {hi,lo}=placement(plan,row);
+    const name=stamp()+"light-"+seq+"-"+item.input_key+"-"+(hi??"x")+"-"+(lo??"x")+"-"+(before_key??"end")+".json";
+    return {name,payload:JSON.stringify(row,null,2)+"\n",record:{name,seq,key:item.input_key,hi,lo,before_key}};
+  }
+  // This is retrieval, not validation: read actual bytes needed for semantic
+  // comparison or assembly, and parse them once. No hash/size/duplicate QA.
+  async function readDocs(read,rs){
+    const docs=[];
+    for(let i=0;i<rs.length;i+=5){
+      const group=rs.slice(i,i+5),states=group.map(r=>({r,next:1,text:[]}));
+      let pending=states;
+      while(pending.length){
+        const result=await read({read:pending.map(s=>({ref_id:s.r.file_id,mode:"full",start_line:s.next,max_lines:1000,include_images:false}))});
+        if(!Array.isArray(result?.results)||result.results.length!==pending.length)throw Error("cannot retrieve checkpoint content");
+        pending.forEach((s,j)=>{
+          const x=result.results[j];s.text.push(x.content.join("\n"));
+          const more=x.next_start_line??(x.end_line<x.total_lines?x.end_line+1:null);
+          if(more!==null&&more!==undefined&&more<=s.next)throw Error("cannot continue checkpoint retrieval");
+          s.next=more??null;
+        });
+        pending=states.filter(s=>s.next!==null);
+      }
+      docs.push(...states.map(s=>JSON.parse(s.text.join("\n"))));
+    }
+    return docs;
+  }
+  const headerKeys=["before_key","fit_status","higher_anchor_id","lower_anchor_id"];
+  function legacyHeader(s){
+    const h={};
+    for(const k of headerKeys){
+      const m=new RegExp('"'+k+'"\\s*:\\s*(null|"(?:[^"\\\\]|\\\\.)*")').exec(s);
+      if(!m)return null;
+      h[k]=JSON.parse(m[1]);
+    }
+    return h;
+  }
+  // Only for old V1/V2 names that do not encode rank placement. Read their
+  // short headers on demand, not their analysis text or historical plans.
+  async function legacyPlacements(read,plan,rs,known=new Map()){
+    const out=new Map(),unread=[];
+    for(const r of rs.filter(r=>r.legacy)){
+      const d=known.get(r.file_id);
+      if(d)out.set(r.file_id,{...placement(plan,d.row),before_key:d.before_key});
+      else unread.push(r);
+    }
+    for(let i=0;i<unread.length;i+=5){
+      const states=unread.slice(i,i+5).map(r=>({r,next:1,text:""}));
+      let pending=states;
+      while(pending.length){
+        const result=await read({read:pending.map(s=>({ref_id:s.r.file_id,mode:"full",start_line:s.next,max_lines:14,include_images:false}))});
+        if(!Array.isArray(result?.results)||result.results.length!==pending.length)throw Error("cannot retrieve legacy comparison header");
+        pending.forEach((s,j)=>{
+          const x=result.results[j];s.text+="\n"+x.content.join("\n");
+          const h=legacyHeader(s.text);
+          if(h){out.set(s.r.file_id,{...placement(plan,h),before_key:h.before_key});s.next=null;}
+          else{
+            const more=x.next_start_line??(x.end_line<x.total_lines?x.end_line+1:null);
+            if(more===null||more===undefined||more<=s.next)throw Error("legacy comparison metadata unavailable");
+            s.next=more;
+          }
+        });
+        pending=states.filter(s=>s.next!==null);
+      }
+    }
+    return out;
+  }
+  function ordered(rs){
+    const order=[];
+    for(const r of rs){
+      if(r.hi===null){order.push(r);continue;}
+      const same=x=>x.hi===r.hi&&x.lo===r.lo;
+      let at=r.before_key===null?-1:order.findIndex(x=>same(x)&&x.key===r.before_key);
+      if(at<0){
+        at=order.findIndex(x=>x.hi===null||x.hi>r.hi);
+        if(at<0)at=order.length;
+      }
+      order.splice(at,0,r);
+    }
+    return order;
+  }
+  async function ranking(read,plan,rs,known=new Map()){
+    const old=await legacyPlacements(read,plan,rs,known);
+    return ordered(rs.map(r=>r.legacy?{...r,...old.get(r.file_id)}:r));
+  }
+  async function readRows(read,rs){
+    const docs=await readDocs(read,rs);
+    return rs.map((r,i)=>({key:r.key,file_id:r.file_id,row:r.legacy?docs[i].row:docs[i]}));
+  }
+  function archiveMatches(files,keys){
+    const wanted=new Set(keys),out=new Map();
+    for(const r of records(files).sort((a,b)=>a.name.localeCompare(b.name)))
+      if(wanted.has(r.key))out.set(r.key,r);
+    return [...out.values()];
+  }
+  // One assembly of available selected files and one create-only write.
+  // Never pre-check GitHub history, checksum files, or poll for acceptance.
+  async function submit(list,read,createFile,{folder,plan}){
+    const files=await listFiles(list,folder);
+    const saved=records(files),wanted=new Set(plan.items.map(x=>x.input_key));
+    const target=Math.min(40,wanted.size);
+    const selected=saved.filter(r=>wanted.delete(r.key)).slice(0,target);
+    if(!target||selected.length<target)return {status:"incomplete",rows:selected.length,target};
+    const docs=await readDocs(read,selected),known=new Map(selected.map((r,i)=>[r.file_id,docs[i]]));
+    const ranked=await ranking(read,plan,saved,known);
+    const rows=ranked.filter(r=>known.has(r.file_id)).map(r=>r.legacy?known.get(r.file_id).row:known.get(r.file_id));
+    const content=JSON.stringify({contract:"DEEP-LITE-MANUAL-BATCH-V1",manifest_id:plan.manifest_id,ranked_games:rows})+"\n";
+    const result=await createFile({repository_full_name:REPO,branch:"main",path:plan.submission_path,content,
+      message:"data(deep-lite): submit lightweight resumed comparative batch"});
+    return {status:result?.result?.commit_sha?"submitted_not_accepted":"submission_unconfirmed",
+      path:plan.submission_path,commit:result?.result?.commit_sha??null,rows:rows.length};
+  }
+  return {ROOT,listFiles,records,progress,placement,prepare,ranking,readRows,archiveMatches,submit,ordered};
+})();
+if(typeof module!=="undefined")module.exports.lightResume=lightResume;
