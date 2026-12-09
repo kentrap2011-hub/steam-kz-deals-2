@@ -265,13 +265,83 @@ def _acceptance_work(commit):
     return work
 
 
+def _historical_manual_candidate(candidate, manifest, path):
+    """Same exact contract and expanded self-hash as the transport resolver."""
+    if (not isinstance(candidate, dict) or candidate.get("manual_manifest_id") != manifest
+            or candidate.get("contract") != deep_lite.WORK_CONTRACT
+            or candidate.get("schema_version") != 1
+            or candidate.get("active") is not True
+            or candidate.get("mode") != "production_active"
+            or candidate.get("manual_submission_path") != path):
+        return None
+    try:
+        candidate = deep_lite.expand_work(candidate)
+        material = {k: v for k, v in candidate.items()
+                    if k not in ("manual_manifest_id", "manual_submission_path")}
+        return candidate if deep_lite.sha256(material) == manifest else None
+    except (ValueError, KeyError, TypeError):
+        return None
+
+
+def _nearby_original_manual_work(commit, path, batch):
+    """Prove the exact create-only batch and preceding first-parent work.
+
+    The transport resolver uses an unrestricted Git pickaxe search (-S),
+    decompressing/diffing the entire history of large work manifests. Most
+    accepted batches are submitted against the immediately preceding work or
+    one of its recent versions. A self-hashed exact version on the same
+    first-parent ancestry is equivalent evidence. Bound the cheap search and
+    retain the original resolver for misses; never substitute current work.
+    """
+    if not isinstance(batch, dict):
+        return None
+    manifest = batch.get("manifest_id")
+    if (not isinstance(manifest, str) or not HASH.fullmatch(manifest)
+            or path != f"data/ai_inbox/deep_lite/results/batch_{manifest}.json"):
+        return None
+    origin = _git("log", "--first-parent", "--diff-filter=A", "-1", "--format=%H",
+                  "HEAD", "--", path).decode().strip()
+    if not re.fullmatch(r"[a-f0-9]{40}", origin):
+        return None
+    if _committed_json(origin, path) != batch:
+        return None
+    # Acceptance must descend from the original submission; the historical
+    # work is read strictly before that submission, never from its own commit.
+    _git("merge-base", "--is-ancestor", origin, commit + "^")
+    parent = _git("rev-parse", origin + "^").decode().strip()
+    work_path = "data/production/pre_ai/deep_lite_work.json"
+    revisions = [parent]
+    # The first parent itself proves the common case without walking history.
+    # Older submitted manifests can still be valid when the queue repinned.
+    for phase in range(2):
+        for revision in revisions:
+            try:
+                candidate = _committed_json(revision, work_path)
+                verified = _historical_manual_candidate(candidate, manifest, path)
+                if verified is not None:
+                    return verified
+            except (ValueError, KeyError, TypeError, subprocess.CalledProcessError):
+                continue
+        if phase == 0:
+            revisions = _git("log", "--first-parent", "-n", "32", "--format=%H",
+                             parent, "--", work_path).decode().splitlines()
+            revisions = [revision for revision in revisions if revision != parent]
+    return None
+
+
 @lru_cache(maxsize=32)
 def _original_manual_work(commit, path):
     from ingest_deep_lite import committed_manual_work
     if not SOURCE.fullmatch(path) or not Path(path).name.startswith("batch_"):
         raise ValueError("not a canonical manual batch")
     batch = _committed_json(commit + "^", path)
-    work = committed_manual_work(path, batch)
+    try:
+        work = _nearby_original_manual_work(commit, path, batch)
+    except (ValueError, KeyError, TypeError, OSError, subprocess.CalledProcessError):
+        work = None
+    if work is None:
+        # Keep the existing transport proof for older or unusual ancestry.
+        work = committed_manual_work(path, batch)
     if not work:
         raise ValueError("unproved original manual work")
     return work, batch
