@@ -403,13 +403,14 @@ def _accepted_matches(source, items, current_state, at, cfg):
                 if k != "profile_pin_sha256")
                 or entry.get("title") != lite_item["title"]):
             continue
+        repin = entry.get("profile_pin_sha256") != item.get("profile_pin_sha256")
+        if repin and (not reuse_enabled or entry["fit_status"] == "insufficient"):
+            continue
         try:
             exact_dossier(item, at=at)
         except (ValueError, KeyError, TypeError, OSError):
             continue
-        if entry.get("profile_pin_sha256") != item.get("profile_pin_sha256"):
-            if not reuse_enabled or entry["fit_status"] == "insufficient":
-                continue
+        if repin:
             if not history_loaded:
                 history = current_reuse_context()
                 history_loaded = True
