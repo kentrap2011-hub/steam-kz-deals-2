@@ -394,7 +394,7 @@ async function browserRun(mode,w,h,port){
         await evaluate(focus('game:2073250'));
         assert.equal(await evaluate(field('decision')),'');
         assert(await evaluate("document.getElementById('decision').classList.contains('hidden')"));
-        assert.equal(await evaluate(field('personalScore')),'Оценка ожидается');
+        assert.equal(await evaluate(field('personalScore')),'Прежняя оценка: 41,3/60 · ожидает обновления');
         assert(!await evaluate("document.getElementById('personalScore').classList.contains('hidden')"));
         assert.equal(await evaluate("document.querySelector('.v3-rating-summary>div:first-child strong').textContent"),'№1');
         assert.equal(await evaluate("document.querySelector('.v3-rating-summary>div:last-child strong').textContent"),'51,6/100');
