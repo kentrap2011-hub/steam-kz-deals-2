@@ -30,6 +30,11 @@ for(const [id,score] of [['game:1137300',32],['game:40970',47.5]]){
   Object.assign(card,{analysis_state:'analyzed_fit',analysis_semantic_source:'deep_lite',deep_lite:{fit_status:'fit',positives:[],negatives:[],nuances:[],placement_reason:'Тестовая сравнительная оценка'},score_breakdown:{personal_score:score,personal_max:60}});
 }
 const frozenV3=Buffer.from(JSON.stringify(exactFrozenV3));
+const staleV3=Buffer.from(JSON.stringify({...exactFrozenV3,
+  generated_at_utc:'2026-12-09T01:00:00Z',
+  purchase_v3_status:{status:'stale',prices_historical:true,
+    source_mailing_updated_at_utc:exactFrozenV3.purchase_v3_view.source_mailing_updated_at_utc,
+    verified_at_utc:'2026-12-08T09:03:50Z',verified_view_sha256:'a'.repeat(64)}}));
 const actualPayload=JSON.parse(actualVisual);assert(actualPayload.items?.length>1,'Expected actual nonempty baseline visual');
 // Keep actual stale/invalid baseline as an independent fail-closed regression.
 // Layout before/after needs an identical, real V3 commercial catalogue, not fabricated V2 cards.
@@ -94,11 +99,11 @@ const browserStatus=statusDoc&&dossierExpected?Buffer.from(JSON.stringify({...st
 fs.mkdirSync(out,{recursive:true});
 const types={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.json':'application/json','.webmanifest':'application/manifest+json','.svg':'image/svg+xml','.png':'image/png','.ico':'image/x-icon'};
 const server=http.createServer((req,res)=>{
-  const u=new URL(req.url,'http://127.0.0.1'),match=u.pathname.match(/^\/(before|after)(-v3|-current)?\/(.*)$/);
+  const u=new URL(req.url,'http://127.0.0.1'),match=u.pathname.match(/^\/(before|after)(-v3|-current|-stale)?\/(.*)$/);
   const send=(code,type,bytes)=>{res.writeHead(code,{'Content-Type':type,'Cache-Control':'no-store'});res.end(bytes)};
   if(!match)return send(404,'text/plain','not found');
   const [,mode,isFrozen,relative]=match,dir=path.join(mode==='before'?base:root,'web');
-  if(relative==='data/current.json')return send(200,'application/json',isFrozen==='-v3'?frozenV3:isFrozen==='-current'?actualVisual:visual);
+  if(relative==='data/current.json')return send(200,'application/json',isFrozen==='-v3'?frozenV3:isFrozen==='-stale'?staleV3:isFrozen==='-current'?actualVisual:visual);
   if(relative==='data/status.json'&&browserStatus)return send(200,'application/json',browserStatus);
   const file=path.resolve(dir,relative||'index.html');
   if(!file.startsWith(dir+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile())return send(404,'text/plain','not found');
@@ -461,7 +466,22 @@ async function browserRun(mode,w,h,port){
         assert.equal(await evaluate("document.querySelectorAll('#catalogList .list-card').length"),0);
         await evaluate("document.querySelector('.tab[data-tab=feed]').click()");
         assert(await evaluate("document.getElementById('gameCard').classList.contains('hidden')"));
-        console.log('V3_EXACT_AFTER_SKYHILL_BUNDLE_SORT_SEARCH_RELOAD_FAIL_CLOSED_OK',w);
+        const savedBefore=await evaluate("JSON.stringify(JSON.parse(localStorage.getItem('steam-deals-visual-state-v1')).games)");
+        await call('Page.navigate',{url:'http://127.0.0.1:'+port+'/after-stale/index.html'});
+        await poll(()=>evaluate("typeof items!=='undefined'&&items.length===90&&items.every(g=>g.purchase_snapshot_stale)&&!!document.querySelector('#homeView:not(.hidden) .home-hero')"),'producer-authorized historical V3');
+        assert.match(await evaluate(field('freshness')),/Устаревший рейтинг.*цены исторические/);
+        await evaluate("document.querySelector('.tab[data-tab=catalog]').click()");
+        assert.equal(await evaluate("document.querySelector('#catalogSort').options.length"),10);
+        assert.equal(await evaluate("document.querySelectorAll('#catalogList .list-card').length"),90);
+        await evaluate("document.querySelector('#catalogList [data-focus]').click()");
+        assert.match(await evaluate(field('price')),/^Было:/);
+        assert.match(await offers(),/историческая цена, проверьте Steam/);
+        assert.doesNotMatch(await offers(),/Рекомендуемый вариант|Другие варианты покупки/);
+        assert.match(await evaluate(field('personalScore')),/на дату снимка/);
+        assert.equal(await evaluate("JSON.stringify(JSON.parse(localStorage.getItem('steam-deals-visual-state-v1')).games)"),savedBefore);
+        await call('Page.reload');
+        await poll(()=>evaluate("typeof items!=='undefined'&&items.length===90&&items.every(g=>g.purchase_snapshot_stale)"),'historical reload');
+        console.log('V3_EXACT_AFTER_SKYHILL_BUNDLE_SORT_SEARCH_RELOAD_FAIL_CLOSED_AND_HISTORICAL_OK',w);
       }
     }
     console.log(mode,w,'actual title:',identity.title,'gallery image loaded:',imageLoaded);

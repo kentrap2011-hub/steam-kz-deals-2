@@ -812,7 +812,7 @@ def refresh_existing_commercial_only():
         include_commercial_helper=True,
     )
 
-    purchase_v3_publication.retain_or_clear_view(ready, datetime.now(timezone.utc))
+    purchase_v3_publication.retain_or_clear_view(ready, datetime.now(timezone.utc), previous=json.loads(before))
     stamp_catalog_added_dates(ready, json.loads(before))
     semantic_after = semantic_preservation_snapshot(ready.get('items') or [])
     for family_id, fields in semantic_after.items():
@@ -963,7 +963,7 @@ def refresh_existing_media():
     contract['source_giveaway_snapshot_blob_sha'] = base_builder.git_sha('data/production/giveaways/v1/current.json')
     contract['giveaway_visual_schema_version'] = 1
 
-    purchase_v3_publication.retain_or_clear_view(ready, datetime.now(timezone.utc))
+    purchase_v3_publication.retain_or_clear_view(ready, datetime.now(timezone.utc), previous=json.loads(before))
     stamp_catalog_added_dates(ready, json.loads(before))
     after = json.dumps(ready, ensure_ascii=False, separators=(',', ':'))
     if after == before:
@@ -1142,7 +1142,7 @@ def main():
     # and does not pass through projection or current commercial calculation.
     purchase_v3_publication.seal_verified_view(ready, datetime.now(timezone.utc))
     if (ready.get('purchase_v3_status') or {}).get('reason') == 'missing_or_stale_collection':
-        purchase_v3_publication.carry_last_good_view(ready, previous_visual, datetime.now(timezone.utc))
+        purchase_v3_publication.carry_or_recover_view(ready, previous_visual, datetime.now(timezone.utc))
     cap_visible_paid_offers(ready, full_ranked_scope=True)
     refined = ready.get('items') or []
     with_screenshots = sum(bool(game.get('screenshots')) for game in refined)

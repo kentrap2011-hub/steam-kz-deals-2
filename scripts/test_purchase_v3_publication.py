@@ -86,6 +86,32 @@ class PublicationTest(unittest.TestCase):
                 'observed_at_utc':verified.isoformat()},stamp,later))
             self.assertFalse(p.collection_delayed({'status':'complete','source_mailing_updated_at_utc':'bad'},stamp,later))
 
+    def test_registered_archive_recovery_uses_exact_real_git_source(self):
+        # This test runs in the existing full-depth package CI checkout.
+        import subprocess
+        base='e7d642883457dbbe6a9ad8129960140945527fcc'
+        previous=json.loads(p.git_bytes('show',base+':'+p.ARCHIVE_VISUAL))
+        original_git=p.git_bytes
+        def exact_base(*args):
+            if args==('show','HEAD:'+p.ARCHIVE_VISUAL):
+                return original_git('show',base+':'+p.ARCHIVE_VISUAL)
+            return original_git(*args)
+        # Reproduce the exact original pre-cutover state without modifying a file.
+        now=m.timestamp('2026-12-09T03:44:00Z')
+        with patch.object(p,'git_bytes',side_effect=exact_base),patch.object(p,'mode',return_value='visible'):
+            ready={}
+            self.assertTrue(p.recover_registered_legacy_view(ready,previous,now))
+            self.assertEqual(ready['purchase_v3_status']['status'],'stale')
+            self.assertEqual(ready['purchase_v3_status']['archive_origin'],p.ARCHIVE_ORIGIN)
+            historical=json.loads(original_git('show',p.ARCHIVE_ORIGIN['commit']+':'+p.ARCHIVE_VISUAL))
+            self.assertEqual(ready[p.VIEW],historical[p.VIEW])
+            self.assertEqual(ready[p.VIEW]['item_count'],100)
+            self.assertEqual(ready['purchase_v3_status']['verified_view_sha256'],p.view_sha256(historical[p.VIEW]))
+            self.assertTrue(p.carry_last_good_view({},ready,now+timedelta(minutes=1)))
+            with patch.object(p,'ARCHIVE_FALLBACK_BLOB','0'*40):
+                self.assertFalse(p.recover_registered_legacy_view({},previous,now))
+            self.assertFalse(p.recover_registered_legacy_view({},dict(previous,generated_at_utc='changed'),now))
+
     def test_collection_success_reuse_and_optional_failure(self):
         with TemporaryDirectory() as td:
             root=Path(td)
