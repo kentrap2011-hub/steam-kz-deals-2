@@ -657,7 +657,7 @@ assert.deepStrictEqual(ui.selectCatalogItems(v3Day,Date.parse(v3Source)+18*36000
 {
   const current=(id,score)=>({id,purchase_v3:{score:80},analysis_state:'analyzed_fit',analysis_semantic_source:'deep_lite',deep_lite:{fit_status:'fit'},score_breakdown:{personal_score:score,personal_max:60}});
   const a=current('a',12),b=current('b',50),zero=current('zero',0);
-  const old={...current('old',59),analysis_semantic_source:'deep_lite_last_accepted',deep_lite_publication:{refresh_pending:true}};
+  const old={...current('old',59),analysis_semantic_source:'deep_lite_last_accepted',deep_lite_publication:{status:'provisional_last_accepted',refresh_pending:true,fit_status:'fit'}};
   const unknown={...current('unknown',58),analysis_semantic_source:'compatible_cache'};
   const noProof={...current('noProof',57),deep_lite:null};
   const rows=[old,a,unknown,zero,noProof,b];
@@ -668,7 +668,7 @@ assert.deepStrictEqual(ui.selectCatalogItems(v3Day,Date.parse(v3Source)+18*36000
     assert.equal(ui.catalogSortMode(mode,[{id:'legacy'}]),mode);
   }
   assert.equal(ui.catalogSortOptions([{id:'legacy'}]).length,12);
-  assert.deepEqual(ui.sortCatalog(rows,'taste').map(g=>g.id),['b','a','zero','old','unknown','noProof']);
+  assert.deepEqual(ui.sortCatalog(rows,'taste').map(g=>g.id),['old','b','a','zero','unknown','noProof']);
   assert.equal(ui.currentPersonalScore(old),null);
   assert.equal(ui.currentPersonalScore({...b,deep_lite_publication:{refresh_pending:true}}),null);
   assert.equal(ui.currentPersonalScore({...b,score_breakdown:{personal_score:61,personal_max:60}}),null);
@@ -677,7 +677,15 @@ assert.deepStrictEqual(ui.selectCatalogItems(v3Day,Date.parse(v3Source)+18*36000
   assert.equal(ui.personalScoreLabel(old),'Прежняя оценка: 59/60 · ожидает обновления');
   assert.equal(ui.personalScoreLabel({...old,score_breakdown:null}),'Прежняя оценка: · ожидает обновления');
   assert.equal(ui.personalScoreLabel({...old,analysis_semantic_source:'deep_lite_pending',deep_lite_publication:null}),'Оценка ожидается');
-  assert.equal(ui.catalogMetric(old,'taste'),null);
+  assert.equal(ui.catalogMetric(old,'taste'),59);
+  assert.equal(ui.catalogMetric({...old,purchase_snapshot_stale:true},'taste'),null);
+  assert.equal(ui.catalogMetric({...old,deep_lite_publication:{refresh_pending:true}},'taste'),null);
+  assert.equal(ui.catalogMetric({...old,analysis_state:'analyzed_not_fit'},'taste'),null);
+  assert.equal(ui.catalogMetric({...old,score_breakdown:{personal_score:61,personal_max:60}},'taste'),null);
+  assert.deepEqual(ui.sortCatalog([old,current('equal',59)],'taste').map(g=>g.id),['old','equal']);
+  const refreshed=current('old',10);
+  assert.deepEqual(ui.sortCatalog([refreshed,a,b,zero],'taste').map(g=>g.id),['b','a','old','zero']);
+  assert.equal(ui.catalogMetricLabel(refreshed,'taste'),'Личная оценка: 10/60');
   assert.equal(ui.catalogMetricLabel(b,'taste'),'Личная оценка: 50/60');
   assert.equal(ui.catalogMetric({...old,purchase_v3:undefined},'taste'),null);
 }

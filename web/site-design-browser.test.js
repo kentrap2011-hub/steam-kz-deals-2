@@ -394,8 +394,10 @@ async function browserRun(mode,w,h,port){
           assert.deepEqual(await evaluate("[...document.querySelectorAll('#catalogList [data-focus]')].map(e=>e.dataset.focus)"),canonicalOrder);
         }
         const tasteOrder=await sort('taste');
-        assert.deepEqual(tasteOrder.slice(0,2),['game:40970','game:1137300']);
-        assert.deepEqual(tasteOrder.slice(2),canonicalOrder.filter(id=>!['game:40970','game:1137300'].includes(id)));
+        const acceptedTasteIds=['game:40970','game:2073250','game:327220','game:1137300','game:382140'];
+        assert.deepEqual(tasteOrder.slice(0,acceptedTasteIds.length),acceptedTasteIds);
+        assert.deepEqual(tasteOrder.slice(acceptedTasteIds.length),canonicalOrder.filter(id=>!acceptedTasteIds.includes(id)));
+        assert.match(await evaluate("[...document.querySelectorAll('#catalogList .list-card')].find(e=>e.querySelector('[data-focus]').dataset.focus==='game:2073250').querySelector('.catalog-sort-metric').textContent"),/Прежняя оценка: 41,3\/60 · ожидает обновления/);
         assert.match(await evaluate("document.querySelector('#catalogList .catalog-sort-metric').textContent"),/Личная оценка: 47,5\/60/);
         await evaluate(focus('game:40970'));
         assert.equal(await evaluate(field('personalScore')),'Личная оценка: 47,5/60');
@@ -520,7 +522,7 @@ async function browserRun(mode,w,h,port){
       const date=x=>typeof x==='string'&&Number.isFinite(Date.parse(x))?Date.parse(x):null;
       const metrics={
         canonical:g=>g.priority_rank,
-        taste:g=>g.analysis_semantic_source==='deep_lite'&&!g.deep_lite_publication&&g.analysis_state==='analyzed_fit'&&g.deep_lite?.fit_status==='fit'&&g.score_breakdown?.personal_max===60&&n(g.score_breakdown.personal_score)!=null&&g.score_breakdown.personal_score<=60?g.score_breakdown.personal_score:null,
+        taste:g=>((g.analysis_semantic_source==='deep_lite'&&!g.deep_lite_publication)||(g.analysis_semantic_source==='deep_lite_last_accepted'&&g.deep_lite_publication?.status==='provisional_last_accepted'&&g.deep_lite_publication.refresh_pending===true&&g.deep_lite_publication.fit_status==='fit'))&&g.analysis_state==='analyzed_fit'&&g.deep_lite?.fit_status==='fit'&&g.score_breakdown?.personal_max===60&&n(g.score_breakdown.personal_score)!=null&&g.score_breakdown.personal_score<=60?g.score_breakdown.personal_score:null,
         value:g=>g.current_price_rub>0?g.purchase_v3.score/g.current_price_rub*100:null,
         cheapest:g=>n(g.current_price_rub),discount:g=>n(g.discount_percent),
         savings:g=>n(g.savings_rub),ending:g=>date(g.sale_end_utc),

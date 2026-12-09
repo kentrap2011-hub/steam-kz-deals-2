@@ -156,8 +156,14 @@
     const b=game.score_breakdown,p=catalogNumber(b?.personal_score);
     return b?.personal_max===60&&p!=null&&p<=60?p:null;
   }
-  // Display only the historical score already published by the producer.
-  // Never feed it into the current-only taste sorting metric.
+  // Only accepted producer evidence, including the last accepted fit score
+  // during refresh. Its provisional status remains visible and is never promoted.
+  function lastAcceptedPersonalScore(game){
+    const pub=game?.deep_lite_publication,b=game?.score_breakdown,p=catalogNumber(b?.personal_score);
+    if(game?.purchase_snapshot_stale||game?.analysis_semantic_source!=='deep_lite_last_accepted'||pub?.status!=='provisional_last_accepted'||pub.refresh_pending!==true||pub.fit_status!=='fit'||game.analysis_state!=='analyzed_fit'||game.deep_lite?.fit_status!=='fit')return null;
+    return b?.personal_max===60&&p!=null&&p<=60?p:null;
+  }
+  // Display the historical score already published by the producer.
   function personalScoreLabel(game){
     if(game?.purchase_snapshot_stale)return 'Личная оценка на дату снимка';
     const current=currentPersonalScore(game);
@@ -172,7 +178,7 @@
   function catalogScores(game){
     if(game?.purchase_v3){
       const score=catalogNumber(game.purchase_v3.score);
-      return {taste:currentPersonalScore(game),total:score,purchase:score};
+      return {taste:currentPersonalScore(game)??lastAcceptedPersonalScore(game),total:score,purchase:score};
     }
     if(game?.deep_two_stage_site_contract==='DEEP-TWO-STAGE-SITE-PROJECTION-V1'){
       const ready=game.stage2_status==='calibrated'&&catalogNumber(game.stage2_calibrated_deep_fit_score_0_56)!=null&&catalogNumber(game.personal_quality_score_0_60)!=null&&catalogNumber(game.total_score_0_100)!=null;
@@ -237,7 +243,7 @@
     if(rows.some(g=>g.purchase_v3)){
       if(mode==='canonical')return 'Порядок текущей ленты с учётом ручных перемещений и настроек; номер на карточке — место в опубликованном рейтинге.';
       if(mode==='value')return 'Итоговые баллы за 100 ₽ текущей цены предложения; для расчётной цены показатель приблизительный. Это не процент скидки и не место в общем рейтинге.';
-      if(mode==='taste')return 'Актуальная личная оценка основной игры из 60; предложения без неё — в конце. Это не рейтинг покупки.';
+      if(mode==='taste')return 'Последняя принятая личная оценка основной игры из 60: актуальная или прежняя до обновления. Оценки равноправны, предложения без оценки — в конце. Это не рейтинг покупки.';
       if(mode==='title')return 'По названию выбранного предложения; одинаковые названия сохраняют порядок ленты.';
       if(mode==='savings')return 'Сначала точная экономия по выбранному предложению, затем условная экономия к сумме исходных цен оплачиваемых компонентов, затем неизвестная. Внутри каждой группы — по убыванию.';
     }
@@ -251,7 +257,7 @@
     const mode=catalogSortMode(requestedMode);
     if(['canonical','title','ending','cheapest','discount'].includes(mode))return '';
     const n=catalogMetric(game,mode);
-    if(n==null&&mode==='taste'&&(game.purchase_v3||game.deep_lite_publication))return personalScoreLabel(game);
+    if(mode==='taste'&&(game.purchase_v3||(n==null&&game.deep_lite_publication)))return personalScoreLabel(game);
     if(n==null&&mode==='savings'&&game.purchase_v3){
       const reason=game.savings_evidence?.reason;
       const reasons={fixed_offer_identity_mismatch:'Не подтверждено совпадение предложения',conditional_paid_scope_unverified:'Не подтверждён состав оплачиваемых компонентов',conditional_original_components_unverified:'Нет подтверждённых исходных цен компонентов',baseline_below_current:'Исходная цена несовместима с текущей',offer_price_or_membership_unverified:'Не подтверждена цена или состав'};
