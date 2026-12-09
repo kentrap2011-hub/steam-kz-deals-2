@@ -709,7 +709,7 @@ const lightResume = (() => {
     const n=newName.exec(name),o=oldName.exec(name);
     if(!n&&!o)return null;
     const m=n||o;
-    return {name,path:f.path,file_id:f.file_id,seq:Number(m[1]),key:m[2],
+    return {name,path:f.path,file_id:f.file_id,seq:Number(m[1]),key:m[2],created_at:f.created_at??null,
       ...(n?{hi:n[3]==="x"?null:Number(n[3]),lo:n[4]==="x"?null:Number(n[4]),before_key:n[5]==="end"?null:n[5]}:{legacy:true})};
   }
   function records(files){return files.map(record).filter(Boolean).sort((a,b)=>a.seq-b.seq||a.name.localeCompare(b.name));}
@@ -824,7 +824,8 @@ const lightResume = (() => {
   }
   function archiveMatches(files,keys){
     const wanted=new Set(keys),out=new Map();
-    for(const r of records(files).sort((a,b)=>a.name.localeCompare(b.name)))
+    const date=r=>r.created_at??(/^\d{4}-/.test(r.name)?r.name.slice(0,20).replace("_","T").replace(/T(\d{2})-(\d{2})-(\d{2})Z/,"T$1:$2:$3Z"):"");
+    for(const r of records(files).sort((a,b)=>date(a).localeCompare(date(b))||a.name.localeCompare(b.name)))
       if(wanted.has(r.key))out.set(r.key,r);
     return [...out.values()];
   }
