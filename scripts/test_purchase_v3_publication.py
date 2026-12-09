@@ -43,6 +43,49 @@ class PublicationTest(unittest.TestCase):
             p.retain_or_clear_view(ready,self.now)
             self.assertEqual(ready['purchase_v3_status']['status'],'unavailable')
 
+    def test_verified_last_good_is_exact_and_fail_closed(self):
+        stamp=self.source
+        verified=self.now
+        offer={'offer_id':'Sub_1','anchor_family_id':'game:1','rank':1,'score':75,
+               'price_rub':100,'price_kzt':500,'automatic_purchase_authorized':False,
+               'store_url':'https://store.steampowered.com/sub/1/',
+               'end_utc':(verified+timedelta(days=2)).isoformat()}
+        card={'id':'game:1','priority_rank':1,'purchase_v3':deepcopy(offer),
+              'current_price_rub':100,'current_price_kzt':500,'sale_end_utc':offer['end_utc'],
+              'web_url':offer['store_url']}
+        view={'mode':'optional_purchase_ranking_v3','publication_allowed':True,
+              'canonical_v2_retained':True,'source_mailing_updated_at_utc':stamp,
+              'commercial_observed_at_utc':verified.isoformat(),
+              'semantic_snapshot_at_utc':verified.isoformat(),'bindings':{'x':'y'},
+              'source_observation_sha256':'a'*64,'source_sale_sha256':'b'*64,
+              'item_count':1,'items':[offer],'catalog_items':[card]}
+        previous={p.VIEW:view,'purchase_v3_status':{'status':'available','source_mailing_updated_at_utc':stamp}}
+        with patch.object(p,'mode',return_value='visible'),patch.object(p,'bindings',return_value={'x':'y'}):
+            p.seal_verified_view(previous,verified)
+            self.assertEqual(previous['purchase_v3_status']['status'],'available')
+            self.assertEqual(previous['purchase_v3_status']['verified_view_sha256'],p.view_sha256(view))
+            ready={'items':[{'id':'legacy'}]}
+            later=verified+timedelta(hours=20)
+            self.assertTrue(p.carry_last_good_view(ready,previous,later))
+            self.assertEqual(ready[p.VIEW],view)
+            self.assertEqual(ready['purchase_v3_status']['status'],'stale')
+            self.assertTrue(ready['purchase_v3_status']['prices_historical'])
+            self.assertEqual(ready['purchase_v3_status']['verified_at_utc'],verified.isoformat())
+            self.assertTrue(p.carry_last_good_view({},ready,later))
+            broken=deepcopy(previous)
+            broken[p.VIEW]['items'][0]['score']=99
+            self.assertFalse(p.carry_last_good_view({},broken,later))
+            unsealed=deepcopy(previous)
+            del unsealed['purchase_v3_status']['verified_view_sha256']
+            self.assertFalse(p.carry_last_good_view({},unsealed,later))
+            self.assertFalse(p.carry_last_good_view({},previous,verified-timedelta(seconds=1)))
+            with patch.object(p,'bindings',return_value={'x':'changed'}):
+                self.assertFalse(p.carry_last_good_view({},previous,later))
+            self.assertTrue(p.collection_delayed(None,stamp,later))
+            self.assertTrue(p.collection_delayed({'status':'complete','source_mailing_updated_at_utc':stamp,
+                'observed_at_utc':verified.isoformat()},stamp,later))
+            self.assertFalse(p.collection_delayed({'status':'complete','source_mailing_updated_at_utc':'bad'},stamp,later))
+
     def test_collection_success_reuse_and_optional_failure(self):
         with TemporaryDirectory() as td:
             root=Path(td)

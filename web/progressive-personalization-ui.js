@@ -65,9 +65,17 @@
     const v=payload?.purchase_v3_view;
     const source=payload?.commercial_source_mailing_updated_at_utc||payload?.source_mailing_updated_at_utc;
     const stamp=Date.parse(v?.source_mailing_updated_at_utc);
-    if(payload?.purchase_v3_status?.status!=='available'||v?.mode!=='optional_purchase_ranking_v3'||
-       v.publication_allowed!==true||v.canonical_v2_retained!==true||v.source_mailing_updated_at_utc!==source||
-       !Number.isFinite(stamp)||!Number.isFinite(now)||stamp>now||now-stamp>18*3600000||
+    const status=payload?.purchase_v3_status;
+    const stale=status?.status==='stale';
+    const verified=Date.parse(status?.verified_at_utc);
+    const historical=stale&&status.prices_historical===true&&
+      status.source_mailing_updated_at_utc===v?.source_mailing_updated_at_utc&&
+      /^[0-9a-f]{64}$/.test(status.verified_view_sha256||'')&&
+      Number.isFinite(verified)&&stamp<=verified&&verified<=now&&verified-stamp<=18*3600000;
+    if((status?.status!=='available'&&!historical)||v?.mode!=='optional_purchase_ranking_v3'||
+       v.publication_allowed!==true||v.canonical_v2_retained!==true||
+       (!historical&&(v.source_mailing_updated_at_utc!==source||now-stamp>18*3600000))||
+       !Number.isFinite(stamp)||!Number.isFinite(now)||stamp>now||
        !Array.isArray(v.items)||!Array.isArray(v.catalog_items)||!v.items.length||v.items.length>100||
        v.item_count!==v.items.length||v.catalog_items.length!==v.items.length)return null;
     const ids=new Set(),offers=new Set();
@@ -87,7 +95,9 @@
       ids.add(card.id);offers.add(offer.offer_id);
     }
     // Even an empty valid V3 catalogue must not switch to unrelated V2 offers.
-    return v.catalog_items.filter(card=>!hasKnownExpiredSale(card,now));
+    const active=v.catalog_items.filter(card=>!hasKnownExpiredSale(card,now)&&
+      (!historical||saleEndTimeMs(card.sale_end_utc)!=null));
+    return historical?active.map(card=>({...card,purchase_snapshot_stale:true})):active;
   }
 
   // No public paid-list fallback, including old payloads and corrupt V3 views.
@@ -100,7 +110,7 @@
     const lastSource=payload?.commercial_source_mailing_updated_at_utc||payload?.source_mailing_updated_at_utc;
     const source=rows!==null?stamp:lastSource;
     const timestamp=typeof source==='string'&&Number.isFinite(Date.parse(source))&&Date.parse(source)<=now?source:null;
-    return {available:rows!==null, timestamp, count:rows?.length??0};
+    return {available:rows!==null, stale:rows!==null&&payload?.purchase_v3_status?.status==='stale', timestamp, count:rows?.length??0};
   }
 
   // Catalogue-only presentation order. Never mutate the published rank or feed queue.
@@ -141,7 +151,7 @@
   // The producer sets deep_lite only after the exact current work/profile/Dossier
   // acceptance gate. Never promote last-accepted evidence or infer a new score.
   function currentPersonalScore(game){
-    if(game?.analysis_semantic_source!=='deep_lite'||game.deep_lite_publication||game.analysis_state!=='analyzed_fit'||game.deep_lite?.fit_status!=='fit')return null;
+    if(game?.purchase_snapshot_stale||game?.analysis_semantic_source!=='deep_lite'||game.deep_lite_publication||game.analysis_state!=='analyzed_fit'||game.deep_lite?.fit_status!=='fit')return null;
     const b=game.score_breakdown,p=catalogNumber(b?.personal_score);
     return b?.personal_max===60&&p!=null&&p<=60?p:null;
   }
@@ -193,6 +203,7 @@
   }
   function catalogSortHint(rows,requestedMode){
     const mode=catalogSortMode(requestedMode,rows),hint=CATALOG_SORTS[mode].hint;
+    if(rows.some(g=>g.purchase_snapshot_stale))return 'Исторический снимок: цены и рейтинг не подтверждены на сегодня. Личные оценки не считаются актуальными.';
     if(rows.some(g=>g.purchase_v3)){
       if(mode==='canonical')return 'Порядок текущей ленты с учётом ручных перемещений и настроек; номер на карточке — место в опубликованном рейтинге.';
       if(mode==='value')return 'Итоговые баллы за 100 ₽ текущей цены предложения; для расчётной цены показатель приблизительный. Это не процент скидки и не место в общем рейтинге.';

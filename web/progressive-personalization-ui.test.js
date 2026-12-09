@@ -603,6 +603,21 @@ function expiryV3Fixture(ends){
 const v3Past='2026-12-07T18:00:00Z',v3Future='2026-12-08T18:00:00Z';
 const v3Day=expiryV3Fixture(Array.from({length:100},(_,i)=>i<24?v3Past:v3Future));
 const frozenV3=JSON.stringify(v3Day);
+// Producer-authorized stale snapshot retains original rank and date, never unknown/expired offers.
+const staleClock=Date.parse('2026-12-08T05:00:00Z');
+const stale=expiryV3Fixture([v3Past,v3Future,null]);
+stale.purchase_v3_status={status:'stale',prices_historical:true,
+  source_mailing_updated_at_utc:v3Source,verified_at_utc:'2026-12-07T17:00:00Z',
+  verified_view_sha256:'a'.repeat(64)};
+stale.commercial_source_mailing_updated_at_utc='2026-12-08T04:00:00Z';
+const oldRows=ui.selectCatalogItems(stale,staleClock);
+assert.deepStrictEqual(oldRows.map(g=>g.priority_rank),[2]);
+assert(oldRows[0].purchase_snapshot_stale);
+assert.equal(ui.purchaseRankingStatus(stale,staleClock).timestamp,v3Source);
+assert.equal(ui.purchaseRankingStatus(stale,staleClock).stale,true);
+assert.equal(ui.currentPersonalScore({...oldRows[0],analysis_semantic_source:'deep_lite',analysis_state:'analyzed_fit',deep_lite:{fit_status:'fit'},score_breakdown:{personal_score:42,personal_max:60}}),null);
+assert.deepStrictEqual(ui.selectCatalogItems(stale,Date.parse(v3Future)),[]);
+assert.deepStrictEqual(ui.selectCatalogItems({...stale,purchase_v3_status:{...stale.purchase_v3_status,verified_view_sha256:'invalid'}},staleClock),[]);
 for(const status of ['fallback_v2','unavailable','disabled','collect','partial',null]){
   const missing={...v3Day,purchase_v3_status:{status}};
   assert.deepStrictEqual(ui.selectCatalogItems(missing,v3Clock),[]);

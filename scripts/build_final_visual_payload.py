@@ -1138,6 +1138,11 @@ def main():
     purchase_v3_publication.attach_view(ready, list(ready['items']), payload, datetime.now(timezone.utc))
     annotate_v3_provisional(ready, ready['items'])
     project_v3_catalog(ready, ready['items'], previous_visual, datetime.now(timezone.utc))
+    # Seal only an actual fresh full-scope result. Historical carry is exact
+    # and does not pass through projection or current commercial calculation.
+    purchase_v3_publication.seal_verified_view(ready, datetime.now(timezone.utc))
+    if (ready.get('purchase_v3_status') or {}).get('reason') == 'missing_or_stale_collection':
+        purchase_v3_publication.carry_last_good_view(ready, previous_visual, datetime.now(timezone.utc))
     cap_visible_paid_offers(ready, full_ranked_scope=True)
     refined = ready.get('items') or []
     with_screenshots = sum(bool(game.get('screenshots')) for game in refined)

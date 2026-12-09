@@ -823,3 +823,8 @@ Currentness invariant after PPD-012:
 
 ## Deep Lite RESUME — durable ready batch (2026-12-08)
 - `config/deep_lite_resume_worker_prompt.md` -> `scripts/deep_lite_resume_bridge.js::prepareReady/reconcile` -> `scripts/deep_lite_resume_pack.cjs`: exact ordered recipe, raw immutable checkpoint materialization only if missing, digest-bound complete Library ready file; retry reads only ready file and existing history checks, never rebuilds. Old sealed intent migrates once; no schedule/scoring/acceptance changes. Regression `scripts/test_deep_lite_resume_direct.cjs`; report `reviews/worker_reports/deep-lite-resume-durable-ready-batch-20261208.md`.
+
+
+### V3-only public purchase route (2026-12-09; implementation PR #924, base e7d642883457dbbe6a9ad8129960140945527fcc)
+
+`scripts/purchase_v3_publication.py` validates commercial evidence and attaches V3; `scripts/build_final_visual_payload.py::project_v3_catalog` binds full-scope cards, then seals exact verified view. A later existing full/partial paid publication may carry that one compatible sealed view unchanged as stale; unknown/expired offers are filtered in the read-only browser. `web/progressive-personalization-ui.js::selectCatalogItems` never selects top-level legacy items; app labels unavailable/historical prices and preserves local settings. Legacy `priority_ranking.py` / `final_ranking_policy.json` remain internal compatibility for existing producers/validators, not public selection. No schedule change. Existing historical records remain intact.
