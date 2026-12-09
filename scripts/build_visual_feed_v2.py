@@ -652,6 +652,10 @@ def main():
         f'not_analyzed={processing.get("not_analyzed_count")}'
     )
 
+    # The final visual producer consumes this same in-memory strict projection.
+    # No semantic source is modified by this rendering stage.
+    return state_index
+
 
 if __name__ == '__main__':
     main()
