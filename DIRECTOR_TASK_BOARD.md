@@ -5,6 +5,10 @@
 
 `DIRECTOR_HANDOFF_CURRENT.md` is the required compact entry point for the next Director chat. Do not reconstruct context by broadly scanning GitHub; read the handoff + current top Board state, then inspect only exact files needed for the user's current request.
 
+## НОВОЕ НАЗНАЧЕНИЕ — реализация объединения коммерческого сбора V3, 2026-12-09
+- **НОВЫЙ ЧАТ — ЧАТ 1**: `purchase-v3-commercial-collector-consolidation-implement-01` → `WORKER_TASK_PURCHASE_V3_COMMERCIAL_COLLECTOR_CONSOLIDATION_IMPLEMENT_01.md`. Владелец явно ответил «Разрешаю» на реализацию трёх этапов из диагностики #931. Сначала полный адресный inventory, затем compatible same-cycle reuse, единый совместимый producer, миграция и удаление только доказанных лишних legacy writes после parity. GitHub ownership, once/day, формулы, семантика, история и расписания неизменны. Один source PR, existing CI, no manual production. Выбор рекомендованного варианта Control отдельно, формулу не менять.
+- Предыдущий `purchase-v3-commercial-collector-consolidation-recon-01` complete: #930 merged, report-only #931 HEAD 5afcc2735313c5516d52e24528de412937e95961, 2/2 CI success, финальная сдача освобождает ЧАТ 1. Отчёт принят как основание реализации, не как доказательство полной инвентаризации; source changes пока отсутствуют. #929 не входит в scope.
+
 ## НОВОЕ НАЗНАЧЕНИЕ — диагностика объединения коммерческого сбора V3, 2026-12-09
 - **НОВЫЙ ЧАТ — ЧАТ 1**: `purchase-v3-commercial-collector-consolidation-recon-01` → `WORKER_TASK_PURCHASE_V3_COMMERCIAL_COLLECTOR_CONSOLIDATION_RECON_01.md`. Владелец ответил «да» на предложение отдельной диагностики и плана оптимизации после отчёта #928. Только RECON/CONTRACT и report-only PR, карта зависимостей, измерение HTTP и времени, конкретный план и проверка связи с задержкой; реализация отдельно согласуется. Не менять формулы, сбор, расписания или semantic/production.
 - Предыдущий `purchase-v3-savings-sort-integrity-01` завершён: #928 merged, exact source HEAD 74028533fcec18fd8f4aa40261d2afcb1568945f, 13/13 workflows success. ЧАТ 1 освобождён по финальной сдаче. Фактическая публикация не заявляется. #929 не входит в scope.
