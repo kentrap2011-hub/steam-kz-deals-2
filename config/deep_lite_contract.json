@@ -177,8 +177,8 @@
     "provisional": "last_definitive_accepted_deep_lite_exact_product_only",
     "replacement": "new_current_definitive_fit_or_not_fit_supersedes",
     "insufficient_does_not_replace": true,
-    "historical_score_seeds_current_anchors": "false for provisional history; true only when independently current-for-sale under sale_episode_policy",
-    "historical_score_counts_as_current_completion": "false for provisional history; true only when independently current-for-sale under sale_episode_policy",
+    "historical_score_seeds_current_anchors": false,
+    "historical_score_counts_as_current_completion": false,
     "prices": "current_commercial_snapshot_only",
     "invalid_or_ambiguous_evidence": "fail_closed",
     "provenance": "original_profile_dossier_acceptance_and_refresh_pending",
@@ -196,6 +196,7 @@
     "non_profile": "all original acceptance, exact product, model, semantic context, current valid Dossier and authorization checks remain mandatory",
     "publication": "shared eligibility controls current work, calibration and site current status; identify protected original profile separately from latest profile",
     "transport": "original authorized manifest only; preserve #929 minimal transport and normal 40 or final exhausted scope; owner-approved 2026-12-10: close partial old-profile cohort under original proved manifest, preserve original anchors and profile, GitHub validates same sale; no new work on old profile",
-    "no_new_queue_scheduler_writer_requests_or_score_formula": true
+    "no_new_queue_scheduler_writer_requests_or_score_formula": true,
+    "current_for_sale_seeds_anchors_and_completion": true
   }
 }
