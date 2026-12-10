@@ -528,10 +528,8 @@ def _sale_fact(doc, appid, *, observed=None):
                 and type(price) in (int, float) and price > 0
                 and (end is None or end > observed)):
             return ("active", observed, end)
-    elif row.get("reason") == "no_active_discounted_purchase_option":
-        # The App Store request returned no discounted option; absence from
-        # discovery, the budget, top-100 or an unrelated package is not this.
-        return ("no_sale", observed, None)
+    # A missing selected option can also mean unavailable price data; it is
+    # not explicit zero-discount evidence. The collector retains no raw options.
     elif (row.get("reason") == "observed_option_is_not_an_active_paid_discount"
             and row.get("observed_discount_percent") == 0
             and type(row.get("observed_final_kzt")) in (int, float)
