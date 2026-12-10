@@ -661,5 +661,120 @@ class SaleEpisode(unittest.TestCase):
         self.assertEqual(prior,saved)
 
 
+
+    @deep_lite.read_only_git_snapshot
+    def test_frozen_current_sale_episode_census(self):
+        import json
+        import shutil
+        import subprocess
+        import sys
+        import tempfile
+        from datetime import timedelta
+        from pathlib import Path
+        import progressive_pass1
+        import build_site_status
+
+        pin = "ca732126d29a8f2fe85d65628cc8058c3081ca4b"
+        root = deep_lite.ROOT
+        expected = "2d116c891b228efe18c5fec2c15ffa9ba695c3c2"
+        actual = subprocess.check_output(
+            ["git", "-C", str(root), "hash-object", str(deep_lite.STATE)], text=True).strip()
+        head = subprocess.check_output(
+            ["git", "-C", str(root), "rev-parse", "HEAD"], text=True).strip()
+        if actual != expected or head != pin:
+            with tempfile.TemporaryDirectory() as tmp:
+                frozen = Path(tmp) / "frozen"
+                subprocess.run(["git","-C",str(root),"worktree","add","--detach",str(frozen),pin],check=True)
+                try:
+                    for rel in ("scripts/deep_lite.py","scripts/deep_lite_last_accepted.py",
+                                "scripts/ingest_deep_lite.py","scripts/build_site_status.py",
+                                "scripts/test_deep_lite_last_accepted.py","config/deep_lite_contract.json"):
+                        shutil.copyfile(root/rel,frozen/rel)
+                    subprocess.run([sys.executable,"scripts/test_deep_lite_last_accepted.py",
+                        "SaleEpisode.test_frozen_current_sale_episode_census"],cwd=frozen,check=True)
+                finally:
+                    subprocess.run(["git","-C",str(root),"worktree","remove","--force",str(frozen)],check=True)
+            return
+        saved=deep_lite.state()
+        saved_copy=copy.deepcopy(saved)
+        source=deep_lite.load(deep_lite.SOURCE_WORK)
+        prior=deep_lite.expand_work(deep_lite.load(deep_lite.WORK))
+        store=deep_lite.load(root/history.STORE_SNAPSHOT_PATH)
+        self.assertEqual(len(saved["entries"]),583)
+        self.assertEqual(len(prior["items"]),358)
+        self.assertEqual(len(source["items"]),505)
+        when=max([deep_lite.utc(store["observed_at_utc"])]
+                 +[deep_lite.utc(e["accepted_at_utc"]) for e in saved["entries"].values()])+timedelta(seconds=1)
+        baseline=[a for a in prior["items"][0]["reference_anchors"] if a["source"]=="historical_owner_rating"]
+        cfg=copy.deepcopy(deep_lite.contract())
+        cfg.pop("sale_episode_policy",None)
+        with patch.object(deep_lite,"_baseline_anchors",return_value=baseline):
+            with patch.object(deep_lite,"contract",return_value=cfg):
+                before=deep_lite.build_work(source,saved,when)
+            after=deep_lite.build_work(source,saved,when)
+        generation=progressive_pass1.semantic_generation()
+        matches=deep_lite.accepted_current_index(source,saved,when,current_generation=generation)
+        protected={i["work_id"]:e for e,i in matches.values()
+                   if (i.get("current_compatibility") or {}).get("assessment_profile_status")=="current_for_sale"}
+        before_ids={i["work_id"] for i in before["items"]}
+        after_ids={i["work_id"] for i in after["items"]}
+        self.assertTrue(after_ids<=before_ids)
+        self.assertFalse(set(protected)&after_ids)
+        unknown=[x for x in after["blocked"] if x.get("reason")=="sale_episode_unknown"]
+        for e,i in matches.values():
+            self.assertEqual(e,saved["entries"][e["item_id"]])
+            if i["work_id"] in protected:
+                self.assertEqual(after["sale_episode_bindings"][e["item_id"]]["accepted_item_id"],e["item_id"])
+        self.assertEqual(saved,saved_copy)
+        self.assertEqual(len(after_ids),len(after["items"]))
+        with patch.object(deep_lite,"accepted_current_index",return_value=matches):
+            idx=progressive.build_state_index()
+        current_count=sum(bool(x["deep_authoritative_completed"]) for x in idx.values())
+        self.assertEqual(current_count,sum(e["fit_status"] in {"fit","not_fit"} for e,_ in matches.values()))
+        visual=deep_lite.load(root/"data/production/visual/current.json")
+        cards=visual["purchase_v3_view"]["catalog_items"]
+        counts={"current_latest_profile":0,"current_for_sale":0,"provisional":0,"unassessed":0}
+        for card in cards:
+            row=progressive.publication_state(idx[card["purchase_v3"]["anchor_family_id"]])
+            if row["analysis_semantic_source"]=="deep_lite":
+                key=("current_for_sale" if (row.get("deep_lite",{}).get("current_compatibility") or {}).get("assessment_profile_status")=="current_for_sale"
+                     else "current_latest_profile")
+                counts[key]+=1
+            elif row["analysis_semantic_source"]=="deep_lite_last_accepted":
+                counts["provisional"]+=1
+            else:
+                counts["unassessed"]+=1
+        normal=[i for i in source["items"] if i.get("work_mode")=="normal_first_pass"]
+        extra=deep_lite._current_v3_backfill(source,{i["work_id"] for i in normal},when)
+        original_load=deep_lite.load
+        with patch.object(deep_lite,"accepted_current_index",return_value=matches), \
+             patch.object(deep_lite,"_current_v3_backfill",return_value=extra), \
+             patch.object(deep_lite,"load",side_effect=lambda p: deep_lite.compact_work(after) if Path(p)==deep_lite.WORK else original_load(p)):
+            metrics=build_site_status.build_deep_lite_metrics(source)
+        self.assertEqual(metrics["deep_lite_ready_count"],len(after["items"]))
+        self.assertEqual(metrics["deep_lite_sale_protected_count"],len(protected))
+        self.assertEqual(metrics["deep_lite_sale_unknown_count"],len(unknown))
+        self.assertEqual(metrics["deep_lite_completed_count"],current_count)
+        latest=history.latest_definitive(saved)
+        inputs=history.sale_episode_context(when,min(deep_lite.utc(e["accepted_at_utc"]) for e in latest.values()))
+        proof_context=history.current_reuse_context()
+        refresh=0
+        for item in normal+extra:
+            if item["work_id"] not in after_ids:
+                continue
+            e=latest.get(item["appid"])
+            if not e or e["profile_semantic_sha256"]==item["profile_semantic_sha256"]:
+                continue
+            relation=history.classify_sale_episode(e["appid"],history.prior_episode_anchor(e,inputs),inputs)
+            if relation["relation"]=="new" and history.compatible_current_evidence(
+                    e,deep_lite._lite_item(item),source,proof_context,sale_source=item):
+                refresh+=1
+        print("FROZEN_SALE_EPISODE_CENSUS",json.dumps({
+            "pin":pin,"clock":when.isoformat(),"persisted_queue":len(prior["items"]),
+            "before":len(before_ids),"after":len(after_ids),"excluded_proved_same_sale":len(before_ids&set(protected)),
+            "protected_current":len(protected),"unknown_held":len(unknown),"confirmed_new_sale_refresh":refresh,
+            "current_completion":current_count,"published_top100_projection":counts,"site_metrics":metrics
+        },sort_keys=True))
+
 if __name__=="__main__":
     unittest.main()
