@@ -280,6 +280,8 @@ def build_deep_lite_metrics(source):
         and work.get('active') is True
         and work.get('source_work_sha256') == deep_lite.sha256(source)
     )
+    if queue_current and (deep_lite.contract().get('sale_episode_policy') or {}).get('contract') == 'DEEP-LITE-SALE-EPISODE-V1':
+        queue_current = work.get('sale_observation_sha256') == deep_lite.sha256(deep_lite.load(ROOT / 'data/production/pre_ai/store_snapshot.json'))
     if queue_current:
         ids = {row['work_id'] for row in source.get('items') or []
                if row.get('work_mode') == 'normal_first_pass'}
