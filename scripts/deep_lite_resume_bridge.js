@@ -861,8 +861,8 @@ const lightResume = (() => {
     need(h64(calibration)&&folder===ROOT+"/active/"+calibration,"invalid old active folder");
     files=files??await listFiles(list,folder);
     const old=records(files);
-    if(!old.length)return {status:"empty_old_folder"};
     if(progress(currentPlan,files).legacy_sealed)return {status:"legacy_sealed"};
+    if(!old.length)return {status:"empty_old_folder"};
     if(currentPlan?.calibration_key===calibration)return {status:"same_calibration"};
     const keys=new Set(old.map(x=>x.key));
     const pins=[...new Set(old.map(x=>x.plan_pin).filter(h40))];
