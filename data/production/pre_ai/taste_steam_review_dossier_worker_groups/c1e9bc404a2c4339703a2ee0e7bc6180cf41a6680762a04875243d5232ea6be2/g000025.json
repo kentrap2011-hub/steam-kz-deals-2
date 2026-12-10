@@ -1,0 +1,57 @@
+{
+  "schema": "TASTE-STEAM-REVIEW-DOSSIER-WORKER-GROUP-V1",
+  "schema_version": 1,
+  "snapshot_id": "c1e9bc404a2c4339703a2ee0e7bc6180cf41a6680762a04875243d5232ea6be2",
+  "prepared_required_sha256": "4af3c6fe1b698d2966a7a2f5982355e2ab8b6ae8ca95c8700c9f7180c0b6a015",
+  "group_plan_sha256": "e02ed0a6d3321c89159e3a1f2228ba25bbdfaf0d9b72c06c32082e4cc4b7ff57",
+  "group_count": 169,
+  "web_evidence_contract_binding": {
+    "evidence_contract_schema": "TASTE-STEAM-REVIEW-DOSSIER-WEB-EVIDENCE-CONTRACT-V2",
+    "evidence_contract_version": 2,
+    "evidence_contract_revision": "github-derived-temporal-classification-2026-09-27",
+    "evidence_contract_sha256": "81d3feabea2f84f1605e82cae3f0f7c0a0f268c40a104ab01d5163d36788faed",
+    "worker_schema": "TASTE-STEAM-REVIEW-DOSSIER-WORKER-SCHEMA-V2",
+    "worker_schema_version": 2,
+    "worker_schema_revision": "github-derived-temporal-classification-2026-09-27",
+    "worker_schema_sha256": "3bc3486627f7a5eed3ab4c00fef8ef563550a6fbd83232fdccb1ec59fa6a2986",
+    "dossier_schema": "TASTE-STEAM-REVIEW-DOSSIER-V2",
+    "dossier_schema_version": 2,
+    "worker_prompt_revision": "web-evidence-v2-github-derived-temporal-classification-v1",
+    "worker_prompt_sha256": "b30aed8bd8768c9f9b074a655f1f15e82023363803bca5a4372aa662ef8285fb"
+  },
+  "sequence": 25,
+  "start_index": 72,
+  "end_index_exclusive": 75,
+  "appids": [
+    "1269640",
+    "1270210",
+    "1272160"
+  ],
+  "items_sha256": "d4db7638897e7b41f1f25a916e10324731211bcf42eee3110081910fa8dedce8",
+  "scope_source": "daily_fixed_snapshot_of_full_current_canonical_taste_queue",
+  "source_queue_sha256": "1cf0df95cf74ba169700da95fb026c97ef1d29e0b1a2cf9eaa5d05cd3b02e983",
+  "items": [
+    {
+      "key": "App_1269640",
+      "appid": "1269640",
+      "title": "Beacon Pines",
+      "dossier_path": "data/cache/taste_steam_review_dossiers/App_1269640.json",
+      "reason": "refresh_required"
+    },
+    {
+      "key": "App_1270210",
+      "appid": "1270210",
+      "title": "Love of Magic",
+      "dossier_path": "data/cache/taste_steam_review_dossiers/App_1270210.json",
+      "reason": "refresh_required"
+    },
+    {
+      "key": "App_1272160",
+      "appid": "1272160",
+      "title": "The Life and Suffering of Sir Brante",
+      "dossier_path": "data/cache/taste_steam_review_dossiers/App_1272160.json",
+      "reason": "missing_dossier"
+    }
+  ],
+  "group_sha256": "4bab20ff8a0622ee7c49ea14d84f616794c99783d3b3bb2af81a7ae12b6c7e80"
+}
