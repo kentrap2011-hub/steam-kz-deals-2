@@ -239,6 +239,9 @@ def cap_v3_family_projection(ready, *, full_ranked_scope):
         row['priority_rank'] = card['priority_rank']
         visible.append(row)
     current_count = len(cards)
+    if full_ranked_scope:
+        internal += sum(row.get('bundle_only_analysis') is True for row in visible
+                        if str(row['id']) not in by_id)
     status.update(ranked_internal_paid_offer_count=internal,
                   visible_paid_offer_count=current_count,
                   visible_paid_offer_limit=100,

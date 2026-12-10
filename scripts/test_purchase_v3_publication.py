@@ -1,3 +1,4 @@
+import hashlib
 """Offline integration regression: no requests and no writes to real repository."""
 import unittest
 from unittest.mock import patch
@@ -234,8 +235,9 @@ class PublicationTest(unittest.TestCase):
         store=frozen(pre+'store_snapshot.json')
         policy=frozen('config/purchase_offer_model_v3_shadow.json')
         mailing=frozen('config/mailing_policy.json')
-        self.assertEqual(p.git_bytes('show',pin+':scripts/purchase_offer_model_v3_shadow.py'),
-                         (p.ROOT/'scripts/purchase_offer_model_v3_shadow.py').read_bytes())
+        old_model=p.git_bytes('show',pin+':scripts/purchase_offer_model_v3_shadow.py')
+        self.assertTrue(p.bundle_scope_model_compatible(
+            hashlib.sha256(old_model).hexdigest(),p.digest(p.ROOT/p.BUNDLE_SCOPE_MODEL_PATH)))
         self.assertEqual(frozen('config/purchase_v3_content_evidence.json'),m.load(p.CONTENT_EVIDENCE))
         original_git=archive.git
         def exact_git(*args):
@@ -332,6 +334,16 @@ class PublicationTest(unittest.TestCase):
             broken=deepcopy(previous)
             broken[p.VIEW]['items'][0]['content_inventory'][0]['title']='tampered'
             self.assertFalse(p.carry_last_good_view({},broken,verified+timedelta(days=1)))
+
+    def test_bundle_scope_predecessor_compatibility_exact_model_only(self):
+        old = dict(p.bindings())
+        for path in (p.BUNDLE_SCOPE_MODEL_PATH,'scripts/purchase_v3_publication.py'):
+            old[path] = hashlib.sha256(p.git_bytes('show',p.BUNDLE_SCOPE_PREDECESSOR+':'+path)).hexdigest()
+        self.assertTrue(p.bundle_scope_predecessor_compatible(old,p.bindings()))
+        self.assertFalse(p.bundle_scope_predecessor_compatible(
+            dict(old, **{p.BUNDLE_SCOPE_MODEL_PATH:'0'*64}),p.bindings()))
+        self.assertFalse(p.bundle_scope_predecessor_compatible(
+            old,dict(p.bindings(), **{p.BUNDLE_SCOPE_MODEL_PATH:'0'*64})))
 
     def test_collection_success_reuse_and_optional_failure(self):
         with TemporaryDirectory() as td:
