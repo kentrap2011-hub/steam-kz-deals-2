@@ -48,6 +48,14 @@ for(const [id,score] of [['game:1137300',32],['game:40970',47.5]]){
   Object.assign(card,{analysis_state:'analyzed_fit',analysis_semantic_source:'deep_lite',deep_lite:{fit_status:'fit',positives:[],negatives:[],nuances:[],placement_reason:'Тестовая сравнительная оценка'},score_breakdown:{personal_score:score,personal_max:60}});
 }
 const frozenV3=Buffer.from(JSON.stringify(exactFrozenV3));
+const strayedFixture=JSON.parse(fs.readFileSync(path.join(root,'web/test-fixtures/purchase-v3-strayed-lights-20261210.json')));
+const strayedBefore=Buffer.from(JSON.stringify(strayedFixture.payload));
+const strayedProjected=JSON.parse(strayedBefore.toString());
+for(const offer of [strayedProjected.purchase_v3_view.items[0],strayedProjected.purchase_v3_view.catalog_items[0].purchase_v3]){
+  Object.assign(offer,strayedFixture.explanations[offer.offer_id]);
+  for(const alt of offer.purchase_alternatives)Object.assign(alt,strayedFixture.explanations[alt.offer_id]);
+}
+const strayedAfter=Buffer.from(JSON.stringify(strayedProjected));
 const staleV3=Buffer.from(JSON.stringify({...exactFrozenV3,
   generated_at_utc:'2026-12-09T01:00:00Z',
   purchase_v3_status:{status:'stale',prices_historical:true,
@@ -120,11 +128,11 @@ const browserStatus=statusDoc&&dossierExpected?Buffer.from(JSON.stringify({...st
 fs.mkdirSync(out,{recursive:true});
 const types={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.json':'application/json','.webmanifest':'application/manifest+json','.svg':'image/svg+xml','.png':'image/png','.ico':'image/x-icon'};
 const server=http.createServer((req,res)=>{
-  const u=new URL(req.url,'http://127.0.0.1'),match=u.pathname.match(/^\/(before|after)(-v3|-current|-stale|-savings)?\/(.*)$/);
+  const u=new URL(req.url,'http://127.0.0.1'),match=u.pathname.match(/^\/(before|after)(-v3|-current|-stale|-savings|-strayed)?\/(.*)$/);
   const send=(code,type,bytes)=>{res.writeHead(code,{'Content-Type':type,'Cache-Control':'no-store'});res.end(bytes)};
   if(!match)return send(404,'text/plain','not found');
   const [,mode,isFrozen,relative]=match,dir=path.join(mode==='before'?base:root,'web');
-  if(relative==='data/current.json')return send(200,'application/json',isFrozen==='-savings'?savingsVisual:isFrozen==='-v3'?frozenV3:isFrozen==='-stale'?staleV3:isFrozen==='-current'?actualVisual:visual);
+  if(relative==='data/current.json')return send(200,'application/json',isFrozen==='-strayed'?(mode==='before'?strayedBefore:strayedAfter):isFrozen==='-savings'?savingsVisual:isFrozen==='-v3'?frozenV3:isFrozen==='-stale'?staleV3:isFrozen==='-current'?actualVisual:visual);
   if(relative==='data/status.json'&&browserStatus)return send(200,'application/json',browserStatus);
   const file=path.resolve(dir,relative||'index.html');
   if(!file.startsWith(dir+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile())return send(404,'text/plain','not found');
@@ -562,6 +570,54 @@ async function browserRun(mode,w,h,port){
       assert.deepEqual(await getOrder(),expectedOrder('savings'));
       console.log('V3_ACTUAL_PROJECTED_TEN_SORTS',w,ids.length,JSON.stringify(coverage),JSON.stringify(rows.reduce((a,g)=>(a[g.savings_evidence.status]=(a[g.savings_evidence.status]||0)+1,a),{})));
     }
+    // Real pinned Strayed Lights card, same scores/prices/entitlements in both
+    // versions. The producer replay test verifies every projected component.
+    await evaluate("localStorage.clear()");
+    await call('Page.addScriptToEvaluateOnNewDocument',{source:'Date.now=()=>'+Date.parse(strayedFixture.payload.generated_at_utc)});
+    await call('Page.navigate',{url:'http://127.0.0.1:'+port+'/'+mode+'-strayed/index.html'});
+    await poll(()=>evaluate("typeof items!=='undefined'&&items.length===1&&!!document.querySelector('#homeView:not(.hidden) .home-hero')"),'exact Strayed Lights fixture');
+    await evaluate("document.querySelector('.tab[data-tab=catalog]').click()");
+    await poll(()=>evaluate("!!document.querySelector('#catalogList [data-focus]')"),'Strayed Lights catalogue');
+    await evaluate("document.querySelector('#catalogList [data-focus]').click()");
+    const primary='[data-v3-primary=Sub_773509]';
+    assert(await evaluate("!!document.querySelector("+JSON.stringify(primary)+")"));
+    assert(await evaluate("document.querySelector('#v3OtherOffers').hidden"));
+    await evaluate("document.querySelector("+JSON.stringify(primary+' details summary')+").click()");
+    const primaryText=await evaluate("document.querySelector("+JSON.stringify(primary)+").innerText");
+    if(mode==='before'){
+      if(!fs.readFileSync(path.join(base,'web/app.js'),'utf8').includes('function v3InventoryDetails(')){
+        assert.match(primaryText,/AppID 2162020/);
+        assert.match(await evaluate("document.getElementById('personalScore').textContent"),/актуальна на эту скидку/);
+      }
+    }else{
+      assert.match(primaryText,/Strayed Lights · игра · владение не подтверждено/);
+      assert.doesNotMatch(primaryText,/AppID 2162020/);
+      assert.equal(await evaluate("document.getElementById('personalScore').textContent"),'Личная оценка: 43,7/60');
+      await evaluate("document.querySelector("+JSON.stringify(primary+' .v3-offer-score-details summary')+").click()");
+      assert.match(await evaluate("document.querySelector("+JSON.stringify(primary)+").innerText"),/36,8032/);
+      await evaluate("document.querySelector('[data-v3-other-options]').click()");
+      for(const [id,score,members] of [['Bundle_35531','35,802',2],['Bundle_31038','35,6154',3]]){
+        const selector='[data-v3-alternative='+id+']';
+        assert(await evaluate("document.querySelector("+JSON.stringify(selector+' .v3-content-details:not([open])')+")!==null"));
+        assert(await evaluate("document.querySelector("+JSON.stringify(selector+' .v3-offer-score-details:not([open])')+")!==null"));
+        await evaluate("document.querySelector("+JSON.stringify(selector+' .v3-content-details summary')+").click()");
+        await evaluate("document.querySelector("+JSON.stringify(selector+' .v3-offer-score-details summary')+").click()");
+        const txt=await evaluate("document.querySelector("+JSON.stringify(selector)+").innerText");
+        assert.match(txt,/Strayed Lights · игра · владение не подтверждено/);
+        assert.match(txt,/Название не подтверждено/);
+        assert(txt.includes(score));
+        assert.match(txt,/Дополнительные игры: 0\/12/);
+        assert.match(txt,/Соответствие дополнительных игр вкусу не подтверждено/);
+        assert.match(txt,/Примерная цена/);
+        assert.equal(await evaluate("document.querySelectorAll("+JSON.stringify(selector+' [data-v3-member]')+").length"),members);
+      }
+      assert(await evaluate("document.documentElement.scrollWidth<=innerWidth+1"),'Expanded offer explanation overflows '+w);
+      const escaped=await evaluate("(()=>{const n=document.createElement('div');n.innerHTML=v3InventoryDetails({content_inventory:[{appid:'1',title:'<img src=x onerror=alert(1)>',app_type:'game',ownership:'unknown'},{appid:'2',title:'Track & Music',app_type:'music',ownership:'owned'},{appid:'3',title:'Expansion',app_type:'dlc',ownership:'unowned'}]});return {text:n.textContent,images:n.querySelectorAll('img').length}})()");
+      assert.equal(escaped.images,0);assert.match(escaped.text,/<img src=x onerror=alert\(1\)>/);
+      assert.match(escaped.text,/Track & Music · саундтрек · уже есть/);assert.match(escaped.text,/Expansion · дополнение · не приобретено/);
+    }
+    await screenshot('strayed-offer-composition-'+mode);
+    console.log('V3_STRAYED_BROWSER',mode,w);
     console.log(mode,w,'actual title:',identity.title,'gallery image loaded:',imageLoaded);
     return {identity,statistics,otherStatistics,dossierWrite,newDossier,imageLoaded};
   }finally{

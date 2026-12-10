@@ -691,7 +691,13 @@ ARCHIVE_FALLBACK_BLOB='314e227ba08093af3fd6d189977c1533bfec1886'
 ARCHIVE_ORIGIN={'commit':'f16f8e515e25fd8e9806e8667b88f892df19a11c',
                 'prepared_commit':'f25d79a9343ba94134ff0e5381ee188777f9a800',
                 'visual_blob':'093be7ddeffc3a3f324a693562551273ab1fd0eb'}
-ARCHIVE_COMPATIBLE_PROJECTOR_BLOB='c3edc6fb1e2a1cb5b540d14bf6b9b6d6b90ae60a'
+ARCHIVE_COMPATIBLE_PROJECTOR_BLOB='9f0b305d0b41adcd56654375f11e22c8a00009c4'
+# Exact predecessor, before the presentation-only metadata projection.
+DISPLAY_PREDECESSOR='3e495ed776b71fd0deaaa9c92fa6305bca65d56e'
+DISPLAY_PREDECESSOR_BINDINGS={
+    'scripts/purchase_v3_publication.py':'44c9c544ebd4d1e08b0af926a82c29ab112b1de3698f46623c3f7950e0f01650',
+    'scripts/project_purchase_model_v3_site_preview.py':'99df3e7d527caf7045581ccf6a6cd1a1df090c18123c355b380aa097037c9e4b',
+}
 
 
 def git_bytes(*args):
@@ -824,6 +830,23 @@ def recover_registered_legacy_view(ready,previous,now):
         return False
 
 
+def display_compatible_bindings(prior, expected):
+    """Only the exact reviewed predecessor may carry without the new fields."""
+    if not isinstance(prior, dict) or set(prior) != set(expected):
+        return False
+    if any(prior.get(k) != v for k,v in DISPLAY_PREDECESSOR_BINDINGS.items()):
+        return False
+    if any(expected[k] != v for k,v in prior.items() if k not in DISPLAY_PREDECESSOR_BINDINGS):
+        return False
+    if git_blob(ROOT/'scripts/project_purchase_model_v3_site_preview.py') != ARCHIVE_COMPATIBLE_PROJECTOR_BLOB:
+        return False
+    old_source=git_bytes('show',DISPLAY_PREDECESSOR+':scripts/purchase_v3_publication.py').decode()
+    new_source=Path(__file__).read_text(encoding='utf-8')
+    return (scoring_tail(old_source)==scoring_tail(new_source)
+            and all(ast.dump(function_ast(old_source,name))==ast.dump(function_ast(new_source,name))
+                    for name in ('scoring_evidence','collect_in_existing_step','verified_view_structure','seal_verified_view')))
+
+
 def carry_last_good_view(ready,previous,now):
     """Carry one exact previously verified canonical view, without new scoring.
 
@@ -842,7 +865,10 @@ def carry_last_good_view(ready,previous,now):
         expected=bindings()
         compatible=(view.get('bindings')==expected or
                     (status.get('archive_origin')==ARCHIVE_ORIGIN and
-                     status.get('archive_compatibility_bindings')==expected))
+                     status.get('archive_compatibility_bindings')==expected) or
+                    display_compatible_bindings(view.get('bindings'),expected) or
+                    (status.get('archive_origin')==ARCHIVE_ORIGIN and
+                     display_compatible_bindings(status.get('archive_compatibility_bindings'),expected)))
         if (status.get('status') not in ('available','stale')
                 or status.get('source_mailing_updated_at_utc')!=view['source_mailing_updated_at_utc']
                 or not start or not observed or not semantic or not verified
@@ -856,7 +882,8 @@ def carry_last_good_view(ready,previous,now):
         ready['purchase_v3_status']={**status,'status':'stale','reason':'commercial_collection_delayed',
                                      'prices_historical':True}
         return True
-    except (OSError,ValueError,TypeError,KeyError,AttributeError,IndexError):
+    except (OSError,ValueError,TypeError,KeyError,AttributeError,IndexError,StopIteration,SyntaxError,
+            subprocess.CalledProcessError):
         return False
 
 
@@ -878,7 +905,8 @@ def attach_view(ready,items,payload,now):
     try:
         from purchase_ownership_evidence_v3 import shadow_ownership
         from collect_purchase_archive_history_v3 import collect
-        from project_purchase_model_v3_site_preview import project
+        from functools import partial
+        from project_purchase_model_v3_site_preview import project as project_view
         source=payload.get('source_mailing_updated_at_utc')
         try:
             current=model.load(SIDE)
@@ -894,6 +922,9 @@ def attach_view(ready,items,payload,now):
             if not bound_payload_fx_matches(current,payload):
                 clear_view(ready,'v3_fx_binding_mismatch')
                 return
+        # Existing frozen local evidence, display metadata only. The scoring tail is unchanged.
+        project=partial(project_view, metadata=model.load(PRE/'content_metadata.json'),
+                        fixed=model.load(PRE/'fixed_package_options.json'), store=model.load(PRE/'store_snapshot.json'))
         clock=model.timestamp(current['observed_at_utc'])
         public=current['public']
         personal=current['personal']
