@@ -255,7 +255,7 @@ def committed_relevance_history(root, head, since):
     return tuple(records)
 
 
-def current_relevance_proof(appid, accepted_at, source, now):
+def current_relevance_proof(appid, accepted_at, source, now, *, head=None):
     """Reconstruct positive continuity from prior canonical work snapshots."""
     if appid not in (source.get("analysis_bundle_members") or {}):
         return None
@@ -264,7 +264,7 @@ def current_relevance_proof(appid, accepted_at, source, now):
         if accepted is None or now - accepted > timedelta(days=180):
             return None
         root = str(Path(__file__).resolve().parents[1])
-        head = subprocess.check_output(["git", "-C", root, "rev-parse", "HEAD"], text=True).strip()
+        head = head or subprocess.check_output(["git", "-C", root, "rev-parse", "HEAD"], text=True).strip()
         history = committed_relevance_history(root, head, (accepted - timedelta(days=2)).date().isoformat())
         return continuous_bundle_relevance(appid, accepted, source["analysis_bundle_members"], history, now)
     except (ValueError, KeyError, TypeError, OSError, subprocess.CalledProcessError):

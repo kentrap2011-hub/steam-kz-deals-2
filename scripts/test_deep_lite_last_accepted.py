@@ -811,6 +811,47 @@ class SaleEpisode(unittest.TestCase):
             self.assertEqual(rejected["entries"],{})
             self.assertEqual(len(r["rejected"]),1)
 
+    def test_private_inflight_bundle_relevance_preserves_original_comparison(self):
+        from bundle_member_analysis import continuous_bundle_relevance
+        import bundle_member_analysis as members
+        a, b = self.source("a"), self.source("b")
+        old, new = self.manual(a, "1"), self.manual(b, "2")
+        old["reserved_batch"] = {"contract": "DEEP-LITE-RESERVED-BATCH-V1"}
+        old["bundle_analysis_scope"] = {"private_appids": ["123"]}
+        path, batch = self.result(old)
+        issued = deep_lite.utc("2026-12-01T01:00:00+00:00")
+        accepted_at = deep_lite.utc("2026-12-02T01:00:00+00:00")
+        def member(day):
+            clock = "2026-12-%02dT00:00:00+00:00" % day
+            return {"123": {"title": "Example 123", "offer_ids": ["Bundle_10"],
+                "offer_observations": {"Bundle_10": {"observed_at_utc": clock,
+                    "end_utc": "2026-12-05T00:00:00+00:00"}}}}
+        b["analysis_bundle_members"] = member(2)
+        new["source_work_sha256"] = deep_lite.sha256(b)
+        archive = [(deep_lite.utc("2026-12-01T00:00:00+00:00"), member(1))]
+        def proof(appid, start, source, at):
+            return continuous_bundle_relevance(appid, start, source["analysis_bundle_members"], archive, at)
+        origin = {"commit": "c"*40, "issued_at": issued, "context": None, "source": b,
+                  "source_items": {b["items"][0]["work_id"]: b["items"][0]}}
+        baseline, _ = deep_lite.ingest_manual_batch(old, path, batch, starting_state=state(),
+                                                    accepted_at=accepted_at.isoformat())
+        with patch.object(members, "current_relevance_proof", side_effect=proof):
+            saved, report = deep_lite.ingest_manual_batch(old, path, batch, starting_state=state(),
+                current_work=new, sale_origin=origin, accepted_at=accepted_at.isoformat())
+            self.assertEqual(len(report["accepted"]), 1, report)
+            entry = next(iter(saved["entries"].values()))
+            base = next(iter(baseline["entries"].values()))
+            self.assertEqual(entry["fit_points"], base["fit_points"])
+            self.assertEqual(entry["result_sha256"], base["result_sha256"])
+            self.assertEqual(entry["profile_pin_sha256"], base["profile_pin_sha256"])
+            self.assertNotIn("sale_inflight_acceptance", entry)
+            self.assertEqual(entry["bundle_inflight_acceptance"]["accepted_against_item_id"], new["items"][0]["item_id"])
+            # No current proof after expiry; original result must not be relabelled.
+            rejected, report = deep_lite.ingest_manual_batch(old, path, batch, starting_state=state(),
+                current_work=new, sale_origin=origin, accepted_at="2026-12-05T00:00:00+00:00")
+            self.assertFalse(rejected["entries"])
+            self.assertEqual(len(report["rejected"]), 1)
+
     def test_shared_queue_protection_unknown_new_sale_and_reuse(self):
         a,b,c = self.source("a"),self.source("b",("123","456")),self.source("c",("123","456"))
         old=self.manual(a,"1")

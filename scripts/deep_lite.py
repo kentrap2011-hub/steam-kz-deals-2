@@ -461,7 +461,8 @@ def _accepted_matches(source, items, current_state, at, cfg, *, holds=None, veri
                 # A freshly validated in-flight receipt is not yet in committed
                 # state. Only the canonical writer supplies this transaction-local proof.
                 transient = (verified_inflight or {}).get(prior["item_id"])
-                if transient and transient.get("accepted_against_item_id") == lite_item["item_id"] and prior.get("sale_inflight_acceptance") == transient:
+                if (transient and transient.get("accepted_against_item_id") == lite_item["item_id"]
+                        and transient in (prior.get("sale_inflight_acceptance"), prior.get("bundle_inflight_acceptance"))):
                     proof = {"contract": "DEEP-LITE-SALE-EPISODE-V1",
                              "accepted_item_id": prior["item_id"],
                              "original_manifest_id": prior["source_manifest_id"],
@@ -519,7 +520,7 @@ def _accepted_matches(source, items, current_state, at, cfg, *, holds=None, veri
                 history = current_reuse_context()
                 history_loaded = True
             evidence = compatible_current_evidence(entry, lite_item, source, history,
-                sale_source=item if entry.get("sale_inflight_acceptance") else None)
+                sale_source=item if (entry.get("sale_inflight_acceptance") or entry.get("bundle_inflight_acceptance")) else None)
             if evidence is None:
                 continue
             item = {**item, "current_compatibility": evidence}
@@ -811,6 +812,7 @@ def ingest_manual_batch(work, path, batch, starting_state=None, accepted_at=None
     ):
         empty_report["rejected"].append({"file": str(path), "reason": "invalid or stale manual batch"})
         return current, empty_report
+    accepted_at = accepted_at or datetime.now(timezone.utc).isoformat()
     rows = batch["ranked_games"]
     if work.get("reserved_batch") is not None and len(rows) != len(work["items"]):
         empty_report["rejected"].append({"file": str(path), "reason": "incomplete immutable reserved batch"})
@@ -822,6 +824,7 @@ def ingest_manual_batch(work, path, batch, starting_state=None, accepted_at=None
     current_by_id = {i["item_id"]: i for i in (current_work or {}).get("items", [])}
     rebound_items = {}
     inflight_proofs = {}
+    bundle_inflight_proofs = {}
     historical_proofs = {}
     previous_interval = None
     required = {"appid", *SECTIONS, "placement_reason", "fit_status", "higher_anchor_id", "lower_anchor_id"}
@@ -891,12 +894,20 @@ def ingest_manual_batch(work, path, batch, starting_state=None, accepted_at=None
                                         for e in current["entries"].values())
                             and profile_only_input(original, candidate, work, current_work, source_item)):
                         episode = classify_sale_episode(result["appid"], sale_origin["issued_at"], sale_origin["context"])
-                        if episode["relation"] == "same":
+                        bundle_proof = None
+                        if (episode["relation"] == "unknown"
+                                and result["appid"] in (work.get("bundle_analysis_scope") or {}).get("private_appids", [])
+                                and work.get("reserved_batch") and sale_origin.get("source")
+                                and sha256(sale_origin["source"]) == current_work.get("source_work_sha256")):
+                            from bundle_member_analysis import current_relevance_proof
+                            bundle_proof = current_relevance_proof(result["appid"], sale_origin["issued_at"],
+                                                                  sale_origin["source"], utc(accepted_at))
+                        if episode["relation"] == "same" or bundle_proof:
                             # Preserve old identity, original anchors and original
                             # qualitative result. The new profile did not analyze it.
                             rebound_items[id_] = original
                             selected.append((p, result))
-                            inflight_proofs[id_] = {
+                            proof = {
                                 "contract": "DEEP-LITE-SALE-INFLIGHT-V1",
                                 "original_work_commit": sale_origin["commit"],
                                 "issued_at_utc": sale_origin["issued_at"].isoformat(),
@@ -906,9 +917,15 @@ def ingest_manual_batch(work, path, batch, starting_state=None, accepted_at=None
                                 "accepted_against_item_id": candidate["item_id"],
                                 "accepted_against_work_id": candidate["work_id"],
                                 "accepted_against_profile_pin_sha256": candidate["profile_pin_sha256"],
-                                "sale_observed_at_utc": episode["current_observed_at_utc"],
-                                "sale_episode_id": episode["episode_id"],
                             }
+                            if bundle_proof:
+                                bundle_inflight_proofs[id_] = {**proof,
+                                    "contract": "DEEP-LITE-BUNDLE-INFLIGHT-V1",
+                                    "bundle_relevance": bundle_proof}
+                            else:
+                                inflight_proofs[id_] = {**proof,
+                                    "sale_observed_at_utc": episode["current_observed_at_utc"],
+                                    "sale_episode_id": episode["episode_id"]}
                             continue
                 # Retired bundle-only work remains valid historical research
                 # only when its original GitHub reservation is proved by the
@@ -940,6 +957,8 @@ def ingest_manual_batch(work, path, batch, starting_state=None, accepted_at=None
             entry["source_profile_pin_sha256"] = by_appid[accepted["appid"]]["profile_pin_sha256"]
             if accepted["item_id"] in inflight_proofs:
                 entry["sale_inflight_acceptance"] = inflight_proofs[accepted["item_id"]]
+            if accepted["item_id"] in bundle_inflight_proofs:
+                entry["bundle_inflight_acceptance"] = bundle_inflight_proofs[accepted["item_id"]]
             if accepted["item_id"] in historical_proofs:
                 entry["bundle_historical_acceptance"] = historical_proofs[accepted["item_id"]]
     report["rejected"] = rejected + report["rejected"]

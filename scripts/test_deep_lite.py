@@ -377,6 +377,67 @@ class DeepLiteTest(unittest.TestCase):
                 changed["ranked_games"][0]["placement_reason"] = "changed after creation"
                 self.assertIsNone(ingest_deep_lite.committed_manual_work(rel, changed))
 
+    def test_retired_private_reservation_accepts_exact_original_batch(self):
+        import deep_lite_reserved_batches as reserved
+        import dossier_v3_canonical as canonical
+        old, batch = self.manual_fixture()
+        old["items"] = old["items"][:1]
+        batch["ranked_games"] = batch["ranked_games"][:1]
+        appid = old["items"][0]["appid"]
+        old["bundle_analysis_scope"] = {"contract": "BUNDLE-MEMBER-ANALYSIS-SCOPE-V1",
+            "observed_at_utc": "2026-12-10T08:00:00Z", "appids": [appid], "private_appids": [appid]}
+        old.update(mode="production_active", active=True)
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            def git(*args):
+                return subprocess.check_output(["git", "-C", td, *args], stderr=subprocess.DEVNULL).decode().strip()
+            git("init")
+            git("config", "user.name", "test")
+            git("config", "user.email", reserved.WRITER_EMAIL)
+            git("commit", "--allow-empty", "-m", "Original source")
+            pin = git("rev-parse", "HEAD")
+            inbox = root / reserved.INBOX_PATH
+            issued = reserved.issue_ready_batches(old, pin, inbox)
+            self.assertEqual(len(issued), 1)
+            path = next(inbox.glob("ready_*.work"))
+            issued_bytes = path.read_bytes()
+            original = deep_lite.expand_work(deep_lite.load(path))
+            git("add", ".")
+            git("commit", "-m", reserved.WRITER_MESSAGE)
+            origin = git("rev-parse", "HEAD")
+            current = {**old, "items": [], "bundle_analysis_scope": {
+                **old["bundle_analysis_scope"], "observed_at_utc": "2026-12-11T08:00:00Z",
+                "appids": [], "private_appids": []}}
+            self.assertEqual(reserved.issue_ready_batches(current, origin, inbox), [])
+            self.assertEqual(path.read_bytes(), issued_bytes)
+            batch["manifest_id"] = issued[0]
+            rel = original["manual_submission_path"]
+            deep_lite.dump(root / rel, batch)
+            git("add", ".")
+            git("commit", "-m", "Submit original batch")
+            with patch.object(ingest_deep_lite, "ROOT", root):
+                self.assertEqual(ingest_deep_lite.committed_manual_work(rel, batch, with_origin=True),
+                                 (original, origin))
+            real_read = canonical._git_bytes
+            def read(repo, rev, filename):
+                return real_read(root if filename == reserved.reservation_path(original) else repo, rev, filename)
+            with patch.object(canonical, "_git_bytes", side_effect=read):
+                baseline, _ = deep_lite.ingest_manual_batch(original, rel, batch, starting_state=self.empty_state())
+                saved, report = deep_lite.ingest_manual_batch(original, rel, batch,
+                    starting_state=self.empty_state(), current_work=current, retired_origin=origin)
+                self.assertEqual(len(report["accepted"]), 1, report)
+                entry = next(iter(saved["entries"].values()))
+                base = next(iter(baseline["entries"].values()))
+                self.assertEqual(entry["fit_points"], base["fit_points"])
+                self.assertEqual(entry["result_sha256"], base["result_sha256"])
+                self.assertEqual(entry["bundle_historical_acceptance"]["original_work_commit"], origin)
+                self.assertFalse(current["items"])
+                self.assertEqual(path.read_bytes(), issued_bytes)
+                rejected, report = deep_lite.ingest_manual_batch(original, rel, batch,
+                    starting_state=self.empty_state(), current_work=current, retired_origin=None)
+                self.assertFalse(rejected["entries"])
+                self.assertEqual(len(report["rejected"]), 1)
+
     def test_compact_only_historical_manifest(self):
         old, _, batch = self.historical_manual_fixture()
         old.update(contract=deep_lite.WORK_CONTRACT, schema_version=1,

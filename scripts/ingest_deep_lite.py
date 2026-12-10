@@ -175,15 +175,16 @@ def live_ingest():
                     issued = deep_lite.utc(subprocess.check_output(
                         ["git", "-C", str(ROOT), "show", "-s", "--format=%cI", origin_commit], text=True).strip())
                     sale_origin = {"commit": origin_commit, "issued_at": issued,
-                                   "source_items": sale_sources,
+                                   "source_items": sale_sources, "source": source,
                                    "context": sale_episode_context(datetime.now(timezone.utc), issued)}
                 new_state, result = deep_lite.ingest_manual_batch(
                     original, path, doc, starting_state=new_state, current_work=recomputed,
                     sale_origin=sale_origin, retired_origin=origin_commit)
                 for accepted in result["accepted"]:
                     entry = new_state["entries"][accepted["item_id"]]
-                    if entry.get("sale_inflight_acceptance"):
-                        verified_inflight[entry["item_id"]] = entry["sale_inflight_acceptance"]
+                    proof = entry.get("sale_inflight_acceptance") or entry.get("bundle_inflight_acceptance")
+                    if proof:
+                        verified_inflight[entry["item_id"]] = proof
         for key in ("accepted", "rejected", "duplicate"):
             report[key].extend(result[key])
         if not result["rejected"] and result["accepted"]:
