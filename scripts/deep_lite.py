@@ -97,10 +97,9 @@ def expand_work(work):
 
 
 def dump_work(path, work):
-    compact = compact_work(work)
-    if expand_work(compact) != work:
-        raise ValueError("Deep Lite work round-trip mismatch")
-    dump(path, compact)
+    # The compact encoder rejects different anchor lists. Round-trip parity
+    # is covered in CI; expanding every just-encoded batch again is redundant.
+    dump(path, compact_work(work))
 
 
 def contract():
@@ -650,7 +649,18 @@ def validate_result(result, item):
 
 
 def ingest_results(work, results, starting_state=None, accepted_at=None, ranked_scores=None):
-    """Each result is isolated; one rejection cannot roll back later accepted siblings."""
+    """Public entry point: validate each externally supplied result."""
+    return _ingest_results(work, results, starting_state, accepted_at, ranked_scores)
+
+
+def _ingest_results(work, results, starting_state=None, accepted_at=None,
+                    ranked_scores=None, validated=None):
+    """Write isolated siblings. Manual intake supplies its already-proved verdicts.
+
+    The manual path has checked each original row and either retained its
+    identity or proved exact compatible rebinding, preserving original anchors.
+    Never accept caller-supplied verdicts via the public entry point.
+    """
     if work.get("contract") != WORK_CONTRACT:
         raise ValueError("unrecognized Deep Lite work")
     current = starting_state if starting_state is not None else state()
@@ -662,8 +672,9 @@ def ingest_results(work, results, starting_state=None, accepted_at=None, ranked_
             item = eligible.get(result.get("item_id")) if isinstance(result, dict) else None
             if not item:
                 raise ValueError("not in exact current GitHub work")
-            verdict = validate_result(result, item)
             id_ = item["item_id"]
+            verdict = (validate_result(result, item) if validated is None
+                       else dict(validated[id_]))
             if ranked_scores is not None and result["fit_status"] == "fit":
                 points = ranked_scores[id_]
                 if not 0 <= points <= 56:
@@ -742,6 +753,7 @@ def ingest_manual_batch(work, path, batch, starting_state=None, accepted_at=None
     from collections import Counter
     counts = Counter(str(row.get("appid")) for row in rows if isinstance(row, dict))
     valid, groups, rejected = [], {}, []
+    validated = {}
     current_by_id = {i["item_id"]: i for i in (current_work or {}).get("items", [])}
     rebound_items = {}
     inflight_proofs = {}
@@ -764,7 +776,7 @@ def ingest_manual_batch(work, path, batch, starting_state=None, accepted_at=None
                     "lower_anchor_id": row["lower_anchor_id"],
                 },
             }
-            validate_result(result, item)
+            verdict = validate_result(result, item)
             if row["fit_status"] == "fit":
                 ratings = {a["anchor_id"]: a["fit_points"] for a in item["reference_anchors"]}
                 hi = 56.0 if row["higher_anchor_id"] is None else ratings[row["higher_anchor_id"]]
@@ -776,6 +788,7 @@ def ingest_manual_batch(work, path, batch, starting_state=None, accepted_at=None
                     raise ValueError("placement contradicts descending batch order")
                 previous_interval = interval
                 groups.setdefault(interval, []).append(item["item_id"])
+            validated[item["item_id"]] = verdict
             valid.append((str(path), result))
         except (ValueError, KeyError, TypeError) as exc:
             rejected.append({"file": str(path), "row": index + 1, "reason": str(exc)})
@@ -840,7 +853,9 @@ def ingest_manual_batch(work, path, batch, starting_state=None, accepted_at=None
             selected.append((p, {**result, "profile_pin_sha256": fresh["profile_pin_sha256"]}))
         valid = selected
         work = {**current_work, "items": list(rebound_items.values())}
-    current, report = ingest_results(work, valid, starting_state=current, accepted_at=accepted_at, ranked_scores=scores)
+    current, report = _ingest_results(work, valid, starting_state=current,
+                                      accepted_at=accepted_at, ranked_scores=scores,
+                                      validated=validated)
     if current_work is not None:
         for accepted in report["accepted"]:
             entry = current["entries"][accepted["item_id"]]

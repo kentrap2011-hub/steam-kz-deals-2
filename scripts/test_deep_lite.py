@@ -177,9 +177,11 @@ class DeepLiteTest(unittest.TestCase):
 
     def test_manual_rank_preserves_all_same_interval_positions(self):
         work, batch = self.manual_fixture()
-        state, report = deep_lite.ingest_manual_batch(
-            work, "batch_example.json", batch, starting_state=self.empty_state()
-        )
+        with patch.object(deep_lite, "validate_result", wraps=deep_lite.validate_result) as validate:
+            state, report = deep_lite.ingest_manual_batch(
+                work, "batch_example.json", batch, starting_state=self.empty_state()
+            )
+            self.assertEqual(validate.call_count, len(batch["ranked_games"]))
         self.assertEqual(len(report["accepted"]), 6)
         self.assertFalse(report["rejected"])
         self.assertEqual([state["entries"][k]["appid"] for k in state["order"]],

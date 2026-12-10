@@ -130,24 +130,11 @@ def committed_manual_work(path, doc, *, with_origin=False):
 def live_ingest():
     if not deep_lite.contract()["active"]:
         raise ValueError("production Deep Lite is not activated")
-    work = deep_lite.expand_work(deep_lite.load(deep_lite.WORK))
-    if work.get("contract") != deep_lite.WORK_CONTRACT or not work.get("active"):
-        raise ValueError("live Deep Lite work has no active canonical binding")
-    # The working queue itself must be current. Older submitted manifests are
-    # resolved from committed history below, never treated as current authority.
-    recomputed = deep_lite.build_work()
-    if (
-        work.get("source_work_sha256") != recomputed.get("source_work_sha256")
-        or work.get("eligible_backfill_sha256") != recomputed.get("eligible_backfill_sha256")
-        or work.get("sale_observation_sha256") != recomputed.get("sale_observation_sha256")
-    ):
-        raise ValueError("Deep Lite live work is stale relative to current canonical Deep source or V3 backfill")
-    current_ids = {row["item_id"] for row in recomputed["items"]}
-    if {row["item_id"] for row in work.get("items") or []} != current_ids:
-        raise ValueError("Deep Lite live work no longer matches accepted state")
-
-    paths = sorted(deep_lite.INBOX.glob("*.json"))
+    # The fresh canonical source, not a saved derived queue, is the
+    # intake authority. One projection avoids checking a redundant rebuild.
     new_state = deep_lite.state()
+    recomputed = deep_lite.build_work(current_state=new_state)
+    paths = sorted(deep_lite.INBOX.glob("*.json"))
     report = {"accepted": [], "rejected": [], "duplicate": [], "pilot_seeded": []}
     clean_batches = set()
     verified_inflight = {}
@@ -191,7 +178,9 @@ def live_ingest():
     # Archived developer pilot outputs are never promoted to production.
     if report["accepted"]:
         deep_lite.dump(deep_lite.STATE, new_state)
-        deep_lite.dump_work(deep_lite.WORK, deep_lite.build_work(current_state=new_state, verified_inflight=verified_inflight))
+        # Actual accepted state changed: this is a new projection, not QA.
+        recomputed = deep_lite.build_work(current_state=new_state, verified_inflight=verified_inflight)
+    deep_lite.dump_work(deep_lite.WORK, recomputed)
 
     # A bad row does not roll back good siblings. Preserve rejected batch bytes.
     import hashlib
@@ -213,7 +202,7 @@ def live_ingest():
     if reserved.enabled():
         for path in paths:
             reserved.release_processed(deep_lite.INBOX, path)
-        reserved.refresh(deep_lite.expand_work(deep_lite.load(deep_lite.WORK)))
+        reserved.refresh(recomputed)
     return report
 
 

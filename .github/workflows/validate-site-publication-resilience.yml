@@ -194,8 +194,10 @@ jobs:
           assert not errors, ('historical explanation violations before isolation', errors)
           PY
           time python scripts/isolate_site_publication_defects.py data/production/visual/current.json
+          # write_current already validates every current binding before
+          # serialization; the final visual assertions below read the saved file.
+          # Do not rerun the same expensive exact status projection here.
           time python scripts/build_site_status.py
-          time python scripts/build_site_status.py --validate-current data/production/site/current_status.json
           python scripts/validate_card_explanations.py data/production/visual/current.json 30
           python scripts/validate_giveaway_visual_payload.py data/production/visual/current.json
           python scripts/validate_russian_descriptions.py data/production/visual/current.json --allow-untranslated
