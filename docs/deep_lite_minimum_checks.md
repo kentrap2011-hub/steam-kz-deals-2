@@ -6,7 +6,7 @@ Scope: **CI, not runtime acceptance or analyst duties**. The previously approved
 
 | Retained check or family | Concrete failure it detects |
 |---|---|
-| Exact PR diff and ownership-subtree scope decision; scope regression (test_ci_validation_scope.py) | A PR also changes Dossier eligibility or the task registry, but a broad "Deep Lite" label would skip its relevant tests. Unknown/missing proof retains full coverage. |
+| Exact PR diff and ownership-subtree scope decision; scope regression (test_deep_lite_ci_scope.py) | A PR also changes Dossier eligibility or the task registry, but a broad "Deep Lite" label would skip its relevant tests. Unknown/missing proof retains full coverage. |
 | Canonical ownership validation (validate_execution_ownership.py) | A future edit accidentally gives a semantic worker permission to write production state or create a schedule. |
 | Backlog actual disposition (validate_backlog_dispositions.py) | A real outstanding task is deleted from BACKLOG without a completed/cancelled/active record. No need to rerun validator unit tests for an unrelated change. |
 | Changed Deep Lite source/direct consumer syntax | A Python syntax error prevents the writer or site from starting. |
@@ -42,3 +42,5 @@ Existing aggregate required check status names stay; they are not silently remov
 These reductions do not skip a failed relevant test, raise a budget, use PR title/number, suppress mandatory job statuses or disable all CI. Scope requires exact PR checkout/diff, a Deep Lite source change, only explicit Deep Lite/CI companion paths, and structural equality of the entire shared ownership contract outside the Deep Lite subtree. Any unknown, shared or non-PR change runs full suites. The scope test itself runs in the existing PASS2 scope lane.
 
 No unrelated repository-wide CI audit is claimed. This is the current Deep Lite PR and future proved equivalent source scope; other subsystems retain their checks until their own actual change is considered.
+
+The Deep Lite-only scope helper is isolated in `scripts/deep_lite_ci_scope.py`; shared `ci_validation_scope.py` is unchanged. This avoids launching the purchase collector and inactive Research Notes V2 suites merely because the shared scope file changed.

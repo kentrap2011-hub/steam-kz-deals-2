@@ -105,7 +105,7 @@ jobs:
 
       - name: Determine exact relevant CI scope
         id: validation_scope
-        run: python3 scripts/ci_validation_scope.py --deep-lite-only
+        run: python3 scripts/deep_lite_ci_scope.py --deep-lite-only
 
       - name: Validate component ownership boundaries
         run: python scripts/validate_execution_ownership.py

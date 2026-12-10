@@ -86,7 +86,7 @@ jobs:
 
       - name: Determine exact relevant CI scope
         id: validation_scope
-        run: python scripts/ci_validation_scope.py
+        run: python scripts/deep_lite_ci_scope.py
       - name: Compile site publication runtime
         run: |
           python -m py_compile             scripts/site_publication_resilience.py             scripts/isolate_site_publication_defects.py             scripts/build_site_status.py             scripts/site_v3_statistics.py

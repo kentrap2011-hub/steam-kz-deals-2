@@ -7,3 +7,5 @@
 - Status: source prepared, pending exact-head CI and director review. Next: review/merge through existing project gate, then existing normal writer path (no new schedule).
 
 Owner clarification: CI-only reduction. Reverted the preceding unrelated runtime/analyst edits, kept earlier batch-common proof optimization and removed redundant site CI validation. Added exact-diff scope to existing CI; relevant tests retained, unrelated suites omitted only on proof; required status names unchanged, unknown scope full. See docs/deep_lite_minimum_checks.md with failure examples. Latest exact-head CI pending; no merge/production execution.
+
+The scope helper and regression were isolated from the shared CI router to avoid triggering independent purchase and inactive Research Notes V2 suites.

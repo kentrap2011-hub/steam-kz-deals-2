@@ -33,6 +33,8 @@ on:
       - "scripts/dossier_v3_canonical.py"
       - "scripts/ci_validation_scope.py"
       - "scripts/test_ci_validation_scope.py"
+      - "scripts/deep_lite_ci_scope.py"
+      - "scripts/test_deep_lite_ci_scope.py"
       - "scripts/progressive_deep_history.py"
       - "scripts/progressive_profile_content_dates.py"
       - "scripts/test_progressive_profile_content_dates.py"
@@ -115,6 +117,8 @@ on:
       - "scripts/dossier_v3_canonical.py"
       - "scripts/ci_validation_scope.py"
       - "scripts/test_ci_validation_scope.py"
+      - "scripts/deep_lite_ci_scope.py"
+      - "scripts/test_deep_lite_ci_scope.py"
       - "scripts/progressive_deep_history.py"
       - "scripts/progressive_profile_content_dates.py"
       - "scripts/test_progressive_profile_content_dates.py"
@@ -194,9 +198,13 @@ jobs:
           python-version: "3.12"
       - name: Determine exact relevant CI scope
         id: validation_scope
-        run: python scripts/ci_validation_scope.py
+        run: python scripts/deep_lite_ci_scope.py
       - name: CI scope routing regression
-        run: python scripts/test_ci_validation_scope.py
+        run: |
+          python scripts/test_deep_lite_ci_scope.py
+          if [ "${{ steps.validation_scope.outputs.deep_lite_only }}" != true ]; then
+            python scripts/test_ci_validation_scope.py
+          fi
   core:
     needs: scope
     runs-on: ubuntu-latest

@@ -65,7 +65,7 @@ jobs:
           python-version: "3.12"
       - name: Determine exact relevant CI scope
         id: validation_scope
-        run: python3 scripts/ci_validation_scope.py --deep-lite-only
+        run: python3 scripts/deep_lite_ci_scope.py --deep-lite-only
 
       - name: Compile GitHub-owned Deep Lite producer and site integrations
         run: python -m py_compile scripts/deep_lite.py scripts/ingest_deep_lite.py scripts/progressive_personalization.py scripts/priority_ranking.py scripts/build_final_visual_payload.py
