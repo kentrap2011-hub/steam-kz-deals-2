@@ -25,7 +25,74 @@ def published_alternative_price(target, rate):
     return result
 
 
-def project(report, policy, mailing):
+def exact_member_names(metadata, fixed, store):
+    """Existing exact typed App evidence only. Conflicting identities fail closed."""
+    candidates = {}
+    def add(aid, title, kind=None):
+        if not str(aid).isdigit() or int(aid) <= 0 or not isinstance(title, str) or not title.strip():
+            return
+        candidates.setdefault(str(aid), set()).add((title.strip(), kind or 'unknown'))
+    for key, row in (metadata or {}).get('entries', {}).items():
+        if (isinstance(row, dict) and key == 'App_' + str(row.get('steam_id'))
+                and row.get('key') == key and row.get('entity_kind') == 'app'):
+            add(row['steam_id'], row.get('store_name'), row.get('app_type'))
+    for key, row in (store or {}).get('entries', {}).items():
+        if (isinstance(row, dict) and key == 'App_' + str(row.get('appid'))
+                and row.get('key') == key):
+            add(row['appid'], row.get('title'))
+    for key, pkg in (fixed or {}).get('packages', {}).items():
+        if (not isinstance(pkg, dict) or key != 'Sub_' + str(pkg.get('packageid'))
+                or pkg.get('fixed_price_semantics') is not True
+                or pkg.get('included_content_complete_for_all_included_appids') is not True):
+            continue
+        rows = pkg.get('included_content') or []
+        members = model.ids(pkg.get('all_included_appids'))
+        if not members or members != model.ids([r.get('appid') for r in rows]) or len(rows) != len(members):
+            continue
+        for row in rows:
+            if row.get('source') in ('IStoreBrowseService/GetItems', 'Store appdetails'):
+                add(row.get('appid'), row.get('title'), row.get('app_type'))
+    return candidates
+
+
+def display_inventory(row, names):
+    """Never infer member identity from an offer/package title or AppID."""
+    result = []
+    for entry in row.get('content_inventory') or []:
+        out = dict(entry)
+        aid = str(entry.get('appid'))
+        evidence = set(names.get(aid, ()))
+        kind = entry.get('app_type') or 'unknown'
+        title = entry.get('title')
+        if isinstance(title, str) and title.strip():
+            evidence.add((title.strip(), kind))
+        titles = {t for t, _ in evidence}
+        kinds = {k for _, k in evidence if k != 'unknown'}
+        if kind != 'unknown':
+            kinds.add(kind)
+        out['title'] = next(iter(titles)) if len(titles) == 1 and len(kinds) <= 1 else None
+        result.append(out)
+    return result
+
+
+def display_details(row, names, policy):
+    """Projection of exact computed components; never score or rank here."""
+    result = {'content_inventory': display_inventory(row, names)}
+    components = row.get('components')
+    score = row.get('score')
+    if (isinstance(components, dict) and set(components) == set(policy['weights'])
+            and model.number(score) and all(model.number(v) and 0 <= v <= policy['weights'][k]+.0001
+                                           for k, v in components.items())
+            and abs(sum(components.values())-score) <= .001):
+        result.update(components=components, uncertainty=row.get('uncertainty', []),
+                      history_quality=row.get('history_quality'), rarity_estimate=row.get('rarity_estimate'))
+        comparison = row.get('route_comparison_score')
+        if model.number(comparison) and 0 <= comparison <= 100:
+            result['route_comparison_score'] = comparison
+    return result
+
+
+def project(report, policy, mailing, *, metadata=None, fixed=None, store=None):
     if policy.get('activation_enabled') is not False:
         raise ValueError('preview only')
     scenario=report.get('joint_current_scenario') or {}
@@ -45,6 +112,7 @@ def project(report, policy, mailing):
     if maximum!=100 or len(top)>maximum or len(top)!=len(set(top)):
         raise ValueError('invalid visible ranking scope')
     cards=[]
+    names=exact_member_names(metadata, fixed, store)
     rate=scenario.get('fx_rate_from_frozen_payload')
     for rank,key in enumerate(top,1):
         row=by_id[key]
@@ -84,7 +152,7 @@ def project(report, policy, mailing):
             if key not in target.get('overlapping_offer_ids',[]):
                 raise ValueError('asymmetric alternative')
             links.append({**link,'title':target.get('title'),'visible':target['offer_id'] in top,
-                          **published_alternative_price(target,rate)})
+                          **published_alternative_price(target,rate), **display_details(target,names,policy)})
         purchase_alternatives=[]
         for alternative_id in row.get('close_alternative_ids') or []:
             target=by_id.get(alternative_id)
@@ -94,14 +162,14 @@ def project(report, policy, mailing):
             purchase_alternatives.append({'offer_id':alternative_id,'title':target.get('title'),
                 'price_range_kzt':target.get('price_range_kzt'),'price_status':target.get('price_status'),
                 'score':target.get('score'),'entitlements_complete':target.get('entitlements_complete'),
-                **published_alternative_price(target,rate)})
+                **published_alternative_price(target,rate), **display_details(target,names,policy)})
         cards.append({'offer_id':key,'rank':rank,'title':row.get('title'),
                       'anchor_family_id':row['anchor_family_id'],
                       'store_url':'https://store.steampowered.com/'+('bundle/' if key.startswith('Bundle_') else 'sub/')+key.split('_')[1]+'/',
                       'price_kzt':price,'price_rub':row['price_rub'],'price_range_kzt':interval,
                       'price_status':row.get('price_status'),'end_utc':row.get('end_utc'),'score':row['score'],'components':components,
                       **{k:v for k,v in published_alternative_price(row,rate).items() if k=='price_range_rub'},
-                      'uncertainty':row.get('uncertainty',[]),'content_inventory':row.get('content_inventory',[]),
+                      'uncertainty':row.get('uncertainty',[]),**display_details(row,names,policy),
                       'library_novelty_evidence':row.get('library_novelty_evidence'),
                       'history_quality':row.get('history_quality'),'rarity':row.get('rarity'),
                       'rarity_estimate':rarity,
