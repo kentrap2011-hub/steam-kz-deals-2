@@ -4580,6 +4580,27 @@
       "updated_on": "2026-12-10",
       "updated_at_utc": "2026-12-10T10:54:02Z",
       "recent_completion": true
+    },
+    {
+      "id": "purchase-v3-offer-content-explanation-ui-01",
+      "title": "Понятный состав и объяснение вариантов покупки V3",
+      "goal": "Показывать названия содержимого и объяснять баллы альтернатив, убрать лишнюю подпись актуальной личной оценки.",
+      "status": "active",
+      "effort": "средняя",
+      "effort_reason": "Привязка проверенных названий к offer inventory, объяснение альтернатив и UI регрессии.",
+      "urgency": "высокая",
+      "urgency_reason": "На реальном сайте состав отображён AppID, причины разницы альтернатив непрозрачны.",
+      "task_file": "WORKER_TASK_PURCHASE_V3_OFFER_CONTENT_EXPLANATION_UI_01.md",
+      "worker_slot": "ЧАТ 1",
+      "order": null,
+      "depends_on": [
+        "deep-lite-sale-episode-profile-refresh-01",
+        "site-nightly-commercial-freshness-recovery-20261210-01"
+      ],
+      "blocker": "",
+      "updated_on": "2026-12-10",
+      "updated_at_utc": "2026-12-10T11:40:35Z",
+      "recent_completion": false
     }
   ]
 }
