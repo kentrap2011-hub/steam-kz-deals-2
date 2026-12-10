@@ -6,7 +6,7 @@ historical authority. The caller must supply the exact current product identity.
 """
 from __future__ import annotations
 
-from collections import defaultdict
+from collections import defaultdict, namedtuple
 from functools import lru_cache
 import hashlib
 import json
@@ -31,7 +31,12 @@ def _git(*args):
 
 
 def _committed_json(commit, path):
-    return json.loads(_git("show", f"{commit}:{path}"))
+    # Reuse the existing projection-scoped Git object reader for exact
+    # immutable SHA/path pairs. The reader still requires a committed blob
+    # and checks HEAD on scope exit; unusual revision expressions retain
+    # the original git-show route.
+    from dossier_v3_canonical import _git_bytes
+    return json.loads(_git_bytes(ROOT, commit, path))
 
 
 def _valid_shape(key, entry):
@@ -134,35 +139,41 @@ def _accepted_receipts(head, state_digest):
         return {}
     wanted = current.get("entries") or {}
     verified = {}
-    commits = _git("log", "--first-parent", "--format=%H", head, "--", STATE_PATH)
-    for commit in commits.decode().splitlines():
-        message = None
+    # Obtain immutable first-parent metadata in one traversal instead of two
+    # subprocesses per commit. Check the same author, message and first-parent
+    # absence of each exact state row. Read historical states only if the
+    # matching accepted report can still contribute a wanted receipt.
+    commits = _git("log", "--first-parent", "--format=%H%x00%ae%x00%s%x00%P",
+                   head, "--", STATE_PATH)
+    for line in commits.decode().splitlines():
+        fields = line.split("\0")
+        if len(fields) != 4:
+            continue
+        commit, author, message, parents = fields
+        if (author != "steam-kz-bot@users.noreply.github.com"
+                or message != "data(deep-lite): ingest independent exact-bound one-pass results"):
+            continue
+        parent = parents.split()[0] if parents.split() else None
+        if not parent:
+            continue
         try:
-            message = _git("show", "-s", "--format=%s", commit).decode().strip()
-            if _git("show", "-s", "--format=%ae", commit).decode().strip() != "steam-kz-bot@users.noreply.github.com":
-                continue
-            if message != "data(deep-lite): ingest independent exact-bound one-pass results":
+            report = _committed_json(commit, REPORT_PATH)
+            candidates = [row for row in report.get("accepted") or []
+                          if isinstance(row, dict) and isinstance(row.get("item_id"), str)
+                          and row["item_id"] in wanted and row["item_id"] not in verified]
+            if not candidates:
                 continue
             doc = _committed_json(commit, STATE_PATH)
-            report = _committed_json(commit, REPORT_PATH)
-            prior = _committed_json(commit + "^", STATE_PATH)
-        except (ValueError, subprocess.CalledProcessError):
-            # The first canonical state may not yet exist in the parent.
             try:
-                if message != "data(deep-lite): ingest independent exact-bound one-pass results":
+                prior = _committed_json(parent, STATE_PATH)
+            except (ValueError, subprocess.CalledProcessError):
+                if STATE_PATH in _git("ls-tree", "-r", "--name-only", parent, "--", STATE_PATH).decode().splitlines():
                     continue
-                doc = _committed_json(commit, STATE_PATH)
-                report = _committed_json(commit, REPORT_PATH)
                 prior = {"entries": {}}
-                _git("rev-parse", commit + "^")
-                if STATE_PATH in _git("ls-tree", "-r", "--name-only", commit + "^", "--", STATE_PATH).decode().splitlines():
-                    continue
-            except (ValueError, subprocess.CalledProcessError, UnboundLocalError):
-                continue
-        for row in report.get("accepted") or []:
-            if not isinstance(row, dict):
-                continue
-            key = row.get("item_id")
+        except (ValueError, KeyError, TypeError, AttributeError, OSError, subprocess.CalledProcessError):
+            continue
+        for row in candidates:
+            key = row["item_id"]
             entry = (doc.get("entries") or {}).get(key)
             if (key in verified or key in (prior.get("entries") or {})
                     or not isinstance(entry, dict) or wanted.get(key) != entry
@@ -190,7 +201,8 @@ def _original_dossier_valid(head, path, digest, appid, title, accepted_at):
         if relative.is_absolute() or root not in local.parents or not local.is_file():
             return False
         raw = local.read_bytes()
-        if hashlib.sha256(raw).hexdigest() != digest or _git("show", f"{head}:{path}") != raw:
+        from dossier_v3_canonical import _git_bytes
+        if hashlib.sha256(raw).hexdigest() != digest or _git_bytes(ROOT, head, path) != raw:
             return False
         doc = json.loads(raw)
         if str(doc.get("appid")) != appid or doc.get("title") != title:
@@ -250,7 +262,6 @@ def publication_entry(index, *, appid, title, current_entry=None):
 
 # Current reconciliation is separate from provisional publication. Cache only
 # immutable Git inputs by exact acceptance commit/batch, never mutable verdicts.
-@lru_cache(maxsize=32)
 @lru_cache(maxsize=32)
 def _acceptance_work(commit):
     work = deep_lite.expand_work(_committed_json(commit + "^", "data/production/pre_ai/deep_lite_work.json"))
@@ -562,6 +573,9 @@ def _sale_archive(head, since):
     return tuple(out)
 
 
+_ValidatedSaleContext = namedtuple("_ValidatedSaleContext", "current archive at bindings observed")
+
+
 def sale_episode_context(at, earliest=None):
     """Existing immutable Git history plus the bound current producer snapshot."""
     from datetime import timedelta
@@ -580,7 +594,8 @@ def sale_episode_context(at, earliest=None):
         if earliest is not None:
             lower = max(lower, min(earliest, observed))
         since = (lower - timedelta(days=2)).date().isoformat()
-        return current, _sale_archive(head, since), at, _previous_episode_bindings(head)
+        return _ValidatedSaleContext(current, _sale_archive(head, since), at,
+                                     _previous_episode_bindings(head), observed)
     except (ValueError, KeyError, TypeError, OSError, subprocess.CalledProcessError):
         return None
 
@@ -599,7 +614,10 @@ def classify_sale_episode(appid, accepted_at, context):
     current, archive, at = context[:3]
     try:
         accepted = deep_lite.utc(accepted_at) if isinstance(accepted_at, str) else accepted_at
-        current_fact = _sale_fact(current, appid)
+        # The canonical producer has checked the complete snapshot once.
+        # External/plain tuple fixtures still take the full validation route.
+        checked = context.observed if isinstance(context, _ValidatedSaleContext) else None
+        current_fact = _sale_fact(current, appid, observed=checked)
         kind, observed, end = current_fact
         if (kind != "active" or observed > at or accepted > at
                 or at - observed > timedelta(hours=24) or (end and end <= at)):
@@ -762,7 +780,8 @@ def bind_current_episode(entry, context, relation=None, *, exact_profile=False):
         return None
     try:
         current, _, at = context[:3]
-        kind, observed, end = _sale_fact(current, entry["appid"])
+        checked = context.observed if isinstance(context, _ValidatedSaleContext) else None
+        kind, observed, end = _sale_fact(current, entry["appid"], observed=checked)
         if kind != "active" or observed > at or (end and end <= at):
             return None
         anchor = prior_episode_anchor(entry, context)
