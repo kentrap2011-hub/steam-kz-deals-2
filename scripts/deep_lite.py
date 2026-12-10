@@ -372,7 +372,7 @@ def _lite_item(src, baseline=None):
     return row
 
 
-def _accepted_matches(source, items, current_state, at, cfg, *, holds=None, verified_inflight=None):
+def _accepted_matches(source, items, current_state, at, cfg, *, holds=None, verified_inflight=None, sale_projection=None):
     """Single read-only selection for queue exclusion, anchors and publication.
 
     Exact current acceptance retains its existing authority (including new
@@ -390,8 +390,9 @@ def _accepted_matches(source, items, current_state, at, cfg, *, holds=None, veri
         "exact_or_proven_accepted_semantic_equivalence_v1")
     sale_enabled = reuse_enabled and (cfg.get("sale_episode_policy") or {}).get("contract") == "DEEP-LITE-SALE-EPISODE-V1"
     latest = latest_definitive(current_state) if sale_enabled else {}
-    sale_context = None
-    sale_loaded = False
+    sale_context = sale_projection[0] if sale_projection is not None else None
+    sale_loaded = sale_projection is not None
+    sale_relations = sale_projection[1] if sale_projection is not None else {}
     def sale_inputs():
         nonlocal sale_context, sale_loaded
         if not sale_loaded:
@@ -415,12 +416,24 @@ def _accepted_matches(source, items, current_state, at, cfg, *, holds=None, veri
         if sale_enabled and prior and prior.get("profile_semantic_sha256") != semantic:
             # Do not let an older exact-profile result override a later
             # definitive same-sale assessment. Require original receipt proof.
-            if not history_loaded:
-                history = current_reuse_context()
-                history_loaded = True
             if (prior.get("title") == lite_item["title"]
                     and prior.get("dossier_path") == item.get("dossier_path")
                     and prior.get("dossier_content_sha256") == item.get("dossier_content_sha256")):
+                # Read-only publication cannot promote a different-profile
+                # result unless continuity is already provable. When there
+                # is no exact result to fall back to, no amount of original
+                # semantic evidence can change a new/unknown sale verdict.
+                # Work preparation (holds) and exact-profile fallback keep
+                # the original provenance checks and disposition.
+                inputs = sale_inputs()
+                episode = sale_relations.get(prior["item_id"])
+                if episode is None:
+                    episode = classify_sale_episode(prior["appid"], prior_episode_anchor(prior, inputs), inputs)
+                if holds is None and entry is None and episode["relation"] != "same":
+                    continue
+                if not history_loaded:
+                    history = current_reuse_context()
+                    history_loaded = True
                 try:
                     exact_dossier(item, at=at)
                 except (ValueError, KeyError, TypeError, OSError):
@@ -441,8 +454,6 @@ def _accepted_matches(source, items, current_state, at, cfg, *, holds=None, veri
                 else:
                     proof = compatible_current_evidence(prior, lite_item, source, history, sale_source=item)
                 if proof is not None:
-                    inputs = sale_inputs()
-                    episode = classify_sale_episode(prior["appid"], prior_episode_anchor(prior, inputs), inputs)
                     binding = bind_current_episode(prior, inputs, episode)
                     if episode["relation"] == "same" and binding:
                         proof = {**proof, "sale_episode": episode, "assessment_profile_status": "current_for_sale",
@@ -892,18 +903,31 @@ def accepted_current_index(source_work=None, current_state=None, at=None, *, cur
         if isinstance(entry, dict) and isinstance(entry.get("work_id"), str)
     }
     publication_appids = set()
+    sale_projection = None
     if (cfg.get("sale_episode_policy") or {}).get("contract") == "DEEP-LITE-SALE-EPISODE-V1":
-        # Profile-only drift changes work_id, but not exact AppID. Retain the
-        # narrow publication backfill and never populate its full-work cache.
-        from deep_lite_last_accepted import latest_definitive
+        # The existing narrow backfill only needs current work IDs or a
+        # plausible same-sale historical AppID. Establish the temporal gate
+        # once, before expensive Dossier and original-manifest reads.
+        # This is a rejection-only filter, never a proof of semantic authority.
+        from deep_lite_last_accepted import (latest_definitive, sale_episode_context,
+            classify_sale_episode, prior_episode_anchor)
         semantic = (source_work.get("semantic_bindings") or {}).get("profile_semantic_sha256")
-        publication_appids = {appid for appid, e in latest_definitive(current_state).items()
-                              if e["profile_semantic_sha256"] != semantic}
+        latest = latest_definitive(current_state)
+        drift = {appid: e for appid, e in latest.items()
+                 if e["profile_semantic_sha256"] != semantic}
+        if drift:
+            earliest = min(utc(e["accepted_at_utc"]) for e in latest.values())
+            inputs = sale_episode_context(at or datetime.now(timezone.utc), earliest)
+            relations = {e["item_id"]: classify_sale_episode(appid, prior_episode_anchor(e, inputs), inputs)
+                         for appid, e in drift.items()}
+            publication_appids = {appid for appid, e in drift.items()
+                                  if relations[e["item_id"]]["relation"] == "same"}
+            sale_projection = (inputs, relations)
     kwargs = {"publication_work_ids": publication_work_ids}
     if publication_appids:
         kwargs["publication_appids"] = publication_appids
     items.extend(_current_v3_backfill(source_work, known_ids, at, **kwargs))
-    return _accepted_matches(source_work, items, current_state, at, cfg)
+    return _accepted_matches(source_work, items, current_state, at, cfg, sale_projection=sale_projection)
 
 
 def semantic_taste_entry(entry, item):
