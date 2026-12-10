@@ -120,23 +120,48 @@ jobs:
           PYTHONPATH=scripts python - <<'PY'
           import copy
           import json
+          import subprocess
+          import tempfile
           from pathlib import Path
           import build_final_visual_payload as producer
+          import purchase_v3_publication as pub
           path=Path('data/production/visual/current.json')
           previous=json.loads(path.read_text())
-          rows=previous['items']
-          assert rows, 'expected actual nonempty canonical catalogue'
-          legacy=copy.deepcopy(previous)
-          for row in legacy['items']:
-              row.pop('catalog_added_at_utc', None)
-          reconstructed=copy.deepcopy(legacy)
-          producer.stamp_catalog_added_dates(reconstructed, legacy)
-          historical={r['id']:r['catalog_added_at_utc'] for r in reconstructed['items']}
-          assert len(historical)==len(rows)
-          assert all(historical.values()), 'complete Git history must recover dates for real catalogue'
-          for row in reconstructed['items']:
-              assert {k:v for k,v in row.items() if k!='catalog_added_at_utc'} == next(x for x in legacy['items'] if x['id']==row['id'])
-          print('CATALOG_REAL_GIT_HISTORY_OK', len(historical), 'known,', len(set(historical.values())), 'distinct', min(historical.values()), max(historical.values()))
+          def check_real_dates(snapshot, root):
+              rows=snapshot['items']
+              assert rows, 'expected actual nonempty canonical catalogue'
+              legacy=copy.deepcopy(snapshot)
+              for row in legacy['items']:
+                  row.pop('catalog_added_at_utc', None)
+              reconstructed=copy.deepcopy(legacy)
+              producer.stamp_catalog_added_dates(reconstructed, legacy, root=root, path=path)
+              historical={r['id']:r['catalog_added_at_utc'] for r in reconstructed['items']}
+              assert len(historical)==len(rows)
+              assert all(historical.values()), 'complete Git history must recover dates for real catalogue'
+              for row in reconstructed['items']:
+                  assert {k:v for k,v in row.items() if k!='catalog_added_at_utc'} == next(x for x in legacy['items'] if x['id']==row['id'])
+              print('CATALOG_REAL_GIT_HISTORY_OK', len(historical), 'known,', len(set(historical.values())), 'distinct', min(historical.values()), max(historical.values()))
+          if previous['items']:
+              check_real_dates(previous, Path.cwd())
+          else:
+              # A legal V3-only stale view has no active family projection.
+              # Keep the actual stale snapshot assertion and run the same
+              # nonempty-history regression on a verified frozen real checkout.
+              assert previous.get('purchase_ranking_authority')==pub.RANKING_AUTHORITY
+              assert previous.get('purchase_v3_status',{}).get('status')=='stale'
+              assert previous['purchase_v3_status'].get('prices_historical') is True
+              assert pub.verified_diagnostic_cards(previous), 'missing verified stale V3 catalogue'
+              with tempfile.TemporaryDirectory() as tmp:
+                  frozen=Path(tmp)/'frozen'
+                  subprocess.run(['git','worktree','add','--detach',str(frozen),'ca732126d29a8f2fe85d65628cc8058c3081ca4b'],check=True)
+                  try:
+                      snapshot=json.loads((frozen/path).read_text())
+                      assert snapshot.get('purchase_v3_status',{}).get('status')=='available'
+                      assert pub.verified_diagnostic_cards(snapshot)
+                      check_real_dates(snapshot, frozen)
+                  finally:
+                      subprocess.run(['git','worktree','remove','--force',str(frozen)],check=True)
+              print('CURRENT_STALE_V3_EMPTY_FAMILY_PROJECTION_OK')
           PY
           production_core_start=$SECONDS
           time python scripts/build_final_visual_payload.py
