@@ -379,7 +379,8 @@ def _accepted_matches(source, items, current_state, at, cfg, *, holds=None):
     acceptance and original input proof. Missing proof never becomes current.
     """
     from deep_lite_last_accepted import (compatible_current_evidence, current_reuse_context,
-        latest_definitive, sale_episode_context, classify_sale_episode)
+        latest_definitive, sale_episode_context, classify_sale_episode, prior_episode_anchor,
+        bind_current_episode, exact_game_item)
 
     entries = current_state.get("entries") or {}
     profile = source.get("profile_pin") or {}
@@ -390,6 +391,13 @@ def _accepted_matches(source, items, current_state, at, cfg, *, holds=None):
     latest = latest_definitive(current_state) if sale_enabled else {}
     sale_context = None
     sale_loaded = False
+    def sale_inputs():
+        nonlocal sale_context, sale_loaded
+        if not sale_loaded:
+            earliest = min((utc(e["accepted_at_utc"]) for e in latest.values()), default=None)
+            sale_context = sale_episode_context(at or datetime.now(timezone.utc), earliest)
+            sale_loaded = True
+        return sale_context
     history = None
     history_loaded = False
     out = {}
@@ -418,14 +426,18 @@ def _accepted_matches(source, items, current_state, at, cfg, *, holds=None):
                     continue
                 proof = compatible_current_evidence(prior, lite_item, source, history, sale_source=item)
                 if proof is not None:
-                    if not sale_loaded:
-                        sale_context = sale_episode_context(at or datetime.now(timezone.utc))
-                        sale_loaded = True
-                    episode = classify_sale_episode(prior["appid"], prior["accepted_at_utc"], sale_context)
-                    if episode["relation"] == "same":
+                    inputs = sale_inputs()
+                    episode = classify_sale_episode(prior["appid"], prior_episode_anchor(prior, inputs), inputs)
+                    binding = bind_current_episode(prior, inputs, episode)
+                    if episode["relation"] == "same" and binding:
                         proof = {**proof, "sale_episode": episode, "assessment_profile_status": "current_for_sale",
-                                 "current_profile_semantic_sha256": semantic}
-                        out[item["work_id"]] = (prior, {**item, "current_compatibility": proof})
+                                 "current_profile_semantic_sha256": semantic,
+                                 "sale_episode_id": binding["episode_id"]}
+                        work_id = item["work_id"]
+                        pair = (prior, {**item, "current_compatibility": proof, "sale_episode_binding": binding})
+                        if work_id in out and out[work_id] != pair:
+                            raise ValueError("ambiguous current Deep Lite work")
+                        out[work_id] = pair
                         continue
                     if episode["relation"] == "unknown":
                         if holds is not None:
@@ -455,6 +467,11 @@ def _accepted_matches(source, items, current_state, at, cfg, *, holds=None):
             if evidence is None:
                 continue
             item = {**item, "current_compatibility": evidence}
+        if (sale_enabled and entry["fit_status"] in {"fit", "not_fit"}
+                and exact_game_item(lite_item)):
+            binding = bind_current_episode(entry, sale_inputs(), exact_profile=True)
+            if binding:
+                item = {**item, "sale_episode_binding": binding}
         work_id = item["work_id"]
         if work_id in out and out[work_id] != (entry, item):
             raise ValueError("ambiguous current Deep Lite work")
@@ -543,6 +560,11 @@ def build_work(source=None, current_state=None, at=None):
         "profile_pin": profile, "semantic_bindings": source.get("semantic_bindings"),
         "items": out, "blocked": blocked,
     }
+    if (cfg.get("sale_episode_policy") or {}).get("contract") == "DEEP-LITE-SALE-EPISODE-V1":
+        bindings = {entry["item_id"]: item["sale_episode_binding"]
+                    for entry, item in matches.values() if item.get("sale_episode_binding")}
+        if bindings:
+            manifest["sale_episode_bindings"] = bindings
     manifest_id = sha256(manifest)
     manifest["manual_manifest_id"] = manifest_id
     manifest["manual_submission_path"] = f"data/ai_inbox/deep_lite/results/batch_{manifest_id}.json"
