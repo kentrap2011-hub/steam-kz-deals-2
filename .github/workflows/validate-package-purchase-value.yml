@@ -22,6 +22,15 @@ on:
       - "scripts/render_purchase_v3_ui_preview.cjs"
       - "scripts/purchase_v3_shared_collection.py"
       - "scripts/collect_purchase_offer_v3_shadow.py"
+      - "scripts/collect_commercial_snapshot_v3.py"
+      - "scripts/build_pre_ai_store_snapshot.py"
+      - "scripts/build_pre_ai_fx_snapshot.py"
+      - "scripts/discovery_freshness.py"
+      - "config/mailing_policy.json"
+      - "config/deal_quality_contract.json"
+      - "scripts/test_purchase_v3_real_response_parity.py"
+      - "scripts/ci_validation_scope.py"
+      - "scripts/test_ci_validation_scope.py"
       - "scripts/collect_purchase_archive_history_v3.py"
       - "scripts/purchase_ownership_evidence_v3.py"
       - "scripts/test_purchase_offer_model_v3_shadow.py"
@@ -125,22 +134,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          # Reuse the reviewed exact model audit by content, not PR number.
-          # An unrelated production snapshot drift is not a model change.
-          # #921 accepted exact model/projector audit: live isolated collection and replay succeeded.
-          accepted=6418f2d9119b61114943ddb06d47d7aa8402e110
-          run_live=true
-          if git merge-base --is-ancestor "$accepted" HEAD && git diff --quiet "$accepted" HEAD -- \
-              config/purchase_offer_model_v3_shadow.json config/steam_owned_library.json config/mailing_policy.json config/purchase_v3_content_evidence.json \
-              scripts/purchase_offer_model_v3_shadow.py scripts/purchase_ownership_evidence_v3.py \
-              scripts/collect_purchase_offer_v3_shadow.py scripts/collect_purchase_archive_history_v3.py \
-              scripts/purchase_v3_shared_collection.py scripts/build_fixed_package_purchase_options.py \
-              scripts/project_purchase_model_v3_site_preview.py \
-              scripts/test_purchase_offer_model_v3_shadow.py reviews/purchase_model_shadow_evidence_20261204.json \
-              scripts/replay_purchase_offer_model_v3_shadow.py; then
-            run_live=false
-            echo "ACCEPTED_MODEL_AUDIT=48162063692 unchanged_model_inputs=true"
-          fi
+          # Compare the exact checked-out PR merge against its event base,
+          # not an old accepted model revision that predates merged changes.
+          # Fail closed for unknown/shared changes or unproved Git topology.
+          python scripts/test_ci_validation_scope.py
+          run_live="$(PYTHONPATH=scripts python -c 'from ci_validation_scope import purchase_live_scope; print(str(purchase_live_scope()).lower())')"
+          echo "V3_LIVE_AUDIT_REQUIRED=$run_live"
           echo "run_live=$run_live" >> "$GITHUB_OUTPUT"
           offline=false
           if ! git diff --quiet "${{ github.event.pull_request.base.sha }}" HEAD -- scripts/purchase_v3_publication.py scripts/purchase_offer_model_v3_shadow.py config/purchase_v3_content_evidence.json config/purchase_offer_model_v3_shadow.json; then offline=true; fi
