@@ -581,7 +581,11 @@ def bundle_only_personal_projection(items, payload, now):
             'description_status': 'needs_translation' if member.get('short_description') else 'missing_source',
         }
         taste = deep_lite.semantic_taste_entry(entry, item)
-        apply_card_explanation_policy(card, taste, {})
+        apply_card_explanation_policy(card, taste, {}, update_scoring=False)
+        # Lite negatives are exact accepted cautions, never legacy Taste risks.
+        # This private projection bypasses the ordinary family presentation pass.
+        for field in ('risks', 'risk_codes', 'risk_provenance', 'risk_status'):
+            card.pop(field, None)
         priority_ranking.stamp_personal_projection(card, policy, now)
         if appid not in wishlist_known:
             for component in card['score_breakdown']['personal_components']:
