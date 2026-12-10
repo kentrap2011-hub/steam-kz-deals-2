@@ -268,7 +268,12 @@ class PublicationTest(unittest.TestCase):
         self.assertEqual(set(actual_alts),set(expected_alts))
         members={'Sub_773509':{'2162020'},'Bundle_35531':{'866140','2162020'},
                  'Bundle_31038':{'2162020','2347160','2347510'}}
+        browser_fixture=m.load(p.ROOT/'web/test-fixtures/purchase-v3-strayed-lights-20261210.json')
+        self.assertEqual(browser_fixture['source_commit'],pin)
         for row in [card,*actual_alts.values()]:
+            frozen_explanation=browser_fixture['explanations'][row['offer_id']]
+            for field in ('components','route_comparison_score','content_inventory'):
+                self.assertEqual(row[field],frozen_explanation[field])
             self.assertEqual({str(x['appid']) for x in row['content_inventory']},members[row['offer_id']])
             self.assertAlmostEqual(sum(row['components'].values()),row['score'],places=3)
             self.assertIn('route_comparison_score',row)
@@ -280,6 +285,33 @@ class PublicationTest(unittest.TestCase):
             print('V3_STRAYED_EXACT',json.dumps({k:row.get(k) for k in
                 ('offer_id','score','components','route_comparison_score','content_inventory','uncertainty')},ensure_ascii=False))
         self.assertTrue(all(card['route_comparison_score']>x['route_comparison_score'] for x in actual_alts.values()))
+
+    def test_exact_member_display_identity_and_conflicts(self):
+        from project_purchase_model_v3_site_preview import exact_member_names,display_inventory
+        meta={'entries':{
+            'App_1':{'key':'App_1','entity_kind':'app','steam_id':'1','store_name':'Game <safe>','app_type':'game'},
+            'App_2':{'key':'App_2','entity_kind':'app','steam_id':'2','store_name':'Sound & Music','app_type':'music'},
+            'App_3':{'key':'App_3','entity_kind':'app','steam_id':'3','store_name':'DLC','app_type':'dlc'},
+            'App_4':{'key':'App_4','entity_kind':'package','steam_id':'4','store_name':'Not an app'},
+            'Sub_5':{'key':'Sub_5','entity_kind':'app','steam_id':'5','store_name':'Wrong typed key'},
+            'App_6':{'key':'App_6','entity_kind':'app','steam_id':'7','store_name':'Wrong exact ID'}}}
+        fixed={'packages':{'Sub_11':{'packageid':11,'fixed_price_semantics':True,
+               'included_content_complete_for_all_included_appids':True,'all_included_appids':['3','8'],
+               'included_content':[{'appid':'3','title':'Conflicting DLC','source':'IStoreBrowseService/GetItems','app_type':'dlc'},
+                                   {'appid':'8','title':'Expansion','source':'IStoreBrowseService/GetItems','app_type':'dlc'}]}}}
+        store={'entries':{'App_9':{'key':'App_9','appid':'9','title':'Exact store game'}}}
+        row={'content_inventory':[{'appid':str(i),'app_type':{1:'game',2:'music',3:'dlc',8:'dlc'}.get(i,'unknown'),
+                                  'title':None,'ownership':'unknown','accepted_personal_score':None} for i in range(1,10)]}
+        original=deepcopy(row)
+        names=exact_member_names(meta,fixed,store)
+        out=display_inventory(row,names)
+        self.assertEqual([x['title'] for x in out],
+                         ['Game <safe>','Sound & Music',None,None,None,None,None,'Expansion','Exact store game'])
+        self.assertEqual(row,original)
+        self.assertTrue(all(x['ownership']=='unknown' for x in out))
+        self.assertEqual([x['appid'] for x in out],[x['appid'] for x in row['content_inventory']])
+        conflict={'content_inventory':[{'appid':'1','app_type':'dlc','title':'Game <safe>','ownership':'owned'}]}
+        self.assertIsNone(display_inventory(conflict,names)[0]['title'])
 
     def test_display_only_predecessor_carries_exact_sealed_view(self):
         # Actual immutable pre-change view, including its original seal.
