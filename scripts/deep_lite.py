@@ -279,6 +279,19 @@ def _current_v3_backfill(source, known_work_ids, at, *, publication_work_ids=Non
     )
     if generation.get("semantic_generation_id") != source.get("semantic_generation_id"):
         raise ValueError("Deep Lite current-generation backfill differs from canonical work")
+    # Extend only private analysis bindings. Do not construct a public family
+    # or modify the canonical Taste queue. Existing exact App bindings win.
+    from bundle_member_analysis import analysis_only_queue_rows
+    private_rows = analysis_only_queue_rows(
+        source.get("analysis_bundle_members") or {},
+        {str(binding["appid"]) for binding in bindings.values()},
+    )
+    if private_rows:
+        _, private_bindings, private_queue = progressive_pass1.current_bindings(
+            private_rows, projection, private_rows
+        )
+        bindings.update(private_bindings)
+        queue_by_family.update(private_queue)
     last_deep = progressive_pass2.load_state().get("entries") or {}
     extra = []
     for family_id, binding in bindings.items():
@@ -575,7 +588,9 @@ def build_work(source=None, current_state=None, at=None, *, verified_inflight=No
     # Partition the entire eligible queue (primary and backfill) stably, so
     # re-analysis cannot preempt a game with no accepted Deep Lite history.
     analyzed_appids = {str(entry["appid"]) for entry in (current_state.get("entries") or {}).values()}
-    out.sort(key=lambda row: str(row["appid"]) in analyzed_appids)
+    priority = set(source.get("analysis_bundle_members") or {})
+    out.sort(key=lambda row: (str(row["appid"]) not in priority,
+                              str(row["appid"]) in analyzed_appids))
     manifest = {
         "contract": WORK_CONTRACT, "schema_version": 1,
         "mode": cfg["status"], "active": cfg["active"],

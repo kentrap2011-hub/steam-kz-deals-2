@@ -354,9 +354,14 @@ def build_work_document(now=None):
     counts['legacy_full_reanalysis'] = migration_metrics
     counts['score_explainability_migration'] = score_metrics
 
+    # Commercial relevance is separate from the existing per-game semantic
+    # and public family inputs. Only the normal GitHub-owned work is extended.
+    from bundle_member_analysis import current_members
+    members = current_members(now) if projection_status == 'current_github_owned_fast_dossier_deep_v1_projection' else {}
     return {
         'schema_version': 2,
         'contract': 'PROGRESSIVE-PASS2-WORK-V1',
+        **({'analysis_bundle_members': members} if members else {}),
         'phase': 'phase_c_pass2',
         'implemented': True,
         'pass1_active': True,

@@ -16,6 +16,31 @@ IDS = ("1222680", "1328670", "1222700", "1153640", "1225580", "1262600")
 
 
 class DeepLiteWorkPriorityTest(unittest.TestCase):
+    def test_typed_bundle_members_include_alternatives_and_exclude_extras(self):
+        from datetime import datetime, timezone
+        from bundle_member_analysis import select_members, typed_games
+        now = datetime(2026, 12, 10, tzinfo=timezone.utc)
+        metadata = {"entries": {}}
+        for appid, kind in [("1", "game"), ("2", "game"), ("3", "game"), ("4", "game"), ("5", "dlc"), ("6", "unknown")]:
+            key = "App_" + appid
+            metadata["entries"][key] = {"key": key, "entity_kind": "app", "steam_id": appid,
+                "app_type": kind, "store_name": "Title " + appid, "metadata_source": "IStoreBrowseService/GetItems"}
+        games = typed_games(metadata, {})
+        def offer(key, members, **extra):
+            return {"id": key, "entitlement_ids": members, "contents_complete": True,
+                    "discount_percent": 70, "final_kzt": 1000, **extra}
+        offers = {
+            "Bundle_1": offer("Bundle_1", ["1", "2", "5", "6"]),
+            "Bundle_2": offer("Bundle_2", ["2", "3", "4"]),
+            "Bundle_3": offer("Bundle_3", ["1", "4"], end_utc="2026-12-09T00:00:00Z"),
+            "Sub_4": offer("Sub_4", ["1", "5", "6"]),
+            "Sub_5": offer("Sub_5", ["1", "3"], discount_percent=0),
+        }
+        result = select_members(offers, games, {"source": "fixture", "owned_appids": ["4"]},
+            {"maximum_current_paid_price_kzt": 4500, "minimum_current_discount_percent": 50}, now)
+        self.assertEqual(set(result), {"1", "2", "3"})
+        self.assertEqual(result["2"]["offer_ids"], ["Bundle_1", "Bundle_2"])
+
     def test_never_analyzed_first_across_primary_and_backfill(self):
         def row(appid):
             return {
@@ -61,6 +86,12 @@ class DeepLiteWorkPriorityTest(unittest.TestCase):
                  None if item["appid"] != "80" else (_ for _ in ()).throw(ValueError("blocked")))):
             work = deep_lite.build_work(source, state)
             repeated = deep_lite.build_work(source, state)
+            bundle_work = deep_lite.build_work({**source, "analysis_bundle_members": {
+                "10": {"appid": "10", "title": "Game 10"},
+                "70": {"appid": "70", "title": "Game 70"},
+                "50": {"appid": "50", "title": "Game 50"},
+            }}, state)
+        self.assertEqual([r["appid"] for r in bundle_work["items"]], ["70", "10", "20", "40", "30", "60"])
         self.assertEqual([r["appid"] for r in work["items"]], ["20", "40", "70", "10", "30", "60"])
         self.assertEqual(work["blocked"], [{"appid": "80", "reason": "blocked"}])
         self.assertEqual(state, before)
