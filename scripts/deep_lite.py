@@ -245,7 +245,7 @@ def anchors(cfg, profile, current_state):
 
 
 @read_only_git_snapshot
-def _current_v3_backfill(source, known_work_ids, at, *, publication_work_ids=None):
+def _current_v3_backfill(source, known_work_ids, at, *, publication_work_ids=None, publication_appids=()):
     """Eligible accepted Dossiers omitted by the old V2 completion/migration source.
 
     Prefer the existing current V3 selection; independently accepted, current
@@ -285,7 +285,8 @@ def _current_v3_backfill(source, known_work_ids, at, *, publication_work_ids=Non
         appid = str(binding.get("appid") or "")
         if appid not in accepted_appids or binding.get("work_id") in known_work_ids:
             continue
-        if publication_work_ids is not None and binding.get("work_id") not in publication_work_ids:
+        if (publication_work_ids is not None and binding.get("work_id") not in publication_work_ids
+                and appid not in publication_appids):
             continue
         queue_row = queue_by_family.get(family_id)
         if not isinstance(queue_row, dict):
@@ -890,13 +891,18 @@ def accepted_current_index(source_work=None, current_state=None, at=None, *, cur
         entry["work_id"] for entry in (current_state.get("entries") or {}).values()
         if isinstance(entry, dict) and isinstance(entry.get("work_id"), str)
     }
+    publication_appids = set()
     if (cfg.get("sale_episode_policy") or {}).get("contract") == "DEEP-LITE-SALE-EPISODE-V1":
-        # Profile-only drift changes work_id; a historical exact App may now
-        # have a different work_id. Keep the existing backfill authority.
-        publication_work_ids = None
-    items.extend(_current_v3_backfill(
-        source_work, known_ids, at, publication_work_ids=publication_work_ids,
-    ))
+        # Profile-only drift changes work_id, but not exact AppID. Retain the
+        # narrow publication backfill and never populate its full-work cache.
+        from deep_lite_last_accepted import latest_definitive
+        semantic = (source_work.get("semantic_bindings") or {}).get("profile_semantic_sha256")
+        publication_appids = {appid for appid, e in latest_definitive(current_state).items()
+                              if e["profile_semantic_sha256"] != semantic}
+    kwargs = {"publication_work_ids": publication_work_ids}
+    if publication_appids:
+        kwargs["publication_appids"] = publication_appids
+    items.extend(_current_v3_backfill(source_work, known_ids, at, **kwargs))
     return _accepted_matches(source_work, items, current_state, at, cfg)
 
 
