@@ -10,14 +10,18 @@
     "fit": "moderate",
     "fit_evidence_state": null,
     "fit_evidence_confidence": null,
-    "fit_evidence_state_source": null,
-    "play_role": null,
-    "play_role_confidence": null,
-    "play_role_provenance": [],
-    "relative_start_priority": null,
-    "relative_start_priority_confidence": null,
-    "relative_start_priority_provenance": [],
-    "play_priority_context_source": null,
+    "fit_evidence_state_source": "legacy_ambiguous",
+    "play_role": "unresolved",
+    "play_role_confidence": "low",
+    "play_role_provenance": [
+      "no_title_specific_role_or_start_evidence"
+    ],
+    "relative_start_priority": "unresolved",
+    "relative_start_priority_confidence": "low",
+    "relative_start_priority_provenance": [
+      "no_title_specific_role_or_start_evidence"
+    ],
+    "play_priority_context_source": "unresolved",
     "decision": "МОЖНО БРАТЬ",
     "risk_level": "medium",
     "risk_status": {
@@ -36,7 +40,7 @@
     "discount_percent": 80,
     "sale_expiry_urgency": "later_or_unknown",
     "ranking_contract": "PURCHASE-V3-ONLY-V1",
-    "rank": 67,
+    "rank": 66,
     "offer_id": "Sub_74780",
     "total_score": 41.7657,
     "score_max": 100,
@@ -50,19 +54,8 @@
       "comparable_savings": 0,
       "price": 4.5657
     },
-    "personal_score_status": "historical",
-    "personal_provenance": {
-      "status": "provisional_last_accepted",
-      "refresh_pending": true,
-      "accepted_at_utc": "2026-12-05T11:01:52.736525+00:00",
-      "profile_semantic_sha256": "84f356df7b07f8ce57585909bacf79407667cf040b4e2cdb698e565da27996da",
-      "profile_pin_sha256": "65a455b4b4837c96b2ad86019dedef49b38d056759cbf4cadf5bf8af4713335d",
-      "dossier_path": "data/cache/dossier_v3/App_391540--9a56ddda568125b4fbfce3cc6dda5d8c02e50322fecf49f8ed2cc8e55c67e410.json",
-      "dossier_content_sha256": "b8ca48ab5992688c6fe373e2f3bfe90b189f58a8fcaa82b72213b5621976f58e",
-      "item_id": "393f395b5c7bfe7e4173e11f992cad8af2a6479ffe31b0545371659bf8bb0bc0",
-      "acceptance_commit": "83c127b5c80c385e19c539a4d55aaeb1560ec0b3",
-      "fit_status": "fit"
-    },
+    "personal_score_status": "current_or_provisional_as_bound",
+    "personal_provenance": null,
     "snapshot_status": "available",
     "source_mailing_updated_at_utc": "2026-12-10T08:53:54.295906+00:00",
     "prices_historical": false,
