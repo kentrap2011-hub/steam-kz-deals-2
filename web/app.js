@@ -81,6 +81,34 @@ const V3_MAXIMA={anchor:45,additional_games:12,playable_completeness:8,library_n
 const V3_HISTORY={record:'Исторический минимум',near_record:'Близко к минимуму',good_vs_history:'Хорошая цена по истории',well_above_history:'Дороже прежних цен',previously_free:'Ранее бесплатно',unverified:'История не подтверждена'};
 function v3Score(g){return Number(g.purchase_v3.score).toLocaleString('ru-RU',{maximumFractionDigits:1})+'/100'}
 function v3OfferLink(id){return /^(Sub|Bundle)_[1-9]\d*$/.test(id)?'https://store.steampowered.com/'+(id.startsWith('Bundle_')?'bundle/':'sub/')+id.split('_')[1]+'/':''}
+const V3_CONTENT_TYPES={game:'игра',dlc:'дополнение',music:'саундтрек'};
+const V3_SCORE_REASONS={
+  additional_game_fit_unknown:'Соответствие дополнительных игр вкусу не подтверждено.',
+  dlc_value_unknown:'Игровая ценность дополнений не подтверждена.',
+  history_position_unknown:'История цены именно этого предложения не подтверждена.',
+  recurrence_unknown:'Недостаточно данных о частоте скидок.',
+  novelty_unknown:'Новизна библиотеки не подтверждена.',
+  comparable_savings_unknown:'Нет подтверждённых сопоставимых цен.',
+  ownership_incomplete:'Владение содержимым не подтверждено полностью.'
+};
+function v3InventoryDetails(offer){
+  if(!Array.isArray(offer?.content_inventory)||!offer.content_inventory.length)return '';
+  const rows=offer.content_inventory.map(x=>{
+    const name=typeof x.title==='string'&&x.title.trim()?x.title.trim():'Название не подтверждено'+(x.appid?' (AppID '+x.appid+')':'');
+    const ownership=x.ownership==='owned'?'уже есть':x.ownership==='unowned'?'не приобретено':'владение не подтверждено';
+    return '<li data-v3-member="'+escapeHtml(String(x.appid??''))+'">'+escapeHtml([name,V3_CONTENT_TYPES[x.app_type],ownership].filter(Boolean).join(' · '))+'</li>';
+  }).join('');
+  return '<details class="v3-content-details"><summary>Состав предложения</summary><ul>'+rows+'</ul></details>';
+}
+function v3OfferScoreDetails(offer, sameFamily){
+  const precise=n=>n.toLocaleString('ru-RU',{maximumFractionDigits:4});
+  const entries=Object.entries(V3_MAXIMA);
+  if(!entries.every(([key,max])=>typeof offer?.components?.[key]==='number'&&Number.isFinite(offer.components[key])&&offer.components[key]>=0&&offer.components[key]<=max))return '';
+  const rows=entries.map(([key,max])=>'<li>'+escapeHtml(V3_FACTORS[key])+': <b>'+escapeHtml(precise(offer.components[key]))+'/'+max+'</b></li>').join('');
+  const comparison=sameFamily&&typeof offer.route_comparison_score==='number'&&Number.isFinite(offer.route_comparison_score)?'<p>Балл сравнения вариантов одной игры: '+escapeHtml(precise(offer.route_comparison_score))+'</p>':'';
+  const reasons=(offer.uncertainty||[]).filter(key=>Object.hasOwn(V3_SCORE_REASONS,key)).map(key=>'<li>'+escapeHtml(V3_SCORE_REASONS[key])+'</li>').join('');
+  return '<details class="v3-offer-score-details"><summary>Из чего складывается балл</summary><ul>'+rows+'</ul>'+comparison+(reasons?'<ul>'+reasons+'</ul>':'')+'</details>';
+}
 function renderV3Offers(g){
   const v=g.purchase_v3;
   if(g.purchase_snapshot_stale){
@@ -109,15 +137,16 @@ function renderV3Offers(g){
       scored?'Итоговый балл: '+v3Number(score)+'/100':'',
       higher&&!expired?'Выше в рейтинге':'',
       V3_RELATIONS[a.relationship]||'',
-      a.relationship==='alternative_contains_this_content'&&Array.isArray(a.alternative_only_appids)&&a.alternative_only_appids.length?'Доп. AppID в составе: '+a.alternative_only_appids.length+' (владение и соответствие вкусу не предполагаются)':'',
+      a.relationship==='alternative_contains_this_content'&&Array.isArray(a.alternative_only_appids)&&a.alternative_only_appids.length?'Дополнительное содержимое: '+a.alternative_only_appids.length+' (владение и соответствие вкусу не предполагаются)':'',
       a.comparison_status==='conditional'?'Условное сравнение состава; одинаковые права не предполагаются.':''
     ].filter(Boolean);
+    const display=published||a;
+    const sameFamily=(v.purchase_alternatives||[]).some(x=>x.offer_id===a.offer_id);
     const cost=expired?'Опубликованная скидка закончилась.':price+(status==='conditional_estimate'?'':' · '+v3PriceStatus(status));
-    return '<div class="offer" data-v3-alternative="'+escapeHtml(a.offer_id)+'"><div class="offer-title">'+escapeHtml(published?.title||a.title||a.offer_id)+'</div><div class="offer-meta">'+escapeHtml(cost)+'</div>'+(!expired?v3PriceExplanation(status,price):'')+(details.length?'<div class="offer-meta">'+escapeHtml(details.join(' · '))+'</div>':'')+'<div class="offer-actions"><button class="offer-link" type="button" data-open-web="'+escapeHtml(v3OfferLink(a.offer_id))+'" data-open-steam="">Открыть вариант в Steam</button></div></div>';
+    return '<div class="offer" data-v3-alternative="'+escapeHtml(a.offer_id)+'"><div class="offer-title">'+escapeHtml(published?.title||a.title||a.offer_id)+'</div><div class="offer-meta">'+escapeHtml(cost)+'</div>'+(!expired?v3PriceExplanation(status,price):'')+(details.length?'<div class="offer-meta">'+escapeHtml(details.join(' · '))+'</div>':'')+v3InventoryDetails(display)+v3OfferScoreDetails(display,sameFamily)+'<div class="offer-actions"><button class="offer-link" type="button" data-open-web="'+escapeHtml(v3OfferLink(a.offer_id))+'" data-open-steam="">Открыть вариант в Steam</button></div></div>';
   }).join('');
-  const inventory=(v.content_inventory||[]).map(x=>'<li>'+escapeHtml(x.title||('AppID '+x.appid))+' · '+escapeHtml(x.ownership==='owned'?'уже есть':x.ownership==='unowned'?'не приобретено':'владение не подтверждено')+'</li>').join('');
   const anchor=v3AnchorLabel(g);
-  $('offers').innerHTML='<div class="offer" data-v3-primary="'+escapeHtml(v.offer_id)+'"><div class="offer-top"><div class="offer-title"><b>'+escapeHtml(v.title||g.title)+'</b> · Рекомендуемый вариант</div><div class="offer-price">'+escapeHtml(gamePrice(g))+'</div></div><div class="offer-meta">'+escapeHtml([v.price_status==='conditional_estimate'?'':v3PriceStatus(v.price_status),anchor].filter(Boolean).join(' · '))+'</div>'+v3PriceExplanation(v.price_status,gamePrice(g))+(inventory?'<details><summary>Состав предложения</summary><ul>'+inventory+'</ul></details>':'')+'<div class="offer-actions"><button class="offer-link" type="button" data-open-web="'+escapeHtml(v3OfferLink(v.offer_id))+'" data-open-steam="">Открыть предложение в Steam</button></div></div>'+(rows?'<div class="purchase-options" data-purchase-options="true"><button class="purchase-toggle" type="button" data-purchase-toggle="true" data-v3-other-options="true" data-collapsed-label="Другие варианты покупки" aria-expanded="false" aria-controls="v3OtherOffers">Другие варианты покупки</button><div class="purchase-more" data-purchase-more="true" id="v3OtherOffers" hidden>'+rows+'</div></div>':'');
+  $('offers').innerHTML='<div class="offer" data-v3-primary="'+escapeHtml(v.offer_id)+'"><div class="offer-top"><div class="offer-title"><b>'+escapeHtml(v.title||g.title)+'</b> · Рекомендуемый вариант</div><div class="offer-price">'+escapeHtml(gamePrice(g))+'</div></div><div class="offer-meta">'+escapeHtml([v.price_status==='conditional_estimate'?'':v3PriceStatus(v.price_status),anchor].filter(Boolean).join(' · '))+'</div>'+v3PriceExplanation(v.price_status,gamePrice(g))+v3InventoryDetails(v)+v3OfferScoreDetails(v,true)+'<div class="offer-actions"><button class="offer-link" type="button" data-open-web="'+escapeHtml(v3OfferLink(v.offer_id))+'" data-open-steam="">Открыть предложение в Steam</button></div></div>'+(rows?'<div class="purchase-options" data-purchase-options="true"><button class="purchase-toggle" type="button" data-purchase-toggle="true" data-v3-other-options="true" data-collapsed-label="Другие варианты покупки" aria-expanded="false" aria-controls="v3OtherOffers">Другие варианты покупки</button><div class="purchase-more" data-purchase-more="true" id="v3OtherOffers" hidden>'+rows+'</div></div>':'');
 }
 function fmtDate(value){
   if(!value)return null;
