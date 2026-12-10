@@ -3,15 +3,12 @@
 ## Status and scope
 
 The owner selected ChatGPT Pages after a successful five-row lossless pilot.
-Use Pages as the planned replacement for temporary container/Library writes;
+Use Pages as the owner-authorized active transport for new checkpoints;
 GitHub remains the sole control plane and canonical result destination.
-This revision specifies the new transport only. Activation in a fresh
-canonical worker launch is conditional on the corresponding authorization
-in config/execution_ownership_contract.json and config/deep_lite_contract.json
-and alignment of CHAT_PROTOCOL.md. Those files were deliberately not changed
-in this instruction-only revision. Until aligned, report the exact conflict
-and preserve the migrated Page; do not silently use two active transports
-or submit its rows through the old Library folder.
+The canonical authorization is config/execution_ownership_contract.json
+and config/deep_lite_contract.json (checkpoint_transport=chatgpt_pages),
+aligned with CHAT_PROTOCOL.md. Follow it on an explicit fresh launch.
+Do not use two active transports or submit migrated Library backup rows.
 
 Explicit owner launch only, repository kentrap2011-hub/steam-kz-deals-2,
 source of truth main, one exclusive analyst. Launch requires "Ручной запуск
