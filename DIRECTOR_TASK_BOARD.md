@@ -5,6 +5,9 @@
 
 `DIRECTOR_HANDOFF_CURRENT.md` is the required compact entry point for the next Director chat. Do not reconstruct context by broadly scanning GitHub; read the handoff + current top Board state, then inspect only exact files needed for the user's current request.
 
+## НОВОЕ НАЗНАЧЕНИЕ — понятные варианты покупки V3, 2026-12-10
+- **НОВЫЙ ЧАТ — ЧАТ 1**: `purchase-v3-offer-content-explanation-ui-01` → `WORKER_TASK_PURCHASE_V3_OFFER_CONTENT_EXPLANATION_UI_01.md`. Владелец указал на AppID вместо названий и потребовал убрать подпись актуальной оценки; объяснить варианты Strayed Lights на точных frozen данных. Исправление display metadata/UI и точное объяснение компонентов без формул/выбора/новых сборов; не менять Control policy. #937/#939, #936/#940 merged; оба предыдущих чата свободны. ЧАТ 2 не назначен.
+
 ## ПРИЁМКА — восстановление свежести сайта штатным циклом, 2026-12-10
 - `site-nightly-commercial-freshness-recovery-20261210-01` — complete; report-only #938 HEAD b4846d354f0ee73311857c483e296ec12b941e83. Scheduled 48508087288 started 08:48 UTC Dec10, source 08:53:54 UTC; feed/pre-AI schema3 COMPLETE (6+15+42 Steam batches, 1 FX), fresh visual and Pages success. Latest exact live readback 48528297694/job149089814357 at 10:49:58 UTC: 100 V3 offers, 82 current Lite/18 provisional, fresh exact live. #933 fresh-source transition validated; no source fix, manual dispatch or schedule change. Cause of GitHub schedule delay unknown; no independent browser check. ЧАТ 2 свободен. #939 merged cb3e31511e7e105f93e246e8efa6b8159d359078; ЧАТ 1 свободен.
 
