@@ -91,6 +91,17 @@ class PriorityProjectionTests(unittest.TestCase):
         self.assertEqual(p["source_manifest_blob_sha"], blob_sha(raw))
         self.assertEqual((self.root / MANIFEST).read_bytes(), raw)
 
+    def test_bundle_priority_preserves_reuse_and_order_inside_each_group(self):
+        for appid, previous in [(1, False), (2, True), (3, False), (4, False)]:
+            self.add(appid, previous)
+        self.manifest()
+        path = self.root / MANIFEST
+        manifest = json.loads(path.read_text())
+        manifest["bundle_member_priority_appids"] = ["2", "3", "4"]
+        self.write(MANIFEST, manifest)
+        self.accept(4, OLD, "2026-11-25T00:00:00+00:00", "2026-12-15T00:00:00+00:00")
+        self.assertEqual([x["appid"] for x in self.project()["ordered_items"]], ["3", "2", "1"])
+
     def test_latest_date_not_first_research_controls_refresh_order(self):
         self.add(1)
         self.add(2)

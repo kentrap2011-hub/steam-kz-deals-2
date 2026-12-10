@@ -391,7 +391,7 @@ def resolve_dossier_scope_identities(queue_rows, contract):
     }
 
 
-def build_daily_work_manifest_web(queue_rows, contract, store_dir, *, now=None, ttl_days=None, source_queue_path=None):
+def build_daily_work_manifest_web(queue_rows, contract, store_dir, *, now=None, ttl_days=None, source_queue_path=None, bundle_members=None):
     """Prepare a fixed daily snapshot while treating legacy/non-V2 cache entries as invalid."""
     from zoneinfo import ZoneInfo
     now = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
@@ -400,6 +400,16 @@ def build_daily_work_manifest_web(queue_rows, contract, store_dir, *, now=None, 
     source_queue_sha = canonical_sha256(queue_rows)
     resolution = resolve_dossier_scope_identities(queue_rows, contract)
     scope_rows = resolution["rows"]
+    # Preserve the Taste source hash and ordinary per-game identity. Added
+    # identities are independent exact games, not invented commercial rows.
+    bundle_only = []
+    if bundle_members is not None:
+        existing = {row["appid"] for row in scope_rows}
+        for appid, member in sorted(bundle_members.items(), key=lambda pair: int(pair[0])):
+            if appid not in existing:
+                scope_rows.append({"key": "App_" + appid, "appid": appid, "title": member["title"]})
+                bundle_only.append(appid)
+    priority = sorted(set(bundle_members or {}) & {row["appid"] for row in scope_rows}, key=int)
     identity_blocked_items = resolution["identity_blocked_items"]
     package_member_mappings = resolution["package_member_mappings"]
     story_dlc_scope = resolution["story_dlc_scope"]
@@ -459,6 +469,8 @@ def build_daily_work_manifest_web(queue_rows, contract, store_dir, *, now=None, 
         "story_dlc_scope_sha256": story_dlc_scope_sha,
         "prepared_required_sha256": required_sha,
         "ttl_days": ttl,
+        **({"bundle_member_priority_appids": priority, "bundle_only_analysis_appids": bundle_only}
+           if bundle_members is not None else {}),
     })
     source_path = source_queue_path or contract["paths"]["taste_queue"]
     group_plan = build_submission_group_plan(
@@ -507,6 +519,8 @@ def build_daily_work_manifest_web(queue_rows, contract, store_dir, *, now=None, 
         "sampling_policy": contract["sampling"],
         "web_evidence_contract_binding": current_worker_contract_binding(),
         "submission_group_plan": group_plan,
+        **({"bundle_member_priority_appids": priority, "bundle_only_analysis_appids": bundle_only}
+           if bundle_members is not None else {}),
     }
     manifest.update(progress_fields(snapshot_id, required, list(required), checkpoint_size))
     manifest = ensure_group_progress(manifest, contract)

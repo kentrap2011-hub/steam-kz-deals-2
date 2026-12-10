@@ -129,6 +129,7 @@ def build_projection(root, *, now=None):
     legacy_contract = load_contract(root / "config/taste_steam_review_dossier_contract.json")
     counts = Counter()
     ordered = []
+    priority = set(manifest.get("bundle_member_priority_appids") or [])
     external_excluded = []
     for index, row in enumerate(manifest["prepared_required_items"]):
         appid, title = row["appid"], row["title"]
@@ -173,7 +174,7 @@ def build_projection(root, *, now=None):
         counts[reason] += 1
         # All never-researched games first, then oldest known last research.
         # Unknown dates are last among refreshes, never treated as new.
-        key = (int(previous), int(previous and last is None),
+        key = (appid not in priority, int(previous), int(previous and last is None),
                last or datetime.min.replace(tzinfo=timezone.utc), index)
         ordered.append((key, {"appid": appid, "title": title, "reason": reason,
                               "last_researched_at_utc": last.isoformat() if last else None}))
