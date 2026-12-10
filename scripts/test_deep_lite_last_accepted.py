@@ -582,6 +582,71 @@ class SaleEpisode(unittest.TestCase):
         path="data/ai_inbox/deep_lite/results/batch_"+work["manual_manifest_id"]+".json"
         return path,batch
 
+    def test_sale_projection_scaling_and_rejection_only_gate(self):
+        # The whole-Store classification is linear in catalogue size. The
+        # producer validates it once per immutable input, not once per AppID.
+        # Compare actual temporal outcomes at 1x/2x/5x/10x catalogue sizes.
+        from datetime import timedelta
+        for size in (50,100,250,500):
+            docs=[]
+            for day in (1,2,3):
+                doc=self.observation(day)
+                rows={}
+                for n in range(size):
+                    appid=str(10000+n)
+                    sample=self.observation(day,appid=appid)
+                    rows.update(sample["entries"])
+                doc["entries"]=rows
+                doc["entry_count"]=doc["source_item_count"]=doc["classified_source_candidate_count"]=size
+                docs.append(doc)
+            raw=self.ctx(*docs)
+            source=docs[-1]["discovery_source_updated_at_utc"]
+            def load(path):
+                name=str(path)
+                if name.endswith(history.STORE_SNAPSHOT_PATH):
+                    return docs[-1]
+                if name.endswith("manifest.json"):
+                    return {"updated_at_utc":source}
+                return {"source_updated_at_utc":source}
+            with patch.object(deep_lite,"load",side_effect=load), \
+                 patch.object(history,"_git",return_value=b"a"*40), \
+                 patch.object(history,"_sale_archive",return_value=raw[1]), \
+                 patch.object(history,"_previous_episode_bindings",return_value={}), \
+                 patch.object(history,"_sale_snapshot",wraps=history._sale_snapshot) as validate:
+                checked=history.sale_episode_context(raw[2],deep_lite.utc(docs[0]["observed_at_utc"]))
+                self.assertIsNotNone(checked)
+                issued="2026-12-01T01:00:00+00:00"
+                actual=[history.classify_sale_episode(str(10000+n),issued,checked)
+                        for n in range(size)]
+                self.assertEqual(validate.call_count,1)
+                expected=[history.classify_sale_episode(str(10000+n),issued,raw)
+                          for n in range(size)]
+                self.assertEqual(validate.call_count,size+1)
+                self.assertEqual(actual,expected)
+                self.assertTrue(all(x["relation"]=="same" for x in actual))
+                print("SALE_SNAPSHOT_SCALE",size,"whole_snapshot_validations",size,1,
+                      "identical_temporal_outcomes",len(actual))
+        # Unproved sale continuity cannot produce current authority in a
+        # read-only consumer. The work producer still checks original proof
+        # because it must distinguish a proved hold from untrusted history.
+        a,b=self.source("a"),self.source("b")
+        old=self.manual(a,"1")
+        path,batch=self.result(old)
+        prior,_=deep_lite.ingest_manual_batch(old,path,batch,starting_state=state(),
+            accepted_at="2026-12-01T01:00:00+00:00")
+        with patch.object(history,"sale_episode_context",return_value=None), \
+             patch.object(history,"current_reuse_context",side_effect=AssertionError("impossible authority")), \
+             patch.object(deep_lite,"exact_dossier",side_effect=AssertionError("impossible authority")):
+            self.assertEqual(deep_lite._accepted_matches(b,b["items"],prior,None,deep_lite.contract()),{})
+        with patch.object(history,"sale_episode_context",return_value=None), \
+             patch.object(history,"current_reuse_context",return_value=object()), \
+             patch.object(deep_lite,"exact_dossier",return_value={}), \
+             patch.object(history,"compatible_current_evidence",return_value={"verified":True}) as proof:
+            holds={}
+            self.assertEqual(deep_lite._accepted_matches(b,b["items"],prior,None,deep_lite.contract(),holds=holds),{})
+            proof.assert_called_once()
+            self.assertEqual(len(holds),1)
+
     def test_original_profile_binding_and_inflight(self):
         a,b = self.source("a"),self.source("b")
         old,new = self.manual(a,"1"),self.manual(b,"2")
@@ -728,6 +793,7 @@ class SaleEpisode(unittest.TestCase):
                 self.assertEqual(after["sale_episode_bindings"][e["item_id"]]["accepted_item_id"],e["item_id"])
         self.assertEqual(saved,saved_copy)
         self.assertEqual(len(after_ids),len(after["items"]))
+        self.assertEqual((len(before_ids),len(after_ids),len(protected),len(unknown),len(matches)),(358,174,130,54,277))
         with patch.object(deep_lite,"accepted_current_index",return_value=matches):
             idx=progressive.build_state_index()
         current_count=sum(bool(x["deep_authoritative_completed"]) for x in idx.values())
