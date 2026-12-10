@@ -900,8 +900,9 @@ def ingest_manual_batch(work, path, batch, starting_state=None, accepted_at=None
                     candidate = possible[0]
                     source_item = sale_origin["source_items"].get(candidate["work_id"])
                     if (source_item and candidate["item_id"] not in current["entries"]
-                            and not any((e.get("sale_inflight_acceptance") or {}).get("accepted_against_item_id") == candidate["item_id"]
-                                        for e in current["entries"].values())
+                            and not any((e.get(marker) or {}).get("accepted_against_item_id") == candidate["item_id"]
+                                        for e in current["entries"].values()
+                                        for marker in ("sale_inflight_acceptance", "bundle_inflight_acceptance"))
                             and profile_only_input(original, candidate, work, current_work, source_item)):
                         episode = classify_sale_episode(result["appid"], sale_origin["issued_at"], sale_origin["context"])
                         bundle_proof = None
