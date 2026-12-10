@@ -10,18 +10,14 @@
     "fit": "moderate",
     "fit_evidence_state": null,
     "fit_evidence_confidence": null,
-    "fit_evidence_state_source": "legacy_ambiguous",
-    "play_role": "unresolved",
-    "play_role_confidence": "low",
-    "play_role_provenance": [
-      "no_title_specific_role_or_start_evidence"
-    ],
-    "relative_start_priority": "unresolved",
-    "relative_start_priority_confidence": "low",
-    "relative_start_priority_provenance": [
-      "no_title_specific_role_or_start_evidence"
-    ],
-    "play_priority_context_source": "unresolved",
+    "fit_evidence_state_source": null,
+    "play_role": null,
+    "play_role_confidence": null,
+    "play_role_provenance": [],
+    "relative_start_priority": null,
+    "relative_start_priority_confidence": null,
+    "relative_start_priority_provenance": [],
+    "play_priority_context_source": null,
     "decision": "БРАТЬ СЕЙЧАС",
     "risk_level": "high",
     "risk_status": {
@@ -42,7 +38,7 @@
     "ranking_contract": "PURCHASE-V3-ONLY-V1",
     "rank": 4,
     "offer_id": "Sub_594010",
-    "total_score": 50.6128,
+    "total_score": 50.6504,
     "score_max": 100,
     "components": {
       "anchor": 32.175,
@@ -52,21 +48,32 @@
       "history_position": 10,
       "rarity": 5,
       "comparable_savings": 0,
-      "price": 3.4378
+      "price": 3.4754
     },
     "personal_score_status": "historical",
-    "personal_provenance": null,
-    "snapshot_status": "stale",
-    "source_mailing_updated_at_utc": "2026-12-09T04:50:02.327793+00:00",
-    "prices_historical": true,
+    "personal_provenance": {
+      "status": "provisional_last_accepted",
+      "refresh_pending": true,
+      "accepted_at_utc": "2026-12-08T11:17:55.061095+00:00",
+      "profile_semantic_sha256": "4246188081aa43d90720ec1ec0c6c57c931946c020dfff0c3ed3833f39824ccf",
+      "profile_pin_sha256": "72c2391e2a2fc4b994864d7580bc55a880ad8a15a1a55b69d494942849079c29",
+      "dossier_path": "data/cache/dossier_v3/App_1137300--07aba496b42eab86ab31462f2dd3c04332623bf75ebb109a8896dc021f9e84da.json",
+      "dossier_content_sha256": "82c9f3f434b8b53456000c0c42f32f3a1a0b4749953187f3b6d2e333b00c3a91",
+      "item_id": "cf36affd855f8eb328072ea67302614e29f4ad5870fcb6fb3e2b51ad55c84c6f",
+      "acceptance_commit": "541d7d2d87acd03c04b328a37311d8aa2fa099a3",
+      "fit_status": "fit"
+    },
+    "snapshot_status": "available",
+    "source_mailing_updated_at_utc": "2026-12-10T08:53:54.295906+00:00",
+    "prices_historical": false,
     "price_status": "public_fixed_observation",
-    "price_rub": 234.33,
+    "price_rub": 228.69,
     "price_range_rub": [
-      234.33,
-      234.33
+      228.69,
+      228.69
     ],
-    "current_price_rub": null,
-    "historical_price_rub": 234.33,
+    "current_price_rub": 228.69,
+    "historical_price_rub": null,
     "original_price_rub": null,
     "sale_end_utc": "2026-12-16T18:00:00+00:00",
     "history_quality": "record",
@@ -109,9 +116,9 @@
     "discount_percent": 90,
     "sale_expiry_urgency": "later_or_unknown",
     "ranking_contract": "PURCHASE-V3-ONLY-V1",
-    "rank": 57,
+    "rank": 61,
     "offer_id": "Sub_835194",
-    "total_score": 42.2569,
+    "total_score": 42.2916,
     "score_max": 100,
     "components": {
       "anchor": 29.7,
@@ -121,7 +128,7 @@
       "history_position": 4,
       "rarity": 5,
       "comparable_savings": 0,
-      "price": 3.5569
+      "price": 3.5916
     },
     "personal_score_status": "historical",
     "personal_provenance": {
@@ -136,17 +143,17 @@
       "acceptance_commit": "1fc4b81cdfb0e1fbb5d94c2d92eb8e77afdc3599",
       "fit_status": "fit"
     },
-    "snapshot_status": "stale",
-    "source_mailing_updated_at_utc": "2026-12-09T04:50:02.327793+00:00",
-    "prices_historical": true,
+    "snapshot_status": "available",
+    "source_mailing_updated_at_utc": "2026-12-10T08:53:54.295906+00:00",
+    "prices_historical": false,
     "price_status": "public_fixed_observation",
-    "price_rub": 216.47,
+    "price_rub": 211.26,
     "price_range_rub": [
-      216.47,
-      216.47
+      211.26,
+      211.26
     ],
-    "current_price_rub": null,
-    "historical_price_rub": 216.47,
+    "current_price_rub": 211.26,
+    "historical_price_rub": null,
     "original_price_rub": null,
     "sale_end_utc": "2026-12-16T18:00:00+00:00",
     "history_quality": "unverified",
@@ -189,9 +196,9 @@
     "discount_percent": 90,
     "sale_expiry_urgency": "later_or_unknown",
     "ranking_contract": "PURCHASE-V3-ONLY-V1",
-    "rank": 73,
+    "rank": 82,
     "offer_id": "Sub_2677",
-    "total_score": 40.9895,
+    "total_score": 40.942,
     "score_max": 100,
     "components": {
       "anchor": 26.325,
@@ -199,9 +206,9 @@
       "playable_completeness": 0,
       "library_novelty": 0.0,
       "history_position": 6,
-      "rarity": 4.0,
+      "rarity": 3.9444,
       "comparable_savings": 0,
-      "price": 4.6645
+      "price": 4.6725
     },
     "personal_score_status": "historical",
     "personal_provenance": {
@@ -216,17 +223,17 @@
       "acceptance_commit": "e472cf3810e3224d6f5b26d1c14eabe174ea15c5",
       "fit_status": "fit"
     },
-    "snapshot_status": "stale",
-    "source_mailing_updated_at_utc": "2026-12-09T04:50:02.327793+00:00",
-    "prices_historical": true,
+    "snapshot_status": "available",
+    "source_mailing_updated_at_utc": "2026-12-10T08:53:54.295906+00:00",
+    "prices_historical": false,
     "price_status": "public_fixed_observation",
-    "price_rub": 50.33,
+    "price_rub": 49.12,
     "price_range_rub": [
-      50.33,
-      50.33
+      49.12,
+      49.12
     ],
-    "current_price_rub": null,
-    "historical_price_rub": 50.33,
+    "current_price_rub": 49.12,
+    "historical_price_rub": null,
     "original_price_rub": null,
     "sale_end_utc": "2026-12-16T18:00:00+00:00",
     "history_quality": "good_vs_history",
@@ -269,9 +276,9 @@
     "discount_percent": 90,
     "sale_expiry_urgency": "later_or_unknown",
     "ranking_contract": "PURCHASE-V3-ONLY-V1",
-    "rank": 15,
+    "rank": 20,
     "offer_id": "Sub_50914",
-    "total_score": 45.966,
+    "total_score": 45.9903,
     "score_max": 100,
     "components": {
       "anchor": 30.975,
@@ -281,7 +288,7 @@
       "history_position": 6,
       "rarity": 5,
       "comparable_savings": 0,
-      "price": 3.991
+      "price": 4.0153
     },
     "personal_score_status": "historical",
     "personal_provenance": {
@@ -296,26 +303,26 @@
       "acceptance_commit": "0da979bdbf137ea4f589ed412f803d101be6be1e",
       "fit_status": "fit"
     },
-    "snapshot_status": "stale",
-    "source_mailing_updated_at_utc": "2026-12-09T04:50:02.327793+00:00",
-    "prices_historical": true,
+    "snapshot_status": "available",
+    "source_mailing_updated_at_utc": "2026-12-10T08:53:54.295906+00:00",
+    "prices_historical": false,
     "price_status": "public_fixed_observation",
-    "price_rub": 151.35,
+    "price_rub": 147.71,
     "price_range_rub": [
-      151.35,
-      151.35
+      147.71,
+      147.71
     ],
-    "current_price_rub": null,
-    "historical_price_rub": 151.35,
+    "current_price_rub": 147.71,
+    "historical_price_rub": null,
     "original_price_rub": null,
     "sale_end_utc": "2026-12-16T18:00:00+00:00",
     "history_quality": "good_vs_history",
     "store_url": "https://store.steampowered.com/sub/50914/"
   },
-  "Slime Rancher": {
-    "personal_score": 36.0,
+  "Songs of Conquest": {
+    "personal_score": 39.1,
     "score_precision": "deep_lite_ordinal",
-    "taste_points": 36.0,
+    "taste_points": 39.1,
     "wishlist_points": 0.0,
     "achievement_points": null,
     "duration_points": null,
@@ -346,96 +353,12 @@
     },
     "risk_codes": [],
     "wishlist": false,
-    "discount_percent": 80,
-    "sale_expiry_urgency": "later_or_unknown",
-    "ranking_contract": "PURCHASE-V3-ONLY-V1",
-    "rank": 96,
-    "offer_id": "Sub_90214",
-    "total_score": 39.9176,
-    "score_max": 100,
-    "components": {
-      "anchor": 27.0,
-      "additional_games": 0.0,
-      "playable_completeness": 0,
-      "library_novelty": 0.0,
-      "history_position": 4,
-      "rarity": 5,
-      "comparable_savings": 0,
-      "price": 3.9176
-    },
-    "personal_score_status": "historical",
-    "personal_provenance": {
-      "status": "provisional_last_accepted",
-      "refresh_pending": true,
-      "accepted_at_utc": "2026-12-05T11:01:52.736525+00:00",
-      "profile_semantic_sha256": "84f356df7b07f8ce57585909bacf79407667cf040b4e2cdb698e565da27996da",
-      "profile_pin_sha256": "65a455b4b4837c96b2ad86019dedef49b38d056759cbf4cadf5bf8af4713335d",
-      "dossier_path": "data/cache/dossier_v3/App_433340--9a56ddda568125b4fbfce3cc6dda5d8c02e50322fecf49f8ed2cc8e55c67e410.json",
-      "dossier_content_sha256": "075344ce97e7a504655a1a0a0d1a88239002a88541426a44d1127aa7e8e4e800",
-      "item_id": "6660f500d6a84d6f01ff9b7f97af740f41edff8c2d718c4ca22bd14e804cba86",
-      "acceptance_commit": "83c127b5c80c385e19c539a4d55aaeb1560ec0b3",
-      "fit_status": "fit"
-    },
-    "snapshot_status": "stale",
-    "source_mailing_updated_at_utc": "2026-12-09T04:50:02.327793+00:00",
-    "prices_historical": true,
-    "price_status": "public_fixed_observation",
-    "price_rub": 162.35,
-    "price_range_rub": [
-      162.35,
-      162.35
-    ],
-    "current_price_rub": null,
-    "historical_price_rub": 162.35,
-    "original_price_rub": null,
-    "sale_end_utc": "2026-12-17T18:00:00+00:00",
-    "history_quality": "unverified",
-    "store_url": "https://store.steampowered.com/sub/90214/"
-  },
-  "Songs of Conquest": {
-    "personal_score": 39.1,
-    "score_precision": "deep_lite_ordinal",
-    "taste_points": 39.1,
-    "wishlist_points": 0.0,
-    "achievement_points": null,
-    "duration_points": null,
-    "risk_points": null,
-    "fit": "moderate",
-    "fit_evidence_state": null,
-    "fit_evidence_confidence": null,
-    "fit_evidence_state_source": "legacy_ambiguous",
-    "play_role": "unresolved",
-    "play_role_confidence": "low",
-    "play_role_provenance": [
-      "no_title_specific_role_or_start_evidence"
-    ],
-    "relative_start_priority": "unresolved",
-    "relative_start_priority_confidence": "low",
-    "relative_start_priority_provenance": [
-      "no_title_specific_role_or_start_evidence"
-    ],
-    "play_priority_context_source": "unresolved",
-    "decision": "МОЖНО БРАТЬ",
-    "risk_level": "high",
-    "risk_status": {
-      "code": "serious_risk",
-      "label": "Серьёзный риск — влияет на рейтинг",
-      "affects_early_priority": false,
-      "affects_score": true,
-      "serious_rank": 2,
-      "risk_level": "high",
-      "has_described_risk": false,
-      "grounded_taste_negative_witness": false,
-      "score_penalty": 0
-    },
-    "risk_codes": [],
-    "wishlist": false,
     "discount_percent": 75,
     "sale_expiry_urgency": "later_or_unknown",
     "ranking_contract": "PURCHASE-V3-ONLY-V1",
-    "rank": 90,
+    "rank": 98,
     "offer_id": "Sub_273574",
-    "total_score": 40.0478,
+    "total_score": 40.1267,
     "score_max": 100,
     "components": {
       "anchor": 29.325,
@@ -445,21 +368,32 @@
       "history_position": 4,
       "rarity": 5,
       "comparable_savings": 0,
-      "price": 1.7228
+      "price": 1.8017
     },
     "personal_score_status": "historical",
-    "personal_provenance": null,
-    "snapshot_status": "stale",
-    "source_mailing_updated_at_utc": "2026-12-09T04:50:02.327793+00:00",
-    "prices_historical": true,
+    "personal_provenance": {
+      "status": "provisional_last_accepted",
+      "refresh_pending": true,
+      "accepted_at_utc": "2026-12-09T04:35:10.589679+00:00",
+      "profile_semantic_sha256": "4246188081aa43d90720ec1ec0c6c57c931946c020dfff0c3ed3833f39824ccf",
+      "profile_pin_sha256": "72c2391e2a2fc4b994864d7580bc55a880ad8a15a1a55b69d494942849079c29",
+      "dossier_path": "data/cache/dossier_v3/App_867210--0f91141946d9bf2c85ffcb2e9afda8639a1988149a424ff20c4264e9081ff285.json",
+      "dossier_content_sha256": "162aeb2d7699d2edb550872136986fb5f7dda6fbd28e97d917332af2d225cfda",
+      "item_id": "b412c153fd0f8e11b3e859f6485bc934c9e270f68b4239dfdabb99ac0e596416",
+      "acceptance_commit": "0714d322a469a7a10d81a4b26eec407e6b44e4cf",
+      "fit_status": "fit"
+    },
+    "snapshot_status": "available",
+    "source_mailing_updated_at_utc": "2026-12-10T08:53:54.295906+00:00",
+    "prices_historical": false,
     "price_status": "public_fixed_observation",
-    "price_rub": 491.57,
+    "price_rub": 479.74,
     "price_range_rub": [
-      491.57,
-      491.57
+      479.74,
+      479.74
     ],
-    "current_price_rub": null,
-    "historical_price_rub": 491.57,
+    "current_price_rub": 479.74,
+    "historical_price_rub": null,
     "original_price_rub": null,
     "sale_end_utc": "2026-12-16T18:00:00+00:00",
     "history_quality": "unverified",
@@ -502,9 +436,9 @@
     "discount_percent": 90,
     "sale_expiry_urgency": "later_or_unknown",
     "ranking_contract": "PURCHASE-V3-ONLY-V1",
-    "rank": 44,
+    "rank": 49,
     "offer_id": "Sub_30867",
-    "total_score": 42.7275,
+    "total_score": 42.7329,
     "score_max": 100,
     "components": {
       "anchor": 28.95,
@@ -514,7 +448,7 @@
       "history_position": 4,
       "rarity": 5,
       "comparable_savings": 0,
-      "price": 4.7775
+      "price": 4.7829
     },
     "personal_score_status": "historical",
     "personal_provenance": {
@@ -529,17 +463,17 @@
       "acceptance_commit": "8bf3ebf3e81b85d6595efb33285820bb308e2aa3",
       "fit_status": "fit"
     },
-    "snapshot_status": "stale",
-    "source_mailing_updated_at_utc": "2026-12-09T04:50:02.327793+00:00",
-    "prices_historical": true,
+    "snapshot_status": "available",
+    "source_mailing_updated_at_utc": "2026-12-10T08:53:54.295906+00:00",
+    "prices_historical": false,
     "price_status": "public_fixed_observation",
-    "price_rub": 33.37,
+    "price_rub": 32.57,
     "price_range_rub": [
-      33.37,
-      33.37
+      32.57,
+      32.57
     ],
-    "current_price_rub": null,
-    "historical_price_rub": 33.37,
+    "current_price_rub": 32.57,
+    "historical_price_rub": null,
     "original_price_rub": null,
     "sale_end_utc": "2026-12-13T17:00:00+00:00",
     "history_quality": "unverified",
@@ -556,18 +490,14 @@
     "fit": "moderate",
     "fit_evidence_state": null,
     "fit_evidence_confidence": null,
-    "fit_evidence_state_source": "legacy_ambiguous",
-    "play_role": "unresolved",
-    "play_role_confidence": "low",
-    "play_role_provenance": [
-      "no_title_specific_role_or_start_evidence"
-    ],
-    "relative_start_priority": "unresolved",
-    "relative_start_priority_confidence": "low",
-    "relative_start_priority_provenance": [
-      "no_title_specific_role_or_start_evidence"
-    ],
-    "play_priority_context_source": "unresolved",
+    "fit_evidence_state_source": null,
+    "play_role": null,
+    "play_role_confidence": null,
+    "play_role_provenance": [],
+    "relative_start_priority": null,
+    "relative_start_priority_confidence": null,
+    "relative_start_priority_provenance": [],
+    "play_priority_context_source": null,
     "decision": "МОЖНО БРАТЬ",
     "risk_level": "low",
     "risk_status": {
@@ -586,9 +516,9 @@
     "discount_percent": 90,
     "sale_expiry_urgency": "later_or_unknown",
     "ranking_contract": "PURCHASE-V3-ONLY-V1",
-    "rank": 53,
+    "rank": 57,
     "offer_id": "Sub_145019",
-    "total_score": 42.4063,
+    "total_score": 42.414,
     "score_max": 100,
     "components": {
       "anchor": 28.725,
@@ -598,21 +528,32 @@
       "history_position": 4,
       "rarity": 5,
       "comparable_savings": 0,
-      "price": 4.6813
+      "price": 4.689
     },
     "personal_score_status": "historical",
-    "personal_provenance": null,
-    "snapshot_status": "stale",
-    "source_mailing_updated_at_utc": "2026-12-09T04:50:02.327793+00:00",
-    "prices_historical": true,
+    "personal_provenance": {
+      "status": "provisional_last_accepted",
+      "refresh_pending": true,
+      "accepted_at_utc": "2026-12-09T08:17:46.469267+00:00",
+      "profile_semantic_sha256": "4246188081aa43d90720ec1ec0c6c57c931946c020dfff0c3ed3833f39824ccf",
+      "profile_pin_sha256": "422b627e6be0831d10d5f2d2703f6876140b29da202c2f0bf33ca4049c61aa13",
+      "dossier_path": "data/cache/dossier_v3/App_571310--9a56ddda568125b4fbfce3cc6dda5d8c02e50322fecf49f8ed2cc8e55c67e410.json",
+      "dossier_content_sha256": "1d542aea6b8f709ce46d934e4fcff8d4fb7e98f726f309f667f04caad47b3d7f",
+      "item_id": "c4cf1547fbad3c90fd1db495cbbb18f9eb2a373c08a463c656c6e09803429e36",
+      "acceptance_commit": "89bee7a9a029cf837d5eb308df2b9bb4dffcb48c",
+      "fit_status": "fit"
+    },
+    "snapshot_status": "available",
+    "source_mailing_updated_at_utc": "2026-12-10T08:53:54.295906+00:00",
+    "prices_historical": false,
     "price_status": "public_fixed_observation",
-    "price_rub": 47.8,
+    "price_rub": 46.65,
     "price_range_rub": [
-      47.8,
-      47.8
+      46.65,
+      46.65
     ],
-    "current_price_rub": null,
-    "historical_price_rub": 47.8,
+    "current_price_rub": 46.65,
+    "historical_price_rub": null,
     "original_price_rub": null,
     "sale_end_utc": "2026-12-13T17:00:00+00:00",
     "history_quality": "unverified",
@@ -657,7 +598,7 @@
     "ranking_contract": "PURCHASE-V3-ONLY-V1",
     "rank": 1,
     "offer_id": "Sub_773509",
-    "total_score": 51.7792,
+    "total_score": 51.8032,
     "score_max": 100,
     "components": {
       "anchor": 32.775,
@@ -667,7 +608,7 @@
       "history_position": 10,
       "rarity": 5,
       "comparable_savings": 0,
-      "price": 4.0042
+      "price": 4.0282
     },
     "personal_score_status": "historical",
     "personal_provenance": {
@@ -682,101 +623,21 @@
       "acceptance_commit": "1fc4b81cdfb0e1fbb5d94c2d92eb8e77afdc3599",
       "fit_status": "fit"
     },
-    "snapshot_status": "stale",
-    "source_mailing_updated_at_utc": "2026-12-09T04:50:02.327793+00:00",
-    "prices_historical": true,
+    "snapshot_status": "available",
+    "source_mailing_updated_at_utc": "2026-12-10T08:53:54.295906+00:00",
+    "prices_historical": false,
     "price_status": "public_fixed_observation",
-    "price_rub": 149.37,
+    "price_rub": 145.77,
     "price_range_rub": [
-      149.37,
-      149.37
+      145.77,
+      145.77
     ],
-    "current_price_rub": null,
-    "historical_price_rub": 149.37,
+    "current_price_rub": 145.77,
+    "historical_price_rub": null,
     "original_price_rub": null,
     "sale_end_utc": "2026-12-13T18:00:00+00:00",
     "history_quality": "record",
     "store_url": "https://store.steampowered.com/sub/773509/"
-  },
-  "Stronghold 2: Steam Edition": {
-    "personal_score": 36.7,
-    "score_precision": "deep_lite_ordinal",
-    "taste_points": 36.7,
-    "wishlist_points": 0.0,
-    "achievement_points": null,
-    "duration_points": null,
-    "risk_points": null,
-    "fit": "moderate",
-    "fit_evidence_state": null,
-    "fit_evidence_confidence": null,
-    "fit_evidence_state_source": null,
-    "play_role": null,
-    "play_role_confidence": null,
-    "play_role_provenance": [],
-    "relative_start_priority": null,
-    "relative_start_priority_confidence": null,
-    "relative_start_priority_provenance": [],
-    "play_priority_context_source": null,
-    "decision": "БРАТЬ СЕЙЧАС",
-    "risk_level": "medium",
-    "risk_status": {
-      "code": "no_confirmed_risk",
-      "label": "Подтверждённых персональных рисков не найдено",
-      "affects_early_priority": false,
-      "affects_score": false,
-      "serious_rank": 0,
-      "risk_level": "medium",
-      "has_described_risk": false,
-      "grounded_taste_negative_witness": false,
-      "score_penalty": 0
-    },
-    "risk_codes": [],
-    "wishlist": false,
-    "discount_percent": 75,
-    "sale_expiry_urgency": "later_or_unknown",
-    "ranking_contract": "PURCHASE-V3-ONLY-V1",
-    "rank": 94,
-    "offer_id": "Sub_213043",
-    "total_score": 39.9701,
-    "score_max": 100,
-    "components": {
-      "anchor": 27.525,
-      "additional_games": 0.0,
-      "playable_completeness": 0,
-      "library_novelty": 0.0,
-      "history_position": 4,
-      "rarity": 4.1667,
-      "comparable_savings": 0,
-      "price": 4.2784
-    },
-    "personal_score_status": "historical",
-    "personal_provenance": {
-      "status": "provisional_last_accepted",
-      "refresh_pending": true,
-      "accepted_at_utc": "2026-12-05T11:01:52.736525+00:00",
-      "profile_semantic_sha256": "84f356df7b07f8ce57585909bacf79407667cf040b4e2cdb698e565da27996da",
-      "profile_pin_sha256": "65a455b4b4837c96b2ad86019dedef49b38d056759cbf4cadf5bf8af4713335d",
-      "dossier_path": "data/cache/dossier_v3/App_40960--9a56ddda568125b4fbfce3cc6dda5d8c02e50322fecf49f8ed2cc8e55c67e410.json",
-      "dossier_content_sha256": "481c0d3f0695edf8696c6475e71e0294b02d9baa44b2d3af5e1593a659f84aa3",
-      "item_id": "0ecb8b1d700e0c4ef8534ff39d0ea9e461d70f156f6056c7157bc68f6bea1e57",
-      "acceptance_commit": "83c127b5c80c385e19c539a4d55aaeb1560ec0b3",
-      "fit_status": "fit"
-    },
-    "snapshot_status": "stale",
-    "source_mailing_updated_at_utc": "2026-12-09T04:50:02.327793+00:00",
-    "prices_historical": true,
-    "price_status": "public_fixed_observation",
-    "price_rub": 108.24,
-    "price_range_rub": [
-      108.24,
-      108.24
-    ],
-    "current_price_rub": null,
-    "historical_price_rub": 108.24,
-    "original_price_rub": null,
-    "sale_end_utc": "2026-12-12T16:00:00+00:00",
-    "history_quality": "unverified",
-    "store_url": "https://store.steampowered.com/sub/213043/"
   },
   "Stronghold Crusader 2": {
     "personal_score": 37.8,
@@ -817,7 +678,7 @@
     "ranking_contract": "PURCHASE-V3-ONLY-V1",
     "rank": 5,
     "offer_id": "Sub_81764",
-    "total_score": 50.2717,
+    "total_score": 50.2711,
     "score_max": 100,
     "components": {
       "anchor": 28.35,
@@ -825,9 +686,9 @@
       "playable_completeness": 6,
       "library_novelty": 0.0,
       "history_position": 4,
-      "rarity": 4.1667,
+      "rarity": 4.1111,
       "comparable_savings": 0.0,
-      "price": 2.715
+      "price": 2.77
     },
     "personal_score_status": "historical",
     "personal_provenance": {
@@ -842,17 +703,17 @@
       "acceptance_commit": "d1eac0809bd9d72d6290d5dffb70bf31c8fa3d09",
       "fit_status": "fit"
     },
-    "snapshot_status": "stale",
-    "source_mailing_updated_at_utc": "2026-12-09T04:50:02.327793+00:00",
-    "prices_historical": true,
+    "snapshot_status": "available",
+    "source_mailing_updated_at_utc": "2026-12-10T08:53:54.295906+00:00",
+    "prices_historical": false,
     "price_status": "public_fixed_observation",
-    "price_rub": 342.75,
+    "price_rub": 334.5,
     "price_range_rub": [
-      342.75,
-      342.75
+      334.5,
+      334.5
     ],
-    "current_price_rub": null,
-    "historical_price_rub": 342.75,
+    "current_price_rub": 334.5,
+    "historical_price_rub": null,
     "original_price_rub": null,
     "sale_end_utc": "2026-12-12T16:00:00+00:00",
     "history_quality": "unverified",
@@ -897,7 +758,7 @@
     "ranking_contract": "PURCHASE-V3-ONLY-V1",
     "rank": 3,
     "offer_id": "Sub_4375",
-    "total_score": 50.7116,
+    "total_score": 50.6704,
     "score_max": 100,
     "components": {
       "anchor": 28.35,
@@ -905,9 +766,9 @@
       "playable_completeness": 0,
       "library_novelty": 0.0,
       "history_position": 4,
-      "rarity": 4.1667,
+      "rarity": 4.1111,
       "comparable_savings": 4.8969,
-      "price": 4.4047
+      "price": 4.419
     },
     "personal_score_status": "historical",
     "personal_provenance": {
@@ -922,17 +783,17 @@
       "acceptance_commit": "83c127b5c80c385e19c539a4d55aaeb1560ec0b3",
       "fit_status": "fit"
     },
-    "snapshot_status": "stale",
-    "source_mailing_updated_at_utc": "2026-12-09T04:50:02.327793+00:00",
-    "prices_historical": true,
+    "snapshot_status": "available",
+    "source_mailing_updated_at_utc": "2026-12-10T08:53:54.295906+00:00",
+    "prices_historical": false,
     "price_status": "public_fixed_observation",
-    "price_rub": 89.29,
+    "price_rub": 87.15,
     "price_range_rub": [
-      89.29,
-      89.29
+      87.15,
+      87.15
     ],
-    "current_price_rub": null,
-    "historical_price_rub": 89.29,
+    "current_price_rub": 87.15,
+    "historical_price_rub": null,
     "original_price_rub": null,
     "sale_end_utc": "2026-12-12T16:00:00+00:00",
     "history_quality": "unverified",
