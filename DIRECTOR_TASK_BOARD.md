@@ -5,6 +5,9 @@
 
 `DIRECTOR_HANDOFF_CURRENT.md` is the required compact entry point for the next Director chat. Do not reconstruct context by broadly scanning GitHub; read the handoff + current top Board state, then inspect only exact files needed for the user's current request.
 
+## ПРИЁМКА — восстановление свежести сайта штатным циклом, 2026-12-10
+- `site-nightly-commercial-freshness-recovery-20261210-01` — complete; report-only #938 HEAD b4846d354f0ee73311857c483e296ec12b941e83. Scheduled 48508087288 started 08:48 UTC Dec10, source 08:53:54 UTC; feed/pre-AI schema3 COMPLETE (6+15+42 Steam batches, 1 FX), fresh visual and Pages success. Latest exact live readback 48528297694/job149089814357 at 10:49:58 UTC: 100 V3 offers, 82 current Lite/18 provisional, fresh exact live. #933 fresh-source transition validated; no source fix, manual dispatch or schedule change. Cause of GitHub schedule delay unknown; no independent browser check. ЧАТ 2 свободен. #939 merged cb3e31511e7e105f93e246e8efa6b8159d359078; ЧАТ 1 свободен.
+
 ## ПРИЁМКА — актуальность Deep Lite на период скидки, 2026-12-10
 - `deep-lite-sale-episode-profile-refresh-01` — complete (source acceptance). #937 exact HEAD aefeef66e1d8f26671eb6fa564dd70bce6a289a9, 16/16 required workflows success, merged be56ea73b77825a884bcdaf6d6dd76edb932e3bb. Frozen census 358→174 ready, 130 protected same-sale, 54 unknown held, 277 definitive current; no confirmed new sale on fixture. Original score/provenance, non-profile gates, owner-authorized partial old-profile RESUME submission, and dedicated regression checks preserved. Full visual core 363/420s; cumulative receipt-history growth remains documented, no new storage/schedule. No actual Library submission or production acceptance claimed; unknown sale boundary may persist. ЧАТ 1 свободен.
 - #936 registration merged d8d352c26ce041634df12f84d45e90516dc7528d; independent site incident task remains assigned, no alteration of its registry status here.
