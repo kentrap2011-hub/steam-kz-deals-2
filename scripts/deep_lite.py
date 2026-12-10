@@ -576,6 +576,7 @@ def build_work(source=None, current_state=None, at=None, *, verified_inflight=No
         "items": out, "blocked": blocked,
     }
     if (cfg.get("sale_episode_policy") or {}).get("contract") == "DEEP-LITE-SALE-EPISODE-V1":
+        manifest["sale_observation_sha256"] = sha256(load(ROOT / "data/production/pre_ai/store_snapshot.json"))
         bindings = {entry["item_id"]: item["sale_episode_binding"]
                     for entry, item in matches.values() if item.get("sale_episode_binding")}
         if bindings:
