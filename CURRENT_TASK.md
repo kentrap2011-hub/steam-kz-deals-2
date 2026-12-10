@@ -1,3 +1,8 @@
+## ЧАТ 1 — Deep Lite sale-episode profile refresh (2026-12-10)
+
+- Registration #935 merged. Source branch `implement/deep-lite-sale-episode-profile-refresh-01`; frozen main census `ca732126d29a8f2fe85d65628cc8058c3081ca4b`. Owner-approved source-only work. Shared eligibility/manifest temporal anchor, original-pin historical intake, site status and tests prepared. Source report `reviews/worker_reports/deep-lite-sale-episode-profile-refresh-01.md`.
+- Status needs_fix: exact-head offline CI and real frozen census pending; preexisting unsealed RESUME old-calibration continuation requires exact original-plan recovery and agreed handling of an incomplete batch. No production/deploy/semantic dispatch, no state writes, no schedule or transport threshold change, no self merge. Preserve all concurrent handoffs.
+
 ## Deep Lite RESUME — owner minimal transport correction (2026-12-09)
 
 - Source branch `fix/deep-lite-resume-minimal-transport-20261209`; implementation complete, Code Mode synthetic mixed legacy/new transport smoke PASS. Exact final HEAD CI and Director review/merge pending. No production execution, live Library mutation, schedule or scoring change.
