@@ -501,9 +501,9 @@ def _sale_snapshot(doc):
     return deep_lite.utc(doc["observed_at_utc"])
 
 
-def _sale_fact(doc, appid):
+def _sale_fact(doc, appid, *, observed=None):
     key = "App_" + appid
-    observed = _sale_snapshot(doc)
+    observed = observed if observed is not None else _sale_snapshot(doc)
     active = doc["entries"].get(key)
     inactive = doc["inactive_entries"].get(key)
     row = active if active is not None else inactive
@@ -546,14 +546,14 @@ def _sale_archive(head, since):
     for commit in commits:
         try:
             doc = _committed_json(commit, STORE_SNAPSHOT_PATH)
-            _sale_snapshot(doc)
-            out.append(doc)
+            stamp = _sale_snapshot(doc)
+            out.append((stamp, doc))
         except (ValueError, KeyError, TypeError, OSError, subprocess.CalledProcessError):
             continue
     return tuple(out)
 
 
-def sale_episode_context(at):
+def sale_episode_context(at, earliest=None):
     """Existing immutable Git history plus the bound current producer snapshot."""
     from datetime import timedelta
     try:
@@ -567,8 +567,11 @@ def sale_episode_context(at):
                 or deep_lite.load(ROOT / "data/production/mailing/index.json").get("source_updated_at_utc") != source):
             return None
         head = _git("rev-parse", "HEAD").decode().strip()
-        since = (observed - timedelta(days=SALE_LOOKBACK_DAYS + 2)).date().isoformat()
-        return current, _sale_archive(head, since), at
+        lower = observed - timedelta(days=SALE_LOOKBACK_DAYS)
+        if earliest is not None:
+            lower = max(lower, min(earliest, observed))
+        since = (lower - timedelta(days=2)).date().isoformat()
+        return current, _sale_archive(head, since), at, _previous_episode_bindings(head)
     except (ValueError, KeyError, TypeError, OSError, subprocess.CalledProcessError):
         return None
 
@@ -584,7 +587,7 @@ def classify_sale_episode(appid, accepted_at, context):
     from zoneinfo import ZoneInfo
     if context is None:
         return {"relation": "unknown", "reason": "current_sale_snapshot_unproved"}
-    current, archive, at = context
+    current, archive, at = context[:3]
     try:
         accepted = deep_lite.utc(accepted_at) if isinstance(accepted_at, str) else accepted_at
         current_fact = _sale_fact(current, appid)
@@ -593,8 +596,8 @@ def classify_sale_episode(appid, accepted_at, context):
                 or at - observed > timedelta(hours=24) or (end and end <= at)):
             return {"relation": "unknown", "reason": "current_exact_app_sale_unproved"}
         facts = {}
-        for doc in (*archive, current):
-            fact = _sale_fact(doc, appid)
+        for stamp, doc in (*archive, (observed, current)):
+            fact = _sale_fact(doc, appid, observed=stamp)
             if fact[1] > observed:
                 continue
             prior = facts.get(fact[1])
@@ -692,3 +695,80 @@ def profile_only_input(original, current, old_work, current_work, source_item):
     except (ValueError, KeyError, TypeError, OSError):
         return False
 
+@lru_cache(maxsize=2)
+def _previous_episode_bindings(head):
+    """Reuse a binding only from the last canonical writer's immutable work.
+
+    The binding supplies a temporal anchor, never semantic authority: caller
+    still verifies original accepted receipt and exact non-profile inputs.
+    """
+    work_path = "data/production/pre_ai/deep_lite_work.json"
+    try:
+        rev = _git("log", "--first-parent", "-1", "--format=%H", head, "--", work_path).decode().strip()
+        if (not rev or _git("show", "-s", "--format=%ae", rev).decode().strip()
+                != "steam-kz-bot@users.noreply.github.com"
+                or _git("show", "-s", "--format=%s", rev).decode().strip()
+                != "data(deep-lite): ingest independent exact-bound one-pass results"):
+            return {}
+        doc = _committed_json(rev, work_path)
+        verified = _historical_manual_candidate(doc, doc.get("manual_manifest_id"),
+                                                  doc.get("manual_submission_path"))
+        if not verified:
+            return {}
+        bindings = verified.get("sale_episode_bindings")
+        return bindings if isinstance(bindings, dict) else {}
+    except (ValueError, KeyError, TypeError, OSError, subprocess.CalledProcessError):
+        return {}
+
+
+def _binding_key(appid, stamp):
+    return deep_lite.sha256({"contract": "DEEP-LITE-SALE-EPISODE-V1",
+                             "app": "App_" + appid, "protected_since": stamp})
+
+
+def prior_episode_anchor(entry, context):
+    """Never infer a new pin from an unverified historical or current row."""
+    if context is not None and len(context) > 3:
+        b = context[3].get(entry["item_id"])
+        if (isinstance(b, dict) and b.get("appid") == entry["appid"]
+                and b.get("accepted_item_id") == entry["item_id"]
+                and b.get("accepted_profile_semantic_sha256") == entry["profile_semantic_sha256"]):
+            try:
+                stamp = deep_lite.utc(b["protected_since_observed_at_utc"])
+                if (b["episode_id"] == _binding_key(entry["appid"], stamp.isoformat())
+                        and stamp <= context[2]):
+                    return stamp
+            except (ValueError, KeyError, TypeError):
+                pass
+    return deep_lite.utc(entry["accepted_at_utc"])
+
+
+def bind_current_episode(entry, context, relation=None, *, exact_profile=False):
+    """Pin an accepted result to an observed current sale without changing it.
+
+    An exact-profile result may be reused at the start of a new observed sale.
+    A different-profile result can be bound only to proved continuity.
+    """
+    if context is None:
+        return None
+    try:
+        current, _, at = context[:3]
+        kind, observed, end = _sale_fact(current, entry["appid"])
+        if kind != "active" or observed > at or (end and end <= at):
+            return None
+        anchor = prior_episode_anchor(entry, context)
+        relation = relation or classify_sale_episode(entry["appid"], anchor, context)
+        if relation["relation"] == "same":
+            stamp = relation["original_observed_at_utc"]
+        elif exact_profile:
+            stamp = observed.isoformat()
+        else:
+            return None
+        return {"contract": "DEEP-LITE-SALE-EPISODE-V1",
+                "appid": entry["appid"], "accepted_item_id": entry["item_id"],
+                "accepted_profile_semantic_sha256": entry["profile_semantic_sha256"],
+                "protected_since_observed_at_utc": stamp,
+                "episode_id": _binding_key(entry["appid"], stamp),
+                "current_observed_at_utc": observed.isoformat()}
+    except (ValueError, KeyError, TypeError, OSError):
+        return None
