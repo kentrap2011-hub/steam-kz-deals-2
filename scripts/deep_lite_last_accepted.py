@@ -391,22 +391,32 @@ def compatible_current_evidence(entry, current_item, current_work, context, *, s
         if sale_source is None and any(entry.get(k) != current_item.get(k)
                for k in deep_lite.IDENTITY_FIELDS if k != "profile_pin_sha256"):
             return None
-        old_work = _acceptance_work(commit)
         original_work, batch = _original_manual_work(commit, entry["source_path"])
-        if _verified_profile(old_work) != _verified_profile(original_work):
+        original_items = [i for i in original_work["items"] if i.get("item_id") == key]
+        if len(original_items) != 1:
             return None
+        original = original_items[0]
+        if entry.get("sale_inflight_acceptance"):
+            if sale_source is None or not _verify_inflight_acceptance(
+                    commit, entry, original_work, original, sale_source):
+                return None
+            old_work, old = original_work, original
+        else:
+            old_work = _acceptance_work(commit)
+            if _verified_profile(old_work) != _verified_profile(original_work):
+                return None
+            old_items = [i for i in old_work["items"] if i.get("item_id") == key]
+            if len(old_items) != 1:
+                return None
+            old = old_items[0]
         if sale_source is None and _verified_profile(old_work) != _verified_profile(current_work):
             return None
-        old_items = [i for i in old_work["items"] if i.get("item_id") == key]
-        original_items = [i for i in original_work["items"] if i.get("item_id") == key]
-        if len(old_items) != 1 or len(original_items) != 1:
-            return None
-        old, original = old_items[0], original_items[0]
         if (any(entry.get(k) != old.get(k) for k in deep_lite.IDENTITY_FIELDS)
                 or entry["title"] != old["title"]
                 or not deep_lite._same_manual_input(original, old, original_work, old_work)):
             return None
-        if sale_source is None:
+        changed = _verified_profile(old_work) != _verified_profile(current_work)
+        if sale_source is None or not changed:
             same_input = deep_lite._same_manual_input(old, current_item, old_work, current_work)
         else:
             same_input = profile_only_input(old, current_item, old_work, current_work, sale_source)
@@ -453,7 +463,7 @@ def compatible_current_evidence(entry, current_item, current_work, context, *, s
                                        entry["appid"], entry["title"], entry["accepted_at_utc"]):
             return None
         return {
-            "contract": ("DEEP-LITE-SALE-EPISODE-V1" if sale_source is not None
+            "contract": ("DEEP-LITE-SALE-EPISODE-V1" if changed
                          else "DEEP-LITE-CURRENT-EQUIVALENCE-V1"),
             "acceptance_commit": commit,
             "original_manifest_id": original_work["manual_manifest_id"],
@@ -644,7 +654,7 @@ def classify_sale_episode(appid, accepted_at, context):
     except (ValueError, KeyError, TypeError, OSError):
         return {"relation": "unknown", "reason": "invalid_sale_evidence"}
 
-def profile_only_input(original, current, old_work, current_work, source_item):
+def profile_only_input(original, current, old_work, current_work, source_item, *, verify_current_source=True):
     """Prove every non-profile field and rederive both normal authorizations.
 
     The current full upstream item is already selected through canonical Dossier
@@ -672,7 +682,7 @@ def profile_only_input(original, current, old_work, current_work, source_item):
             return False
         if source_item.get("work_mode") != "normal_first_pass":
             return False
-        if deep_lite._lite_item(source_item) != {k: v for k, v in current.items() if k != "reference_anchors"}:
+        if verify_current_source and deep_lite._lite_item(source_item) != {k: v for k, v in current.items() if k != "reference_anchors"}:
             return False
         for item, work, profile in ((original, old_work, old_profile), (current, current_work, new_profile)):
             if (item["profile_pin_sha256"] != work["profile_pin"]["pin_sha256"]
@@ -772,3 +782,71 @@ def bind_current_episode(entry, context, relation=None, *, exact_profile=False):
                 "current_observed_at_utc": observed.isoformat()}
     except (ValueError, KeyError, TypeError, OSError):
         return None
+
+@lru_cache(maxsize=32)
+def _acceptance_source(commit):
+    return _committed_json(commit + "^", "data/production/pre_ai/progressive_pass2_work.json")
+
+
+@lru_cache(maxsize=32)
+def _historical_sale_context(commit, at, earliest):
+    from datetime import timedelta
+    current = _committed_json(commit + "^", STORE_SNAPSHOT_PATH)
+    observed = _sale_snapshot(current)
+    if observed > at or at - observed > timedelta(hours=24):
+        return None
+    source = current["discovery_source_updated_at_utc"]
+    for path, field in (("data/production/manifest.json", "updated_at_utc"),
+                        ("data/production/shortlist/index.json", "source_updated_at_utc"),
+                        ("data/production/mailing/index.json", "source_updated_at_utc")):
+        if _committed_json(commit + "^", path).get(field) != source:
+            return None
+    since = (max(observed - timedelta(days=SALE_LOOKBACK_DAYS), min(earliest, observed))
+             - timedelta(days=2)).date().isoformat()
+    return current, _sale_archive(commit + "^", since), at
+
+
+def _verify_inflight_acceptance(commit, entry, original_work, original, current_source):
+    """Independently recover original and acceptance-time authorization.
+
+    The writer may have rebuilt the current queue in the same transaction,
+    so the parent work file need not contain that new manifest. Its durable
+    canonical PASS2 source and the actual writer receipt remain authoritative.
+    """
+    proof = entry["sale_inflight_acceptance"]
+    if proof.get("contract") != "DEEP-LITE-SALE-INFLIGHT-V1":
+        return False
+    origin = proof["original_work_commit"]
+    if not isinstance(origin, str) or not re.fullmatch(r"[a-f0-9]{40}", origin):
+        return False
+    _git("merge-base", "--is-ancestor", origin, commit + "^")
+    source_origin = _git("log", "--first-parent", "--diff-filter=A", "-1",
+                         "--format=%H", commit + "^", "--", entry["source_path"]).decode().strip()
+    if not source_origin:
+        return False
+    _git("merge-base", "--is-ancestor", origin, source_origin + "^")
+    pinned = _committed_json(origin, "data/production/pre_ai/deep_lite_work.json")
+    if _historical_manual_candidate(pinned, original_work["manual_manifest_id"],
+                                    entry["source_path"]) != original_work:
+        return False
+    issued = deep_lite.utc(_git("show", "-s", "--format=%cI", origin).decode().strip())
+    accepted = deep_lite.utc(entry["accepted_at_utc"])
+    if issued.isoformat() != proof["issued_at_utc"] or issued > accepted:
+        return False
+    old_source = _acceptance_source(commit)
+    candidate = proof["accepted_against_item"]
+    if (deep_lite.sha256(old_source) != proof["accepted_against_source_work_sha256"]
+            or not isinstance(candidate, dict)
+            or candidate["item_id"] != proof["accepted_against_item_id"]
+            or candidate["work_id"] != proof["accepted_against_work_id"]
+            or candidate["profile_pin_sha256"] != proof["accepted_against_profile_pin_sha256"]
+            or not HASH.fullmatch(proof["accepted_against_manifest_id"])):
+        return False
+    if not profile_only_input(original, candidate, original_work, old_source,
+                              current_source, verify_current_source=False):
+        return False
+    episode = classify_sale_episode(entry["appid"], issued,
+                                    _historical_sale_context(commit, accepted, issued))
+    return (episode["relation"] == "same"
+            and episode["episode_id"] == proof["sale_episode_id"]
+            and episode["current_observed_at_utc"] == proof["sale_observed_at_utc"])
