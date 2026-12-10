@@ -488,7 +488,8 @@ class SaleEpisode(unittest.TestCase):
         active = {key: row} if status == "active" else {}
         inactive = {}
         if status == "no_sale":
-            inactive[key] = dict(key=key, appid=appid, reason="no_active_discounted_purchase_option")
+            inactive[key] = dict(key=key, appid=appid, reason="observed_option_is_not_an_active_paid_discount",
+                                 observed_discount_percent=0, observed_final_kzt=price)
         elif status == "outside_budget":
             inactive[key] = dict(key=key, appid=appid,
                 reason="observed_option_outside_paid_50_percent_4500_kzt_scope",
