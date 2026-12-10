@@ -93,15 +93,98 @@ def comparable_view(value):
     return value
 
 
-def compare_full_view(results,out,clock):
+def freeze_personal_input(source, clock):
+    """Build the actual complete pre-cap personal input once, at replay time.
+
+    The legacy optional historical audit ran only for some PRs and wrote its
+    handoff only for schemas 1/2. Neither condition is authority for this
+    schema-3 comparison. Capture directly at the existing producer boundary,
+    before commercial scoring, using only private temporary visual output.
+    No extra collection, profile/media request or production write.
+    """
+    import os
+    import requests
+    import deep_lite
+    import build_final_visual_payload as producer
+    import collect_purchase_archive_history_v3 as archive
+    import progressive_personalization as progressive
+
+    visual_path=producer.OUT
+    previous=pub.model.load(visual_path)
+    visual_digest=pub.digest(visual_path)
+    state_digest=deep_lite.sha256(deep_lite.state())
+    canonical_payload=pub.model.load(pub.PRE/'chatgpt_payload.json')
+    assert canonical_payload['source_mailing_updated_at_utc']==source, 'personal/commercial source mismatch'
+
+    class FrozenDateTime(datetime):
+        @classmethod
+        def now(cls,tz=None):
+            return clock.astimezone(tz) if tz else clock.replace(tzinfo=None)
+
+    class Captured(Exception):
+        pass
+
+    captured=[]
+    def capture(ready,items,payload,now):
+        assert now==clock and payload==canonical_payload
+        assert ready['source_mailing_updated_at_utc']==source
+        assert ready['items']==items
+        ids=[row['id'] for row in items]
+        assert len(ids)==len(set(ids)) and len(ids)>100, 'expected full pre-cap scope'
+        captured.append({'items':copy.deepcopy(items),'payload':copy.deepcopy(payload),
+                         'previous':previous})
+        raise Captured()
+
+    with tempfile.TemporaryDirectory(prefix='v3-personal-replay-') as td, ExitStack() as stack:
+        output=Path(td)/'current.json'
+        output.write_text(json.dumps(previous),encoding='utf-8')
+        stack.enter_context(patch.object(producer,'OUT',output))
+        stack.enter_context(patch.object(producer.base_builder.visual_builder,'OUT',output))
+        stack.enter_context(patch.dict(os.environ,{'FORCE_VISUAL_BUILD':'1',
+            'GIVEAWAY_VISUAL_REFRESH_ONLY':'0','COMMERCIAL_VISUAL_REFRESH_ONLY':'0'}))
+        stack.enter_context(patch.object(pub,'attach_view',side_effect=capture))
+        stack.enter_context(patch.object(pub,'collect_in_existing_step',side_effect=AssertionError('unexpected collection')))
+        stack.enter_context(patch.object(producer.base_builder.visual_builder,'storebrowse_media',return_value={}))
+        stack.enter_context(patch.object(producer.base_builder.visual_builder,'practical_facts',return_value={}))
+        stack.enter_context(patch.object(producer.refiner,'fetch_bound_profile',return_value=(None,None)))
+        # Profile content-change dates are diagnostic fields, not scoring
+        # inputs. Use the actual fail-closed provenance implementation with
+        # an offline source error: unknown remains None, never a fake date.
+        dates=progressive.progressive_profile_content_dates
+        dates._attested_date.cache_clear()
+        stack.callback(dates._attested_date.cache_clear)
+        stack.enter_context(patch.object(dates,'_get',side_effect=OSError('offline profile date provenance')))
+
+        stack.enter_context(patch.object(producer.priority_ranking,'build_purchase_breakdown',
+                                         side_effect=AssertionError('legacy purchase scoring forbidden')))
+        stack.enter_context(patch.object(urllib.request,'urlopen',side_effect=AssertionError('unexpected personal input HTTP')))
+        stack.enter_context(patch.object(requests.sessions.Session,'request',side_effect=AssertionError('unexpected personal input HTTP')))
+        for module in (producer,producer.base_builder,producer.base_builder.visual_builder,
+                       progressive,producer.priority_ranking,producer.commercial_refresh,deep_lite):
+            if hasattr(module,'datetime'):
+                stack.enter_context(patch.object(module,'datetime',FrozenDateTime))
+        try:
+            producer.main()
+        except Captured:
+            pass
+    assert len(captured)==1, 'full producer did not reach personal projection boundary'
+    assert pub.digest(visual_path)==visual_digest
+    assert deep_lite.sha256(deep_lite.state())==state_digest
+    result=captured[0]
+    result['archive']=archive.collect(clock)
+    assert result['archive']['as_of']==clock.isoformat()
+    print('V3_FROZEN_PERSONAL_INPUT_READY',len(result['items']),source,clock.isoformat(),flush=True)
+    return result
+
+
+def compare_full_view(results,clock):
     import build_final_visual_payload as producer
     import build_pre_ai_chatgpt_payload as consumer
     import commercial_reconsideration_bridge as bridge
     import apply_fixed_package_purchase_options as package_options
-    handoff=out/'v3-frozen-personal-input.json'
-    if not handoff.is_file():
-        raise AssertionError('missing frozen personal full-scope input; cannot claim full view parity')
-    inputs=pub.model.load(handoff)
+    source=results['old']['doc']['scope']['source']
+    assert source==results['new']['doc']['scope']['source']
+    inputs=freeze_personal_input(source,clock)
     family=pub.model.load(consumer.FAMILIES)
     taste=pub.model.load(consumer.TASTE)
     deals=pub.model.load(consumer.DEALS)
@@ -285,7 +368,7 @@ def replay(capture,actual,out):
             assert new['calls']['steam']<=65
             assert sum(v for k,v in new_phases.items() if k!='store_content_collection')<=59
         with patch.object(urllib.request,'urlopen',side_effect=AssertionError('unexpected scoring HTTP')):
-            compare_full_view(results,out,clock)
+            compare_full_view(results,clock)
         assert not calls
         print('V3_REAL_RESPONSE_PARITY',json.dumps({
             'source':source,'clock':clock.isoformat(),'real_capture_batches':len(capture.batches),

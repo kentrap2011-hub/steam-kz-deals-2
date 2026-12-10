@@ -21,13 +21,14 @@
     "no_fast_authority_after_cutover": true,
     "previous_deep_v2_frozen": true,
     "no_unaccepted_dossier": true,
-    "profile_and_dossier_content_changes_invalidate_result": true,
     "score": "deep_fit_0_to_56_plus_wishlist_0_or_4_plus_purchase_0_to_40",
     "no_fake_precision": true,
     "no_extra_scheduled_dossier_worker": true,
     "work_queue_never_analyzed_appids_first_stable_within_groups": true,
     "preserve_batch_relative_order": true,
-    "no_automatic_pilot_promotion": true
+    "no_automatic_pilot_promotion": true,
+    "dossier_content_changes_invalidate_result": true,
+    "profile_content_changes_invalidate_only_on_confirmed_new_sale": true
   },
   "sources": {
     "work": "data/production/pre_ai/progressive_pass2_work.json",
@@ -125,7 +126,7 @@
       "ordinal scoring",
       "canonical persistence"
     ],
-    "inflight_manifest_policy": "recover_pre_submission_committed_work_validate_original_anchors_accept_only_identical_current_per_game_inputs_and_byte_identical_profile_repins",
+    "inflight_manifest_policy": "recover pre-submission committed work and validate original anchors; byte-identical profile repins remain valid; profile-content drift requires independently proved original authorization, same sale and unchanged non-profile inputs; preserve original profile and manifest",
     "pilot_results_never_seed_production": true,
     "work_serialization": {
       "format": "DEEP-LITE-WORK-V1-shared-reference-anchors",
@@ -146,14 +147,15 @@
       "profile_and_dossier_changes": "new exact input key; retain prior history",
       "queue_drift": "same calibration: reuse exact checkpoints and rebind current plan; only exact current inputs count toward each submission",
       "anchor_drift": "reuse unchanged qualitative evidence and fit status; compare placement in current anchors without repeat full analysis",
-      "transport": "one actual assembly of saved current rows and one create-only DEEP-LITE-MANUAL-BATCH-V1 write; no per-game readback, local QA, batch checksum, history lookup, ready-file duplication or acceptance polling; old already-sealed journals retain their legacy compatibility path; GitHub owns validation, acceptance and next work",
+      "transport": "one actual assembly of saved current rows and one create-only DEEP-LITE-MANUAL-BATCH-V1 write; no per-game readback, local QA, batch checksum, ordinary-start history lookup, ready-file duplication or acceptance polling; old already-sealed journals retain their legacy compatibility path; GitHub owns validation, acceptance and next work",
       "submission_batch_size": 40,
-      "submission_selection": "first up to 40 exact current unsubmitted checkpoints in durable completion sequence, transmitted in established comparative order; submit a smaller final remainder only when current scope is exhausted; historical or stale checkpoints do not count",
-      "journal_filename": "YYYY-MM-DD_HH-mm-ssZ_light-<sequence>-<input_key>-<higher_level_index>-<lower_level_index>-<before_key_or_end>.json; sequence gaps allowed; no new hash chain; old checkpoint and sealed filenames remain readable",
+      "submission_selection": "first up to 40 exact current unsubmitted checkpoints in durable completion sequence; smaller final remainder when scope exhausted; owner-approved exception 2026-12-10: close nonempty <=40 saved old-profile cohort under one proved original committed manifest on actual profile-content change, with GitHub alone deciding same-sale intake; never relabel old results or analyze more games against old profile",
+      "journal_filename": "YYYY-MM-DD_HH-mm-ssZ_light-<sequence>-<input_key>-<higher_level_index>-<lower_level_index>-<before_key_or_end>-pin-<immutable_main_sha>.json; sequence gaps allowed; prior unpinned light, checkpoint and sealed filenames readable",
       "failed_save": "record explicit upload failure, continue without readback or retry; later metadata recovery and actual assembly determine saved rows",
       "owner_transport_correction": "2026-12-09: remove analyst-side verification and delegate acceptance to GitHub; do not reduce semantic depth",
       "exclusive_manual_worker": true,
-      "no_new_schedule_or_scoring": true
+      "no_new_schedule_or_scoring": true,
+      "old_profile_closure": "metadata-only selection; use immutable filename pin, or one bounded exceptional lookup of prior canonical writer commits for unpinned #929 files; exact original calibration and all saved input keys required; if no exact plan, ambiguous, or surplus, preserve folder and report; original create-only submission; no polling/retry or full history replay"
     }
   },
   "publication_authority": {
@@ -164,12 +166,12 @@
       "contract": "DEEP-LITE-CURRENT-EQUIVALENCE-V1",
       "authorization": "WORKER_TASK_DEEP_LITE_COMPATIBLE_ACCEPTED_REUSE_01.md",
       "supersedes": "strict_exact_profile_dossier_work_and_receipt_unchanged_for_current_read_only_selection_only",
-      "semantic_identity": "same canonical profile repository/path/blob/content/bytes and semantic bindings, exact appid/product/work/context/fingerprint/Dossier/authorization",
+      "semantic_identity": "exact product/context/fingerprint/Dossier/authorization and original immutable profile; exact current profile or separately proved profile-only derived-ID drift during the same observed sale",
       "provenance": "original committed writer acceptance, original committed batch and manifest, acceptance-time work and original calibration, original row and current valid Dossier",
       "reuse": "definitive only; original points, acceptance, order, identity and receipts immutable; current proof projected separately",
       "selection": "shared GitHub-owned work exclusion, current anchors and publication; invalid same-item collision blocked, no reissue",
-      "transport": "existing exact new-submission and in-flight validation unchanged",
-      "invalidation": "changed content/model/context/Dossier/authorization or absent/invalid/ambiguous proof remains non-current",
+      "transport": "exact new-submission and original receipt validation; limited separately proved same-sale original-pin intake under sale_episode_policy",
+      "invalidation": "changed model/context/Dossier/authorization or absent/invalid/ambiguous acceptance proof remains non-current; profile-only drift follows sale_episode_policy",
       "no_new_state_scheduler_attempt_or_scoring": true
     },
     "provisional": "last_definitive_accepted_deep_lite_exact_product_only",
@@ -181,5 +183,20 @@
     "invalid_or_ambiguous_evidence": "fail_closed",
     "provenance": "original_profile_dossier_acceptance_and_refresh_pending",
     "authorization": "WORKER_TASK_DEEP_LITE_LAST_ACCEPTED_PUBLICATION_01.md"
+  },
+  "sale_episode_policy": {
+    "contract": "DEEP-LITE-SALE-EPISODE-V1",
+    "authorization": "WORKER_TASK_DEEP_LITE_SALE_EPISODE_PROFILE_REFRESH_01.md",
+    "owner": "github_control_plane",
+    "assessment": "latest definitive canonically accepted exact game assessment; original score, receipt, profile and comparison remain immutable",
+    "commercial_evidence": "existing exact typed App Store snapshots and immutable Git history; package-only observations and earliest selected-option expiry are not whole-App absence proof; no additional requests",
+    "same_sale": "retain current accepted assessment through profile-content changes; price, percent, offer switch and observed end extension do not alone open a new episode",
+    "new_sale": "explicit verified non-discounted paid App observation followed by a current exact active observation, or independently proved whole-App expiry boundary; do not infer whole-App expiry from the earliest stacked selected-offer end",
+    "unknown": "do not claim current sale or a new sale from missing, stale, incomplete or ambiguous evidence; hold a proved profile-only refresh pending evidence rather than reissue indefinitely",
+    "non_profile": "all original acceptance, exact product, model, semantic context, current valid Dossier and authorization checks remain mandatory",
+    "publication": "shared eligibility controls current work, calibration and site current status; identify protected original profile separately from latest profile",
+    "transport": "original authorized manifest only; preserve #929 minimal transport and normal 40 or final exhausted scope; owner-approved 2026-12-10: close partial old-profile cohort under original proved manifest, preserve original anchors and profile, GitHub validates same sale; no new work on old profile",
+    "no_new_queue_scheduler_writer_requests_or_score_formula": true,
+    "current_for_sale_seeds_anchors_and_completion": true
   }
 }

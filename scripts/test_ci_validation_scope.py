@@ -181,5 +181,105 @@ class ResumeScopeTests(unittest.TestCase):
             self.assertIn(f'- "{path}"', workflow)
 
 
+class PurchaseLiveScopeTests(unittest.TestCase):
+    def test_exact_lite_and_ui_changes_keep_live_audit_off(self):
+        for paths in (["scripts/deep_lite.py"], ["web/app.js"],
+                      ["scripts/test_purchase_v3_publication.py"],
+                      ["scripts/deep_lite_last_accepted.py", "config/deep_lite_contract.json",
+                       "scripts/build_site_status.py", "web/progressive-personalization-ui.js"]):
+            self.assertFalse(scope.full_purchase_live(paths), paths)
+
+    def test_collector_projector_and_unknown_keep_full(self):
+        for path in ("scripts/collect_commercial_snapshot_v3.py",
+                     "scripts/build_pre_ai_store_snapshot.py", "scripts/build_pre_ai_fx_snapshot.py",
+                     "scripts/collect_purchase_offer_v3_shadow.py",
+                     "scripts/purchase_offer_model_v3_shadow.py", "scripts/purchase_v3_publication.py",
+                     "scripts/build_final_visual_payload.py", "scripts/priority_ranking.py",
+                     "scripts/collect_purchase_archive_history_v3.py",
+                     "config/steam_owned_library.json", "config/purchase_v3_publication.json",
+                     "scripts/unknown.py", "data/production/pre_ai/store_snapshot.json"):
+            self.assertTrue(scope.full_purchase_live(["scripts/deep_lite.py", path]), path)
+        self.assertTrue(scope.full_purchase_live([]))
+        self.assertTrue(scope.full_purchase_live(["scripts/ci_validation_scope.py"]))
+
+    def test_shared_contract_and_replay_harness_require_exact_proof(self):
+        paths=["scripts/deep_lite.py", scope.RESUME_OWNERSHIP, scope.PURCHASE_PARITY_HARNESS]
+        self.assertTrue(scope.full_purchase_live(paths, ownership_proved=True))
+        self.assertTrue(scope.full_purchase_live(paths, harness_proved=True))
+        self.assertFalse(scope.full_purchase_live(paths, ownership_proved=True, harness_proved=True))
+        self.assertTrue(scope.full_purchase_live([scope.PURCHASE_PARITY_HARNESS], harness_proved=True))
+
+    def test_missing_diff_or_proof_fails_closed(self):
+        with patch.object(scope, "purchase_checked_out_paths", return_value=[]):
+            self.assertTrue(scope.purchase_live_scope())
+        with patch.object(scope, "purchase_checked_out_paths", side_effect=OSError("missing")):
+            self.assertTrue(scope.purchase_live_scope())
+
+
+    def test_real_git_forward_base_drift_ignores_only_already_merged_changes(self):
+        import json
+        import os
+        import subprocess
+        import tempfile
+        from pathlib import Path
+
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            repo = root / "repo"
+            repo.mkdir()
+            event = root / "event.json"
+            def git(*args):
+                return subprocess.check_output(
+                    ["git", "-C", str(repo), *args], text=True,
+                    stderr=subprocess.DEVNULL).strip()
+            def commit(path, value):
+                target = repo / path
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_text(value, encoding="utf-8")
+                git("add", path)
+                git("commit", "-qm", value)
+                return git("rev-parse", "HEAD")
+            git("init", "-q", "-b", "main")
+            git("config", "user.name", "CI scope test")
+            git("config", "user.email", "ci-scope@example.invalid")
+            base = commit("README.md", "initial")
+            git("checkout", "-qb", "feature")
+            head = commit("scripts/deep_lite.py", "personal change")
+            git("checkout", "-q", "main")
+            actual = commit("data/production/pre_ai/store_snapshot.json", "daily update")
+            git("merge", "--no-ff", "-qm", "test merge", "feature")
+            merged = git("rev-parse", "HEAD")
+            def write_event(b, h):
+                event.write_text(json.dumps({"pull_request": {
+                    "base": {"sha": b}, "head": {"sha": h}}}), encoding="utf-8")
+            previous = os.getcwd()
+            try:
+                os.chdir(repo)
+                with patch.dict(os.environ, {"GITHUB_EVENT_NAME": "pull_request",
+                                             "GITHUB_EVENT_PATH": str(event)}):
+                    write_event(base, head)
+                    self.assertEqual(scope.checked_out_paths(), [])
+                    self.assertEqual(scope.purchase_checked_out_paths(), ["scripts/deep_lite.py"])
+                    self.assertFalse(scope.purchase_live_scope())
+                    write_event(actual, head)
+                    self.assertFalse(scope.purchase_live_scope())
+                    write_event(base, "a" * 40)
+                    self.assertTrue(scope.purchase_live_scope())
+                    write_event(head, head)  # base is not ancestor of first parent
+                    self.assertTrue(scope.purchase_live_scope())
+                    write_event(base, head)
+                    git("checkout", "-q", "--detach", head)
+                    self.assertTrue(scope.purchase_live_scope())
+                    git("checkout", "-q", "--detach", merged)
+                    git("checkout", "-qb", "commercial", head)
+                    commercial = commit("scripts/collect_commercial_snapshot_v3.py", "collector change")
+                    git("checkout", "-q", "main")
+                    git("merge", "--no-ff", "-qm", "commercial merge", "commercial")
+                    write_event(base, commercial)
+                    self.assertTrue(scope.purchase_live_scope())
+            finally:
+                os.chdir(previous)
+
+
 if __name__ == "__main__":
     unittest.main()

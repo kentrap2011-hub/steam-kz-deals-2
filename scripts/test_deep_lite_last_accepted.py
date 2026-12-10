@@ -1,6 +1,7 @@
 """Offline regression for historical publication; never mutate production."""
 import copy
 import unittest
+from functools import wraps
 from unittest.mock import patch
 
 import deep_lite
@@ -33,6 +34,16 @@ def entry(tag, status="fit", points=42, date="2026-12-02T00:00:00+00:00"):
 def state(*entries):
     return {"contract":deep_lite.STATE_CONTRACT,"schema_version":1,
             "entries":{e["item_id"]:e for e in entries}}
+
+
+def legacy_repin_policy(fn):
+    @wraps(fn)
+    def run(*args, **kwargs):
+        cfg = copy.deepcopy(deep_lite.contract())
+        cfg.pop("sale_episode_policy", None)
+        with patch.object(deep_lite, "contract", return_value=cfg):
+            return fn(*args, **kwargs)
+    return run
 
 
 class LastAccepted(unittest.TestCase):
@@ -148,6 +159,102 @@ class LastAccepted(unittest.TestCase):
         finally:
             history._original_manual_work.cache_clear()
 
+    def test_batched_receipt_history_preserves_original_writer_and_parent_gate(self):
+        import json
+        import subprocess
+        import tempfile
+        from pathlib import Path
+        from dossier_v3_canonical import _read_only_git_scope
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            def git(*args):
+                return subprocess.check_output(["git","-C",str(root),*args],stderr=subprocess.DEVNULL).decode().strip()
+            git("init","-q")
+            git("config","user.name","steam-kz-bot")
+            git("config","user.email","steam-kz-bot@users.noreply.github.com")
+            (root/"marker").write_text("initial")
+            git("add",".")
+            git("commit","-qm","initial")
+            # Deliberately make a non-state commit between state writes.
+            # Path-limited log must use the actual first parent, not the
+            # preceding state-changing commit.
+            def write(doc,accepted,author="steam-kz-bot@users.noreply.github.com"):
+                for path,value in ((history.STATE_PATH,doc),(history.REPORT_PATH,{"accepted":accepted})):
+                    p=root/path
+                    p.parent.mkdir(parents=True,exist_ok=True)
+                    p.write_text(json.dumps(value),encoding="utf-8")
+                git("config","user.email",author)
+                git("add",".")
+                git("commit","-qm","data(deep-lite): ingest independent exact-bound one-pass results")
+                return git("rev-parse","HEAD")
+            a,b,c=entry("1"),entry("2"),entry("3")
+            def row(e):
+                return {k:e[k] for k in ("item_id","appid","fit_points")}
+            good=write(state(a),[row(a)])
+            # Noncanonical author cannot create an authoritative receipt.
+            write(state(a,b),[row(b)],"other@example.org")
+            git("config","user.email","steam-kz-bot@users.noreply.github.com")
+            (root/"marker").write_text("next")
+            git("add","marker")
+            git("commit","-qm","unrelated input")
+            parent=git("rev-parse","HEAD")
+            # A report that repeats an already-existing result must not
+            # retrospectively grant acceptance to an unauthorized writer.
+            last=write(state(a,b,c),[row(b),row(c)])
+            self.assertEqual(git("rev-parse",last+"^"),parent)
+            history._accepted_receipts.cache_clear()
+            try:
+                with patch.object(history,"ROOT",root), _read_only_git_scope():
+                    actual=history._accepted_receipts(last,deep_lite.sha256(state(a,b,c)))
+                    self.assertEqual(actual,{a["item_id"]:good,c["item_id"]:last})
+                    self.assertEqual(history._accepted_receipts(last,"0"*64),{})
+            finally:
+                history._accepted_receipts.cache_clear()
+
+    def test_receipt_replay_scale_counts_distinct_history_reads(self):
+        # Simulate increasing counts of completed 40-row canonical batches,
+        # without touching production. This measures exact algorithmic I/O
+        # counts, not runner latency. Full historical state bytes still grow
+        # cumulatively and are a separately reported architecture limitation.
+        for batches in (1,2,5,10):
+            docs={}
+            entries={}
+            expected={}
+            lines=[]
+            for n in range(batches):
+                commit=f"{n+1:040x}"
+                parent=f"{n+1001:040x}"
+                docs[parent,history.STATE_PATH]={"entries":dict(entries)}
+                rows=[]
+                for i in range(40):
+                    k=deep_lite.sha256([n,i])
+                    e={"item_id":k,"appid":str(n*40+i+1),"fit_points":42}
+                    entries[k]=e
+                    rows.append(e)
+                    expected[k]=commit
+                docs[commit,history.STATE_PATH]={"entries":dict(entries)}
+                docs[commit,history.REPORT_PATH]={"accepted":rows}
+                lines.append("\0".join((commit,"steam-kz-bot@users.noreply.github.com",
+                    "data(deep-lite): ingest independent exact-bound one-pass results",parent)))
+            head=f"{batches:040x}"
+            digest=deep_lite.sha256(docs[head,history.STATE_PATH])
+            history._accepted_receipts.cache_clear()
+            try:
+                with patch.object(history,"_git",return_value="\n".join(reversed(lines)).encode()) as git, \
+                     patch.object(history,"_committed_json",side_effect=lambda c,p:docs[c,p]) as read:
+                    result=history._accepted_receipts(head,digest)
+                    self.assertEqual(result,expected)
+                    self.assertEqual(git.call_count,1)
+                    self.assertEqual(read.call_count,1+3*batches)
+                    state_rows=sum(len(docs[call.args]["entries"]) for call in read.call_args_list
+                                   if call.args[1]==history.STATE_PATH)
+                    self.assertEqual(state_rows,40*batches*(batches+1))
+                    print("RECEIPT_HISTORY_SCALE",len(entries),"metadata_traversals",git.call_count,
+                          "document_reads",read.call_count,"state_rows_replayed",state_rows)
+            finally:
+                history._accepted_receipts.cache_clear()
+
     def test_real_committed_history(self):
         original=deep_lite.state()
         if not original["entries"]:
@@ -172,7 +279,8 @@ class LastAccepted(unittest.TestCase):
         self.assertEqual(work, {k: {field: row.get(field) for field in fields} for k, row in idx.items()})
         print("PASS1_CURRENT_STATE_EQUIVALENCE_OK", len(work))
         provisional=[s for s in idx.values() if s.get("last_accepted_publication")]
-        self.assertGreater(len(provisional),0,"Real current catalogue must retain historical assessments")
+        if not deep_lite.contract().get("sale_episode_policy"):
+            self.assertGreater(len(provisional),0,"Real current catalogue must retain historical assessments")
         for s in provisional:
             self.assertFalse(s["deep_authoritative_completed"])
             self.assertTrue(progressive.publication_state(s)["deep_lite_publication"]["refresh_pending"])
@@ -180,6 +288,7 @@ class LastAccepted(unittest.TestCase):
 
 
     @deep_lite.read_only_git_snapshot
+    @legacy_repin_policy
     def test_frozen_repin_census(self):
         """Actual frozen 09 Dec state and canonical work; no writer or semantic run."""
         import json
@@ -463,6 +572,372 @@ class LastAccepted(unittest.TestCase):
             "excluded_context": 1, "outside_scope": 3,
         }, sort_keys=True))
 
+
+class SaleEpisode(unittest.TestCase):
+    @staticmethod
+    def observation(day, *, appid="123", status="active", end="2026-12-20T18:00:00+00:00",
+                    price=100, discount=90, offer=10):
+        stamp = f"2026-12-{day:02d}T00:00:00+00:00"
+        key = "App_" + appid
+        row = dict(key=key, appid=appid, final_kzt=price, discount_percent=discount,
+                   discount_end_utc=end, purchase_packageid=offer)
+        active = {key: row} if status == "active" else {}
+        inactive = {}
+        if status == "no_sale":
+            inactive[key] = dict(key=key, appid=appid, reason="observed_option_is_not_an_active_paid_discount",
+                                 observed_discount_percent=0, observed_final_kzt=price)
+        elif status == "outside_budget":
+            inactive[key] = dict(key=key, appid=appid,
+                reason="observed_option_outside_paid_50_percent_4500_kzt_scope",
+                observed_discount_percent=discount, observed_final_kzt=price)
+        n = len(active) + len(inactive)
+        return dict(schema_version=3, purpose="pre_ai_current_store_snapshot", status="complete",
+                    classification_complete=True, observed_at_utc=stamp, entry_count=len(active),
+                    source_item_count=n, classified_source_candidate_count=n,
+                    discovery_source_updated_at_utc=stamp, entries=active, inactive_entries=inactive,
+                    discovery_freshness=dict(status="fresh", fresh=True,
+                        candidate_universe_rebuilt_for_current_cycle=True,
+                        price_refresh_can_substitute_for_discovery_refresh=False,
+                        commercial_observed_at_utc=stamp, discovery_generated_at_utc=stamp))
+
+    def ctx(self, *docs, bindings=None):
+        from datetime import timedelta
+        stamp = deep_lite.utc(docs[-1]["observed_at_utc"])
+        return docs[-1], tuple((deep_lite.utc(d["observed_at_utc"]), d) for d in docs[:-1]), stamp + timedelta(hours=1), bindings or {}
+
+    def test_sale_observation_boundaries(self):
+        a = self.observation(1)
+        b = self.observation(2, price=180, discount=80, offer=20, end="2026-12-22T18:00:00+00:00")
+        c = self.observation(3, status="outside_budget", price=5000, discount=40)
+        accepted = "2026-12-01T01:00:00+00:00"
+        self.assertEqual(history.classify_sale_episode("123", accepted, self.ctx(a,b,c))["relation"], "same")
+        self.assertEqual(history.classify_sale_episode("456", accepted, self.ctx(a,b,c))["relation"], "unknown")
+        missing = self.observation(2,status="missing")
+        self.assertEqual(history.classify_sale_episode("123", accepted,self.ctx(a,missing,self.observation(3)))["relation"],"unknown")
+        self.assertEqual(history.classify_sale_episode("123", accepted,self.ctx(a,self.observation(4)))["relation"],"unknown")
+        self.assertEqual(history.classify_sale_episode("123", accepted,self.ctx(a,self.observation(2,status="no_sale"),self.observation(3)))["relation"],"new")
+        expired = self.observation(1,end="2026-12-01T12:00:00+00:00")
+        # Earliest stacked option expiry is not a game-wide end proof.
+        self.assertEqual(history.classify_sale_episode("123",accepted,self.ctx(expired,b))["relation"],"unknown")
+        stale = list(self.ctx(a,b))
+        from datetime import timedelta
+        stale[2] += timedelta(days=2)
+        self.assertEqual(history.classify_sale_episode("123",accepted,stale)["relation"],"unknown")
+        incomplete = copy.deepcopy(b)
+        incomplete["classification_complete"] = False
+        self.assertEqual(history.classify_sale_episode("123",accepted,self.ctx(a,incomplete))["relation"],"unknown")
+
+    @staticmethod
+    def source(tag, appids=("123",)):
+        import progressive_pass1 as p1
+        import progressive_pass2 as p2
+        identity = dict(repository=p1.CANONICAL_PROFILE_REPOSITORY, path=p1.CANONICAL_PROFILE_PATH,
+                        resolved_commit_sha=tag*40, blob_sha=tag*40, content_sha256=tag*64, bytes=100)
+        pin = p1.profile_pin_from_projection({"current_profile":identity})
+        sem = p1.profile_semantic_identity(pin)["profile_semantic_sha256"]
+        binds = dict(profile_blob_sha=tag*40, profile_content_sha256=tag*64,
+                     profile_semantic_sha256=sem, taste_model_version="taste-v3",
+                     taste_semantics_sha256="e"*64, candidate_context_contract_blob_sha="f"*40)
+        generation = deep_lite.sha256(binds)
+        items = []
+        for app in appids:
+            material = dict(semantic_generation_id=generation, profile_semantic_sha256=sem,
+                family_id="game:"+app,taste_subject_key="App_"+app,appid=app,
+                taste_fingerprint="3"*64,candidate_context_sha256="4"*64)
+            row = {**material, "profile_pin_sha256":pin["pin_sha256"],
+                   "work_id":deep_lite.sha256(material),"work_mode":"normal_first_pass",
+                   "semantic_input":{"title":"Example "+app,"semantic_condition":{"base_appids":[app]}},
+                   "dossier_path":"data/cache/dossier_v3/App_"+app+"--"+"5"*64+".json",
+                   "dossier_content_sha256":"6"*64,
+                   "dossier_compatibility_binding":{"contract":"verified","receipt_content_sha256":"7"*64},
+                   "score_evidence_contract":copy.deepcopy(p2.SCORE_EVIDENCE_CONTRACT)}
+            row["authorization_id"] = p2.authorization_id(
+                row,row["dossier_content_sha256"],row["dossier_compatibility_binding"],
+                score_evidence_contract_value=row["score_evidence_contract"])
+            items.append(row)
+        return dict(contract="PROGRESSIVE-PASS2-WORK-V1",pass2_active=True,implemented=True,
+                    profile_pin=pin,semantic_bindings=binds,semantic_generation_id=generation,items=items)
+
+    @staticmethod
+    def anchors():
+        return [{"anchor_id":"rating:one","title":"One","source":"historical_owner_rating","fit_points":44},
+                {"anchor_id":"rating:two","title":"Two","source":"historical_owner_rating","fit_points":32}]
+
+    def manual(self, src, tag):
+        manifest=tag*64
+        return dict(contract=deep_lite.WORK_CONTRACT,manual_manifest_id=manifest,
+                    source_work_sha256=deep_lite.sha256(src),
+                    profile_pin=src["profile_pin"],semantic_bindings=src["semantic_bindings"],
+                    items=[deep_lite._lite_item(i,self.anchors()) for i in src["items"]])
+
+    def result(self, work):
+        batch={"contract":"DEEP-LITE-MANUAL-BATCH-V1","manifest_id":work["manual_manifest_id"],
+               "ranked_games":[{"appid":"123","positives":["Positive"],"negatives":["Negative"],
+                 "nuances":["Nuance"],"placement_reason":"Comparison","fit_status":"fit",
+                 "higher_anchor_id":"rating:one","lower_anchor_id":"rating:two"}]}
+        path="data/ai_inbox/deep_lite/results/batch_"+work["manual_manifest_id"]+".json"
+        return path,batch
+
+    def test_sale_projection_scaling_and_rejection_only_gate(self):
+        # The whole-Store classification is linear in catalogue size. The
+        # producer validates it once per immutable input, not once per AppID.
+        # Compare actual temporal outcomes at 1x/2x/5x/10x catalogue sizes.
+        from datetime import timedelta
+        for size in (50,100,250,500):
+            docs=[]
+            for day in (1,2,3):
+                doc=self.observation(day)
+                rows={}
+                for n in range(size):
+                    appid=str(10000+n)
+                    sample=self.observation(day,appid=appid)
+                    rows.update(sample["entries"])
+                doc["entries"]=rows
+                doc["entry_count"]=doc["source_item_count"]=doc["classified_source_candidate_count"]=size
+                docs.append(doc)
+            raw=self.ctx(*docs)
+            source=docs[-1]["discovery_source_updated_at_utc"]
+            def load(path):
+                name=str(path)
+                if name.endswith(history.STORE_SNAPSHOT_PATH):
+                    return docs[-1]
+                if name.endswith("manifest.json"):
+                    return {"updated_at_utc":source}
+                return {"source_updated_at_utc":source}
+            with patch.object(deep_lite,"load",side_effect=load), \
+                 patch.object(history,"_git",return_value=b"a"*40), \
+                 patch.object(history,"_sale_archive",return_value=raw[1]), \
+                 patch.object(history,"_previous_episode_bindings",return_value={}), \
+                 patch.object(history,"_sale_snapshot",wraps=history._sale_snapshot) as validate:
+                checked=history.sale_episode_context(raw[2],deep_lite.utc(docs[0]["observed_at_utc"]))
+                self.assertIsNotNone(checked)
+                issued="2026-12-01T01:00:00+00:00"
+                actual=[history.classify_sale_episode(str(10000+n),issued,checked)
+                        for n in range(size)]
+                self.assertEqual(validate.call_count,1)
+                expected=[history.classify_sale_episode(str(10000+n),issued,raw)
+                          for n in range(size)]
+                self.assertEqual(validate.call_count,size+1)
+                self.assertEqual(actual,expected)
+                self.assertTrue(all(x["relation"]=="same" for x in actual))
+                print("SALE_SNAPSHOT_SCALE",size,"whole_snapshot_validations",size,1,
+                      "identical_temporal_outcomes",len(actual))
+        # Unproved sale continuity cannot produce current authority in a
+        # read-only consumer. The work producer still checks original proof
+        # because it must distinguish a proved hold from untrusted history.
+        a,b=self.source("a"),self.source("b")
+        old=self.manual(a,"1")
+        path,batch=self.result(old)
+        prior,_=deep_lite.ingest_manual_batch(old,path,batch,starting_state=state(),
+            accepted_at="2026-12-01T01:00:00+00:00")
+        with patch.object(history,"sale_episode_context",return_value=None), \
+             patch.object(history,"current_reuse_context",side_effect=AssertionError("impossible authority")), \
+             patch.object(deep_lite,"exact_dossier",side_effect=AssertionError("impossible authority")):
+            self.assertEqual(deep_lite._accepted_matches(b,b["items"],prior,None,deep_lite.contract()),{})
+        with patch.object(history,"sale_episode_context",return_value=None), \
+             patch.object(history,"current_reuse_context",return_value=object()), \
+             patch.object(deep_lite,"exact_dossier",return_value={}), \
+             patch.object(history,"compatible_current_evidence",return_value={"verified":True}) as proof:
+            holds={}
+            self.assertEqual(deep_lite._accepted_matches(b,b["items"],prior,None,deep_lite.contract(),holds=holds),{})
+            proof.assert_called_once()
+            self.assertEqual(len(holds),1)
+
+    def test_original_profile_binding_and_inflight(self):
+        a,b = self.source("a"),self.source("b")
+        old,new = self.manual(a,"1"),self.manual(b,"2")
+        path,batch = self.result(old)
+        self.assertTrue(history.profile_only_input(old["items"][0],new["items"][0],old,new,b["items"][0]))
+        for field in ("taste_fingerprint","candidate_context_sha256","dossier_content_sha256","title","family_id","authorization_id"):
+            changed=copy.deepcopy(new["items"][0]);changed[field]="invalid"
+            self.assertFalse(history.profile_only_input(old["items"][0],changed,old,new,b["items"][0]),field)
+        ctx=self.ctx(self.observation(1),self.observation(2))
+        issued=deep_lite.utc("2026-12-01T01:00:00+00:00")
+        origin={"commit":"c"*40,"issued_at":issued,"context":ctx,
+                "source_items":{b["items"][0]["work_id"]:b["items"][0]}}
+        baseline,_=deep_lite.ingest_manual_batch(old,path,batch,starting_state=state(),accepted_at=issued.isoformat())
+        current,report=deep_lite.ingest_manual_batch(old,path,batch,starting_state=state(),
+            current_work=new,sale_origin=origin,accepted_at=ctx[2].isoformat())
+        self.assertEqual(len(report["accepted"]),1,report)
+        original=next(iter(baseline["entries"].values()))
+        accepted=next(iter(current["entries"].values()))
+        self.assertEqual(accepted["item_id"],original["item_id"])
+        self.assertEqual(accepted["fit_points"],original["fit_points"])
+        self.assertEqual(accepted["profile_pin_sha256"],original["profile_pin_sha256"])
+        self.assertEqual(accepted["result_sha256"],original["result_sha256"])
+        self.assertEqual(accepted["sale_inflight_acceptance"]["accepted_against_item_id"],new["items"][0]["item_id"])
+        for bad in (None,{**origin,"context":self.ctx(self.observation(1),self.observation(2,status="no_sale"),self.observation(3))},
+                    {**origin,"context":None}):
+            rejected,r=deep_lite.ingest_manual_batch(old,path,batch,starting_state=state(),current_work=new,sale_origin=bad)
+            self.assertEqual(rejected["entries"],{})
+            self.assertEqual(len(r["rejected"]),1)
+
+    def test_shared_queue_protection_unknown_new_sale_and_reuse(self):
+        a,b,c = self.source("a"),self.source("b",("123","456")),self.source("c",("123","456"))
+        old=self.manual(a,"1")
+        path,batch=self.result(old)
+        accepted_at="2026-12-01T01:00:00+00:00"
+        prior,_=deep_lite.ingest_manual_batch(old,path,batch,starting_state=state(),accepted_at=accepted_at)
+        saved=copy.deepcopy(prior)
+        orig=next(iter(prior["entries"].values()))
+        active=self.ctx(self.observation(1),self.observation(2,price=123,offer=20))
+        new_sale=self.ctx(self.observation(1),self.observation(2,status="no_sale"),self.observation(3))
+        unknown=self.ctx(self.observation(1),self.observation(2,status="missing"),self.observation(3))
+        def proof(e,item,source,context,*,sale_source=None):
+            if sale_source and history.profile_only_input(old["items"][0],item,old,source,sale_source):
+                return {"contract":"DEEP-LITE-SALE-EPISODE-V1","accepted_item_id":e["item_id"]}
+            return None
+        with patch.object(deep_lite,"_current_v3_backfill",return_value=[]), \
+             patch.object(deep_lite,"_baseline_anchors",return_value=self.anchors()), \
+             patch.object(deep_lite,"exact_dossier",return_value={}), \
+             patch.object(history,"current_reuse_context",return_value=object()), \
+             patch.object(history,"compatible_current_evidence",side_effect=proof), \
+             patch.object(history,"sale_episode_context",return_value=active):
+            for source in (b,c):
+                work=deep_lite.build_work(source,prior,active[2])
+                self.assertEqual([x["appid"] for x in work["items"]],["456"])
+                self.assertEqual(work["sale_episode_bindings"][orig["item_id"]]["accepted_item_id"],orig["item_id"])
+                matches=deep_lite._accepted_matches(source,source["items"],prior,active[2],deep_lite.contract())
+                e,item=next(iter(matches.values()))
+                self.assertEqual(e,orig)
+                self.assertEqual(item["current_compatibility"]["assessment_profile_status"],"current_for_sale")
+                self.assertIn("lite:"+orig["item_id"],[x["anchor_id"] for x in work["items"][0]["reference_anchors"]])
+            with patch.object(history,"sale_episode_context",return_value=unknown):
+                work=deep_lite.build_work(b,prior,unknown[2])
+                self.assertEqual([x["appid"] for x in work["items"]],["456"])
+                self.assertEqual(work["blocked"][0]["reason"],"sale_episode_unknown")
+                self.assertFalse(deep_lite._accepted_matches(b,b["items"],prior,unknown[2],deep_lite.contract()))
+            with patch.object(history,"sale_episode_context",return_value=new_sale):
+                work=deep_lite.build_work(b,prior,new_sale[2])
+                self.assertEqual(set(x["appid"] for x in work["items"]),{"123","456"})
+                # Byte-identical profile A reuses accepted A in the next sale,
+                # and the producer records the new episode anchor.
+                rebound=deep_lite.build_work(a,prior,new_sale[2])
+                self.assertEqual(rebound["items"],[])
+                pins=rebound["sale_episode_bindings"]
+                self.assertEqual(pins[orig["item_id"]]["protected_since_observed_at_utc"],self.observation(3)["observed_at_utc"])
+            third=self.ctx(self.observation(1),self.observation(2,status="no_sale"),
+                           self.observation(3),self.observation(4),bindings=pins)
+            with patch.object(history,"sale_episode_context",return_value=third):
+                self.assertEqual([x["appid"] for x in deep_lite.build_work(b,prior,third[2])["items"]],["456"])
+        self.assertEqual(prior,saved)
+
+
+
+    @deep_lite.read_only_git_snapshot
+    def test_frozen_current_sale_episode_census(self):
+        import json
+        import shutil
+        import subprocess
+        import sys
+        import tempfile
+        from datetime import timedelta
+        from pathlib import Path
+        import progressive_pass1
+        import build_site_status
+
+        pin = "ca732126d29a8f2fe85d65628cc8058c3081ca4b"
+        root = deep_lite.ROOT
+        expected = "2d116c891b228efe18c5fec2c15ffa9ba695c3c2"
+        actual = subprocess.check_output(
+            ["git", "-C", str(root), "hash-object", str(deep_lite.STATE)], text=True).strip()
+        head = subprocess.check_output(
+            ["git", "-C", str(root), "rev-parse", "HEAD"], text=True).strip()
+        if actual != expected or head != pin:
+            with tempfile.TemporaryDirectory() as tmp:
+                frozen = Path(tmp) / "frozen"
+                subprocess.run(["git","-C",str(root),"worktree","add","--detach",str(frozen),pin],check=True)
+                try:
+                    for rel in ("scripts/deep_lite.py","scripts/deep_lite_last_accepted.py",
+                                "scripts/ingest_deep_lite.py","scripts/build_site_status.py",
+                                "scripts/test_deep_lite_last_accepted.py","config/deep_lite_contract.json"):
+                        shutil.copyfile(root/rel,frozen/rel)
+                    subprocess.run([sys.executable,"scripts/test_deep_lite_last_accepted.py",
+                        "SaleEpisode.test_frozen_current_sale_episode_census"],cwd=frozen,check=True)
+                finally:
+                    subprocess.run(["git","-C",str(root),"worktree","remove","--force",str(frozen)],check=True)
+            return
+        saved=deep_lite.state()
+        saved_copy=copy.deepcopy(saved)
+        source=deep_lite.load(deep_lite.SOURCE_WORK)
+        prior=deep_lite.expand_work(deep_lite.load(deep_lite.WORK))
+        store=deep_lite.load(root/history.STORE_SNAPSHOT_PATH)
+        self.assertEqual(len(saved["entries"]),583)
+        self.assertEqual(len(prior["items"]),358)
+        self.assertEqual(len(source["items"]),505)
+        when=max([deep_lite.utc(store["observed_at_utc"])]
+                 +[deep_lite.utc(e["accepted_at_utc"]) for e in saved["entries"].values()])+timedelta(seconds=1)
+        baseline=[a for a in prior["items"][0]["reference_anchors"] if a["source"]=="historical_owner_rating"]
+        cfg=copy.deepcopy(deep_lite.contract())
+        cfg.pop("sale_episode_policy",None)
+        with patch.object(deep_lite,"_baseline_anchors",return_value=baseline):
+            with patch.object(deep_lite,"contract",return_value=cfg):
+                before=deep_lite.build_work(source,saved,when)
+            after=deep_lite.build_work(source,saved,when)
+        generation=progressive_pass1.semantic_generation()
+        matches=deep_lite.accepted_current_index(source,saved,when,current_generation=generation)
+        protected={i["work_id"]:e for e,i in matches.values()
+                   if (i.get("current_compatibility") or {}).get("assessment_profile_status")=="current_for_sale"}
+        before_ids={i["work_id"] for i in before["items"]}
+        after_ids={i["work_id"] for i in after["items"]}
+        self.assertTrue(after_ids<=before_ids)
+        self.assertFalse(set(protected)&after_ids)
+        unknown=[x for x in after["blocked"] if x.get("reason")=="sale_episode_unknown"]
+        for e,i in matches.values():
+            self.assertEqual(e,saved["entries"][e["item_id"]])
+            if i["work_id"] in protected:
+                self.assertEqual(after["sale_episode_bindings"][e["item_id"]]["accepted_item_id"],e["item_id"])
+        self.assertEqual(saved,saved_copy)
+        self.assertEqual(len(after_ids),len(after["items"]))
+        self.assertEqual((len(before_ids),len(after_ids),len(protected),len(unknown),len(matches)),(358,174,130,54,277))
+        with patch.object(deep_lite,"accepted_current_index",return_value=matches):
+            idx=progressive.build_state_index()
+        current_count=sum(bool(x["deep_authoritative_completed"]) for x in idx.values())
+        self.assertEqual(current_count,sum(e["fit_status"] in {"fit","not_fit"} for e,_ in matches.values()))
+        visual=deep_lite.load(root/"data/production/visual/current.json")
+        cards=visual["purchase_v3_view"]["catalog_items"]
+        counts={"current_latest_profile":0,"current_for_sale":0,"provisional":0,"unassessed":0}
+        for card in cards:
+            row=progressive.publication_state(idx[card["purchase_v3"]["anchor_family_id"]])
+            if row["analysis_semantic_source"]=="deep_lite":
+                key=("current_for_sale" if (row.get("deep_lite",{}).get("current_compatibility") or {}).get("assessment_profile_status")=="current_for_sale"
+                     else "current_latest_profile")
+                counts[key]+=1
+            elif row["analysis_semantic_source"]=="deep_lite_last_accepted":
+                counts["provisional"]+=1
+            else:
+                counts["unassessed"]+=1
+        normal=[i for i in source["items"] if i.get("work_mode")=="normal_first_pass"]
+        extra=deep_lite._current_v3_backfill(source,{i["work_id"] for i in normal},when)
+        original_load=deep_lite.load
+        with patch.object(deep_lite,"accepted_current_index",return_value=matches), \
+             patch.object(deep_lite,"_current_v3_backfill",return_value=extra), \
+             patch.object(deep_lite,"load",side_effect=lambda p: deep_lite.compact_work(after) if Path(p)==deep_lite.WORK else original_load(p)):
+            metrics=build_site_status.build_deep_lite_metrics(source)
+        self.assertEqual(metrics["deep_lite_ready_count"],len(after["items"]))
+        self.assertEqual(metrics["deep_lite_sale_protected_count"],len(protected))
+        self.assertEqual(metrics["deep_lite_sale_unknown_count"],len(unknown))
+        self.assertEqual(metrics["deep_lite_completed_count"],current_count)
+        latest=history.latest_definitive(saved)
+        inputs=history.sale_episode_context(when,min(deep_lite.utc(e["accepted_at_utc"]) for e in latest.values()))
+        proof_context=history.current_reuse_context()
+        refresh=0
+        for item in normal+extra:
+            if item["work_id"] not in after_ids:
+                continue
+            e=latest.get(item["appid"])
+            if not e or e["profile_semantic_sha256"]==item["profile_semantic_sha256"]:
+                continue
+            relation=history.classify_sale_episode(e["appid"],history.prior_episode_anchor(e,inputs),inputs)
+            if relation["relation"]=="new" and history.compatible_current_evidence(
+                    e,deep_lite._lite_item(item),source,proof_context,sale_source=item):
+                refresh+=1
+        print("FROZEN_SALE_EPISODE_CENSUS",json.dumps({
+            "pin":pin,"clock":when.isoformat(),"persisted_queue":len(prior["items"]),
+            "before":len(before_ids),"after":len(after_ids),"excluded_proved_same_sale":len(before_ids&set(protected)),
+            "protected_current":len(protected),"unknown_held":len(unknown),"confirmed_new_sale_refresh":refresh,
+            "current_completion":current_count,"published_top100_projection":counts,"site_metrics":metrics
+        },sort_keys=True))
 
 if __name__=="__main__":
     unittest.main()

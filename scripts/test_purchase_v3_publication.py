@@ -478,7 +478,24 @@ class PublicationTest(unittest.TestCase):
         scope=p.collection_scope()
         expected=p.collection_bindings()
         self.assertTrue(p.usable(current,source,clock))
-        self.assertTrue(p.requires_full_build({'source_mailing_updated_at_utc':source},{},clock))
+        payload={'source_mailing_updated_at_utc':source}
+        if current['schema_version']==3:
+            # The consolidated source binds the exact frozen FX snapshot.
+            # Exercise the real routing gate with its actual inputs, and
+            # retain negative cases for missing or different FX evidence.
+            import build_pre_ai_fx_snapshot as fx
+            frozen=m.load(fx.OUT)['fx']
+            self.assertEqual(frozen['kzt_per_rub'],current['projection_manifest']['fx_rate'])
+            self.assertFalse(p.requires_full_build(payload,{},clock))
+            payload['fx_binding']={k:frozen[k] for k in
+                ('kzt_per_rub','provider_updated_at_utc')}
+            wrong=deepcopy(payload)
+            wrong['fx_binding']['kzt_per_rub']+=1
+            self.assertFalse(p.requires_full_build(wrong,{},clock))
+            wrong=deepcopy(payload)
+            wrong['fx_binding']['provider_updated_at_utc']='2000-01-01T00:00:00+00:00'
+            self.assertFalse(p.requires_full_build(wrong,{},clock))
+        self.assertTrue(p.requires_full_build(payload,{},clock))
         self.assertFalse(p.usable(current,'different',clock))
         self.assertFalse(p.usable(current,source,clock+timedelta(hours=19)))
         if current['schema_version']==1:

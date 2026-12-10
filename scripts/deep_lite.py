@@ -230,9 +230,9 @@ def anchors(cfg, profile, current_state):
     # The caller supplies only the shared reconciled current selection.
     out = list(_baseline_anchors(cfg, profile))
     for entry in current_state.get("entries", {}).values():
-        if entry.get("fit_status") == "fit" and entry.get("profile_semantic_sha256") == (
+        if entry.get("fit_status") == "fit" and (entry.get("profile_semantic_sha256") == (
             (profile.get("semantic_bindings") or {}).get("profile_semantic_sha256")
-        ):
+        ) or entry.get("item_id") in current_state.get("sale_protected_item_ids", set())):
             out.append({
                 "anchor_id": "lite:" + entry["item_id"], "title": entry["title"],
                 "source": "accepted_lite", "fit_points": entry["fit_points"],
@@ -245,7 +245,7 @@ def anchors(cfg, profile, current_state):
 
 
 @read_only_git_snapshot
-def _current_v3_backfill(source, known_work_ids, at, *, publication_work_ids=None):
+def _current_v3_backfill(source, known_work_ids, at, *, publication_work_ids=None, publication_appids=()):
     """Eligible accepted Dossiers omitted by the old V2 completion/migration source.
 
     Prefer the existing current V3 selection; independently accepted, current
@@ -285,7 +285,8 @@ def _current_v3_backfill(source, known_work_ids, at, *, publication_work_ids=Non
         appid = str(binding.get("appid") or "")
         if appid not in accepted_appids or binding.get("work_id") in known_work_ids:
             continue
-        if publication_work_ids is not None and binding.get("work_id") not in publication_work_ids:
+        if (publication_work_ids is not None and binding.get("work_id") not in publication_work_ids
+                and appid not in publication_appids):
             continue
         queue_row = queue_by_family.get(family_id)
         if not isinstance(queue_row, dict):
@@ -371,20 +372,34 @@ def _lite_item(src, baseline=None):
     return row
 
 
-def _accepted_matches(source, items, current_state, at, cfg):
+def _accepted_matches(source, items, current_state, at, cfg, *, holds=None, verified_inflight=None, sale_projection=None):
     """Single read-only selection for queue exclusion, anchors and publication.
 
     Exact current acceptance retains its existing authority (including new
     in-memory ingest rows). Historical repins require independent immutable
     acceptance and original input proof. Missing proof never becomes current.
     """
-    from deep_lite_last_accepted import compatible_current_evidence, current_reuse_context
+    from deep_lite_last_accepted import (compatible_current_evidence, current_reuse_context,
+        latest_definitive, sale_episode_context, classify_sale_episode, prior_episode_anchor,
+        bind_current_episode, exact_game_item)
 
     entries = current_state.get("entries") or {}
     profile = source.get("profile_pin") or {}
     semantic = (source.get("semantic_bindings") or {}).get("profile_semantic_sha256")
     reuse_enabled = (cfg.get("publication_authority") or {}).get("current_assessment") == (
         "exact_or_proven_accepted_semantic_equivalence_v1")
+    sale_enabled = reuse_enabled and (cfg.get("sale_episode_policy") or {}).get("contract") == "DEEP-LITE-SALE-EPISODE-V1"
+    latest = latest_definitive(current_state) if sale_enabled else {}
+    sale_context = sale_projection[0] if sale_projection is not None else None
+    sale_loaded = sale_projection is not None
+    sale_relations = sale_projection[1] if sale_projection is not None else {}
+    def sale_inputs():
+        nonlocal sale_context, sale_loaded
+        if not sale_loaded:
+            earliest = min((utc(e["accepted_at_utc"]) for e in latest.values()), default=None)
+            sale_context = sale_episode_context(at or datetime.now(timezone.utc), earliest)
+            sale_loaded = True
+        return sale_context
     history = None
     history_loaded = False
     out = {}
@@ -396,6 +411,66 @@ def _accepted_matches(source, items, current_state, at, cfg):
             continue
         key = item_id(item)
         entry = entries.get(key)
+        lite_item = _lite_item(item)
+        prior = latest.get(item.get("appid"))
+        if sale_enabled and prior and prior.get("profile_semantic_sha256") != semantic:
+            # Do not let an older exact-profile result override a later
+            # definitive same-sale assessment. Require original receipt proof.
+            if (prior.get("title") == lite_item["title"]
+                    and prior.get("dossier_path") == item.get("dossier_path")
+                    and prior.get("dossier_content_sha256") == item.get("dossier_content_sha256")):
+                # Read-only publication cannot promote a different-profile
+                # result unless continuity is already provable. When there
+                # is no exact result to fall back to, no amount of original
+                # semantic evidence can change a new/unknown sale verdict.
+                # Work preparation (holds) and exact-profile fallback keep
+                # the original provenance checks and disposition.
+                inputs = sale_inputs()
+                episode = sale_relations.get(prior["item_id"])
+                if episode is None:
+                    episode = classify_sale_episode(prior["appid"], prior_episode_anchor(prior, inputs), inputs)
+                if holds is None and entry is None and episode["relation"] != "same":
+                    continue
+                if not history_loaded:
+                    history = current_reuse_context()
+                    history_loaded = True
+                try:
+                    exact_dossier(item, at=at)
+                except (ValueError, KeyError, TypeError, OSError):
+                    continue
+                # A freshly validated in-flight receipt is not yet in committed
+                # state. Only the canonical writer supplies this transaction-local proof.
+                transient = (verified_inflight or {}).get(prior["item_id"])
+                if transient and transient.get("accepted_against_item_id") == lite_item["item_id"] and prior.get("sale_inflight_acceptance") == transient:
+                    proof = {"contract": "DEEP-LITE-SALE-EPISODE-V1",
+                             "accepted_item_id": prior["item_id"],
+                             "original_manifest_id": prior["source_manifest_id"],
+                             "accepted_profile_pin_sha256": prior["profile_pin_sha256"],
+                             "current_profile_pin_sha256": item["profile_pin_sha256"],
+                             "profile_semantic_sha256": prior["profile_semantic_sha256"],
+                             "current_work_id": item["work_id"],
+                             "current_authorization_id": item["authorization_id"],
+                             "dossier_content_sha256": item["dossier_content_sha256"]}
+                else:
+                    proof = compatible_current_evidence(prior, lite_item, source, history, sale_source=item)
+                if proof is not None:
+                    binding = bind_current_episode(prior, inputs, episode)
+                    if episode["relation"] == "same" and binding:
+                        proof = {**proof, "sale_episode": episode, "assessment_profile_status": "current_for_sale",
+                                 "current_profile_semantic_sha256": semantic,
+                                 "sale_episode_id": binding["episode_id"]}
+                        work_id = item["work_id"]
+                        pair = (prior, {**item, "current_compatibility": proof, "sale_episode_binding": binding})
+                        if work_id in out and out[work_id] != pair:
+                            raise ValueError("ambiguous current Deep Lite work")
+                        out[work_id] = pair
+                        continue
+                    if episode["relation"] == "unknown":
+                        if holds is not None:
+                            holds[item["work_id"]] = episode
+                        continue
+                    # A confirmed next sale may use a compatible exact result
+                    # for the current profile, otherwise issue new work.
         if not isinstance(entry, dict) or entry.get("fit_status") not in {"fit", "not_fit", "insufficient"}:
             continue
         lite_item = _lite_item(item)
@@ -414,10 +489,16 @@ def _accepted_matches(source, items, current_state, at, cfg):
             if not history_loaded:
                 history = current_reuse_context()
                 history_loaded = True
-            evidence = compatible_current_evidence(entry, lite_item, source, history)
+            evidence = compatible_current_evidence(entry, lite_item, source, history,
+                sale_source=item if entry.get("sale_inflight_acceptance") else None)
             if evidence is None:
                 continue
             item = {**item, "current_compatibility": evidence}
+        if (sale_enabled and entry["fit_status"] in {"fit", "not_fit"}
+                and exact_game_item(lite_item)):
+            binding = bind_current_episode(entry, sale_inputs(), exact_profile=True)
+            if binding:
+                item = {**item, "sale_episode_binding": binding}
         work_id = item["work_id"]
         if work_id in out and out[work_id] != (entry, item):
             raise ValueError("ambiguous current Deep Lite work")
@@ -426,7 +507,7 @@ def _accepted_matches(source, items, current_state, at, cfg):
 
 
 @read_only_git_snapshot
-def build_work(source=None, current_state=None, at=None):
+def build_work(source=None, current_state=None, at=None, *, verified_inflight=None):
     cfg = contract()
     source = source if source is not None else load(SOURCE_WORK)
     current_state = current_state if current_state is not None else state()
@@ -452,9 +533,12 @@ def build_work(source=None, current_state=None, at=None):
         if cfg["active"] else []
     )
     eligible = primary + backfill
-    matches = _accepted_matches(source, eligible, current_state, at, cfg)
+    holds = {}
+    matches = _accepted_matches(source, eligible, current_state, at, cfg, holds=holds, verified_inflight=verified_inflight)
     baseline = anchors(cfg, {**profile, "semantic_bindings": source.get("semantic_bindings")},
-                       {"entries": {entry["item_id"]: entry for entry, _ in matches.values()}})
+                       {"entries": {entry["item_id"]: entry for entry, _ in matches.values()},
+                        "sale_protected_item_ids": {entry["item_id"] for entry, item in matches.values()
+                            if (item.get("current_compatibility") or {}).get("assessment_profile_status") == "current_for_sale"}})
     if not baseline:
         raise ValueError("current profile version has no verified comparison anchors")
     for src in eligible:
@@ -470,6 +554,10 @@ def build_work(source=None, current_state=None, at=None):
             continue
         id_ = item_id(src)
         if src["work_id"] in matches:
+            continue
+        if src["work_id"] in holds:
+            blocked.append({"appid": src["appid"], "reason": "sale_episode_unknown",
+                            "sale_evidence": holds[src["work_id"]]})
             continue
         if id_ in (current_state.get("entries") or {}):
             # Immutable collision: failed proof is not permission to reissue
@@ -499,6 +587,12 @@ def build_work(source=None, current_state=None, at=None):
         "profile_pin": profile, "semantic_bindings": source.get("semantic_bindings"),
         "items": out, "blocked": blocked,
     }
+    if (cfg.get("sale_episode_policy") or {}).get("contract") == "DEEP-LITE-SALE-EPISODE-V1":
+        manifest["sale_observation_sha256"] = sha256(load(ROOT / "data/production/pre_ai/store_snapshot.json"))
+        bindings = {entry["item_id"]: item["sale_episode_binding"]
+                    for entry, item in matches.values() if item.get("sale_episode_binding")}
+        if bindings:
+            manifest["sale_episode_bindings"] = bindings
     manifest_id = sha256(manifest)
     manifest["manual_manifest_id"] = manifest_id
     manifest["manual_submission_path"] = f"data/ai_inbox/deep_lite/results/batch_{manifest_id}.json"
@@ -626,7 +720,7 @@ def _same_manual_input(original, current, old_work, current_work):
             == {k: v for k, v in current.items() if k not in ignored})
 
 
-def ingest_manual_batch(work, path, batch, starting_state=None, accepted_at=None, current_work=None):
+def ingest_manual_batch(work, path, batch, starting_state=None, accepted_at=None, current_work=None, *, sale_origin=None):
     """One ordered semantic batch. Bind identity and place scores in GitHub, not in the model."""
     current = starting_state if starting_state is not None else state()
     empty_report = {"accepted": [], "rejected": [], "duplicate": []}
@@ -647,6 +741,7 @@ def ingest_manual_batch(work, path, batch, starting_state=None, accepted_at=None
     valid, groups, rejected = [], {}, []
     current_by_id = {i["item_id"]: i for i in (current_work or {}).get("items", [])}
     rebound_items = {}
+    inflight_proofs = {}
     previous_interval = None
     required = {"appid", *SECTIONS, "placement_reason", "fit_status", "higher_anchor_id", "lower_anchor_id"}
     for index, row in enumerate(rows):
@@ -702,7 +797,39 @@ def ingest_manual_batch(work, path, batch, starting_state=None, accepted_at=None
             original = by_appid[result["appid"]]
             fresh = current_by_id.get(id_)
             if not fresh or not _same_manual_input(original, fresh, work, current_work):
-                rejected.append({"file": p, "item_id": id_, "reason": "manual game no longer has identical current inputs"})
+                # Only a committed pre-submission work origin supplied by the
+                # canonical writer can authorize a different-profile result.
+                from deep_lite_last_accepted import profile_only_input, classify_sale_episode
+                possible = [i for i in current_by_id.values() if i.get("appid") == result["appid"]]
+                if (sale_origin is not None and result["fit_status"] in {"fit", "not_fit"}
+                        and len(possible) == 1 and id_ not in current["entries"]):
+                    candidate = possible[0]
+                    source_item = sale_origin["source_items"].get(candidate["work_id"])
+                    if (source_item and candidate["item_id"] not in current["entries"]
+                            and not any((e.get("sale_inflight_acceptance") or {}).get("accepted_against_item_id") == candidate["item_id"]
+                                        for e in current["entries"].values())
+                            and profile_only_input(original, candidate, work, current_work, source_item)):
+                        episode = classify_sale_episode(result["appid"], sale_origin["issued_at"], sale_origin["context"])
+                        if episode["relation"] == "same":
+                            # Preserve old identity, original anchors and original
+                            # qualitative result. The new profile did not analyze it.
+                            rebound_items[id_] = original
+                            selected.append((p, result))
+                            inflight_proofs[id_] = {
+                                "contract": "DEEP-LITE-SALE-INFLIGHT-V1",
+                                "original_work_commit": sale_origin["commit"],
+                                "issued_at_utc": sale_origin["issued_at"].isoformat(),
+                                "accepted_against_manifest_id": current_work["manual_manifest_id"],
+                                "accepted_against_source_work_sha256": current_work["source_work_sha256"],
+                                "accepted_against_item": {k: v for k, v in candidate.items() if k != "reference_anchors"},
+                                "accepted_against_item_id": candidate["item_id"],
+                                "accepted_against_work_id": candidate["work_id"],
+                                "accepted_against_profile_pin_sha256": candidate["profile_pin_sha256"],
+                                "sale_observed_at_utc": episode["current_observed_at_utc"],
+                                "sale_episode_id": episode["episode_id"],
+                            }
+                            continue
+                rejected.append({"file": p, "item_id": id_, "reason": "manual game no longer has identical current inputs or proved same-sale authorization"})
                 continue
             # The original anchors are the actual semantic comparison evidence;
             # current exact item identity/receipt and identical profile bytes were proved above.
@@ -716,6 +843,8 @@ def ingest_manual_batch(work, path, batch, starting_state=None, accepted_at=None
             entry = current["entries"][accepted["item_id"]]
             entry["source_manifest_id"] = expected
             entry["source_profile_pin_sha256"] = by_appid[accepted["appid"]]["profile_pin_sha256"]
+            if accepted["item_id"] in inflight_proofs:
+                entry["sale_inflight_acceptance"] = inflight_proofs[accepted["item_id"]]
     report["rejected"] = rejected + report["rejected"]
     return current, report
 
@@ -773,10 +902,32 @@ def accepted_current_index(source_work=None, current_state=None, at=None, *, cur
         entry["work_id"] for entry in (current_state.get("entries") or {}).values()
         if isinstance(entry, dict) and isinstance(entry.get("work_id"), str)
     }
-    items.extend(_current_v3_backfill(
-        source_work, known_ids, at, publication_work_ids=publication_work_ids,
-    ))
-    return _accepted_matches(source_work, items, current_state, at, cfg)
+    publication_appids = set()
+    sale_projection = None
+    if (cfg.get("sale_episode_policy") or {}).get("contract") == "DEEP-LITE-SALE-EPISODE-V1":
+        # The existing narrow backfill only needs current work IDs or a
+        # plausible same-sale historical AppID. Establish the temporal gate
+        # once, before expensive Dossier and original-manifest reads.
+        # This is a rejection-only filter, never a proof of semantic authority.
+        from deep_lite_last_accepted import (latest_definitive, sale_episode_context,
+            classify_sale_episode, prior_episode_anchor)
+        semantic = (source_work.get("semantic_bindings") or {}).get("profile_semantic_sha256")
+        latest = latest_definitive(current_state)
+        drift = {appid: e for appid, e in latest.items()
+                 if e["profile_semantic_sha256"] != semantic}
+        if drift:
+            earliest = min(utc(e["accepted_at_utc"]) for e in latest.values())
+            inputs = sale_episode_context(at or datetime.now(timezone.utc), earliest)
+            relations = {e["item_id"]: classify_sale_episode(appid, prior_episode_anchor(e, inputs), inputs)
+                         for appid, e in drift.items()}
+            publication_appids = {appid for appid, e in drift.items()
+                                  if relations[e["item_id"]]["relation"] == "same"}
+            sale_projection = (inputs, relations)
+    kwargs = {"publication_work_ids": publication_work_ids}
+    if publication_appids:
+        kwargs["publication_appids"] = publication_appids
+    items.extend(_current_v3_backfill(source_work, known_ids, at, **kwargs))
+    return _accepted_matches(source_work, items, current_state, at, cfg, sale_projection=sale_projection)
 
 
 def semantic_taste_entry(entry, item):

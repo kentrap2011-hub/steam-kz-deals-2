@@ -289,6 +289,74 @@ async function testLight(){
   const wbefore=writes;
   assert.equal((await l.submit(list,read,create,{folder:target,plan:newer})).status,"incomplete");
   assert.equal(writes,wbefore);
+
+  // Owner-approved closure of a nonempty old-profile cohort, with neither
+  // new-profile rebinding nor analysis of the remaining 38 assignments.
+  const oldWork=makeWork(Array.from({length:40},(_,i)=>item(301+i)),h("old-partial"));
+  oldWork.reference_anchors=anchors.map(a=>({...a,fit_points:a.anchor_id==="high"?53:17}));
+  const oldPin="a".repeat(40),oldPlan=buildResumePlan(oldWork,oldPin);
+  workPins.set(oldPin,oldWork);
+  const oldFolder="/Deep-Lite-RESUME/active/"+oldPlan.calibration_key;
+  assert.equal((await l.listFiles(list,oldFolder)).length,0);
+  const fresh=clone(oldWork),newHash=h("changed-profile");
+  fresh.profile_pin.pin_sha256=newHash;
+  fresh.profile_pin.profile_identity.content_sha256=newHash;
+  fresh.profile_pin.profile_identity.blob_sha=nextPin;
+  fresh.semantic_bindings.profile_semantic_sha256=newHash;
+  fresh.manual_manifest_id=h("new-profile-partial");
+  fresh.manual_submission_path="data/ai_inbox/deep_lite/results/batch_"+fresh.manual_manifest_id+".json";
+  for(const x of fresh.items){
+    x.profile_pin_sha256=newHash;x.profile_semantic_sha256=newHash;
+    x.item_id=h("new"+x.appid);
+  }
+  for(const [seq,appid,before_key] of [[1,"301",null],[2,"302",oldPlan.items[0].input_key]]){
+    const art=l.prepare(oldPlan,{appid,seq,row:row(appid),before_key});
+    rawFile(oldFolder,art.name,art.payload);
+  }
+  assert.equal(l.records(await l.listFiles(list,oldFolder))[0].plan_pin,oldPin);
+  const nWrites=writes,nWork=workReads;
+  const result=await l.closeOldProfile(list,read,create,fetchFile,
+    async()=>{throw Error("pinned checkpoint must not search history");},
+    {folder:oldFolder,currentWork:fresh,currentPin:nextPin,files:await l.listFiles(list,oldFolder)});
+  assert.equal(result.status,"submitted_not_accepted");
+  assert.equal(result.rows,2);assert.equal(writes,nWrites+1);assert.equal(workReads,nWork+1);
+  assert.equal(result.path,oldWork.manual_submission_path);
+  const submitted=JSON.parse(history.get(result.path));
+  assert.equal(submitted.manifest_id,oldWork.manual_manifest_id);
+  assert.deepEqual(submitted.ranked_games,[row(302),row(301)]);
+  assert.ok(!history.has(fresh.manual_submission_path));
+  // Pre-change unpinned light files: bounded metadata lookup of the exact
+  // prior GitHub assignment, never an old result under the new manifest.
+  const legacyWork=makeWork(Array.from({length:40},(_,i)=>item(401+i)),h("unpinned-partial"));
+  legacyWork.reference_anchors=anchors.map(a=>({...a,fit_points:a.anchor_id==="high"?52:18}));
+  const legacyPin="b".repeat(40),legacyPlan=buildResumePlan(legacyWork,legacyPin);
+  workPins.set(legacyPin,legacyWork);
+  const legacyFolder="/Deep-Lite-RESUME/active/"+legacyPlan.calibration_key;
+  // Each test cohort uses an independent synthetic calibration.
+  assert.equal((await l.listFiles(list,legacyFolder)).length,0);
+  const art=l.prepare(legacyPlan,{appid:"401",seq:1,row:row(401)});
+  const legacyFile=rawFile(legacyFolder,art.name.replace("-pin-"+legacyPin,""),art.payload);
+  legacyFile.created_at="2026-12-10T00:00:00Z";
+  const oldFiles=await l.listFiles(list,legacyFolder);
+  const prevWrites=writes,prevReads=reads;
+  const blocked=await l.closeOldProfile(list,read,create,fetchFile,async()=>({result:{commits:[]}}),
+    {folder:legacyFolder,currentWork:fresh,currentPin:nextPin,files:oldFiles});
+  assert.equal(blocked.status,"original_manifest_unproved");
+  assert.equal(writes,prevWrites);assert.equal(reads,prevReads);
+  let queries=0;
+  const legacyResult=await l.closeOldProfile(list,read,create,fetchFile,async q=>{
+    queries++;assert.equal(q.topn,32);assert.ok(q.query.includes("committer-date:"));
+    return {result:{commits:[{sha:legacyPin,created_at:"2026-12-09T23:00:00Z"}]}};
+  },{folder:legacyFolder,currentWork:fresh,currentPin:nextPin,files:oldFiles});
+  assert.equal(queries,1);assert.equal(legacyResult.status,"submitted_not_accepted");
+  assert.equal(legacyResult.rows,1);assert.equal(legacyResult.path,legacyWork.manual_submission_path);
+  // Same-profile anchor-only drift retains ordinary archive behavior.
+  const anchorOnly=clone(legacyWork);anchorOnly.reference_anchors[0].fit_points=46;
+  const same=await l.closeOldProfile(list,read,create,fetchFile,async()=>({result:{commits:[{sha:legacyPin,created_at:"2026-12-09T23:00:00Z"}]}}),
+    {folder:legacyFolder,currentWork:anchorOnly,currentPin:nextPin,files:oldFiles});
+  assert.equal(same.status,"same_profile_anchor_drift");
+  console.log("OLD PROFILE CLOSEOUT PASS: original pin and bounded legacy recovery, partial rows, unchanged order, fail-closed unresolved and same-profile drift");
+
   console.log("LIGHT RESUME PASS: metadata-only start, pure write payload, legacy headers, gap recovery, exact rank order and one create-only submission");
 }
 module.exports=test;

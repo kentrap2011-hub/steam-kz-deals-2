@@ -180,6 +180,103 @@ def full_notes_v2(paths):
     return frozenset(paths) != {"scripts/progressive_pass2.py"}
 
 
+# Live V3 collection parity is a commercial collector audit, not a second
+# Deep Lite publication/score test. Unknown paths or unproved diffs run it.
+PURCHASE_LIVE_NONCOMMERCIAL = BROWSER | frozenset({
+    "scripts/deep_lite.py", "scripts/deep_lite_last_accepted.py",
+    "scripts/ingest_deep_lite.py", "scripts/build_site_status.py",
+    "scripts/deep_lite_resume_bridge.js", "scripts/test_deep_lite_resume_direct.cjs",
+    "scripts/test_deep_lite_last_accepted.py", "config/deep_lite_contract.json",
+    "config/deep_lite_worker_prompt.md", "config/deep_lite_resume_worker_prompt.md",
+    "scripts/test_purchase_v3_publication.py", "scripts/render_purchase_v3_ui_preview.cjs",
+    "scripts/test_fixed_package_purchase_options.py",
+})
+PURCHASE_LIVE_COMPANIONS = frozenset({
+    "CURRENT_TASK.md", "PROJECT_DECISIONS.md", "PROJECT_ROUTES.md",
+    "scripts/ci_validation_scope.py", "scripts/test_ci_validation_scope.py",
+    ".github/workflows/validate-package-purchase-value.yml",
+    ".github/workflows/validate-site-publication-resilience.yml",
+})
+PURCHASE_PARITY_HARNESS = "scripts/test_purchase_v3_real_response_parity.py"
+# Exact successful real capture/replay: run 48517825840, 509 personal families,
+# 100 identical selected offers, no scoring HTTP. Only these same harness
+# bytes are exempt when included in an otherwise noncommercial integration.
+PURCHASE_VERIFIED_HARNESS = "7d3db682509eb503219bd50c7b00b4d3d1bf0d88"
+
+
+def full_purchase_live(paths, *, ownership_proved=False, harness_proved=False):
+    changed = frozenset(p for p in paths if not re.fullmatch(
+        r"reviews/worker_reports/(?:deep-lite|purchase-ui)-[a-z0-9-]+\.md", p
+    ))
+    if not changed & PURCHASE_LIVE_NONCOMMERCIAL:
+        return True
+    allowed = PURCHASE_LIVE_NONCOMMERCIAL | PURCHASE_LIVE_COMPANIONS
+    if ownership_proved:
+        allowed |= {RESUME_OWNERSHIP}
+    if harness_proved:
+        allowed |= {PURCHASE_PARITY_HARNESS}
+    return not changed <= allowed
+
+
+def purchase_checked_out_paths():
+    """Prove the actual PR merge delta even if main advanced after the event.
+
+    Only this live-audit route supports forward base drift. Other CI scope
+    gates retain their original strict event-base rule. The exact event head
+    must be the second parent of the checked-out two-parent PR merge; the
+    event base must be an ancestor of its first parent, not a divergent base.
+    """
+    if os.environ.get("GITHUB_EVENT_NAME") != "pull_request":
+        return []
+    event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text())
+    pr = event["pull_request"]
+    base, head = pr["base"]["sha"], pr["head"]["sha"]
+    if not all(re.fullmatch(r"[a-f0-9]{40}", sha) for sha in (base, head)):
+        return []
+    parents = subprocess.check_output(
+        ["git", "rev-list", "--parents", "-n", "1", "HEAD"], text=True
+    ).split()
+    if len(parents) != 3 or parents[2] != head:
+        return []
+    actual_base = parents[1]
+    if actual_base != base:
+        # checkout targets the GitHub-generated merge ref for this PR. Only
+        # forward ancestry is accepted; head-only or divergent checkouts
+        # cannot reduce coverage.
+        if subprocess.run(["git", "merge-base", "--is-ancestor", base, actual_base],
+                          check=False).returncode != 0:
+            return []
+    raw = subprocess.check_output(
+        ["git", "diff", "--name-only", "--no-renames", "-z", actual_base, "HEAD"]
+    )
+    return raw.decode("utf-8").rstrip("\0").split("\0") if raw else []
+
+
+def purchase_live_scope():
+    try:
+        paths = purchase_checked_out_paths()
+        if not paths:
+            print("V3 audit scope: missing or unproved merge delta", file=__import__("sys").stderr)
+            return True
+        ownership = RESUME_OWNERSHIP not in paths or only_json_fields_changed(
+            *(subprocess.check_output(["git", "show", f"{ref}:{RESUME_OWNERSHIP}"], text=True)
+              for ref in ("HEAD^1", "HEAD")),
+            ("explicit_manual_semantic_worker_chats", "deep_lite_one_shot",
+             "conditional_persistent_resume"), {"worker_may"},
+        )
+        harness = PURCHASE_PARITY_HARNESS not in paths or (
+            subprocess.check_output(["git", "show", f"{PURCHASE_VERIFIED_HARNESS}:{PURCHASE_PARITY_HARNESS}"])
+            == subprocess.check_output(["git", "show", f"HEAD:{PURCHASE_PARITY_HARNESS}"])
+        )
+        required = full_purchase_live(paths, ownership_proved=ownership, harness_proved=harness)
+        print(f"V3 audit scope: paths={len(paths)} ownership_proved={ownership} "
+              f"harness_proved={harness} required={required}", file=__import__("sys").stderr)
+        return required
+    except (OSError, ValueError, TypeError, KeyError, subprocess.SubprocessError) as exc:
+        print(f"V3 audit scope: unproved input ({type(exc).__name__})", file=__import__("sys").stderr)
+        return True
+
+
 def main():
     paths = []
     try:

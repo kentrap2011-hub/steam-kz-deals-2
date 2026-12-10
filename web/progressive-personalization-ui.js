@@ -167,7 +167,10 @@
   function personalScoreLabel(game){
     if(game?.purchase_snapshot_stale)return 'Личная оценка на дату снимка';
     const current=currentPersonalScore(game);
-    if(current!=null)return 'Личная оценка: '+current.toLocaleString('ru-RU',{maximumFractionDigits:2})+'/60';
+    if(current!=null){
+      const protectedSale=game?.deep_lite?.current_compatibility?.assessment_profile_status==='current_for_sale';
+      return 'Личная оценка: '+current.toLocaleString('ru-RU',{maximumFractionDigits:2})+'/60'+(protectedSale?' · актуальна на эту скидку':'');
+    }
     if(game?.analysis_semantic_source==='deep_lite_last_accepted'&&game.deep_lite_publication?.refresh_pending===true){
       const b=game.score_breakdown,p=catalogNumber(b?.personal_score);
       const old=b?.personal_max===60&&p!=null&&p<=60?' '+p.toLocaleString('ru-RU',{maximumFractionDigits:2})+'/60':'';
@@ -563,6 +566,8 @@
         denominator:field(status,'deep_lite_total_current_scope'),
         rows:[
           ['Окончательно разобрано','deep_lite_completed_count'],
+          ...(Number.isInteger(status.deep_lite_sale_protected_count)?[['Актуальны на текущую скидку при смене профиля','deep_lite_sale_protected_count']]:[]),
+          ...(Number.isInteger(status.deep_lite_sale_unknown_count)?[['Ожидают подтверждения периода скидки','deep_lite_sale_unknown_count']]:[]),
           ...(Number.isInteger(status.deep_lite_provisional_fit_count)?[['С прежней положительной оценкой','deep_lite_provisional_fit_count'],['С прежним отрицательным вердиктом','deep_lite_provisional_not_fit_count']]:[]),
           ['Подходит','deep_lite_fit_count'],
           ['Не подходит','deep_lite_not_fit_count'],
@@ -573,7 +578,7 @@
         ].map(([label,key])=>({label,key,value:field(status,key)})),
         note:!available?'Актуальная статистика Deep Lite ещё не опубликована; старые оценки не учитываются.'
           :[
-            'Учитываются только принятые результаты, совместимые с текущими досье и профилем.',
+            Number.isInteger(status.deep_lite_sale_protected_count)?'Учитываются принятые результаты с действующим досье: по текущему профилю или защищённые на период подтверждённой скидки.':'Учитываются только принятые результаты, совместимые с текущими досье и профилем.',
             status.deep_lite_queue_current===false?'Подготовленная очередь ещё не соответствует текущему снимку; её размер не подтверждён.':'',
             status.deep_lite_last_intake_stale_batch===true?'Последний пакет отклонён как устаревший или некорректный. Его оценки не попали в ленту.':'',
           ].filter(Boolean).join(' '),

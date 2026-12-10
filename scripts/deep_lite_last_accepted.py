@@ -6,7 +6,7 @@ historical authority. The caller must supply the exact current product identity.
 """
 from __future__ import annotations
 
-from collections import defaultdict
+from collections import defaultdict, namedtuple
 from functools import lru_cache
 import hashlib
 import json
@@ -31,7 +31,12 @@ def _git(*args):
 
 
 def _committed_json(commit, path):
-    return json.loads(_git("show", f"{commit}:{path}"))
+    # Reuse the existing projection-scoped Git object reader for exact
+    # immutable SHA/path pairs. The reader still requires a committed blob
+    # and checks HEAD on scope exit; unusual revision expressions retain
+    # the original git-show route.
+    from dossier_v3_canonical import _git_bytes
+    return json.loads(_git_bytes(ROOT, commit, path))
 
 
 def _valid_shape(key, entry):
@@ -134,35 +139,41 @@ def _accepted_receipts(head, state_digest):
         return {}
     wanted = current.get("entries") or {}
     verified = {}
-    commits = _git("log", "--first-parent", "--format=%H", head, "--", STATE_PATH)
-    for commit in commits.decode().splitlines():
-        message = None
+    # Obtain immutable first-parent metadata in one traversal instead of two
+    # subprocesses per commit. Check the same author, message and first-parent
+    # absence of each exact state row. Read historical states only if the
+    # matching accepted report can still contribute a wanted receipt.
+    commits = _git("log", "--first-parent", "--format=%H%x00%ae%x00%s%x00%P",
+                   head, "--", STATE_PATH)
+    for line in commits.decode().splitlines():
+        fields = line.split("\0")
+        if len(fields) != 4:
+            continue
+        commit, author, message, parents = fields
+        if (author != "steam-kz-bot@users.noreply.github.com"
+                or message != "data(deep-lite): ingest independent exact-bound one-pass results"):
+            continue
+        parent = parents.split()[0] if parents.split() else None
+        if not parent:
+            continue
         try:
-            message = _git("show", "-s", "--format=%s", commit).decode().strip()
-            if _git("show", "-s", "--format=%ae", commit).decode().strip() != "steam-kz-bot@users.noreply.github.com":
-                continue
-            if message != "data(deep-lite): ingest independent exact-bound one-pass results":
+            report = _committed_json(commit, REPORT_PATH)
+            candidates = [row for row in report.get("accepted") or []
+                          if isinstance(row, dict) and isinstance(row.get("item_id"), str)
+                          and row["item_id"] in wanted and row["item_id"] not in verified]
+            if not candidates:
                 continue
             doc = _committed_json(commit, STATE_PATH)
-            report = _committed_json(commit, REPORT_PATH)
-            prior = _committed_json(commit + "^", STATE_PATH)
-        except (ValueError, subprocess.CalledProcessError):
-            # The first canonical state may not yet exist in the parent.
             try:
-                if message != "data(deep-lite): ingest independent exact-bound one-pass results":
+                prior = _committed_json(parent, STATE_PATH)
+            except (ValueError, subprocess.CalledProcessError):
+                if STATE_PATH in _git("ls-tree", "-r", "--name-only", parent, "--", STATE_PATH).decode().splitlines():
                     continue
-                doc = _committed_json(commit, STATE_PATH)
-                report = _committed_json(commit, REPORT_PATH)
                 prior = {"entries": {}}
-                _git("rev-parse", commit + "^")
-                if STATE_PATH in _git("ls-tree", "-r", "--name-only", commit + "^", "--", STATE_PATH).decode().splitlines():
-                    continue
-            except (ValueError, subprocess.CalledProcessError, UnboundLocalError):
-                continue
-        for row in report.get("accepted") or []:
-            if not isinstance(row, dict):
-                continue
-            key = row.get("item_id")
+        except (ValueError, KeyError, TypeError, AttributeError, OSError, subprocess.CalledProcessError):
+            continue
+        for row in candidates:
+            key = row["item_id"]
             entry = (doc.get("entries") or {}).get(key)
             if (key in verified or key in (prior.get("entries") or {})
                     or not isinstance(entry, dict) or wanted.get(key) != entry
@@ -190,7 +201,8 @@ def _original_dossier_valid(head, path, digest, appid, title, accepted_at):
         if relative.is_absolute() or root not in local.parents or not local.is_file():
             return False
         raw = local.read_bytes()
-        if hashlib.sha256(raw).hexdigest() != digest or _git("show", f"{head}:{path}") != raw:
+        from dossier_v3_canonical import _git_bytes
+        if hashlib.sha256(raw).hexdigest() != digest or _git_bytes(ROOT, head, path) != raw:
             return False
         doc = json.loads(raw)
         if str(doc.get("appid")) != appid or doc.get("title") != title:
@@ -372,7 +384,7 @@ def _verified_profile(work):
     return identity
 
 
-def compatible_current_evidence(entry, current_item, current_work, context):
+def compatible_current_evidence(entry, current_item, current_work, context, *, sale_source=None):
     """Prove a provenance-only repin of an already accepted definitive result.
 
     Original acceptance, batch, work, context, Dossier and ordinal score are
@@ -383,28 +395,44 @@ def compatible_current_evidence(entry, current_item, current_work, context):
         return None
     try:
         head, committed, receipts = context
-        key = current_item["item_id"]
+        key = entry["item_id"] if sale_source is not None else current_item["item_id"]
         commit = receipts.get(key)
         if (not commit or committed.get(key) != entry or not _valid_shape(key, entry)
                 or entry["fit_status"] not in DEFINITIVE):
             return None
-        if any(entry.get(k) != current_item.get(k)
+        if sale_source is None and any(entry.get(k) != current_item.get(k)
                for k in deep_lite.IDENTITY_FIELDS if k != "profile_pin_sha256"):
             return None
-        old_work = _acceptance_work(commit)
         original_work, batch = _original_manual_work(commit, entry["source_path"])
-        if not (_verified_profile(old_work) == _verified_profile(original_work)
-                == _verified_profile(current_work)):
-            return None
-        old_items = [i for i in old_work["items"] if i.get("item_id") == key]
         original_items = [i for i in original_work["items"] if i.get("item_id") == key]
-        if len(old_items) != 1 or len(original_items) != 1:
+        if len(original_items) != 1:
             return None
-        old, original = old_items[0], original_items[0]
+        original = original_items[0]
+        if entry.get("sale_inflight_acceptance"):
+            if sale_source is None or not _verify_inflight_acceptance(
+                    commit, entry, original_work, original, sale_source):
+                return None
+            old_work, old = original_work, original
+        else:
+            old_work = _acceptance_work(commit)
+            if _verified_profile(old_work) != _verified_profile(original_work):
+                return None
+            old_items = [i for i in old_work["items"] if i.get("item_id") == key]
+            if len(old_items) != 1:
+                return None
+            old = old_items[0]
+        if sale_source is None and _verified_profile(old_work) != _verified_profile(current_work):
+            return None
         if (any(entry.get(k) != old.get(k) for k in deep_lite.IDENTITY_FIELDS)
                 or entry["title"] != old["title"]
-                or not deep_lite._same_manual_input(original, old, original_work, old_work)
-                or not deep_lite._same_manual_input(old, current_item, old_work, current_work)):
+                or not deep_lite._same_manual_input(original, old, original_work, old_work)):
+            return None
+        changed = _verified_profile(old_work) != _verified_profile(current_work)
+        if sale_source is None or not changed:
+            same_input = deep_lite._same_manual_input(old, current_item, old_work, current_work)
+        else:
+            same_input = profile_only_input(old, current_item, old_work, current_work, sale_source)
+        if not same_input:
             return None
         # The source batch is the original comparison authority, including
         # anchor drift allowed at ingest. Check the original qualitative row,
@@ -447,7 +475,8 @@ def compatible_current_evidence(entry, current_item, current_work, context):
                                        entry["appid"], entry["title"], entry["accepted_at_utc"]):
             return None
         return {
-            "contract": "DEEP-LITE-CURRENT-EQUIVALENCE-V1",
+            "contract": ("DEEP-LITE-SALE-EPISODE-V1" if changed
+                         else "DEEP-LITE-CURRENT-EQUIVALENCE-V1"),
             "acceptance_commit": commit,
             "original_manifest_id": original_work["manual_manifest_id"],
             "accepted_item_id": key,
@@ -460,3 +489,382 @@ def compatible_current_evidence(entry, current_item, current_work, context):
         }
     except (ValueError, KeyError, TypeError, OSError, subprocess.CalledProcessError):
         return None
+
+# Sale continuity is derived only from exact App Store observations. Package
+# archive keys identify offers, not a game-wide promotion: a package expiring
+# or disappearing cannot by itself prove a new App sale. No network or writer.
+STORE_SNAPSHOT_PATH = "data/production/pre_ai/store_snapshot.json"
+SALE_LOOKBACK_DAYS = 180
+
+
+def exact_game_item(item):
+    appid = item.get("appid")
+    return (isinstance(appid, str) and appid.isdigit()
+            and item.get("family_id") == "game:" + appid
+            and item.get("taste_subject_key") == "App_" + appid
+            and (item.get("semantic_input") or {}).get("semantic_condition", {}).get("base_appids") == [appid])
+
+
+def _sale_snapshot(doc):
+    from discovery_freshness import require_store_snapshot_freshness
+    if (not isinstance(doc, dict) or doc.get("schema_version") != 3
+            or doc.get("purpose") != "pre_ai_current_store_snapshot"
+            or doc.get("status") != "complete"
+            or doc.get("classification_complete") is not True):
+        raise ValueError("unproved Store sale observation")
+    require_store_snapshot_freshness(doc)
+    active, inactive = doc["entries"], doc["inactive_entries"]
+    if (not isinstance(active, dict) or not isinstance(inactive, dict)
+            or set(active) & set(inactive)
+            or len(active) != doc.get("entry_count")
+            or len(active) + len(inactive) != doc.get("source_item_count")
+            or doc.get("classified_source_candidate_count") != doc.get("source_item_count")):
+        raise ValueError("incomplete Store sale classification")
+    return deep_lite.utc(doc["observed_at_utc"])
+
+
+def _sale_fact(doc, appid, *, observed=None):
+    key = "App_" + appid
+    observed = observed if observed is not None else _sale_snapshot(doc)
+    active = doc["entries"].get(key)
+    inactive = doc["inactive_entries"].get(key)
+    row = active if active is not None else inactive
+    if (not isinstance(row, dict) or row.get("key") != key
+            or str(row.get("appid")) != appid):
+        return ("unknown", observed, None)
+    if active is not None:
+        pct, price = row.get("discount_percent"), row.get("final_kzt")
+        end = deep_lite.utc(row["discount_end_utc"]) if row.get("discount_end_utc") else None
+        if (type(pct) in (int, float) and 0 < pct <= 100
+                and type(price) in (int, float) and price > 0
+                and (end is None or end > observed)):
+            return ("active", observed, end)
+    # A missing selected option can also mean unavailable price data; it is
+    # not explicit zero-discount evidence. The collector retains no raw options.
+    elif (row.get("reason") == "observed_option_is_not_an_active_paid_discount"
+            and row.get("observed_discount_percent") == 0
+            and type(row.get("observed_final_kzt")) in (int, float)
+            and row["observed_final_kzt"] > 0):
+        return ("no_sale", observed, None)
+    elif (row.get("reason") == "observed_option_outside_paid_50_percent_4500_kzt_scope"
+            and type(row.get("observed_discount_percent")) in (int, float)
+            and 0 < row["observed_discount_percent"] <= 100
+            and type(row.get("observed_final_kzt")) in (int, float)
+            and row["observed_final_kzt"] > 0):
+        # A lower discount or higher price still proves an App discount.
+        return ("active", observed, None)
+    # Store's earliest stacked component expiry is NOT proof all App purchase
+    # options stopped being discounted. Keep an unproved gap unknown.
+    return ("unknown", observed, None)
+
+
+@lru_cache(maxsize=2)
+def _sale_archive(head, since):
+    commits = _git("log", "--first-parent", "--format=%H", "--since=" + since,
+                   head, "--", STORE_SNAPSHOT_PATH).decode().splitlines()
+    out = []
+    for commit in commits:
+        try:
+            doc = _committed_json(commit, STORE_SNAPSHOT_PATH)
+            stamp = _sale_snapshot(doc)
+            out.append((stamp, doc))
+        except (ValueError, KeyError, TypeError, OSError, subprocess.CalledProcessError):
+            continue
+    return tuple(out)
+
+
+_ValidatedSaleContext = namedtuple("_ValidatedSaleContext", "current archive at bindings observed")
+
+
+def sale_episode_context(at, earliest=None):
+    """Existing immutable Git history plus the bound current producer snapshot."""
+    from datetime import timedelta
+    try:
+        current = deep_lite.load(ROOT / STORE_SNAPSHOT_PATH)
+        observed = _sale_snapshot(current)
+        if observed > at or at - observed > timedelta(hours=24):
+            return None
+        source = current["discovery_source_updated_at_utc"]
+        if (deep_lite.load(ROOT / "data/production/manifest.json").get("updated_at_utc") != source
+                or deep_lite.load(ROOT / "data/production/shortlist/index.json").get("source_updated_at_utc") != source
+                or deep_lite.load(ROOT / "data/production/mailing/index.json").get("source_updated_at_utc") != source):
+            return None
+        head = _git("rev-parse", "HEAD").decode().strip()
+        lower = observed - timedelta(days=SALE_LOOKBACK_DAYS)
+        if earliest is not None:
+            lower = max(lower, min(earliest, observed))
+        since = (lower - timedelta(days=2)).date().isoformat()
+        return _ValidatedSaleContext(current, _sale_archive(head, since), at,
+                                     _previous_episode_bindings(head), observed)
+    except (ValueError, KeyError, TypeError, OSError, subprocess.CalledProcessError):
+        return None
+
+
+def classify_sale_episode(appid, accepted_at, context):
+    """Observed continuity, not an assertion of unobserved intra-day events.
+
+    A confirmed no-sale followed by a current active exact App is a new sale.
+    Otherwise protect only the continuously observed positive run containing
+    the original acceptance. An unknown gap never opens a new episode.
+    """
+    from datetime import timedelta
+    from zoneinfo import ZoneInfo
+    if context is None:
+        return {"relation": "unknown", "reason": "current_sale_snapshot_unproved"}
+    current, archive, at = context[:3]
+    try:
+        accepted = deep_lite.utc(accepted_at) if isinstance(accepted_at, str) else accepted_at
+        # The canonical producer has checked the complete snapshot once.
+        # External/plain tuple fixtures still take the full validation route.
+        checked = context.observed if isinstance(context, _ValidatedSaleContext) else None
+        current_fact = _sale_fact(current, appid, observed=checked)
+        kind, observed, end = current_fact
+        if (kind != "active" or observed > at or accepted > at
+                or at - observed > timedelta(hours=24) or (end and end <= at)):
+            return {"relation": "unknown", "reason": "current_exact_app_sale_unproved"}
+        facts = {}
+        for stamp, doc in (*archive, (observed, current)):
+            fact = _sale_fact(doc, appid, observed=stamp)
+            if fact[1] > observed:
+                continue
+            prior = facts.get(fact[1])
+            facts[fact[1]] = fact if prior is None or prior == fact else ("unknown", fact[1], None)
+        if facts.get(observed) != current_fact:
+            return {"relation": "unknown", "reason": "conflicting_current_sale_observation"}
+        ordered = sorted(facts.values(), key=lambda row: row[1])
+        no_sales = [row for row in ordered if row[0] == "no_sale" and accepted < row[1] < observed]
+        if no_sales:
+            last_no_sale = no_sales[-1][1]
+            first = next(row[1] for row in ordered
+                         if row[0] == "active" and row[1] > last_no_sale)
+            return {"relation": "new", "reason": "observed_no_sale_then_active",
+                    "episode_id": deep_lite.sha256({"app": "App_" + appid, "first_observed": first.isoformat()}),
+                    "boundary_observed_at_utc": last_no_sale.isoformat(),
+                    "current_observed_at_utc": observed.isoformat()}
+        # Work backwards through the positively observed run. Gaps, incomplete
+        # observations and an unobserved crossing of a reported expiry break
+        # proof of continuity but do not prove a new sale.
+        zone = ZoneInfo("Europe/Samara")
+        start = observed
+        following = observed
+        for status, stamp, expiry in reversed(ordered[:-1]):
+            if status != "active":
+                break
+            if ((following.astimezone(zone).date() - stamp.astimezone(zone).date()).days > 1
+                    or (expiry is not None and expiry <= following)):
+                break
+            start = stamp
+            following = stamp
+        anchors = [row for row in ordered if row[1] <= accepted]
+        if not anchors:
+            return {"relation": "unknown", "reason": "no_original_sale_observation"}
+        anchor = anchors[-1]
+        if (anchor[0] != "active" or anchor[1] < start
+                or accepted - anchor[1] > timedelta(hours=24)
+                or (anchor[2] is not None and anchor[2] <= accepted)):
+            return {"relation": "unknown", "reason": "original_sale_continuity_unproved"}
+        return {"relation": "same", "reason": "continuous_observed_app_discount",
+                "episode_id": deep_lite.sha256({"app": "App_" + appid, "first_observed": start.isoformat()}),
+                "first_observed_at_utc": start.isoformat(),
+                "original_observed_at_utc": anchor[1].isoformat(),
+                "current_observed_at_utc": observed.isoformat()}
+    except (ValueError, KeyError, TypeError, OSError):
+        return {"relation": "unknown", "reason": "invalid_sale_evidence"}
+
+def profile_only_input(original, current, old_work, current_work, source_item, *, verify_current_source=True):
+    """Prove every non-profile field and rederive both normal authorizations.
+
+    The current full upstream item is already selected through canonical Dossier
+    eligibility. The original exact Lite item is from a committed manifest.
+    The receipt/score evidence contract must also reproduce its authorization.
+    """
+    import progressive_pass2
+    try:
+        if not exact_game_item(original) or not exact_game_item(current):
+            return False
+        old_profile, new_profile = _verified_profile(old_work), _verified_profile(current_work)
+        if old_profile == new_profile:
+            return False
+        if (old_profile["repository"], old_profile["path"]) != (new_profile["repository"], new_profile["path"]):
+            return False
+        profile_fields = {"profile_blob_sha", "profile_content_sha256", "profile_semantic_sha256"}
+        old_bindings, new_bindings = old_work["semantic_bindings"], current_work["semantic_bindings"]
+        if ({k: v for k, v in old_bindings.items() if k not in profile_fields}
+                != {k: v for k, v in new_bindings.items() if k not in profile_fields}):
+            return False
+        derived = {"reference_anchors", "profile_pin_sha256", "profile_semantic_sha256",
+                   "semantic_generation_id", "work_id", "authorization_id", "item_id", "submission_path"}
+        if ({k: v for k, v in original.items() if k not in derived}
+                != {k: v for k, v in current.items() if k not in derived}):
+            return False
+        if source_item.get("work_mode") != "normal_first_pass":
+            return False
+        if verify_current_source and deep_lite._lite_item(source_item) != {k: v for k, v in current.items() if k != "reference_anchors"}:
+            return False
+        for item, work, profile in ((original, old_work, old_profile), (current, current_work, new_profile)):
+            if (item["profile_pin_sha256"] != work["profile_pin"]["pin_sha256"]
+                    or item["profile_semantic_sha256"] != profile["profile_semantic_sha256"]
+                    or item["semantic_generation_id"] != deep_lite.sha256(work["semantic_bindings"])):
+                return False
+            material = {k: item[k] for k in ("semantic_generation_id", "profile_semantic_sha256",
+                        "family_id", "taste_subject_key", "appid", "taste_fingerprint",
+                        "candidate_context_sha256")}
+            if deep_lite.sha256(material) != item["work_id"]:
+                return False
+            auth = progressive_pass2.authorization_id(
+                item, item["dossier_content_sha256"], source_item["dossier_compatibility_binding"],
+                work_mode="normal_first_pass",
+                score_evidence_contract_value=source_item["score_evidence_contract"])
+            if (auth != item["authorization_id"] or deep_lite.item_id(item) != item["item_id"]
+                    or item["submission_path"] != f"data/ai_inbox/deep_lite/results/{item['item_id']}.json"):
+                return False
+        return True
+    except (ValueError, KeyError, TypeError, OSError):
+        return False
+
+@lru_cache(maxsize=2)
+def _previous_episode_bindings(head):
+    """Reuse a binding only from the last canonical writer's immutable work.
+
+    The binding supplies a temporal anchor, never semantic authority: caller
+    still verifies original accepted receipt and exact non-profile inputs.
+    """
+    work_path = "data/production/pre_ai/deep_lite_work.json"
+    try:
+        rev = _git("log", "--first-parent", "-1", "--format=%H", head, "--", work_path).decode().strip()
+        if (not rev or _git("show", "-s", "--format=%ae", rev).decode().strip()
+                != "steam-kz-bot@users.noreply.github.com"
+                or _git("show", "-s", "--format=%s", rev).decode().strip()
+                != "data(deep-lite): ingest independent exact-bound one-pass results"):
+            return {}
+        doc = _committed_json(rev, work_path)
+        verified = _historical_manual_candidate(doc, doc.get("manual_manifest_id"),
+                                                  doc.get("manual_submission_path"))
+        if not verified:
+            return {}
+        bindings = verified.get("sale_episode_bindings")
+        return bindings if isinstance(bindings, dict) else {}
+    except (ValueError, KeyError, TypeError, OSError, subprocess.CalledProcessError):
+        return {}
+
+
+def _binding_key(appid, stamp):
+    return deep_lite.sha256({"contract": "DEEP-LITE-SALE-EPISODE-V1",
+                             "app": "App_" + appid, "protected_since": stamp})
+
+
+def prior_episode_anchor(entry, context):
+    """Never infer a new pin from an unverified historical or current row."""
+    if context is not None and len(context) > 3:
+        b = context[3].get(entry["item_id"])
+        if (isinstance(b, dict) and b.get("appid") == entry["appid"]
+                and b.get("accepted_item_id") == entry["item_id"]
+                and b.get("accepted_profile_semantic_sha256") == entry["profile_semantic_sha256"]):
+            try:
+                stamp = deep_lite.utc(b["protected_since_observed_at_utc"])
+                if (b["episode_id"] == _binding_key(entry["appid"], stamp.isoformat())
+                        and stamp <= context[2]):
+                    return stamp
+            except (ValueError, KeyError, TypeError):
+                pass
+    return deep_lite.utc(entry["accepted_at_utc"])
+
+
+def bind_current_episode(entry, context, relation=None, *, exact_profile=False):
+    """Pin an accepted result to an observed current sale without changing it.
+
+    An exact-profile result may be reused at the start of a new observed sale.
+    A different-profile result can be bound only to proved continuity.
+    """
+    if context is None:
+        return None
+    try:
+        current, _, at = context[:3]
+        checked = context.observed if isinstance(context, _ValidatedSaleContext) else None
+        kind, observed, end = _sale_fact(current, entry["appid"], observed=checked)
+        if kind != "active" or observed > at or (end and end <= at):
+            return None
+        anchor = prior_episode_anchor(entry, context)
+        relation = relation or classify_sale_episode(entry["appid"], anchor, context)
+        if relation["relation"] == "same":
+            stamp = relation["original_observed_at_utc"]
+        elif exact_profile:
+            stamp = observed.isoformat()
+        else:
+            return None
+        return {"contract": "DEEP-LITE-SALE-EPISODE-V1",
+                "appid": entry["appid"], "accepted_item_id": entry["item_id"],
+                "accepted_profile_semantic_sha256": entry["profile_semantic_sha256"],
+                "protected_since_observed_at_utc": stamp,
+                "episode_id": _binding_key(entry["appid"], stamp),
+                "current_observed_at_utc": observed.isoformat()}
+    except (ValueError, KeyError, TypeError, OSError):
+        return None
+
+@lru_cache(maxsize=32)
+def _acceptance_source(commit):
+    return _committed_json(commit + "^", "data/production/pre_ai/progressive_pass2_work.json")
+
+
+@lru_cache(maxsize=32)
+def _historical_sale_context(commit, at, earliest):
+    from datetime import timedelta
+    current = _committed_json(commit + "^", STORE_SNAPSHOT_PATH)
+    observed = _sale_snapshot(current)
+    if observed > at or at - observed > timedelta(hours=24):
+        return None
+    source = current["discovery_source_updated_at_utc"]
+    for path, field in (("data/production/manifest.json", "updated_at_utc"),
+                        ("data/production/shortlist/index.json", "source_updated_at_utc"),
+                        ("data/production/mailing/index.json", "source_updated_at_utc")):
+        if _committed_json(commit + "^", path).get(field) != source:
+            return None
+    since = (max(observed - timedelta(days=SALE_LOOKBACK_DAYS), min(earliest, observed))
+             - timedelta(days=2)).date().isoformat()
+    return current, _sale_archive(commit + "^", since), at
+
+
+def _verify_inflight_acceptance(commit, entry, original_work, original, current_source):
+    """Independently recover original and acceptance-time authorization.
+
+    The writer may have rebuilt the current queue in the same transaction,
+    so the parent work file need not contain that new manifest. Its durable
+    canonical PASS2 source and the actual writer receipt remain authoritative.
+    """
+    proof = entry["sale_inflight_acceptance"]
+    if proof.get("contract") != "DEEP-LITE-SALE-INFLIGHT-V1":
+        return False
+    origin = proof["original_work_commit"]
+    if not isinstance(origin, str) or not re.fullmatch(r"[a-f0-9]{40}", origin):
+        return False
+    _git("merge-base", "--is-ancestor", origin, commit + "^")
+    source_origin = _git("log", "--first-parent", "--diff-filter=A", "-1",
+                         "--format=%H", commit + "^", "--", entry["source_path"]).decode().strip()
+    if not source_origin:
+        return False
+    _git("merge-base", "--is-ancestor", origin, source_origin + "^")
+    pinned = _committed_json(origin, "data/production/pre_ai/deep_lite_work.json")
+    if _historical_manual_candidate(pinned, original_work["manual_manifest_id"],
+                                    entry["source_path"]) != original_work:
+        return False
+    issued = deep_lite.utc(_git("show", "-s", "--format=%cI", origin).decode().strip())
+    accepted = deep_lite.utc(entry["accepted_at_utc"])
+    if issued.isoformat() != proof["issued_at_utc"] or issued > accepted:
+        return False
+    old_source = _acceptance_source(commit)
+    candidate = proof["accepted_against_item"]
+    if (deep_lite.sha256(old_source) != proof["accepted_against_source_work_sha256"]
+            or not isinstance(candidate, dict)
+            or candidate["item_id"] != proof["accepted_against_item_id"]
+            or candidate["work_id"] != proof["accepted_against_work_id"]
+            or candidate["profile_pin_sha256"] != proof["accepted_against_profile_pin_sha256"]
+            or not HASH.fullmatch(proof["accepted_against_manifest_id"])):
+        return False
+    if not profile_only_input(original, candidate, original_work, old_source,
+                              current_source, verify_current_source=False):
+        return False
+    episode = classify_sale_episode(entry["appid"], issued,
+                                    _historical_sale_context(commit, accepted, issued))
+    return (episode["relation"] == "same"
+            and episode["episode_id"] == proof["sale_episode_id"]
+            and episode["current_observed_at_utc"] == proof["sale_observed_at_utc"])
