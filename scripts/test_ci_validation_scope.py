@@ -181,5 +181,40 @@ class ResumeScopeTests(unittest.TestCase):
             self.assertIn(f'- "{path}"', workflow)
 
 
+class PurchaseLiveScopeTests(unittest.TestCase):
+    def test_exact_lite_and_ui_changes_keep_live_audit_off(self):
+        for paths in (["scripts/deep_lite.py"], ["web/app.js"],
+                      ["scripts/test_purchase_v3_publication.py"],
+                      ["scripts/deep_lite_last_accepted.py", "config/deep_lite_contract.json",
+                       "scripts/build_site_status.py", "web/progressive-personalization-ui.js"]):
+            self.assertFalse(scope.full_purchase_live(paths), paths)
+
+    def test_collector_projector_and_unknown_keep_full(self):
+        for path in ("scripts/collect_commercial_snapshot_v3.py",
+                     "scripts/build_pre_ai_store_snapshot.py", "scripts/build_pre_ai_fx_snapshot.py",
+                     "scripts/collect_purchase_offer_v3_shadow.py",
+                     "scripts/purchase_offer_model_v3_shadow.py", "scripts/purchase_v3_publication.py",
+                     "scripts/build_final_visual_payload.py", "scripts/priority_ranking.py",
+                     "scripts/collect_purchase_archive_history_v3.py",
+                     "config/steam_owned_library.json", "config/purchase_v3_publication.json",
+                     "scripts/unknown.py", "data/production/pre_ai/store_snapshot.json"):
+            self.assertTrue(scope.full_purchase_live(["scripts/deep_lite.py", path]), path)
+        self.assertTrue(scope.full_purchase_live([]))
+        self.assertTrue(scope.full_purchase_live(["scripts/ci_validation_scope.py"]))
+
+    def test_shared_contract_and_replay_harness_require_exact_proof(self):
+        paths=["scripts/deep_lite.py", scope.RESUME_OWNERSHIP, scope.PURCHASE_PARITY_HARNESS]
+        self.assertTrue(scope.full_purchase_live(paths, ownership_proved=True))
+        self.assertTrue(scope.full_purchase_live(paths, harness_proved=True))
+        self.assertFalse(scope.full_purchase_live(paths, ownership_proved=True, harness_proved=True))
+        self.assertTrue(scope.full_purchase_live([scope.PURCHASE_PARITY_HARNESS], harness_proved=True))
+
+    def test_missing_diff_or_proof_fails_closed(self):
+        with patch.object(scope, "checked_out_paths", return_value=[]):
+            self.assertTrue(scope.purchase_live_scope())
+        with patch.object(scope, "checked_out_paths", side_effect=OSError("missing")):
+            self.assertTrue(scope.purchase_live_scope())
+
+
 if __name__ == "__main__":
     unittest.main()
