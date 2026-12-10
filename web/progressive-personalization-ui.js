@@ -168,8 +168,7 @@
     if(game?.purchase_snapshot_stale)return 'Личная оценка на дату снимка';
     const current=currentPersonalScore(game);
     if(current!=null){
-      const protectedSale=game?.deep_lite?.current_compatibility?.assessment_profile_status==='current_for_sale';
-      return 'Личная оценка: '+current.toLocaleString('ru-RU',{maximumFractionDigits:2})+'/60'+(protectedSale?' · актуальна на эту скидку':'');
+      return 'Личная оценка: '+current.toLocaleString('ru-RU',{maximumFractionDigits:2})+'/60';
     }
     if(game?.analysis_semantic_source==='deep_lite_last_accepted'&&game.deep_lite_publication?.refresh_pending===true){
       const b=game.score_breakdown,p=catalogNumber(b?.personal_score);
