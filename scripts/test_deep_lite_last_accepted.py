@@ -318,6 +318,7 @@ class LastAccepted(unittest.TestCase):
                                 "--detach", str(frozen), pin], check=True)
                 try:
                     for rel in ("scripts/deep_lite.py", "scripts/deep_lite_last_accepted.py",
+                                "scripts/deep_lite_reserved_batches.py", "scripts/ingest_deep_lite.py",
                                 "scripts/progressive_personalization.py",
                                 "scripts/build_visual_feed_v2.py", "scripts/build_final_visual_payload.py",
                                 "scripts/grounded_negative_visual.py", "scripts/build_site_status.py",
@@ -849,6 +850,7 @@ class SaleEpisode(unittest.TestCase):
                 subprocess.run(["git","-C",str(root),"worktree","add","--detach",str(frozen),pin],check=True)
                 try:
                     for rel in ("scripts/deep_lite.py","scripts/deep_lite_last_accepted.py",
+                                "scripts/deep_lite_reserved_batches.py",
                                 "scripts/ingest_deep_lite.py","scripts/build_site_status.py",
                                 "scripts/test_deep_lite_last_accepted.py","config/deep_lite_contract.json"):
                         shutil.copyfile(root/rel,frozen/rel)
