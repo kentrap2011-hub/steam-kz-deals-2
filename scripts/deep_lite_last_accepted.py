@@ -251,6 +251,7 @@ def publication_entry(index, *, appid, title, current_entry=None):
 # Current reconciliation is separate from provisional publication. Cache only
 # immutable Git inputs by exact acceptance commit/batch, never mutable verdicts.
 @lru_cache(maxsize=32)
+@lru_cache(maxsize=32)
 def _acceptance_work(commit):
     work = deep_lite.expand_work(_committed_json(commit + "^", "data/production/pre_ai/deep_lite_work.json"))
     manifest = work.get("manual_manifest_id")
