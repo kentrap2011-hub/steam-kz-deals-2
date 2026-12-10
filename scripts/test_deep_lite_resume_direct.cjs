@@ -293,9 +293,11 @@ async function testLight(){
   // Owner-approved closure of a nonempty old-profile cohort, with neither
   // new-profile rebinding nor analysis of the remaining 38 assignments.
   const oldWork=makeWork(Array.from({length:40},(_,i)=>item(301+i)),h("old-partial"));
+  oldWork.reference_anchors=anchors.map(a=>({...a,fit_points:a.anchor_id==="high"?53:17}));
   const oldPin="a".repeat(40),oldPlan=buildResumePlan(oldWork,oldPin);
   workPins.set(oldPin,oldWork);
   const oldFolder="/Deep-Lite-RESUME/active/"+oldPlan.calibration_key;
+  assert.equal((await l.listFiles(list,oldFolder)).length,0);
   const fresh=clone(oldWork),newHash=h("changed-profile");
   fresh.profile_pin.pin_sha256=newHash;
   fresh.profile_pin.profile_identity.content_sha256=newHash;
@@ -326,12 +328,12 @@ async function testLight(){
   // Pre-change unpinned light files: bounded metadata lookup of the exact
   // prior GitHub assignment, never an old result under the new manifest.
   const legacyWork=makeWork(Array.from({length:40},(_,i)=>item(401+i)),h("unpinned-partial"));
+  legacyWork.reference_anchors=anchors.map(a=>({...a,fit_points:a.anchor_id==="high"?52:18}));
   const legacyPin="b".repeat(40),legacyPlan=buildResumePlan(legacyWork,legacyPin);
   workPins.set(legacyPin,legacyWork);
   const legacyFolder="/Deep-Lite-RESUME/active/"+legacyPlan.calibration_key;
-  // Same profile/calibration as oldPlan is deliberate in the synthetic model:
-  // isolate the old files as they would be after the prior folder was archived.
-  for(const f of [...disk.values()])if(f.path.startsWith(legacyFolder+"/"))disk.delete(f.path);
+  // Each test cohort uses an independent synthetic calibration.
+  assert.equal((await l.listFiles(list,legacyFolder)).length,0);
   const art=l.prepare(legacyPlan,{appid:"401",seq:1,row:row(401)});
   const legacyFile=rawFile(legacyFolder,art.name.replace("-pin-"+legacyPin,""),art.payload);
   legacyFile.created_at="2026-12-10T00:00:00Z";
