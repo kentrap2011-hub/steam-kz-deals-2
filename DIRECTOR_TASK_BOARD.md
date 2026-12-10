@@ -5,6 +5,10 @@
 
 `DIRECTOR_HANDOFF_CURRENT.md` is the required compact entry point for the next Director chat. Do not reconstruct context by broadly scanning GitHub; read the handoff + current top Board state, then inspect only exact files needed for the user's current request.
 
+## НОВОЕ НАЗНАЧЕНИЕ — восстановление сайта после пропуска ночного обновления, 2026-12-10
+- **НОВЫЙ ЧАТ — ЧАТ 2**: `site-nightly-commercial-freshness-recovery-20261210-01` → `WORKER_TASK_SITE_NIGHTLY_COMMERCIAL_FRESHNESS_RECOVERY_20261210_01.md`. Владелец ответил «Делаем» на диагностику и восстановление сайта. Проверить отсутствующий schedule 10.12, #933 pre-AI WAIT_NEXT_COMMERCIAL_CYCLE KeyError, фактическую доступность Pages и свежий source; bounded source fix только если доказан дефект; one existing recovery only with explicit direct owner authorization if needed. Не менять расписания, scoring, guards или semantic state; не дублировать сбор. Обычная приёмка директором; новые решения согласовывать напрямую с владельцем.
+- ЧАТ 1: `deep-lite-sale-episode-profile-refresh-01`, #935 merged, независимое поручение, не пересекать fileset/семантическую логику. #933/#934 merged; не откатывать без доказанного дефекта.
+
 ## НОВОЕ НАЗНАЧЕНИЕ — Deep Lite актуален на период скидки, 2026-12-09
 - **НОВЫЙ ЧАТ — ЧАТ 1**: `deep-lite-sale-episode-profile-refresh-01` → `WORKER_TASK_DEEP_LITE_SALE_EPISODE_PROFILE_REFRESH_01.md`. Прямое решение владельца: принятая оценка актуальна до завершения текущей акции несмотря на profile drift; убрать завершённые игры из списка Deep Lite на разбор; при новой подтверждённой акции повторить только при изменении профиля относительно принятой оценки. GitHub-owned episode evidence, единый eligibility decision, provenance/история и non-profile gates, без новых запросов/расписаний/формул; сохранить #929 transport. Worker решает технические вопросы и согласует новые решения с владельцем напрямую; обычная итоговая приёмка директором. Один source PR.
 - #933 merged, closeout #934 merged; предыдущий ЧАТ 1 освобождён. #929 merged; no unrelated transport redesign.
