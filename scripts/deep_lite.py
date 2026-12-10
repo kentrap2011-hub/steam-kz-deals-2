@@ -281,11 +281,13 @@ def _current_v3_backfill(source, known_work_ids, at, *, publication_work_ids=Non
         raise ValueError("Deep Lite current-generation backfill differs from canonical work")
     # Extend only private analysis bindings. Do not construct a public family
     # or modify the canonical Taste queue. Existing exact App bindings win.
-    from bundle_member_analysis import analysis_only_queue_rows
-    private_rows = analysis_only_queue_rows(
-        source.get("analysis_bundle_members") or {},
-        {str(binding["appid"]) for binding in bindings.values()},
-    )
+    private_rows = []
+    if source.get("analysis_bundle_members"):
+        from bundle_member_analysis import analysis_only_queue_rows, live_members
+        current_members = live_members(source["analysis_bundle_members"], at or datetime.now(timezone.utc))
+        private_rows = analysis_only_queue_rows(
+            current_members, {str(binding["appid"]) for binding in bindings.values()},
+        )
     if private_rows:
         _, private_bindings, private_queue = progressive_pass1.current_bindings(
             private_rows, projection, private_rows
@@ -442,7 +444,12 @@ def _accepted_matches(source, items, current_state, at, cfg, *, holds=None, veri
                 episode = sale_relations.get(prior["item_id"])
                 if episode is None:
                     episode = classify_sale_episode(prior["appid"], prior_episode_anchor(prior, inputs), inputs)
-                if holds is None and entry is None and episode["relation"] != "same":
+                bundle_proof = None
+                if episode["relation"] == "unknown" and prior["appid"] in (source.get("analysis_bundle_members") or {}):
+                    from bundle_member_analysis import current_relevance_proof
+                    bundle_proof = current_relevance_proof(prior["appid"], prior["accepted_at_utc"],
+                                                          source, at or datetime.now(timezone.utc))
+                if holds is None and entry is None and episode["relation"] != "same" and not bundle_proof:
                     continue
                 if not history_loaded:
                     history = current_reuse_context()
@@ -477,6 +484,15 @@ def _accepted_matches(source, items, current_state, at, cfg, *, holds=None, veri
                         if work_id in out and out[work_id] != pair:
                             raise ValueError("ambiguous current Deep Lite work")
                         out[work_id] = pair
+                        continue
+                    if bundle_proof:
+                        # Keep original semantic result and separate relevance
+                        # proof; never write a synthetic App sale episode.
+                        proof = {**proof, "contract": "BUNDLE-MEMBER-RELEVANCE-V1",
+                                 "bundle_relevance": bundle_proof,
+                                 "assessment_profile_status": "current_for_sale",
+                                 "current_profile_semantic_sha256": semantic}
+                        out[item["work_id"]] = (prior, {**item, "current_compatibility": proof})
                         continue
                     if episode["relation"] == "unknown":
                         if holds is not None:
@@ -940,6 +956,9 @@ def accepted_current_index(source_work=None, current_state=None, at=None, *, cur
                          for appid, e in drift.items()}
             publication_appids = {appid for appid, e in drift.items()
                                   if relations[e["item_id"]]["relation"] == "same"}
+            # This is only an optimization filter. The matching routine still
+            # requires independent continuity and original non-profile proof.
+            publication_appids.update(set(drift) & set(source_work.get("analysis_bundle_members") or {}))
             sale_projection = (inputs, relations)
     kwargs = {"publication_work_ids": publication_work_ids}
     if publication_appids:

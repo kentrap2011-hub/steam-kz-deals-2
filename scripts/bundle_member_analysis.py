@@ -3,7 +3,11 @@
 No network, price inference, standalone offer construction or new work queue.
 Unknown or contradictory App metadata stays unknown.
 """
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
+from functools import lru_cache
+import json
+from pathlib import Path
+import subprocess
 
 import purchase_offer_model_v3_shadow as model
 
@@ -75,8 +79,12 @@ def select_members(offers, games, ownership, paid_policy, now):
         if offer.get("conditional_bundle_price"):
             candidates &= model.ids(offer.get("paid_entitlement_ids"))
         for appid in sorted(candidates, key=int):
-            entry = selected.setdefault(appid, {**games[appid], "offer_ids": []})
+            entry = selected.setdefault(appid, {**games[appid], "offer_ids": [], "offer_observations": {}})
             entry["offer_ids"].append(key)
+            entry["offer_observations"][key] = {
+                "observed_at_utc": offer.get("observed_at_utc"),
+                "end_utc": offer.get("end_utc"),
+            }
     return selected
 
 
@@ -122,3 +130,132 @@ def analysis_only_queue_rows(members, existing_appids):
                        "taste_fingerprint": canonical_sha256(material),
                        "candidate_context_sha256": canonical_sha256(semantic)})
     return result
+
+
+def live_members(members, now):
+    """No expired or stale commercial observation may open new private work.
+
+    The canonical builder already proved the exact offer and owner scope.
+    A missing expiry is not evidence of continuity beyond a fresh observation.
+    """
+    result = {}
+    for appid, member in members.items():
+        evidence = member.get("offer_observations") or {}
+        current = {}
+        for key, row in evidence.items():
+            stamp = model.timestamp(row.get("observed_at_utc"))
+            end = model.timestamp(row.get("end_utc"))
+            if (model.canonical_key(key) and stamp and stamp <= now
+                    and now - stamp <= timedelta(hours=18)
+                    and (not row.get("end_utc") or (end and end > now))):
+                current[key] = row
+        if current:
+            result[appid] = {**member, "offer_ids": sorted(current),
+                             "offer_observations": current}
+    return result
+
+
+def continuous_bundle_relevance(appid, accepted_at, current, archive, now):
+    """Independent positive bundle relevance, never an App sale observation.
+
+    Require the same exact AppID and at least one positively observed eligible
+    route spanning each successive observation. Overlapping eligible offers may
+    hand off relevance. A missing day, missing scope or reported expiry across
+    a gap breaks the proof; absence is unknown, never a new standalone sale.
+    """
+    from zoneinfo import ZoneInfo
+    if isinstance(accepted_at, str):
+        accepted_at = model.timestamp(accepted_at)
+    if accepted_at is None or accepted_at > now:
+        return None
+    current = live_members(current, now).get(appid)
+    if not current:
+        return None
+    zone = ZoneInfo("Europe/Samara")
+    def facts(member):
+        return [(key, model.timestamp(row.get("observed_at_utc")),
+                 model.timestamp(row.get("end_utc")))
+                for key, row in (member.get("offer_observations") or {}).items()]
+    # Each committed source snapshot, including one with no member, is an
+    # observation boundary. Multiple refreshes of one collection coalesce.
+    snapshots = {}
+    for stamp, members in archive:
+        if stamp is None or stamp > now:
+            continue
+        rows = facts(members.get(appid) or {})
+        prior = snapshots.get(stamp)
+        if prior is not None and prior != rows:
+            snapshots[stamp] = []
+        else:
+            snapshots[stamp] = rows
+    latest = max(stamp for _, stamp, _ in facts(current) if stamp is not None)
+    if latest in snapshots and snapshots[latest] != facts(current):
+        return None
+    snapshots[latest] = facts(current)
+    ordered = sorted((stamp, rows) for stamp, rows in snapshots.items() if stamp <= latest)
+    anchors = [index for index, (stamp, _) in enumerate(ordered) if stamp <= accepted_at]
+    if not anchors:
+        return None
+    start = anchors[-1]
+    if accepted_at - ordered[start][0] > timedelta(hours=18):
+        return None
+    # A known end must cover the handoff. Unknown expiry can prove only a
+    # single fresh observation, not an interval to a later collection.
+    def covers(rows, at):
+        return any(stamp is not None and stamp <= at and end is not None and end > at
+                   for _, stamp, end in rows)
+    if not covers(ordered[start][1], accepted_at):
+        return None
+    for (prev, rows), (stamp, following) in zip(ordered[start:], ordered[start+1:]):
+        if ((stamp.astimezone(zone).date() - prev.astimezone(zone).date()).days > 1
+                or not covers(rows, stamp) or not covers(following, stamp)):
+            return None
+    if not covers(ordered[-1][1], now):
+        return None
+    return {"contract": "BUNDLE-MEMBER-RELEVANCE-V1", "appid": appid,
+            "original_observed_at_utc": ordered[start][0].isoformat(),
+            "current_observed_at_utc": latest.isoformat(),
+            "current_offer_ids": current["offer_ids"]}
+
+
+@lru_cache(maxsize=4)
+def committed_relevance_history(root, head, since):
+    """Only existing canonical GitHub work writer commits, no new ledger."""
+    path = "data/production/pre_ai/progressive_pass2_work.json"
+    def git(*args):
+        return subprocess.check_output(["git", "-C", root, *args], text=True)
+    records = []
+    lines = git("log", "--first-parent", "--format=%H%x00%ae%x00%s",
+                "--since=" + since, head, "--", path).splitlines()
+    for line in lines:
+        rev, author, message = line.split("\0", 2)
+        if (author, message) not in {
+            ("steam-kz-bot@users.noreply.github.com", "Refresh atomic pre-AI payload"),
+            ("41898282+github-actions[bot]@users.noreply.github.com",
+             "data(deep): refresh eligible work after V3 acceptance"),
+        }:
+            continue
+        try:
+            doc = json.loads(git("show", rev + ":" + path))
+            stamp = model.timestamp(doc.get("analysis_bundle_observed_at_utc"))
+            if stamp is not None and isinstance(doc.get("analysis_bundle_members"), dict):
+                records.append((stamp, doc["analysis_bundle_members"]))
+        except (ValueError, KeyError, TypeError, OSError, subprocess.CalledProcessError):
+            continue
+    return tuple(records)
+
+
+def current_relevance_proof(appid, accepted_at, source, now):
+    """Reconstruct positive continuity from prior canonical work snapshots."""
+    if appid not in (source.get("analysis_bundle_members") or {}):
+        return None
+    try:
+        accepted = model.timestamp(accepted_at)
+        if accepted is None or now - accepted > timedelta(days=180):
+            return None
+        root = str(Path(__file__).resolve().parents[1])
+        head = subprocess.check_output(["git", "-C", root, "rev-parse", "HEAD"], text=True).strip()
+        history = committed_relevance_history(root, head, (accepted - timedelta(days=2)).date().isoformat())
+        return continuous_bundle_relevance(appid, accepted, source["analysis_bundle_members"], history, now)
+    except (ValueError, KeyError, TypeError, OSError, subprocess.CalledProcessError):
+        return None

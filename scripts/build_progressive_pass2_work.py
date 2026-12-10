@@ -356,12 +356,18 @@ def build_work_document(now=None):
 
     # Commercial relevance is separate from the existing per-game semantic
     # and public family inputs. Only the normal GitHub-owned work is extended.
-    from bundle_member_analysis import current_members
+    from bundle_member_analysis import current_members, analysis_only_queue_rows
     members = current_members(now) if projection_status == 'current_github_owned_fast_dossier_deep_v1_projection' else {}
+    private = analysis_only_queue_rows(members, {str(b['appid']) for b in current_bindings.values()})
+    bundle_clock = max((row.get('observed_at_utc') for member in members.values()
+                        for row in member.get('offer_observations', {}).values()
+                        if row.get('observed_at_utc')), default=None)
     return {
         'schema_version': 2,
         'contract': 'PROGRESSIVE-PASS2-WORK-V1',
-        **({'analysis_bundle_members': members} if members else {}),
+        **({'analysis_bundle_members': members,
+            'analysis_bundle_only_appids': [row['appid'] for row in private],
+            'analysis_bundle_observed_at_utc': bundle_clock} if members else {}),
         'phase': 'phase_c_pass2',
         'implemented': True,
         'pass1_active': True,

@@ -16,6 +16,27 @@ IDS = ("1222680", "1328670", "1222700", "1153640", "1225580", "1262600")
 
 
 class DeepLiteWorkPriorityTest(unittest.TestCase):
+    def test_bundle_relevance_requires_positive_continuity_and_expiry(self):
+        from datetime import datetime, timezone
+        from bundle_member_analysis import continuous_bundle_relevance
+        def stamp(day, hour=8):
+            return datetime(2026, 12, day, hour, tzinfo=timezone.utc)
+        def snapshot(day, end, route):
+            return {"3": {"title": "Game 3", "offer_ids": [route],
+                "offer_observations": {route: {"observed_at_utc": stamp(day).isoformat(),
+                    "end_utc": stamp(end).isoformat()}}}}
+        old = snapshot(8, 10, "Bundle_1")
+        current = snapshot(9, 12, "Sub_2")
+        now = stamp(9, 10)
+        self.assertIsNotNone(continuous_bundle_relevance("3", stamp(8, 10), current,
+            [(stamp(8), old)], now))
+        self.assertIsNone(continuous_bundle_relevance("3", stamp(8, 10), current,
+            [], now))
+        self.assertIsNone(continuous_bundle_relevance("3", stamp(8, 10), current,
+            [(stamp(8), snapshot(8, 9, "Bundle_1"))], now))
+        self.assertIsNone(continuous_bundle_relevance("3", stamp(8, 10), current,
+            [(stamp(8), old)], stamp(12)))
+
     def test_typed_bundle_members_include_alternatives_and_exclude_extras(self):
         from datetime import datetime, timezone
         from bundle_member_analysis import select_members, typed_games
