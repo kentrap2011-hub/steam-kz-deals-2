@@ -21,13 +21,14 @@
     "no_fast_authority_after_cutover": true,
     "previous_deep_v2_frozen": true,
     "no_unaccepted_dossier": true,
-    "profile_and_dossier_content_changes_invalidate_result": true,
     "score": "deep_fit_0_to_56_plus_wishlist_0_or_4_plus_purchase_0_to_40",
     "no_fake_precision": true,
     "no_extra_scheduled_dossier_worker": true,
     "work_queue_never_analyzed_appids_first_stable_within_groups": true,
     "preserve_batch_relative_order": true,
-    "no_automatic_pilot_promotion": true
+    "no_automatic_pilot_promotion": true,
+    "dossier_content_changes_invalidate_result": true,
+    "profile_content_changes_invalidate_only_on_confirmed_new_sale": true
   },
   "sources": {
     "work": "data/production/pre_ai/progressive_pass2_work.json",
@@ -125,7 +126,7 @@
       "ordinal scoring",
       "canonical persistence"
     ],
-    "inflight_manifest_policy": "recover_pre_submission_committed_work_validate_original_anchors_accept_only_identical_current_per_game_inputs_and_byte_identical_profile_repins",
+    "inflight_manifest_policy": "recover pre-submission committed work and validate original anchors; byte-identical profile repins remain valid; profile-content drift requires independently proved original authorization, same sale and unchanged non-profile inputs; preserve original profile and manifest",
     "pilot_results_never_seed_production": true,
     "work_serialization": {
       "format": "DEEP-LITE-WORK-V1-shared-reference-anchors",
@@ -169,7 +170,7 @@
       "reuse": "definitive only; original points, acceptance, order, identity and receipts immutable; current proof projected separately",
       "selection": "shared GitHub-owned work exclusion, current anchors and publication; invalid same-item collision blocked, no reissue",
       "transport": "existing exact new-submission and in-flight validation unchanged",
-      "invalidation": "changed content/model/context/Dossier/authorization or absent/invalid/ambiguous proof remains non-current",
+      "invalidation": "changed model/context/Dossier/authorization or absent/invalid/ambiguous acceptance proof remains non-current; profile-only drift follows sale_episode_policy",
       "no_new_state_scheduler_attempt_or_scoring": true
     },
     "provisional": "last_definitive_accepted_deep_lite_exact_product_only",
@@ -181,5 +182,19 @@
     "invalid_or_ambiguous_evidence": "fail_closed",
     "provenance": "original_profile_dossier_acceptance_and_refresh_pending",
     "authorization": "WORKER_TASK_DEEP_LITE_LAST_ACCEPTED_PUBLICATION_01.md"
+  },
+  "sale_episode_policy": {
+    "contract": "DEEP-LITE-SALE-EPISODE-V1",
+    "authorization": "WORKER_TASK_DEEP_LITE_SALE_EPISODE_PROFILE_REFRESH_01.md",
+    "owner": "github_control_plane",
+    "assessment": "latest definitive canonically accepted exact game assessment; original score, receipt, profile and comparison remain immutable",
+    "commercial_evidence": "existing exact App Store snapshots and verified exact standalone offer history; no new requests; explicit no-sale or proved expiry boundary, not a catalog omission",
+    "same_sale": "retain current accepted assessment through profile-content changes; price, percent, offer switch and observed end extension do not alone open a new episode",
+    "new_sale": "confirmed boundary plus current exact active observation; refresh only if accepted profile content differs",
+    "unknown": "do not claim current sale or a new sale from missing, stale, incomplete or ambiguous evidence; hold a proved profile-only refresh pending evidence rather than reissue indefinitely",
+    "non_profile": "all original acceptance, exact product, model, semantic context, current valid Dossier and authorization checks remain mandatory",
+    "publication": "shared eligibility controls current work, calibration and site current status; identify protected original profile separately from latest profile",
+    "transport": "never rebind old profile rows as new profile; original authorized manifest only; preserve #929 minimal transport and 40 or final exhausted scope",
+    "no_new_queue_scheduler_writer_requests_or_score_formula": true
   }
 }
