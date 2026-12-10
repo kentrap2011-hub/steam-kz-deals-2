@@ -5,6 +5,10 @@
 
 `DIRECTOR_HANDOFF_CURRENT.md` is the required compact entry point for the next Director chat. Do not reconstruct context by broadly scanning GitHub; read the handoff + current top Board state, then inspect only exact files needed for the user's current request.
 
+## ПРИЁМКА — актуальность Deep Lite на период скидки, 2026-12-10
+- `deep-lite-sale-episode-profile-refresh-01` — complete (source acceptance). #937 exact HEAD aefeef66e1d8f26671eb6fa564dd70bce6a289a9, 16/16 required workflows success, merged be56ea73b77825a884bcdaf6d6dd76edb932e3bb. Frozen census 358→174 ready, 130 protected same-sale, 54 unknown held, 277 definitive current; no confirmed new sale on fixture. Original score/provenance, non-profile gates, owner-authorized partial old-profile RESUME submission, and dedicated regression checks preserved. Full visual core 363/420s; cumulative receipt-history growth remains documented, no new storage/schedule. No actual Library submission or production acceptance claimed; unknown sale boundary may persist. ЧАТ 1 свободен.
+- #936 registration merged d8d352c26ce041634df12f84d45e90516dc7528d; independent site incident task remains assigned, no alteration of its registry status here.
+
 ## НОВОЕ НАЗНАЧЕНИЕ — восстановление сайта после пропуска ночного обновления, 2026-12-10
 - **НОВЫЙ ЧАТ — ЧАТ 2**: `site-nightly-commercial-freshness-recovery-20261210-01` → `WORKER_TASK_SITE_NIGHTLY_COMMERCIAL_FRESHNESS_RECOVERY_20261210_01.md`. Владелец ответил «Делаем» на диагностику и восстановление сайта. Проверить отсутствующий schedule 10.12, #933 pre-AI WAIT_NEXT_COMMERCIAL_CYCLE KeyError, фактическую доступность Pages и свежий source; bounded source fix только если доказан дефект; one existing recovery only with explicit direct owner authorization if needed. Не менять расписания, scoring, guards или semantic state; не дублировать сбор. Обычная приёмка директором; новые решения согласовывать напрямую с владельцем.
 - ЧАТ 1: `deep-lite-sale-episode-profile-refresh-01`, #935 merged, независимое поручение, не пересекать fileset/семантическую логику. #933/#934 merged; не откатывать без доказанного дефекта.
