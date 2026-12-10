@@ -147,14 +147,15 @@
       "profile_and_dossier_changes": "new exact input key; retain prior history",
       "queue_drift": "same calibration: reuse exact checkpoints and rebind current plan; only exact current inputs count toward each submission",
       "anchor_drift": "reuse unchanged qualitative evidence and fit status; compare placement in current anchors without repeat full analysis",
-      "transport": "one actual assembly of saved current rows and one create-only DEEP-LITE-MANUAL-BATCH-V1 write; no per-game readback, local QA, batch checksum, history lookup, ready-file duplication or acceptance polling; old already-sealed journals retain their legacy compatibility path; GitHub owns validation, acceptance and next work",
+      "transport": "one actual assembly of saved current rows and one create-only DEEP-LITE-MANUAL-BATCH-V1 write; no per-game readback, local QA, batch checksum, ordinary-start history lookup, ready-file duplication or acceptance polling; old already-sealed journals retain their legacy compatibility path; GitHub owns validation, acceptance and next work",
       "submission_batch_size": 40,
-      "submission_selection": "first up to 40 exact current unsubmitted checkpoints in durable completion sequence, transmitted in established comparative order; submit a smaller final remainder only when current scope is exhausted; historical or stale checkpoints do not count",
-      "journal_filename": "YYYY-MM-DD_HH-mm-ssZ_light-<sequence>-<input_key>-<higher_level_index>-<lower_level_index>-<before_key_or_end>.json; sequence gaps allowed; no new hash chain; old checkpoint and sealed filenames remain readable",
+      "submission_selection": "first up to 40 exact current unsubmitted checkpoints in durable completion sequence; smaller final remainder when scope exhausted; owner-approved exception 2026-12-10: close nonempty <=40 saved old-profile cohort under one proved original committed manifest on actual profile-content change, with GitHub alone deciding same-sale intake; never relabel old results or analyze more games against old profile",
+      "journal_filename": "YYYY-MM-DD_HH-mm-ssZ_light-<sequence>-<input_key>-<higher_level_index>-<lower_level_index>-<before_key_or_end>-pin-<immutable_main_sha>.json; sequence gaps allowed; prior unpinned light, checkpoint and sealed filenames readable",
       "failed_save": "record explicit upload failure, continue without readback or retry; later metadata recovery and actual assembly determine saved rows",
       "owner_transport_correction": "2026-12-09: remove analyst-side verification and delegate acceptance to GitHub; do not reduce semantic depth",
       "exclusive_manual_worker": true,
-      "no_new_schedule_or_scoring": true
+      "no_new_schedule_or_scoring": true,
+      "old_profile_closure": "metadata-only selection; use immutable filename pin, or one bounded exceptional lookup of prior canonical writer commits for unpinned #929 files; exact original calibration and all saved input keys required; if no exact plan, ambiguous, or surplus, preserve folder and report; original create-only submission; no polling/retry or full history replay"
     }
   },
   "publication_authority": {
@@ -169,15 +170,15 @@
       "provenance": "original committed writer acceptance, original committed batch and manifest, acceptance-time work and original calibration, original row and current valid Dossier",
       "reuse": "definitive only; original points, acceptance, order, identity and receipts immutable; current proof projected separately",
       "selection": "shared GitHub-owned work exclusion, current anchors and publication; invalid same-item collision blocked, no reissue",
-      "transport": "existing exact new-submission and in-flight validation unchanged",
+      "transport": "exact new-submission and original receipt validation; limited separately proved same-sale original-pin intake under sale_episode_policy",
       "invalidation": "changed model/context/Dossier/authorization or absent/invalid/ambiguous acceptance proof remains non-current; profile-only drift follows sale_episode_policy",
       "no_new_state_scheduler_attempt_or_scoring": true
     },
     "provisional": "last_definitive_accepted_deep_lite_exact_product_only",
     "replacement": "new_current_definitive_fit_or_not_fit_supersedes",
     "insufficient_does_not_replace": true,
-    "historical_score_seeds_current_anchors": false,
-    "historical_score_counts_as_current_completion": false,
+    "historical_score_seeds_current_anchors": "false for provisional history; true only when independently current-for-sale under sale_episode_policy",
+    "historical_score_counts_as_current_completion": "false for provisional history; true only when independently current-for-sale under sale_episode_policy",
     "prices": "current_commercial_snapshot_only",
     "invalid_or_ambiguous_evidence": "fail_closed",
     "provenance": "original_profile_dossier_acceptance_and_refresh_pending",
@@ -194,7 +195,7 @@
     "unknown": "do not claim current sale or a new sale from missing, stale, incomplete or ambiguous evidence; hold a proved profile-only refresh pending evidence rather than reissue indefinitely",
     "non_profile": "all original acceptance, exact product, model, semantic context, current valid Dossier and authorization checks remain mandatory",
     "publication": "shared eligibility controls current work, calibration and site current status; identify protected original profile separately from latest profile",
-    "transport": "never rebind old profile rows as new profile; original authorized manifest only; preserve #929 minimal transport and 40 or final exhausted scope",
+    "transport": "original authorized manifest only; preserve #929 minimal transport and normal 40 or final exhausted scope; owner-approved 2026-12-10: close partial old-profile cohort under original proved manifest, preserve original anchors and profile, GitHub validates same sale; no new work on old profile",
     "no_new_queue_scheduler_writer_requests_or_score_formula": true
   }
 }
