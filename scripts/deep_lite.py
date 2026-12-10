@@ -605,6 +605,10 @@ def build_work(source=None, current_state=None, at=None, *, verified_inflight=No
     # re-analysis cannot preempt a game with no accepted Deep Lite history.
     analyzed_appids = {str(entry["appid"]) for entry in (current_state.get("entries") or {}).values()}
     priority = set(source.get("analysis_bundle_members") or {})
+    if source.get("analysis_bundle_observed_at_utc"):
+        from bundle_member_analysis import live_members
+        priority = set(live_members(source.get("analysis_bundle_members") or {},
+                                    at or datetime.now(timezone.utc)))
     out.sort(key=lambda row: (str(row["appid"]) not in priority,
                               str(row["appid"]) in analyzed_appids))
     manifest = {
@@ -762,6 +766,7 @@ def _same_manual_input(original, current, old_work, current_work):
 
 def _retired_bundle_assignment(original_work, current_work, original, origin):
     """Narrow historical-only exception; no relaxation of original provenance."""
+    import subprocess
     from deep_lite_last_accepted import _verified_profile
     from deep_lite_reserved_batches import reservation_path
     from dossier_v3_canonical import _git_bytes
@@ -788,7 +793,7 @@ def _retired_bundle_assignment(original_work, current_work, original, origin):
         # Exact Dossier receipt and TTL are still mandatory at acceptance.
         exact_dossier(original)
         return True
-    except (ValueError, KeyError, TypeError, OSError):
+    except (ValueError, KeyError, TypeError, OSError, subprocess.CalledProcessError):
         return False
 
 

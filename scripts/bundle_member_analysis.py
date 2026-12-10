@@ -185,7 +185,7 @@ def continuous_bundle_relevance(appid, accepted_at, current, archive, now):
     def facts(member):
         return [(key, model.timestamp(row.get("observed_at_utc")),
                  model.timestamp(row.get("end_utc")))
-                for key, row in (member.get("offer_observations") or {}).items()]
+                for key, row in sorted((member.get("offer_observations") or {}).items())]
     # Each committed source snapshot, including one with no member, is an
     # observation boundary. Multiple refreshes of one collection coalesce.
     snapshots = {}
