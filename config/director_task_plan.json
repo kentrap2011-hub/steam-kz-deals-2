@@ -2,7 +2,7 @@
   "schema_version": 1,
   "contract": "DIRECTOR-FORWARD-TASK-REGISTRY-V1",
   "source_board": "DIRECTOR_TASK_BOARD.md",
-  "last_curated_on": "2026-12-09",
+  "last_curated_on": "2026-12-10",
   "maintenance": "Director and task tooling must update this canonical forward registry together with the Board's forward sections. Publication validates current Board forward references and the Deep dependency map; historical accepted sections are not current state. Every changed item must receive its actual updated_at_utc timestamp (ISO UTC).",
   "items": [
     {
@@ -4559,6 +4559,26 @@
       "blocker": "",
       "updated_on": "2026-12-09",
       "updated_at_utc": "2026-12-09T18:58:50Z",
+      "recent_completion": false
+    },
+    {
+      "id": "site-nightly-commercial-freshness-recovery-20261210-01",
+      "title": "Восстановление сайта после пропуска ночного обновления",
+      "goal": "Установить причину отсутствия свежих коммерческих данных, исправить доказанный сбой и подтвердить восстановление сайта.",
+      "status": "active",
+      "effort": "высокая",
+      "effort_reason": "Проверка цепочки ночной публикации, перехода сборщика и фактической доступности сайта.",
+      "urgency": "высокая",
+      "urgency_reason": "Ночной цикл не подтверждён, источник коммерческих данных устарел.",
+      "task_file": "WORKER_TASK_SITE_NIGHTLY_COMMERCIAL_FRESHNESS_RECOVERY_20261210_01.md",
+      "worker_slot": "ЧАТ 2",
+      "order": null,
+      "depends_on": [
+        "purchase-v3-commercial-collector-consolidation-implement-01"
+      ],
+      "blocker": "",
+      "updated_on": "2026-12-10",
+      "updated_at_utc": "2026-12-10T03:22:25Z",
       "recent_completion": false
     }
   ]
