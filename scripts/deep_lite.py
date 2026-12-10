@@ -792,7 +792,10 @@ def ingest_manual_batch(work, path, batch, starting_state=None, accepted_at=None
                         and len(possible) == 1 and id_ not in current["entries"]):
                     candidate = possible[0]
                     source_item = sale_origin["source_items"].get(candidate["work_id"])
-                    if source_item and profile_only_input(original, candidate, work, current_work, source_item):
+                    if (source_item and candidate["item_id"] not in current["entries"]
+                            and not any((e.get("sale_inflight_acceptance") or {}).get("accepted_against_item_id") == candidate["item_id"]
+                                        for e in current["entries"].values())
+                            and profile_only_input(original, candidate, work, current_work, source_item)):
                         episode = classify_sale_episode(result["appid"], sale_origin["issued_at"], sale_origin["context"])
                         if episode["relation"] == "same":
                             # Preserve old identity, original anchors and original
@@ -804,6 +807,8 @@ def ingest_manual_batch(work, path, batch, starting_state=None, accepted_at=None
                                 "original_work_commit": sale_origin["commit"],
                                 "issued_at_utc": sale_origin["issued_at"].isoformat(),
                                 "accepted_against_manifest_id": current_work["manual_manifest_id"],
+                                "accepted_against_source_work_sha256": current_work["source_work_sha256"],
+                                "accepted_against_item": {k: v for k, v in candidate.items() if k != "reference_anchors"},
                                 "accepted_against_item_id": candidate["item_id"],
                                 "accepted_against_work_id": candidate["work_id"],
                                 "accepted_against_profile_pin_sha256": candidate["profile_pin_sha256"],
