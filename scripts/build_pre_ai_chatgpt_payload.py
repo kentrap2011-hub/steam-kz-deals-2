@@ -580,6 +580,15 @@ def main():
     write_jsonl(PROGRESSIVE_CONTEXT_OUT, progressive_context)
 
     source_bytes = sum(path.stat().st_size for path in PREREQUISITES)
+    # Reuse the already loaded wishlist; no additional remote fetch.
+    # This is commercial context only, never a Taste or Dossier input.
+    from bundle_member_analysis import current_scope
+    bundle_members, bundle_clock = current_scope()
+    bundle_wishlist = {
+        'observed_at_utc': bundle_clock,
+        'checked_appids': sorted(bundle_members, key=int),
+        'wishlist_appids': sorted(set(bundle_members) & wishlist['appids'], key=int),
+    } if bundle_clock and bundle_members else None
     manifest = {
         'schema_version': 5,
         'purpose': 'chatgpt_consumer_bundle_with_context_bound_price_blind_taste_fit_evidence_state_and_grounded_negative_readiness',
@@ -595,6 +604,7 @@ def main():
             'blob_sha': wishlist['blob_sha'],
             'entry_count': wishlist['entry_count'],
             'is_context_only_not_taste_proof': True,
+            **({'bundle_member_context': bundle_wishlist} if bundle_wishlist else {}),
         },
         'fx_binding': {
             'kzt_per_rub': rate,

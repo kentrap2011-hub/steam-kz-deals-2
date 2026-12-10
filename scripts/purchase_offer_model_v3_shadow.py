@@ -533,9 +533,17 @@ def link_overlapping_offers(winners):
 
 
 def score_offers(items, offers, content, aliases, extra, history_snapshot, as_of, rate, policy, mailing, *, current_scenario=False):
-    accepted = accepted_game_index(items)
+    # The canonical per-App assessment can be available even when that
+    # App has no independent sale family. Admit that evidence ONLY within
+    # its exact validated multi-game acquisition routes. All arithmetic
+    # and route ordering below remain unchanged.
+    ordinary = [card for card in items if not card.get('bundle_only_analysis')]
+    private = accepted_game_index([card for card in items if card.get('bundle_only_analysis')])
+    ordinary_accepted = accepted_game_index(ordinary)
+    if set(private) & set(ordinary_accepted):
+        raise ValueError('duplicate independent and bundle-only assessment')
     membership = {}
-    for card in items:
+    for card in ordinary:
         for aid in ids(card.get('base_appids')):
             membership.setdefault(aid, []).append(card)
     ownership = extra.get('ownership') or {}
@@ -556,6 +564,15 @@ def score_offers(items, offers, content, aliases, extra, history_snapshot, as_of
     scores = []
     for key, offer in sorted(offers.items()):
         member_ids = ids(offer['entitlement_ids'])
+        accepted = ordinary_accepted
+        if private and current_scenario and offer.get('contents_complete') is True and not offer.get('identity_conflict'):
+            typed = {aid for aid in member_ids if (content.get(aid) or {}).get('app_type') == 'game'}
+            if len(typed) >= 2:
+                scoped = {aid: card for aid, card in private.items()
+                          if aid in typed and key in (card.get('bundle_member_offer_ids') or [])
+                          and card.get('id') == 'game:' + aid}
+                if scoped:
+                    accepted = {**ordinary_accepted, **scoped}
         package_owned = key.startswith('Sub_') and key[4:] in owned_packages
         unowned = set() if package_owned else member_ids - owned
         if offer.get('conditional_bundle_price'):

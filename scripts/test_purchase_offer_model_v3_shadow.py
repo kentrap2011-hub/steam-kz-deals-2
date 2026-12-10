@@ -382,6 +382,36 @@ class JointCurrentRankingTest(unittest.TestCase):
         self.assertEqual(bundle['history_quality'],'unverified')
         self.assertIsNone(bundle['rarity'])
 
+    def test_private_accepted_member_scores_only_exact_current_multi_game_route(self):
+        ordinary = {'id':'game:2','family_type':'base_game','base_appids':['2'],
+                    'analysis_state':'analyzed_fit','personal_score':40,'fit':'moderate','ranking_stage_rank':1}
+        private = {**ordinary, 'id':'game:3','base_appids':['3'],'personal_score':50,
+                   'fit':'strong','bundle_only_analysis':True,'bundle_member_offer_ids':['Bundle_20']}
+        def offer(key, members, price):
+            return {'id':key,'entitlement_ids':members,'contents_complete':True,
+                    'final_kzt':price,'discount_percent':80,'source':'fixture'}
+        offers = {key: offer(key, members, price) for key,members,price in [
+            ('Sub_10',['2'],100), ('Sub_11',['3'],100), ('Bundle_20',['2','3'],150),
+            ('Bundle_21',['2','3'],160)]}
+        content = {aid:{'app_type':'game'} for aid in ('2','3')}
+        args=(offers,content,{}, {'ownership':self.owner},{},self.now,5,
+              m.load(m.CONFIG),m.load('config/mailing_policy.json'))
+        baseline = {x['offer_id']:x for x in m.score_offers([ordinary],*args,current_scenario=True)}
+        scored = {x['offer_id']:x for x in m.score_offers([ordinary,private],*args,current_scenario=True)}
+        self.assertEqual(scored['Sub_10'],baseline['Sub_10'])
+        self.assertEqual(scored['Sub_11'],baseline['Sub_11'])
+        self.assertEqual(scored['Bundle_21'],baseline['Bundle_21'])
+        self.assertIsNone(scored['Sub_11']['score'])
+        self.assertEqual(scored['Bundle_20']['anchor_family_id'],'game:3')
+        self.assertGreater(scored['Bundle_20']['components']['additional_games'],0)
+        self.assertEqual(scored['Bundle_20']['price_kzt'],baseline['Bundle_20']['price_kzt'])
+        self.assertEqual(scored['Bundle_20']['content_inventory'][1]['accepted_personal_score'],50)
+        # Ordinary independently eligible evidence retains the existing route.
+        independent = {k:v for k,v in private.items() if k not in ('bundle_only_analysis','bundle_member_offer_ids')}
+        direct = {x['offer_id']:x for x in m.score_offers([ordinary,independent],*args,current_scenario=True)}
+        self.assertEqual(direct['Sub_11']['anchor_family_id'],'game:3')
+        self.assertEqual(direct['Bundle_20'],scored['Bundle_20'])
+
     def test_joint_rejects_stale_or_incomplete_scope(self):
         with self.assertRaises(ValueError):
             m.combined_current_offers(dict(self.discovery,observed_at_utc='2026-12-04T12:00:00Z'),

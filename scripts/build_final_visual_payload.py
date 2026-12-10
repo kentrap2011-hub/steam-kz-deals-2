@@ -220,9 +220,21 @@ def cap_v3_family_projection(ready, *, full_ranked_scope):
     for card in cards:
         row = by_id.get(str(card['id']))
         if row is None:
-            if full_ranked_scope:
+            # A private anchor can be projected only from the actual sealed
+            # multi-game offer. It is never a separate App sale family.
+            offer = card.get('purchase_v3') or {}
+            inventory = offer.get('content_inventory') or []
+            if (card.get('bundle_only_analysis') is True
+                    and offer.get('offer_id') in (card.get('bundle_member_offer_ids') or [])
+                    and len({str(x.get('appid')) for x in inventory if x.get('app_type') == 'game'}) >= 2
+                    and card.get('base_appids') == [str(card['id']).removeprefix('game:')]
+                    and any(x.get('appid') == card['base_appids'][0] and x.get('accepted_personal_score') == card.get('personal_score')
+                            for x in inventory)):
+                row = dict(card)
+            elif full_ranked_scope:
                 raise ValueError('V3 current offer lacks exact anchor family')
-            continue
+            else:
+                continue
         progressive_personalization.remove_legacy_purchase_fields(row)
         row['priority_rank'] = card['priority_rank']
         visible.append(row)
@@ -499,6 +511,79 @@ def explanation_inputs_for_game(game, context_by_family, taste_entries, projecti
         taste_entry if isinstance(taste_entry, dict) else {},
         projection if isinstance(projection, dict) else {},
     )
+
+
+def bundle_only_personal_projection(items, payload, now):
+    """Read accepted private App assessments for exact current bundle routes.
+
+    These are inputs to V3 only, not ordinary paid families, giveaways or
+    independent offers. Original Deep evidence and existing 0–60 formula
+    are reused without a new semantic pass or a new price.
+    """
+    source = deep_lite.load(deep_lite.SOURCE_WORK)
+    private = set(source.get('analysis_bundle_only_appids') or [])
+    if not private or not deep_lite.contract()['active']:
+        return []
+    from bundle_member_analysis import current_scope, live_members
+    current, observed = current_scope(now)
+    prepared = live_members(source.get('analysis_bundle_members') or {}, now)
+    if not observed or observed != source.get('analysis_bundle_observed_at_utc'):
+        return []
+    existing = {str(aid) for game in items for aid in game.get('base_appids') or []}
+    private &= set(current) & set(prepared) - existing
+    if not private:
+        return []
+    wishlist = payload.get('wishlist_binding') or {}
+    wish_context = wishlist.get('bundle_member_context') or {}
+    wishlist_known = set(wish_context.get('checked_appids') or []) if (
+        wish_context.get('observed_at_utc') == observed and wishlist.get('blob_sha')
+        and wishlist.get('is_context_only_not_taste_proof') is True) else set()
+    wishlist_ids = set(wish_context.get('wishlist_appids') or []) & wishlist_known
+    matches = deep_lite.accepted_current_index(source, at=now)
+    policy = priority_ranking.load_final_policy()
+    result = []
+    used = set()
+    for entry, item in matches.values():
+        appid = str(entry.get('appid') or '')
+        if appid not in private or entry.get('fit_status') != 'fit':
+            continue
+        member = current[appid]
+        if (item.get('family_id') != 'game:' + appid or item.get('taste_subject_key') != 'App_' + appid
+                or entry.get('title') != member.get('title')
+                or appid in used):
+            continue
+        routes = sorted(set(member.get('offer_ids') or []) & set(prepared[appid].get('offer_ids') or []))
+        if not routes:
+            continue
+        used.add(appid)
+        lite = {k: entry[k] for k in ('positives', 'negatives', 'nuances', 'placement_reason',
+                                     'fit_status', 'fit_points', 'item_id', 'dossier_content_sha256')}
+        if item.get('current_compatibility'):
+            lite['current_compatibility'] = item['current_compatibility']
+        card = {
+            'id': item['family_id'], 'family_type': 'base_game', 'base_appids': [appid],
+            'title': member['title'], 'bundle_only_analysis': True,
+            'bundle_member_offer_ids': routes, 'analysis_state': 'analyzed_fit',
+            'analysis_tier': 1, 'effective_analysis_source': 'deep',
+            'analysis_semantic_source': 'deep_lite',
+            'analysis_semantic_generation_id': item['semantic_generation_id'],
+            'analysis_resolution_pass': 'deep_lite', 'deep_stage_state': 'completed',
+            'deep_stage_outcome': 'analyzed_fit', 'pass2_attempted': True,
+            'fit': 'strong' if entry['fit_points'] >= 42 else 'moderate',
+            'deep_lite': lite, 'deep_lite_fit_points': entry['fit_points'],
+            'ranking_stage': 'deep_fit', 'ranking_stage_rank': 1,
+            'wishlist': appid in wishlist_ids if appid in wishlist_known else None,
+            'practical': {}, 'offers': [],
+        }
+        taste = deep_lite.semantic_taste_entry(entry, item)
+        apply_card_explanation_policy(card, taste, {})
+        priority_ranking.stamp_personal_projection(card, policy, now)
+        if appid not in wishlist_known:
+            for component in card['score_breakdown']['personal_components']:
+                if component['id'] == 'wishlist':
+                    component['value'] = 'не подтверждено'
+        result.append(card)
+    return sorted(result, key=lambda row: row['id'])
 
 
 def annotate_v3_provisional(ready, items):
@@ -1215,7 +1300,9 @@ def main():
     rank_clock = datetime.now(timezone.utc)
     refined = progressive_personalization.prepare_personal_projection(refined, rank_clock)
     ready['items'] = refined
-    purchase_v3_publication.attach_view(ready, list(refined), payload, rank_clock)
+    private_projection = bundle_only_personal_projection(refined, payload, rank_clock)
+    rank_inputs = list(refined) + private_projection
+    purchase_v3_publication.attach_view(ready, rank_inputs, payload, rank_clock)
     ready['purchase_ranking_authority'] = purchase_v3_publication.RANKING_AUTHORITY
     final_priority_order = ['published_v3_rank']
 
@@ -1227,8 +1314,8 @@ def main():
     ready['item_count'] = len(refined)
     processing_status = progressive_personalization.stamp_processing_status(ready, state_index=state_index)
     processing_status['deep_lite_active'] = deep_lite.contract()['active']
-    annotate_v3_provisional(ready, ready['items'])
-    project_v3_catalog(ready, ready['items'], previous_visual, datetime.now(timezone.utc))
+    annotate_v3_provisional(ready, rank_inputs)
+    project_v3_catalog(ready, rank_inputs, previous_visual, datetime.now(timezone.utc))
     purchase_v3_publication.project_selected_offer_savings(ready)
     # Seal only an actual fresh full-scope result. Historical carry is exact
     # and does not pass through projection or current commercial calculation.
