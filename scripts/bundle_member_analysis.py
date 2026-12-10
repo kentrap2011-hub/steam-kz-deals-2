@@ -1,0 +1,124 @@
+"""Read-only analysis relevance from existing validated V3 commercial offers.
+
+No network, price inference, standalone offer construction or new work queue.
+Unknown or contradictory App metadata stays unknown.
+"""
+from datetime import datetime, timezone
+
+import purchase_offer_model_v3_shadow as model
+
+
+def typed_games(metadata, fixed):
+    facts = {}
+
+    def add(appid, kind, title, description=None):
+        if not isinstance(appid, str) or not appid.isdigit() or int(appid) <= 0:
+            return
+        if not isinstance(kind, str):
+            return
+        title = title.strip() if isinstance(title, str) else ""
+        facts.setdefault(appid, []).append((kind, title, description))
+
+    for key, row in metadata.get("entries", {}).items():
+        if (isinstance(row, dict) and key.startswith("App_")
+                and row.get("key") == key and row.get("entity_kind") == "app"
+                and str(row.get("steam_id")) == key[4:]
+                and row.get("metadata_source") == "IStoreBrowseService/GetItems"):
+            add(key[4:], row.get("app_type"), row.get("store_name"), row.get("short_description"))
+    for key, row in fixed.get("packages", {}).items():
+        if (not isinstance(row, dict) or key != "Sub_" + str(row.get("packageid"))
+                or row.get("fixed_price_semantics") is not True
+                or row.get("included_content_complete_for_all_included_appids") is not True):
+            continue
+        members = row.get("included_content") or []
+        if model.ids([m.get("appid") for m in members]) != model.ids(row.get("all_included_appids")):
+            continue
+        for member in members:
+            if member.get("source") == "IStoreBrowseService/GetItems":
+                add(str(member.get("appid")), member.get("app_type"), member.get("title"))
+
+    out = {}
+    for appid, rows in facts.items():
+        titles = {title for _, title, _ in rows if title and title != "App " + appid}
+        if {kind for kind, _, _ in rows} != {"game"} or len(titles) != 1:
+            continue
+        descriptions = {desc for _, _, desc in rows if isinstance(desc, str) and desc.strip()}
+        out[appid] = {"appid": appid, "title": next(iter(titles)),
+                      "short_description": next(iter(descriptions)) if len(descriptions) == 1 else None}
+    return out
+
+
+def select_members(offers, games, ownership, paid_policy, now):
+    """Consider every eligible verified multi-game route, not only winners."""
+    owned = model.ids(ownership.get("owned_appids")) if ownership.get("source") else set()
+    packages = model.ids(ownership.get("owned_packageids")) if ownership.get("source") else set()
+    for key, offer in offers.items():
+        if (key.startswith("Sub_") and key[4:] in packages
+                and offer.get("contents_complete") is True and not offer.get("identity_conflict")):
+            owned |= model.ids(offer.get("entitlement_ids"))
+    selected = {}
+    for key, offer in sorted(offers.items()):
+        members = model.ids(offer.get("entitlement_ids"))
+        known_games = members & set(games)
+        price, discount = offer.get("final_kzt"), offer.get("discount_percent")
+        end = model.timestamp(offer.get("end_utc"))
+        if (not model.canonical_key(key) or not key.startswith(("Sub_", "Bundle_"))
+                or offer.get("id") != key or offer.get("contents_complete") is not True
+                or offer.get("identity_conflict") or len(known_games) < 2
+                or not model.number(price) or not 0 < price <= paid_policy["maximum_current_paid_price_kzt"]
+                or not model.number(discount) or not paid_policy["minimum_current_discount_percent"] <= discount <= 100
+                or (offer.get("end_utc") and end is None) or (end and end <= now)
+                or (key.startswith("Sub_") and key[4:] in packages)
+                or (offer.get("pricing_mode") == "must_purchase_together" and members & owned)):
+            continue
+        candidates = known_games - owned
+        if offer.get("conditional_bundle_price"):
+            candidates &= model.ids(offer.get("paid_entitlement_ids"))
+        for appid in sorted(candidates, key=int):
+            entry = selected.setdefault(appid, {**games[appid], "offer_ids": []})
+            entry["offer_ids"].append(key)
+    return selected
+
+
+def current_members(now=None):
+    """Reuse the commercial facts accepted by the existing V3 evidence gate."""
+    import purchase_v3_publication as pub
+    from purchase_ownership_evidence_v3 import shadow_ownership
+    now = now or datetime.now(timezone.utc)
+    try:
+        doc = model.load(pub.SIDE)
+        if not pub.usable(doc, doc.get("source_mailing_updated_at_utc"), now):
+            return {}
+        owner = shadow_ownership(model.load(pub.OWNER))
+        observed = model.timestamp(doc["observed_at_utc"])
+        offers, _, _ = model.combined_current_offers(doc["public"], doc["personal"], {}, observed, owner)
+        metadata = model.load(pub.PRE / "content_metadata.json")
+        fixed = model.load(pub.PRE / "fixed_package_options.json")
+        policy = model.load(pub.ROOT / "config/mailing_policy.json")["visible_paid_publication"]
+        return select_members(offers, typed_games(metadata, fixed), owner, policy, now)
+    except (OSError, ValueError, KeyError, TypeError, AttributeError, IndexError, SystemExit):
+        return {}
+
+
+def analysis_only_queue_rows(members, existing_appids):
+    """Exact private per-game semantic identity; no public family is generated."""
+    from progressive_pass1 import canonical_sha256
+    result = []
+    for appid, member in sorted(members.items(), key=lambda pair: int(pair[0])):
+        if appid in existing_appids:
+            continue
+        semantic = {
+            "title": member["title"], "short_description": member.get("short_description"),
+            "bundle_members": [], "fit_tags": [], "core_fit_count": 0,
+            "release_date": None, "release_year": None,
+            "semantic_condition": {
+                "ai_condition": "taste_subject_include_controls_purchase_family",
+                "requires_ai_base_support": False, "base_appids": [appid],
+            },
+        }
+        material = {"contract": "BUNDLE-MEMBER-ANALYSIS-APP-V1", "appid": appid, **semantic}
+        result.append({**semantic, "appid": appid, "family_id": "game:" + appid,
+                       "taste_subject_key": "App_" + appid,
+                       "taste_fingerprint": canonical_sha256(material),
+                       "candidate_context_sha256": canonical_sha256(semantic)})
+    return result
