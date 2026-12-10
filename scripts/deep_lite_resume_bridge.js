@@ -693,7 +693,7 @@ if(typeof module!=="undefined")module.exports.directResume=directResume;
 const lightResume = (() => {
   const ROOT="/Deep-Lite-RESUME";
   const oldName=/^(?:\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}Z_)?checkpoint-(\d+)-([a-f0-9]{64})-[a-f0-9]{64}\.json$/;
-  const newName=/^\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}Z_light-(\d+)-([a-f0-9]{64})-(x|\d+)-(x|\d+)-(end|[a-f0-9]{64})\.json$/;
+  const newName=/^\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}Z_light-(\d+)-([a-f0-9]{64})-(x|\d+)-(x|\d+)-(end|[a-f0-9]{64})(?:-pin-([a-f0-9]{40}))?\.json$/;
   const stamp=()=>new Date().toISOString().slice(0,19).replace("T","_").replace(/:/g,"-")+"Z_";
   async function listFiles(list,folder,recursive=false){
     let cursor, all=[];
@@ -710,7 +710,7 @@ const lightResume = (() => {
     if(!n&&!o)return null;
     const m=n||o;
     return {name,path:f.path,file_id:f.file_id,seq:Number(m[1]),key:m[2],created_at:f.created_at??null,
-      ...(n?{hi:n[3]==="x"?null:Number(n[3]),lo:n[4]==="x"?null:Number(n[4]),before_key:n[5]==="end"?null:n[5]}:{legacy:true})};
+      ...(n?{hi:n[3]==="x"?null:Number(n[3]),lo:n[4]==="x"?null:Number(n[4]),before_key:n[5]==="end"?null:n[5],...(n[6]?{plan_pin:n[6]}:{})}:{legacy:true})};
   }
   function records(files){return files.map(record).filter(Boolean).sort((a,b)=>a.seq-b.seq||a.name.localeCompare(b.name));}
   function progress(plan,files){
@@ -735,8 +735,8 @@ const lightResume = (() => {
     const item=plan.items.find(x=>x.appid===String(appid));
     if(!item)throw Error("game outside pinned assignment");
     const {hi,lo}=placement(plan,row);
-    const name=stamp()+"light-"+seq+"-"+item.input_key+"-"+(hi??"x")+"-"+(lo??"x")+"-"+(before_key??"end")+".json";
-    return {name,payload:JSON.stringify(row,null,2)+"\n",record:{name,seq,key:item.input_key,hi,lo,before_key}};
+    const name=stamp()+"light-"+seq+"-"+item.input_key+"-"+(hi??"x")+"-"+(lo??"x")+"-"+(before_key??"end")+"-pin-"+plan.pin+".json";
+    return {name,payload:JSON.stringify(row,null,2)+"\n",record:{name,seq,key:item.input_key,hi,lo,before_key,plan_pin:plan.pin}};
   }
   // This is retrieval, not validation: read actual bytes needed for semantic
   // comparison or assembly, and parse them once. No hash/size/duplicate QA.
@@ -831,10 +831,10 @@ const lightResume = (() => {
   }
   // One assembly of available selected files and one create-only write.
   // Never pre-check GitHub history, checksum files, or poll for acceptance.
-  async function submit(list,read,createFile,{folder,plan}){
-    const files=await listFiles(list,folder);
+  async function assemble(list,read,createFile,{folder,plan,files=null,closeOldProfile=false}){
+    files=files??await listFiles(list,folder);
     const saved=records(files),wanted=new Set(plan.items.map(x=>x.input_key));
-    const target=Math.min(40,wanted.size);
+    const target=closeOldProfile?Math.min(40,new Set(saved.filter(r=>wanted.has(r.key)).map(r=>r.key)).size):Math.min(40,wanted.size);
     const selected=saved.filter(r=>wanted.delete(r.key)).slice(0,target);
     if(!target||selected.length<target)return {status:"incomplete",rows:selected.length,target};
     const docs=await readDocs(read,selected),known=new Map(selected.map((r,i)=>[r.file_id,docs[i]]));
@@ -846,6 +846,73 @@ const lightResume = (() => {
     return {status:result?.result?.commit_sha?"submitted_not_accepted":"submission_unconfirmed",
       path:plan.submission_path,commit:result?.result?.commit_sha??null,rows:rows.length};
   }
-  return {ROOT,listFiles,records,progress,placement,prepare,ranking,readRows,archiveMatches,submit,ordered};
+  async function submit(list,read,createFile,{folder,plan}){
+    return assemble(list,read,createFile,{folder,plan});
+  }
+
+  // Exceptional owner-approved closure of an older profile cohort. A
+  // filename pin is a retrieval hint, not authorization. Reconstruct the
+  // exact GitHub plan, verify calibration and all saved input keys, then
+  // send the unchanged rows under its original manifest. GitHub decides
+  // sale continuity and acceptance; never rebind to current profile.
+  async function closeOldProfile(list,read,createFile,fetchFile,searchCommits,{folder,currentWork,currentPin,files=null}){
+    const currentPlan=buildResumePlan(currentWork,currentPin);
+    const calibration=folder.split("/").at(-1);
+    need(h64(calibration)&&folder===ROOT+"/active/"+calibration,"invalid old active folder");
+    files=files??await listFiles(list,folder);
+    const old=records(files);
+    if(!old.length)return {status:"empty_old_folder"};
+    if(progress(currentPlan,files).legacy_sealed)return {status:"legacy_sealed"};
+    if(currentPlan?.calibration_key===calibration)return {status:"same_calibration"};
+    const keys=new Set(old.map(x=>x.key));
+    const pins=[...new Set(old.map(x=>x.plan_pin).filter(h40))];
+    // #929 files without a pin are still readable. One bounded exceptional
+    // search of writer commits preceding the oldest saved checkpoint; no
+    // history scan in ordinary starts and no per-game content read.
+    const dated=old.map(r=>r.created_at??r.name.slice(0,20).replace("_","T").replace(/T(\d{2})-(\d{2})-(\d{2})Z/,"T$1:$2:$3Z"))
+      .filter(x=>typeof x==="string"&&Number.isFinite(Date.parse(x))).sort();
+    const before=dated[0];
+    const tried=new Set();
+    let sameProfile=false;
+    const profileFields=new Set(["profile_blob_sha","profile_content_sha256","profile_semantic_sha256"]);
+    const global=w=>Object.fromEntries(Object.entries(w.semantic_bindings??{}).filter(([k])=>!profileFields.has(k)));
+    async function candidate(pin){
+      if(!h40(pin)||tried.has(pin))return null;
+      tried.add(pin);
+      const response=await fetchFile({repository_full_name:REPO,path:"data/production/pre_ai/deep_lite_work.json",ref:pin});
+      if(!response?.result?.content)return null;
+      const work=JSON.parse(response.result.content),plan=buildResumePlan(work,pin);
+      if(!plan||plan.calibration_key!==calibration)return null;
+      const currentIdentity=currentWork.profile_pin?.profile_identity,oldIdentity=work.profile_pin?.profile_identity;
+      if(!currentIdentity||!oldIdentity||currentIdentity.repository!==oldIdentity.repository||currentIdentity.path!==oldIdentity.path)
+        return null;
+      if(currentIdentity.content_sha256===oldIdentity.content_sha256){
+        sameProfile=true;return null;
+      }
+      if(stable(global(work))!==stable(global(currentWork)))return null;
+      const assigned=new Set(plan.items.map(i=>i.input_key));
+      if([...keys].some(k=>!assigned.has(k)))return null;
+      if(keys.size>40)return null; // do not archive an unsent surplus
+      return plan;
+    }
+    for(const pin of pins){
+      const plan=await candidate(pin);
+      if(plan)return assemble(list,read,createFile,{folder,plan,files,closeOldProfile:true});
+    }
+    if(!sameProfile&&before&&typeof searchCommits==="function"){
+      const result=await searchCommits({repository_full_name:REPO,
+        query:"ingest independent exact-bound one-pass results committer-date:<="+new Date(before).toISOString(),
+        topn:32,sort:"committer-date",order:"desc"});
+      for(const c of result?.result?.commits??[]){
+        const stamp=c.created_at??c.commit?.committer?.date??c.commit?.author?.date;
+        if(!stamp||Date.parse(stamp)>Date.parse(before))continue;
+        const plan=await candidate(c.sha);
+        if(plan)return assemble(list,read,createFile,{folder,plan,files,closeOldProfile:true});
+      }
+    }
+    return {status:sameProfile?"same_profile_anchor_drift":"original_manifest_unproved",
+      saved:keys.size,attempted_pins:tried.size};
+  }
+  return {ROOT,listFiles,records,progress,placement,prepare,ranking,readRows,archiveMatches,submit,closeOldProfile,ordered};
 })();
 if(typeof module!=="undefined")module.exports.lightResume=lightResume;
