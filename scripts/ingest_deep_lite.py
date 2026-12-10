@@ -133,6 +133,7 @@ def live_ingest():
     if (
         work.get("source_work_sha256") != recomputed.get("source_work_sha256")
         or work.get("eligible_backfill_sha256") != recomputed.get("eligible_backfill_sha256")
+        or work.get("sale_observation_sha256") != recomputed.get("sale_observation_sha256")
     ):
         raise ValueError("Deep Lite live work is stale relative to current canonical Deep source or V3 backfill")
     current_ids = {row["item_id"] for row in recomputed["items"]}
