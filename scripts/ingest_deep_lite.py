@@ -66,7 +66,7 @@ def live_build():
     return {"prepared": len(work["items"]), "blocked": len(work["blocked"])}
 
 
-def committed_manual_work(path, doc):
+def committed_manual_work(path, doc, *, with_origin=False):
     """Recover only a self-hashed GitHub work snapshot committed before submission.
 
     Never trust a worker-supplied snapshot or edit a stale manifest ID. Production
@@ -117,7 +117,7 @@ def committed_manual_work(path, doc):
         material = {k: v for k, v in candidate.items()
                     if k not in ("manual_manifest_id", "manual_submission_path")}
         if deep_lite.sha256(material) == manifest:
-            return candidate
+            return (candidate, commit) if with_origin else candidate
     return None
 
 
@@ -143,17 +143,40 @@ def live_ingest():
     new_state = deep_lite.state()
     report = {"accepted": [], "rejected": [], "duplicate": [], "pilot_seeded": []}
     clean_batches = set()
+    verified_inflight = {}
+    sale_sources = None
     for path, doc in read_submissions(paths):
         if isinstance(doc, dict) and doc.get("manifest_id") == recomputed.get("manual_manifest_id"):
             new_state, result = deep_lite.ingest_manual_batch(recomputed, path, doc, starting_state=new_state)
         else:
-            original = committed_manual_work(path, doc)
-            if original is None:
+            original_proof = committed_manual_work(path, doc, with_origin=True)
+            if original_proof is None:
                 result = {"accepted": [], "duplicate": [], "rejected": [
                     {"file": path, "reason": "invalid or unproved historical manual batch"}]}
             else:
+                original, origin_commit = original_proof
+                sale_origin = None
+                if ((deep_lite.contract().get("sale_episode_policy") or {}).get("contract") == "DEEP-LITE-SALE-EPISODE-V1"
+                        and original.get("semantic_bindings") != recomputed.get("semantic_bindings")):
+                    from datetime import datetime, timezone
+                    from deep_lite_last_accepted import sale_episode_context
+                    if sale_sources is None:
+                        source = deep_lite.load(deep_lite.SOURCE_WORK)
+                        primary = [i for i in source.get("items") or [] if i.get("work_mode") == "normal_first_pass"]
+                        extra = deep_lite._current_v3_backfill(source, {i["work_id"] for i in primary}, None)
+                        sale_sources = {i["work_id"]: i for i in primary + extra}
+                    issued = deep_lite.utc(subprocess.check_output(
+                        ["git", "-C", str(ROOT), "show", "-s", "--format=%cI", origin_commit], text=True).strip())
+                    sale_origin = {"commit": origin_commit, "issued_at": issued,
+                                   "source_items": sale_sources,
+                                   "context": sale_episode_context(datetime.now(timezone.utc), issued)}
                 new_state, result = deep_lite.ingest_manual_batch(
-                    original, path, doc, starting_state=new_state, current_work=recomputed)
+                    original, path, doc, starting_state=new_state, current_work=recomputed,
+                    sale_origin=sale_origin)
+                for accepted in result["accepted"]:
+                    entry = new_state["entries"][accepted["item_id"]]
+                    if entry.get("sale_inflight_acceptance"):
+                        verified_inflight[entry["item_id"]] = entry["sale_inflight_acceptance"]
         for key in ("accepted", "rejected", "duplicate"):
             report[key].extend(result[key])
         if not result["rejected"] and result["accepted"]:
@@ -161,7 +184,7 @@ def live_ingest():
     # Archived developer pilot outputs are never promoted to production.
     if report["accepted"]:
         deep_lite.dump(deep_lite.STATE, new_state)
-        deep_lite.dump_work(deep_lite.WORK, deep_lite.build_work(current_state=new_state))
+        deep_lite.dump_work(deep_lite.WORK, deep_lite.build_work(current_state=new_state, verified_inflight=verified_inflight))
 
     # A bad row does not roll back good siblings. Preserve rejected batch bytes.
     import hashlib
