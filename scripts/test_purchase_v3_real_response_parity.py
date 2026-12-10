@@ -147,6 +147,14 @@ def freeze_personal_input(source, clock):
         stack.enter_context(patch.object(producer.base_builder.visual_builder,'storebrowse_media',return_value={}))
         stack.enter_context(patch.object(producer.base_builder.visual_builder,'practical_facts',return_value={}))
         stack.enter_context(patch.object(producer.refiner,'fetch_bound_profile',return_value=(None,None)))
+        # Profile content-change dates are diagnostic fields, not scoring
+        # inputs. Use the actual fail-closed provenance implementation with
+        # an offline source error: unknown remains None, never a fake date.
+        dates=progressive.progressive_profile_content_dates
+        dates._attested_date.cache_clear()
+        stack.callback(dates._attested_date.cache_clear)
+        stack.enter_context(patch.object(dates,'_get',side_effect=OSError('offline profile date provenance')))
+
         stack.enter_context(patch.object(producer.priority_ranking,'build_purchase_breakdown',
                                          side_effect=AssertionError('legacy purchase scoring forbidden')))
         stack.enter_context(patch.object(urllib.request,'urlopen',side_effect=AssertionError('unexpected personal input HTTP')))
