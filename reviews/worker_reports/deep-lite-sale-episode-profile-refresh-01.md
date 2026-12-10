@@ -1,0 +1,16 @@
+# Worker report — Deep Lite sale episode profile refresh
+Task: deep-lite-sale-episode-profile-refresh-01 / registration #935 (merged).
+Status: needs_fix — source candidate, not eligible for acceptance.
+Frozen main base: ca732126d29a8f2fe85d65628cc8058c3081ca4b.
+Source branch: implement/deep-lite-sale-episode-profile-refresh-01; source PR HEAD is the authoritative exact revision.
+
+## Architecture and implementation
+Preflight: existing execution_ownership_contract and daily_execution_contract assign deterministic work, ingestion, acceptance and publication to GitHub. Owner-approved task changes Deep Lite contract only; no new scheduler, writer, semantic pass, requests, quota, scoring formula or production dispatch. Exact App Store history is sale-oriented; a missing or filtered row is unknown. Explicit paid zero-discount observation then exact active App proves a next sale. Earliest stacked selected-offer expiry is not a proved whole-App expiry; package-only identity is not interchangeable. Daily snapshots cannot establish unobserved intra-day events. Protected current assessments preserve original profile, receipt, score and reasoning; shared eligibility controls queue, anchors and publication. Existing work manifest carries verified temporal pin; no separate store. Profile-only derived IDs are independently rederived with unchanged non-profile model/context, exact product, Dossier and authorization. Historical current acceptance must prove original writer receipt and committed work/batch; in-flight old-pin intake retains original fields and binds current source and observed episode independently.
+
+## Frozen source evidence
+Observed by read-only connector at the exact base: 583 accepted state entries (567 latest definitive AppIDs), 358 prepared Lite items, 505 upstream items, 186 queued AppIDs with a definitive historical assessment and matching title/Dossier, 185 with different profile content, all 185 with an active exact App Store row. These are candidate counts, NOT proof of sale continuity or actual queue reduction. Store observed 2026-12-09T16:34:37.922284+00:00; 547 active rows, one outside-budget/discount scope row. Existing CI test added to recompute before/after, protected, unknown, confirmed-new-sale refresh, current completion and current projection of actual published top 100; tests have not run/returned verified results yet.
+
+## Remaining work / blockers
+- Exact HEAD mandatory CI, real frozen census and negative-case results not yet verified.
+- Historical #929 unsealed active folder names encode calibration but no immutable work pin; saved row filenames encode exact input keys only. Cannot safely submit them under a new profile/manifest or assert acceptance. A durable original-plan recovery path and explicit policy for a partially saved old-profile batch are still required; no modification to #929 transport or live Library made. Preserve original files. Already submitted historical original-pin batches have candidate intake support; new regression covers the intake only, not live transport.
+- No self merge, live production, deploy, recovery, semantic launch or direct canonical data write. No change to schedule, batch 40 or formula. Current task handoff retained in source branch only pending completion. Do not merge this draft.
