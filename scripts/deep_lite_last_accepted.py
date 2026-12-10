@@ -372,7 +372,7 @@ def _verified_profile(work):
     return identity
 
 
-def compatible_current_evidence(entry, current_item, current_work, context):
+def compatible_current_evidence(entry, current_item, current_work, context, *, sale_source=None):
     """Prove a provenance-only repin of an already accepted definitive result.
 
     Original acceptance, batch, work, context, Dossier and ordinal score are
@@ -383,18 +383,19 @@ def compatible_current_evidence(entry, current_item, current_work, context):
         return None
     try:
         head, committed, receipts = context
-        key = current_item["item_id"]
+        key = entry["item_id"] if sale_source is not None else current_item["item_id"]
         commit = receipts.get(key)
         if (not commit or committed.get(key) != entry or not _valid_shape(key, entry)
                 or entry["fit_status"] not in DEFINITIVE):
             return None
-        if any(entry.get(k) != current_item.get(k)
+        if sale_source is None and any(entry.get(k) != current_item.get(k)
                for k in deep_lite.IDENTITY_FIELDS if k != "profile_pin_sha256"):
             return None
         old_work = _acceptance_work(commit)
         original_work, batch = _original_manual_work(commit, entry["source_path"])
-        if not (_verified_profile(old_work) == _verified_profile(original_work)
-                == _verified_profile(current_work)):
+        if _verified_profile(old_work) != _verified_profile(original_work):
+            return None
+        if sale_source is None and _verified_profile(old_work) != _verified_profile(current_work):
             return None
         old_items = [i for i in old_work["items"] if i.get("item_id") == key]
         original_items = [i for i in original_work["items"] if i.get("item_id") == key]
@@ -403,8 +404,13 @@ def compatible_current_evidence(entry, current_item, current_work, context):
         old, original = old_items[0], original_items[0]
         if (any(entry.get(k) != old.get(k) for k in deep_lite.IDENTITY_FIELDS)
                 or entry["title"] != old["title"]
-                or not deep_lite._same_manual_input(original, old, original_work, old_work)
-                or not deep_lite._same_manual_input(old, current_item, old_work, current_work)):
+                or not deep_lite._same_manual_input(original, old, original_work, old_work)):
+            return None
+        if sale_source is None:
+            same_input = deep_lite._same_manual_input(old, current_item, old_work, current_work)
+        else:
+            same_input = profile_only_input(old, current_item, old_work, current_work, sale_source)
+        if not same_input:
             return None
         # The source batch is the original comparison authority, including
         # anchor drift allowed at ingest. Check the original qualitative row,
@@ -447,7 +453,8 @@ def compatible_current_evidence(entry, current_item, current_work, context):
                                        entry["appid"], entry["title"], entry["accepted_at_utc"]):
             return None
         return {
-            "contract": "DEEP-LITE-CURRENT-EQUIVALENCE-V1",
+            "contract": ("DEEP-LITE-SALE-EPISODE-V1" if sale_source is not None
+                         else "DEEP-LITE-CURRENT-EQUIVALENCE-V1"),
             "acceptance_commit": commit,
             "original_manifest_id": original_work["manual_manifest_id"],
             "accepted_item_id": key,
@@ -633,3 +640,55 @@ def classify_sale_episode(appid, accepted_at, context):
                 "current_observed_at_utc": observed.isoformat()}
     except (ValueError, KeyError, TypeError, OSError):
         return {"relation": "unknown", "reason": "invalid_sale_evidence"}
+
+def profile_only_input(original, current, old_work, current_work, source_item):
+    """Prove every non-profile field and rederive both normal authorizations.
+
+    The current full upstream item is already selected through canonical Dossier
+    eligibility. The original exact Lite item is from a committed manifest.
+    The receipt/score evidence contract must also reproduce its authorization.
+    """
+    import progressive_pass2
+    try:
+        if not exact_game_item(original) or not exact_game_item(current):
+            return False
+        old_profile, new_profile = _verified_profile(old_work), _verified_profile(current_work)
+        if old_profile == new_profile:
+            return False
+        if (old_profile["repository"], old_profile["path"]) != (new_profile["repository"], new_profile["path"]):
+            return False
+        profile_fields = {"profile_blob_sha", "profile_content_sha256", "profile_semantic_sha256"}
+        old_bindings, new_bindings = old_work["semantic_bindings"], current_work["semantic_bindings"]
+        if ({k: v for k, v in old_bindings.items() if k not in profile_fields}
+                != {k: v for k, v in new_bindings.items() if k not in profile_fields}):
+            return False
+        derived = {"reference_anchors", "profile_pin_sha256", "profile_semantic_sha256",
+                   "semantic_generation_id", "work_id", "authorization_id", "item_id", "submission_path"}
+        if ({k: v for k, v in original.items() if k not in derived}
+                != {k: v for k, v in current.items() if k not in derived}):
+            return False
+        if source_item.get("work_mode") != "normal_first_pass":
+            return False
+        if deep_lite._lite_item(source_item) != {k: v for k, v in current.items() if k != "reference_anchors"}:
+            return False
+        for item, work, profile in ((original, old_work, old_profile), (current, current_work, new_profile)):
+            if (item["profile_pin_sha256"] != work["profile_pin"]["pin_sha256"]
+                    or item["profile_semantic_sha256"] != profile["profile_semantic_sha256"]
+                    or item["semantic_generation_id"] != deep_lite.sha256(work["semantic_bindings"])):
+                return False
+            material = {k: item[k] for k in ("semantic_generation_id", "profile_semantic_sha256",
+                        "family_id", "taste_subject_key", "appid", "taste_fingerprint",
+                        "candidate_context_sha256")}
+            if deep_lite.sha256(material) != item["work_id"]:
+                return False
+            auth = progressive_pass2.authorization_id(
+                item, item["dossier_content_sha256"], source_item["dossier_compatibility_binding"],
+                work_mode="normal_first_pass",
+                score_evidence_contract_value=source_item["score_evidence_contract"])
+            if (auth != item["authorization_id"] or deep_lite.item_id(item) != item["item_id"]
+                    or item["submission_path"] != f"data/ai_inbox/deep_lite/results/{item['item_id']}.json"):
+                return False
+        return True
+    except (ValueError, KeyError, TypeError, OSError):
+        return False
+
