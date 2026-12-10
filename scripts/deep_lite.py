@@ -735,6 +735,9 @@ def ingest_manual_batch(work, path, batch, starting_state=None, accepted_at=None
         empty_report["rejected"].append({"file": str(path), "reason": "invalid or stale manual batch"})
         return current, empty_report
     rows = batch["ranked_games"]
+    if work.get("reserved_batch") is not None and len(rows) != len(work["items"]):
+        empty_report["rejected"].append({"file": str(path), "reason": "incomplete immutable reserved batch"})
+        return current, empty_report
     by_appid = {item["appid"]: item for item in work.get("items") or []}
     from collections import Counter
     counts = Counter(str(row.get("appid")) for row in rows if isinstance(row, dict))

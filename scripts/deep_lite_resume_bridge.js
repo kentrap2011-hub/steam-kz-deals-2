@@ -916,3 +916,67 @@ const lightResume = (() => {
   return {ROOT,listFiles,records,progress,placement,prepare,ranking,readRows,archiveMatches,submit,closeOldProfile,ordered};
 })();
 if(typeof module!=="undefined")module.exports.lightResume=lightResume;
+
+// Reserved delivery: deterministic retrieval of already issued GitHub work.
+// No AppID selection, reservation, acceptance or semantic validation here.
+const RESERVED_REPO="kentrap2011-hub/steam-kz-deals-2";
+const RESERVED_INBOX="data/ai_inbox/deep_lite/results";
+const READY_NAME=/^ready_(\d{12})_([a-f0-9]{64})\.work$/;
+const RESULT_NAME=/^batch_([a-f0-9]{64})\.json$/;
+function selectReservedBatch(entries){
+  need(Array.isArray(entries),"invalid GitHub ready listing");
+  const pending=new Set(entries.filter(x=>x.type==="file").map(x=>RESULT_NAME.exec(x.name)?.[1]).filter(Boolean));
+  const ready=entries.filter(x=>x.type==="file"&&READY_NAME.test(x.name))
+    .sort((a,b)=>a.name.localeCompare(b.name));
+  const next=ready.find(x=>!pending.has(READY_NAME.exec(x.name)[2]));
+  if(!next)return null;
+  need(next.path===RESERVED_INBOX+"/"+next.name,"wrong reserved path");
+  return {work_path:next.path,manifest_id:READY_NAME.exec(next.name)[2]};
+}
+function responseJson(r){need(typeof r?.result?.content==="string","GitHub read unconfirmed");return JSON.parse(r.result.content);}
+function absent(e){return /(?:\b404\b|NOT_FOUND)/.test(String(e?.message??e));}
+async function reservedListing(fetch){
+  const base="https://api.github.com/repos/"+RESERVED_REPO;
+  const pin=responseJson(await fetch({url:base+"/git/ref/heads/main"})).object.sha;
+  need(h40(pin),"invalid current GitHub pin");
+  let entries;
+  try{entries=responseJson(await fetch({url:base+"/contents/"+RESERVED_INBOX+"?ref="+pin}));}
+  catch(e){if(!absent(e))throw e;entries=[];}
+  need(Array.isArray(entries),"invalid ready directory");
+  return {pin,entries};
+}
+async function nextReservedBatch(fetch,fetchFile){
+  const {pin,entries}=await reservedListing(fetch);
+  const selected=selectReservedBatch(entries);
+  if(!selected)return {status:"no_ready_batch"};
+  const work=responseJson(await fetchFile({repository_full_name:RESERVED_REPO,path:selected.work_path,ref:pin}));
+  need(work.manual_manifest_id===selected.manifest_id&&work.reserved_batch?.contract==="DEEP-LITE-RESERVED-BATCH-V1"
+    &&h40(work.reserved_batch.source_pin)&&work.items.length===work.reserved_batch.target_count
+    &&work.items.length>0&&work.items.length<=40,"invalid issued reserved assignment");
+  const plan=buildResumePlan(work,pin);
+  return {status:"ready",pin,work_path:selected.work_path,work,plan};
+}
+// Narrow interruption recovery only when an already-full restored Page might
+// have been sent. Normal successful writes never invoke this function.
+async function recoverReservedSubmission(fetch,fetchFile,{work_path,manifest_id}){
+  need(h64(manifest_id)&&work_path.startsWith(RESERVED_INBOX+"/")
+    &&READY_NAME.exec(work_path.split("/").at(-1))?.[2]===manifest_id,"invalid original ready identity");
+  const {pin,entries}=await reservedListing(fetch);
+  const path=RESERVED_INBOX+"/batch_"+manifest_id+".json";
+  const issued=entries.some(x=>x.type==="file"&&x.path===work_path);
+  const pending=entries.some(x=>x.type==="file"&&x.path===path);
+  if(issued&&!pending)return {status:"not_submitted"};
+  const base="https://api.github.com/repos/"+RESERVED_REPO;
+  const history=responseJson(await fetch({url:base+"/commits?sha="+pin+"&path="+encodeURIComponent(path)+"&per_page=3"}));
+  need(Array.isArray(history),"invalid exact result history");
+  for(const entry of history){
+    if(!h40(entry.sha))continue;
+    try{
+      const doc=responseJson(await fetchFile({repository_full_name:RESERVED_REPO,path,ref:entry.sha}));
+      if(doc.contract==="DEEP-LITE-MANUAL-BATCH-V1"&&doc.manifest_id===manifest_id)
+        return {status:"submitted_not_accepted",path,commit:entry.sha,rows:doc.ranked_games?.length??null};
+    }catch(e){if(!absent(e))throw e;}
+  }
+  return {status:"submission_unconfirmed",path};
+}
+if(typeof module!=="undefined")Object.assign(module.exports,{selectReservedBatch,nextReservedBatch,recoverReservedSubmission});

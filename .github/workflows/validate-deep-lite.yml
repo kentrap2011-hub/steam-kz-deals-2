@@ -9,6 +9,10 @@ on:
       - "config/deep_lite_contract.json"
       - "config/deep_lite_worker_prompt.md"
       - "scripts/deep_lite.py"
+      - "scripts/deep_lite_reserved_batches.py"
+      - "scripts/test_deep_lite_reserved_batches.py"
+      - "scripts/test_deep_lite_reserved_delivery.cjs"
+      - "config/deep_lite_resume_legacy_worker_prompt.md"
       - "scripts/deep_lite_last_accepted.py"
       - "scripts/test_deep_lite_last_accepted.py"
       - "scripts/deep_lite_resume.py"
@@ -68,6 +72,8 @@ jobs:
           python scripts/test_deep_lite_resume.py
           node scripts/test_deep_lite_resume_bridge.cjs
           node scripts/test_deep_lite_resume_direct.cjs
+          python scripts/test_deep_lite_reserved_batches.py
+          node scripts/test_deep_lite_reserved_delivery.cjs
       - name: Exercise canonical persistence against concurrent Git main updates
         run: |
           bash -n scripts/persist_deep_lite.sh

@@ -1,79 +1,35 @@
-# Deep Lite RESUME — ChatGPT Pages transport (owner decision 2026-12-10)
+# Deep Lite RESUME — immutable reserved GitHub batches (owner decision 2026-12-10, issue 943)
 
-## Status and scope
+## Role and authority
 
-The owner selected ChatGPT Pages after a successful five-row lossless pilot.
-Use Pages as the owner-authorized active transport for new checkpoints;
-GitHub remains the sole control plane and canonical result destination.
-The canonical authorization is config/execution_ownership_contract.json
-and config/deep_lite_contract.json (checkpoint_transport=chatgpt_pages),
-aligned with CHAT_PROTOCOL.md. Follow it on an explicit fresh launch.
-Do not use two active transports or submit migrated Library backup rows.
+Explicit owner launch only: "Ручной запуск Deep Lite RESUME", repository kentrap2011-hub/steam-kz-deals-2, main, explicit permission to save/archive in ChatGPT Pages. One exclusive analyst. The canonical contracts are config/execution_ownership_contract.json and config/deep_lite_contract.json. No source, workflow, schedule, direct canonical state, Dossier RESUME or unrelated production writes.
 
-Explicit owner launch only, repository kentrap2011-hub/steam-kz-deals-2,
-source of truth main, one exclusive analyst. Launch requires "Ручной запуск
-Deep Lite RESUME" plus explicit permission to save and archive in ChatGPT
-Pages (no deletion). No source, workflow, schedule, direct canonical state
-or unrelated production writes. No change in Dossier RESUME.
-40 actual current saved rows per submission (or smaller exhausted final
-scope); retain the 2026-12-10 old-profile closeout exception.
-No artificial time/game quota, external research, self QA or economic stage.
+**The analyst exists for deep analysis. No additional action, check, report, stage, validation, recovery routine or other analyst obligation may be added without the owner's prior explicit approval of that exact addition.** Director/developer convenience or generic approval is not authorization. Keep maximum time and context for substantive comparison. GitHub owns assignment, reservations, validation, acceptance, scoring, publication, terminal release and reissue. No analyst-side duplicate/AppID exclusion, self QA, economic stage, external research, extra report, acceptance polling, new scheduler, artificial time/game limit or local control-plane state. Existing required Page-tool guards and narrow unknown-outcome reconciliation only.
 
-## START and recovery — Pages mode
+## START / recovery: one immutable assignment until finished
 
-Pin reviewed merged main and read config/deep_lite_worker_prompt.md, the
-exact full profile, and the complete shared reference_anchors once, exactly
-as in the retained legacy START below. Use the existing pinned
-scripts/deep_lite_resume_bridge.js directly in Code Mode and
-buildResumePlan(work,pin). Do not change the bridge or transfer the complete
-work/plan to a container. Do not expose full Page contents or full plan to
-the conversation merely to reconstruct progress.
+Read reviewed merged main and config/deep_lite_worker_prompt.md (complete semantic instructions). Discover the unique personal active Page titled "Deep Lite RESUME рабочая партия ..." using known Page ID or complete paginated personal Page listing; multiple active Pages or incomplete recovery: preserve and report. Ignore test/archived Pages. Do not scan archive contents to determine current assignment. The original 12-row migration Page was submitted, accepted and archived; its Library backup is read-only and never a second submission.
 
-The first migrated active Page is:
-https://chatgpt.com/space/page_28f94fd1aedc81919bfb5b2d3fcbd149
-Page ID: page_28f94fd1aedc81919bfb5b2d3fcbd149.
-It contains 12 unchanged results (11 from Library and Hell Clock recovered
-from the actual prepared result), original manifest and pin. Its named
-source_library is a retained read-only backup, NOT an independent active
-batch. Never send that backup again or count it twice. The separate pilot
-Page is not production input.
+If an active reserved Page exists, read it once in editing view. The fenced JSON header has schema DEEP-LITE-RESUME-PAGES-V1, repository, pin, work_path, dossier_pin, manifest_id, calibration_key, profile_key, submission_path, target_count, assigned_count, status:active. Read exact work_path at header.pin; it is the unchanged GitHub-issued assignment (40, or originally smaller exhausted scope), NOT the live broad deep_lite_work.json. Restore actual row blocks and exact completed keys; continue missing AppIDs in the original order. Do not read current eligibility, re-pin to the newest profile, close early on profile/anchor drift, rebind or redo completed games. Full profile, all common reference anchors, complete exact Dossier remain mandatory; use work.profile_pin.profile_identity resolved_commit_sha/path/repository, and each dossier_path at work.reserved_batch.source_pin (header.dossier_pin). Read full pinned profile and anchors once per needed snapshot, not per game; reuse unchanged already-read inputs in the same session. Do not emit full work, profile or plan merely to reconstruct progress.
 
-For later starts, discover the unique personal Page titled
-"Deep Lite RESUME рабочая партия ..." using a known Page ID or a complete
-paginated personal Page listing; do not treat an incomplete search as proof
-of absence. If multiple active Pages exist or the destination is uncertain,
-stop and report. Never create a competing Page. Archived Pages have title
-prefix "Deep Lite RESUME архив". Ignore test Pages. New active Page title:
-"Deep Lite RESUME рабочая партия <calibration> <manifest>".
-Create with stable idempotency_key deep-lite-pages-<calibration>-<manifest>
-and initial explanatory paragraph plus one fenced JSON metadata block.
-Reuse an exact creation identity after an uncertain creation; do not make
-a second Page. Include schema DEEP-LITE-RESUME-PAGES-V1, repository, pin,
-calibration_key, manifest_id, profile_key, submission_path, target_count,
-assigned_count, status:active. A Page stores one fenced JSON block per
-result, exactly {name:artifact.name,row:JSON.parse(artifact.payload)}.
-Preserve existing name and row, including nulls and insertion keys.
-No container, no temp file, no upload, no second journal.
+If no active Page exists, use the existing pinned scripts/deep_lite_resume_bridge.js in Code Mode, plus its new deterministic ready-delivery helper. It selects only a GitHub-issued ready manifest, never reserves, changes scope, compares AppIDs or checks acceptance. It reads a single GitHub directory at an immutable main pin; a committed matching result file is not deliverable even before intake. An actual unavailable ready batch is a real stop, not an artificial quota. Do not fetch a fresh assignment while an unfinished Page exists.
 
-Read the active Page once at START (read_page editing view). Parse its
-metadata and row blocks in Code Mode, return only compact progress,
-exact recorded keys, current rank index and necessary comparison data.
-Reading the Page is transport retrieval, not journal validation. Retain
-known count, pending AppIDs, sequence and relative order; do not repeatedly
-restore or emit all prior analyses. If the read is incomplete or a saved
-result cannot be parsed, preserve it and report the blocker.
+    const {lightResume,buildResumePlan,nextReservedBatch,recoverReservedSubmission}=Function(source+"\nreturn {lightResume,buildResumePlan,nextReservedBatch,recoverReservedSubmission};")();
+    const delivery=await nextReservedBatch(tools.mcp__GitHub__fetch,tools.mcp__GitHub__fetch_file);
+    // Keep only necessary compact metadata/next AppID in output. Never emit delivery.work/plan wholesale.
+    // delivery.status==="ready": delivery.pin, delivery.work_path, delivery.work, delivery.plan.
 
-## Read-only adapter for the existing bridge
+For a new reserved Page use title "Deep Lite RESUME рабочая партия <calibration> <manifest>", stable creation identity deep-lite-pages-<calibration>-<manifest>, explanatory paragraph and exactly one fenced JSON metadata block with the fields above. pin=delivery.pin, work_path=delivery.work_path, dossier_pin=delivery.work.reserved_batch.source_pin. target_count=assigned_count=delivery.plan.items.length. On uncertain creation reconcile the same identity; never create a second journal. No container, temp file, Library upload, second journal or ready-file duplication.
 
-The existing bridge is unchanged. For Pages only, adapt the actual
-retrieved Page blocks to its list/read interfaces in Code Mode. No real
-Library listing or upload is made by this adapter. Use the exact returned
-block IDs, not invented file IDs. For the existing migrated unpinned light
-names only, append the documented original Page pin to the *virtual* name
-if the old names are unpinned; never modify the saved original name. The
-original pin is only a retrieval hint; closeOldProfile still proves the
-original committed plan and all exact keys. Example (p is the successful
-read_page structuredContent, unwrap structuredContent if returned):
+If a genuinely pre-reservation active journal is found (no work_path), preserve its original inputs and rows. This is a legacy migration blocker, not ordinary reserved mode; do not start a competing new Page or submit the migrated backup. Retained exact legacy compatibility instructions: config/deep_lite_resume_legacy_worker_prompt.md. Legacy recovery only under its existing owner authorization and before reserved activation; no new legacy assignment. Do not transfer a complete plan to a container.
+
+## One game at a time
+
+Build the exact plan via buildResumePlan(work,pin). Use lightResume.progress and ranking with the actual Page blocks via the existing read-only adapter below. Return compact count, exact recorded keys and comparison index, not all prior analyses. Code Mode is stateless: reread the exact original path/pin only when necessary. Use pending_appids, full exact Dossier, full pinned profile and common anchors; complete one substantive comparison, author the canonical eight-field row, preserve factual ratings and same-interval relative order. No numerical score. The complete semantic rules in config/deep_lite_worker_prompt.md are unchanged.
+
+Each result is one fenced JSON block exactly {name:artifact.name,row:JSON.parse(artifact.payload)}. Preserve all fields and nulls. Use lightResume.prepare(plan,{appid,seq,row,before_key}). Immediately append one block via edit_page insert_markdown at the actual end, using the Page's observed content.page_id, stream_kind if returned, through_sequence if returned, observed preceding last block ID and following_block_id:null. Obtain required fresh Page guards only as necessary. Inspect the receipt, count only confirmed applied non-ignored inserts. No separate successful-save readback, checksum, duplicate check, retry/poll or QA. Increment seq on explicit failed append, record failure and continue when safe. Unknown edit outcome uses existing narrow same-stream reconciliation only, never replay applied operations. Preserve saved rows. Continue to the next actual AppID.
+
+Adapter, using p = successful read_page structuredContent (unwrap if returned):
 
     const jsonBlocks=p.content.blocks.flatMap(b=>{
       const m=b.markdown.match(/^```json\n([\s\S]*?)\n```\s*$/);
@@ -82,10 +38,7 @@ read_page structuredContent, unwrap structuredContent if returned):
     const header=jsonBlocks.find(x=>x.doc.schema==="DEEP-LITE-RESUME-PAGES-V1").doc;
     const entries=jsonBlocks.filter(x=>x.doc.name&&x.doc.row);
     const folder="/Deep-Lite-RESUME/active/"+header.calibration_key;
-    const files=entries.map(x=>({
-      name:x.doc.name.replace(/(?<!-pin-[a-f0-9]{40})\.json$/,"-pin-"+header.pin+".json"),
-      file_id:x.id
-    }));
+    const files=entries.map(x=>({name:x.doc.name,file_id:x.id}));
     const rowsById=new Map(entries.map(x=>[x.id,x.doc.row]));
     const list=async q=>{
       if(q.library_path!==folder)throw Error("unexpected virtual folder");
@@ -98,308 +51,14 @@ read_page structuredContent, unwrap structuredContent if returned):
     const v=lightResume.progress(plan,files);
     const ranked=await lightResume.ranking(read,plan,v.records);
 
-Only use this adapter for light-format Page rows; old V1/V2 and sealed
-Library journals use the retained legacy procedures below. Keep all actual
-saved results, even if current exact inputs differ. Same calibration: use
-current plan and exact keys; queue drift does not justify reanalysis.
-Do not infer completion from the last AppID.
+This is retrieval, not journal validation. Reuse known sequence/rank order in the same session; do not reread/reparse all previous analyses just to prove a successful save. If read is incomplete or a saved result cannot be parsed, preserve and report actual blocker. Exact archive evidence supplied by GitHub may be reused without full archive replay; never rebind unrelated inputs. GitHub decides whether a rejected/stale item is eligible for a new assignment.
 
-## Changed calibration / old profile
+## Full batch only; one handoff; continue
 
-For an older active Page with saved rows, before any fresh analysis or
-archival, invoke the existing lightResume.closeOldProfile with the adapter
-list/read above, the virtual folder and files already parsed:
+When all original assigned rows are saved (40 or original smaller exhausted scope), read the actual active Page once for assembly, build the adapter and call lightResume.submit(list,read,tools.mcp__GitHub__create_file,{folder,plan}). No partial old-profile submission, no separate packer, checksum, ready-file duplication, acceptance checks or polling. Normal path has no submission precheck. If a *recovered full Page* could have been submitted before an interruption, only the existing narrowly scoped unknown-outcome recovery applies: use recoverReservedSubmission(fetch,fetchFile,{work_path,manifest_id}) to distinguish outstanding unsent work from exact already-committed transport; no repeated checks, no acceptance query. If it returns not_submitted, assemble/send once; if submitted_not_accepted, archive the confirmed receipt without re-send; if unconfirmed preserve Page and report. Unknown/failed GitHub create response during this launch: preserve and stop, no retry.
 
-    const result=await lightResume.closeOldProfile(
-      list,read,tools.mcp__GitHub__create_file,
-      tools.mcp__GitHub__fetch_file,tools.mcp__GitHub__search_commits,
-      {folder,currentWork:work,currentPin:pin,files});
-    text(result);
+On confirmed create/transport receipt, archive only that active Page with one guarded atomic set_title and replace metadata block: "Deep Lite RESUME архив <calibration> <manifest> <UTC timestamp>", all original metadata fields preserved plus status:submitted_not_accepted, submission_commit and submission_path. No deletion. If archive fails, preserve Page and stop; never resend. The migration Library backup remains unchanged.
 
-Keep the exact original Page manifest, calibration, pin and rows. No
-new old-profile analyses or rebind. The helper owns original-plan proof
-and global non-profile binding checks. For submitted_not_accepted, archive
-the Page and stop. For same_profile_anchor_drift or empty_old_folder,
-archive without submitting and reuse only exact applicable evidence. On
-unproved provenance, surplus, ambiguous submission or any other failure,
-keep the active Page, report the actual blocker, no retry/poll.
-The 12-row migration has been dry-run through the real bridge with a
-non-writing mock GitHub callback: the original manifest and comparative
-order were preserved, all 12 rows unchanged. Profile content had changed
-in main at 8539a5bad3826bc9bf8552eabfe1d71ec5e3bd63. No actual batch was
-submitted in that test; reevaluate current pinned assignment at launch.
+**Do not stop merely because a full batch was sent.** After confirmed archive, call nextReservedBatch for the next already-issued nonoverlapping ready assignment, create its Page and continue in this same explicitly owner-started session. A new explicit launch resumes the one unfinished Page, not a new assignment. No wait or polling for previous acceptance; no analyst reservation logic. If no ready batch is available, a real transport/permission blocker occurs, or session ends, retain all results and report actual progress. Do not shorten depth.
 
-## One game at a time
-
-Retain the complete semantic instructions in the legacy section below:
-read each exact full Dossier, compare with full shared anchors and relevant
-previous evaluations, author the canonical eight-field row, preserve actual
-ratings and relative order. No numerical score, separate QA, economic
-evaluation or shortened depth. Use before_key in the same interval.
-Use existing lightResume.prepare(plan,{appid,seq,row,before_key}).
-Archive reuse is exact input key only: discover archived Pages by metadata,
-retrieve relevant matching rows only when needed, and keep the compact
-lookup for the launch; no full archive replay. A bounded search miss is
-not proof that no saved result exists. Existing Library archives may be
-looked up using the retained exact-key procedure; never write a new
-Library checkpoint in Pages mode. Do not rebind unrelated inputs.
-
-Immediately append ONE new fenced JSON row block to the active Page using
-edit_page insert_markdown at the actual end. Use the active Page's observed
-content.page_id, stream_kind if returned, current through_sequence if
-returned, and observed last block ID as preceding_block_id with
-following_block_id:null. Obtain the current read/guards required by the
-Page tool before writing; if a fresh read is required after an earlier
-insert, retain/filter it in Code Mode, do not reparse or emit prior analyses
-just to confirm progress. Markdown is the complete JSON fence of
-{name:artifact.name,row:JSON.parse(artifact.payload)}. Do not rewrite the
-whole Page. Inspect commit/operation receipt, count only confirmed applied
-non-ignored inserts. No separate successful-save readback, duplicate
-checks, checksum, polling or new QA stage. Use known count and rank index.
-An explicit failure is not saved; record it, increment seq, continue
-when safe under Page tool requirements. An unknown edit outcome requires
-the Page tool's narrowly scoped same-stream reconciliation before another
-write; never replay an applied operation, never create a second journal.
-No retries merely to prove a successful save. Preserve any already saved
-rows. Use the next actual AppID from the plan.
-
-## Submit and archive
-
-At threshold, read the actual active Page once for assembly, build the
-adapter from the returned blocks, and invoke the unchanged existing bridge:
-
-    const result=await lightResume.submit(list,read,
-      tools.mcp__GitHub__create_file,{folder,plan});
-    text(result);
-
-No rewriting of rows, prechecking submission path, separate packer, local
-checksums, ready-file duplication, acceptance checks or polling. The real
-create-only GitHub response is authoritative for transport, not acceptance.
-On incomplete actual saved scope continue the missing games. On failure
-or ambiguous GitHub response preserve the Page and report, no retry.
-
-On confirmed create success, archive ONLY the submitted active Page:
-use the Page tool's current observed title hash and metadata block
-hash/guards; in one atomic edit set_title to
-"Deep Lite RESUME архив <calibration> <UTC timestamp>" and replace the
-metadata block preserving all fields, adding status:submitted_not_accepted,
-submission_commit and submission_path. For same-profile anchor drift or
-empty scope archived without submission use status:archived_without_submission,
-never fabricate a commit. No deletion. Do not move or delete the original
-Library backup. If archive edit fails, preserve Page and report; do not
-send a second batch. Stop after submission, next explicit launch uses the
-next GitHub assignment.
-
-Report actual assigned count, restored Page rows, newly saved, reused,
-remaining, submission path/commit if any, and real blockers. Distinguish
-Page receipt, GitHub transport and GitHub acceptance.
-
----
-
-## Retained Library transport — pre-existing non-migrated journals only
-
-The following previous instructions are retained solely for an authorized
-unmigrated legacy Library journal or sealed legacy compatibility. They are
-NOT the Pages-mode execution path, and must never be run against the
-migrated source_library backup. No dual write. All semantic requirements
-and original submission authority remain unchanged.
-
-Explicit owner launch only, repository kentrap2011-hub/steam-kz-deals-2, main.
-Require "Ручной запуск Deep Lite RESUME" and permission to save/archive under
-/Deep-Lite-RESUME (no deletion). One exclusive analyst. No source, workflow,
-schedule, direct state or unrelated production writes. GitHub owns assignment,
-profile/Dossier validity, validation, ordinal scoring, acceptance and publication.
-40 saved current results per submission (or smaller exhausted final scope).
-Owner-approved 2026-12-10 exception: close a nonempty partial old-profile
-cohort under its original proved manifest, never under a new profile.
-No time/game quota. The owner explicitly accepts discovery of failed saves later.
-
-## START — minimal metadata, not journal validation
-
-Pin reviewed merged main once; read config/deep_lite_worker_prompt.md at the
-same pin and the exact full profile and shared anchors as required there.
-Use the pinned scripts/deep_lite_resume_bridge.js directly in Code Mode:
-
-    const repo="kentrap2011-hub/steam-kz-deals-2";
-    const source=(await tools.mcp__GitHub__fetch_file({
-      repository_full_name:repo,path:"scripts/deep_lite_resume_bridge.js",ref:pin
-    })).result.content;
-    const {lightResume,directResume,buildResumePlan}=Function(source+
-      "\nreturn {lightResume,directResume,buildResumePlan};")();
-    const work=JSON.parse((await tools.mcp__GitHub__fetch_file({
-      repository_full_name:repo,path:"data/production/pre_ai/deep_lite_work.json",ref:pin
-    })).result.content);
-    const plan=buildResumePlan(work,pin);
-
-Do not emit or transfer the complete work/plan to the container. Code Mode
-is stateless: reread the exact pinned source/work only when necessary.
-Return the exact profile pin and read the complete shared reference_anchors once.
-Read the whole pinned profile and complete Dossier of each game, not samples.
-Do not rerun external research or add a semantic/ranking/QA stage.
-
-List root/active metadata only as necessary to identify the one active folder.
-Use lightResume.listFiles for complete paginated listings; no journal restore,
-hash-chain replay, saved-result readability or ordinary-start historical plan checks.
-Use active/<calibration_key>. If a folder from an older calibration exists,
-list its names once to identify old sealed transport (legacy compatibility
-below). For an unsealed old folder with checkpoints, run the narrowly authorized
-old-profile closeout below BEFORE archival, including when current scope is empty.
-An empty old folder or a proved same-profile anchor drift may be archived without
-reading analysis contents. Do not silently archive an unresolved old-profile batch. Use a unique
-archive name <old_calibration>--<UTC timestamp>: rename the folder using its
-stable folder ID, then move that same ID into /Deep-Lite-RESUME/archive.
-Perform the two ordered operations in one files__manage_library call; use
-returned status, no separate readback. Never delete or overwrite. If a launch
-was interrupted after rename but before move, finish archiving the renamed
-folder rather than creating a second active folder. Create missing folders
-only as authorized. If scope is empty, do not analyze. Ignore diagnostics.
-If more than one active folder is listed, do not guess.
-
-    const files=await lightResume.listFiles(tools.files__list,folder);
-    const v=lightResume.progress(plan,files);
-    text(v);
-
-The filenames give the last saved sequence, the count and exact recorded keys.
-Using the keys to skip completed current work is selection, not local validation;
-do not infer a contiguous queue from a last AppID because GitHub may reorder it.
-Do not read checkpoint contents at startup. Old V1/V2 names work without
-migration writes. If the threshold is already reached, go straight to Submit.
-The exceptional legacy-sealed journal (ready/intent/batch/sent files created
-before this transport) is handled only by the retained directResume.reconcile
-legacy path below; never append to a sealed old journal.
-
-## Exceptional old-profile closeout (owner approval 2026-12-10)
-
-Only for an unsealed older active calibration with saved checkpoints. Do not
-analyze more games under the old profile or remap a checkpoint to a new key.
-Use the previously listed names (no extra listing) and exact current GitHub work:
-
-    const result=await lightResume.closeOldProfile(
-      tools.files__list,tools.files__read,tools.mcp__GitHub__create_file,
-      tools.mcp__GitHub__fetch_file,tools.mcp__GitHub__search_commits,
-      {folder,currentWork:work,currentPin:pin,files});
-    text(result);
-
-The helper uses the original immutable main pin now recorded in each new
-checkpoint filename. For pre-change unpinned light filenames only, it may do
-one bounded lookup (up to 32 canonical writer commits before the oldest save).
-It requires the original calibration, an actual profile-content change,
-unchanged global non-profile bindings, and all saved keys in one original plan.
-No new full-journal restore or per-game readback. Only assembly reads the
-selected rows, once. Up to 40 saved rows, including a smaller nonempty cohort,
-may be sent under that exact original manifest. GitHub independently determines
-original authorization, same-sale continuity, Dossier and semantic compatibility,
-duplicate handling and acceptance. A saved row is not an accepted result.
-
-On submitted_not_accepted, archive the old folder using the existing procedure
-and stop this launch. Next explicit launch uses the latest profile. On
-same_profile_anchor_drift or empty_old_folder, use ordinary archival and exact
-archive reuse. On legacy_sealed, follow legacy path. On original_manifest_unproved,
-submission_unconfirmed, or other failure, keep the old active folder and report
-the actual blocker; no retry or guessing a new manifest. Do not delete, overwrite
-or discard unsubmitted files. No polling.
-
-## One game at a time
-
-Use pending_appids in pinned GitHub order. Fully read the exact Dossier, compare
-against all shared anchors and relevant previous evaluations, author the same
-eight-field canonical row. Preserve actual user ratings and comparative order.
-No numerical score, self QA or economic evaluation.
-
-For necessary comparative placement (NOT startup validation), call once per
-launch as needed:
-
-    const ranked=await lightResume.ranking(tools.files__read,plan,v.records);
-    text(ranked);
-
-New filenames contain interval, insertion metadata and immutable main pin. This uses no content
-reads for new-format files. Old V1/V2 names lack placement metadata; the bridge
-reads only their short headers when needed for comparison, never their full
-analysis or historical plans for recovery. Retain the compact rank index and
-update it in conversation after each save. Read only genuinely relevant
-comparison rows via lightResume.readRows(tools.files__read,records).
-If continuing the same launch and the index is already available, reuse it.
-Do not list or reread the journal for each game. Choose before_key of the next
-row in the same interval, or null for the bottom; no artificial reranking.
-
-For archive reuse, list archive metadata once per launch (recursive pagination),
-retain the exact-key lookup, and read only a matching row when needed.
-lightResume.archiveMatches(files,keys) selects the newest stored exact key.
-Reuse qualitative evidence and fit_status verbatim; compare current placement
-using current anchors. For same-calibration exact reuse retain the earlier
-interval and surviving relative order, using only the necessary archived
-comparison metadata or rows. No full archived-journal replay or duplicate search.
-Actual changed inputs have different keys; never rebind an old analysis to an
-unrelated new input. GitHub still verifies input validity on intake.
-
-Save immediately after each complete analysis:
-
-    const artifact=lightResume.prepare(plan,{
-      appid,seq,row,before_key
-    });
-    text(artifact);
-
-Write artifact.payload to /mnt/data/ + artifact.name (one shell heredoc,
-one final newline). Upload exactly once, create-only:
-
-    await tools.files__manage_library({operations:[{
-      operation:"upload",container_path:"/mnt/data/"+artifact.name,
-      destination_path:folder+"/"+artifact.name
-    }]});
-
-Use the upload response as the result of the write. No wc/sha256sum, confirm,
-readback, file listing, checksum, duplicate check, retry, or second write to
-prove a successful save. If an upload explicitly fails, record the failure
-briefly, do not claim that result saved, and continue; no verification or retry
-loop. Increment sequence for the next new attempt; gaps are allowed.
-For a successful upload retain the returned file ID and artifact.record for
-comparison. Use the already known write count to decide when to assemble;
-on interruption the next launch uses actual Library filenames. No extra
-operation merely to confirm progress. Never reanalyze a result solely because
-the transport has not been independently checked.
-
-## Submit — one assembly and one GitHub create-only write
-
-When the current batch reaches 40 saved results (or final smaller exhausted
-scope; the old-profile exception uses the separate helper above), execute inside Code Mode:
-
-    const result=await lightResume.submit(tools.files__list,tools.files__read,
-      tools.mcp__GitHub__create_file,{folder,plan});
-    text(result);
-
-The helper obtains the file list to assemble the actual saved rows, reads the
-selected result files as data, and preserves their established comparative order.
-There is no separate integrity/duplicate/freshness/history/acceptance check,
-no local batch checksum, packer or ready-file upload. Reading and parsing for
-assembly is unavoidable, not QA. No content rewriting by the model.
-If too few actual files exist, resume only the missing assigned games; if a
-file cannot be parsed for assembly, report the actual blocker without deleting
-history. GitHub owns canonical validation, stale/rejected items and publication.
-No pre-check for an existing submission path; create-only prevents overwrite
-of a present path. GitHub intake owns repeat results. No retry on failure or
-ambiguous response; keep the saved rows. Report the real response.
-
-On confirmed create success, archive the active folder under a unique
-calibration--UTC timestamp name using the rename/move procedure above,
-without further readback. This is archival
-of submitted transport, NOT a claim of acceptance. Stop after submission.
-A fresh explicit owner launch reads the next GitHub-prepared assignment.
-No polling, GitHub state check, direct canonical writes or scheduler changes.
-If archival fails, report it and retain the saved files.
-
-## Legacy sealed compatibility only
-
-For a journal already containing an old ready/intent/batch/sent marker,
-use the existing pinned directResume.reconcile helper once, preserving its
-original manifest and bytes. If it returns prepare_ready, use the existing
-pinned scripts/deep_lite_resume_pack.cjs and recipe to materialize and upload
-the old ready file; reconcile it. This is only an exception for previously
-sealed transport, not a path for new lightweight checkpoints. On terminal
-archive the old folder without full-journal restore; no new legacy seals.
-Pending or blocked legacy submission remains preserved; report state.
-No deletion or overwrite of old history.
-
-Final compact report: actual assigned count, saved files restored by name,
-newly analyzed/successfully uploaded, reused evidence, remaining to assembly,
-actual submission commit/path if any, and real blockers. Distinguish upload
-success from independently checked durability or GitHub acceptance.
+Final compact report only: assigned/saved/new/reused/remaining, actual submitted paths/commits, real blockers. Distinguish Page save, GitHub transport and acceptance; do not check acceptance. No additional work/report/check without the owner's explicit approval of that exact duty.

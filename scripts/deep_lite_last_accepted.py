@@ -321,6 +321,10 @@ def _nearby_original_manual_work(commit, path, batch):
     # work is read strictly before that submission, never from its own commit.
     _git("merge-base", "--is-ancestor", origin, commit + "^")
     parent = _git("rev-parse", origin + "^").decode().strip()
+    from deep_lite_reserved_batches import committed_reserved_work
+    reserved = committed_reserved_work(lambda *args: _git(*args).decode(), origin, manifest, path)
+    if reserved is not None:
+        return reserved[0]
     work_path = "data/production/pre_ai/deep_lite_work.json"
     revisions = [parent]
     # The first parent itself proves the common case without walking history.
@@ -843,7 +847,11 @@ def _verify_inflight_acceptance(commit, entry, original_work, original, current_
     if not source_origin:
         return False
     _git("merge-base", "--is-ancestor", origin, source_origin + "^")
-    pinned = _committed_json(origin, "data/production/pre_ai/deep_lite_work.json")
+    if original_work.get("reserved_batch") is not None:
+        from deep_lite_reserved_batches import reservation_path
+        pinned = _committed_json(origin, reservation_path(original_work))
+    else:
+        pinned = _committed_json(origin, "data/production/pre_ai/deep_lite_work.json")
     if _historical_manual_candidate(pinned, original_work["manual_manifest_id"],
                                     entry["source_path"]) != original_work:
         return False
