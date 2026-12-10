@@ -5,6 +5,10 @@
 
 `DIRECTOR_HANDOFF_CURRENT.md` is the required compact entry point for the next Director chat. Do not reconstruct context by broadly scanning GitHub; read the handoff + current top Board state, then inspect only exact files needed for the user's current request.
 
+## НОВОЕ НАЗНАЧЕНИЕ — Deep Lite актуален на период скидки, 2026-12-09
+- **НОВЫЙ ЧАТ — ЧАТ 1**: `deep-lite-sale-episode-profile-refresh-01` → `WORKER_TASK_DEEP_LITE_SALE_EPISODE_PROFILE_REFRESH_01.md`. Прямое решение владельца: принятая оценка актуальна до завершения текущей акции несмотря на profile drift; убрать завершённые игры из списка Deep Lite на разбор; при новой подтверждённой акции повторить только при изменении профиля относительно принятой оценки. GitHub-owned episode evidence, единый eligibility decision, provenance/история и non-profile gates, без новых запросов/расписаний/формул; сохранить #929 transport. Worker решает технические вопросы и согласует новые решения с владельцем напрямую; обычная итоговая приёмка директором. Один source PR.
+- #933 merged, closeout #934 merged; предыдущий ЧАТ 1 освобождён. #929 merged; no unrelated transport redesign.
+
 ## ПРИЁМКА — объединение коммерческого сбора V3, 2026-12-09
 - `purchase-v3-commercial-collector-consolidation-implement-01` — complete (source acceptance). #933 exact HEAD 6b9dd748d791d6cfe79fe7b900ef587627eb1b47, 9/9 required workflow runs success, merged c6ba3587fc38d54ec0d7546678e2c5220c241295. Real-response replay 5402 typed identities: 65→59 Steam batches, compatible same-cycle reuse 0 Steam/FX; identical four projections and 100 selected offers/cards on matching frozen inputs. Necessary compatibility projections and history retained. Production wall-time and next normal cycle not yet measured; legacy same-source fail-closed until next fresh source, no manual dispatch. Final evidence #933 issuecomment-7562029565. ЧАТ 1 свободен по финальной сдаче. Control conditional estimate/route comparison unchanged.
 
