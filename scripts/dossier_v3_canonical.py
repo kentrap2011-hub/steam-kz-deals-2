@@ -337,19 +337,49 @@ class IncompatibleSnapshot(ValueError):
     """Known incompatibility, distinct from an unavailable Git authority."""
 
 
+def retired_bundle_only_assignment(original, current, appid, title):
+    """Preserve exact originally issued independent-game research, not relevance.
+
+    This exception is limited to GitHub-issued analysis-only AppIDs that are
+    wholly absent from the next canonical scope. A changed current identity,
+    incomplete current marker, or current candidate must never be overridden.
+    The original assignment, TTL, source commit and immutable receipt gates
+    remain mandatory in historical_assignment and ingest_one.
+    """
+    try:
+        _assignment(original, appid, title)
+        for manifest in (original, current):
+            priority = manifest.get("bundle_member_priority_appids")
+            private = manifest.get("bundle_only_analysis_appids")
+            if (not isinstance(priority, list) or not isinstance(private, list)
+                    or not set(private) <= set(priority)
+                    or len(priority) != len(set(priority))
+                    or len(private) != len(set(private))):
+                return False
+        return (appid in original["bundle_only_analysis_appids"]
+                and appid not in current["bundle_member_priority_appids"]
+                and all(row.get("appid") != appid for field in ("items", "prepared_required_items")
+                        for row in current[field]))
+    except (ValueError, KeyError, TypeError, AttributeError):
+        return False
+
+
 def _same_assignment(original, current, appid, title):
     # Compare both complete per-game rows, not just AppID/title. Global queue
     # order, counts, commercial offers and unrelated games are not research.
+    retired = retired_bundle_only_assignment(original, current, appid, title)
     try:
         _assignment(original, appid, title)
-        _assignment(current, appid, title)
+        if not retired:
+            _assignment(current, appid, title)
     except ValueError as exc:
         raise IncompatibleSnapshot("V3 incompatible snapshot: game is no longer exact required work") from exc
-    for field in ("items", "prepared_required_items"):
-        old = [x for x in original[field] if isinstance(x, dict) and x.get("appid") == appid]
-        new = [x for x in current[field] if isinstance(x, dict) and x.get("appid") == appid]
-        if old != new:
-            raise IncompatibleSnapshot("V3 incompatible snapshot: per-game assignment changed")
+    if not retired:
+        for field in ("items", "prepared_required_items"):
+            old = [x for x in original[field] if isinstance(x, dict) and x.get("appid") == appid]
+            new = [x for x in current[field] if isinstance(x, dict) and x.get("appid") == appid]
+            if old != new:
+                raise IncompatibleSnapshot("V3 incompatible snapshot: per-game assignment changed")
     for field in ("schema", "schema_version", "ttl_days", "identity_policy_revision",
                   "story_dlc_scope_policy_revision", "web_evidence_contract_binding",
                   "preparation_mode", "scope_source", "source_queue_path"):

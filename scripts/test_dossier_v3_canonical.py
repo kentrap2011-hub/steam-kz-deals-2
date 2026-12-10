@@ -382,7 +382,7 @@ class CanonicalV3Tests(unittest.TestCase):
         self.assertNotEqual(first["binding"], new["binding"])
         self.assertTrue((self.root / v3.RECEIPTS / Path(first_path).name).is_file())
 
-    def install_history_fixture(self):
+    def install_history_fixture(self, bundle_only=False):
         # Rebuild actual committed history, including a complete production-like
         # semantic manifest, before the original create-only submission.
         git(self.root, "reset", "--hard", "HEAD^")
@@ -403,6 +403,9 @@ class CanonicalV3Tests(unittest.TestCase):
         # Use a distinct snapshot ID introduced in this complete commit, rather
         # than relying on a sparse fixture sharing an older ID.
         self.manifest["snapshot_id"] = "c" * 64
+        if bundle_only:
+            self.manifest["bundle_member_priority_appids"] = [APPID]
+            self.manifest["bundle_only_analysis_appids"] = [APPID]
         write_json(self.root, v3.MANIFEST, self.manifest)
         git(self.root, "add", ".")
         git(self.root, "commit", "-qm", "Issue original complete snapshot")
@@ -435,6 +438,23 @@ class CanonicalV3Tests(unittest.TestCase):
         self.assertEqual(accepted["receipt"]["acceptance_snapshot_id"], "d" * 64)
         self.assertNotEqual(accepted["receipt"]["manifest_authority_commit"],
                             accepted["receipt"]["source_commit"])
+
+    def test_retired_bundle_only_original_assignment_saved_without_current_scope(self):
+        self.install_history_fixture(bundle_only=True)
+        def retire(manifest):
+            manifest["items"] = [r for r in manifest["items"] if r["appid"] != APPID]
+            manifest["prepared_required_items"] = [r for r in manifest["prepared_required_items"] if r["appid"] != APPID]
+            manifest["bundle_member_priority_appids"] = []
+            manifest["bundle_only_analysis_appids"] = []
+        self.rollover(retire)
+        self.commit_inflight_candidate()
+        self.ingest_commit()
+        accepted = self.inspect()
+        self.assertEqual(accepted["doc"]["source_table"], self.table)
+        self.assertEqual(accepted["receipt"]["snapshot_id"], "c" * 64)
+        self.assertEqual(accepted["receipt"]["acceptance_snapshot_id"], "d" * 64)
+        current = json.loads((self.root / v3.MANIFEST).read_text())
+        self.assertNotIn(APPID, [r["appid"] for r in current["items"]])
 
     def test_rollover_after_candidate_commit_before_writer(self):
         self.install_history_fixture()

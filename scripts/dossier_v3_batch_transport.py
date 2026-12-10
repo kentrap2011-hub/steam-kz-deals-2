@@ -375,7 +375,9 @@ def stage(root):
         if appid in earlier or appid in all_tickets:
             rows.append({**row, "state": "duplicate_ticket", "reason": "Earlier durable submission exists"})
             continue
-        if current_order.get(appid) != table["title"]:
+        if (current_order.get(appid) != table["title"]
+                and not (current["snapshot_id"] != snapshot and canonical.retired_bundle_only_assignment(
+                    original, current, appid, table["title"]))):
             rows.append({**row, "state": "excluded_current_scope", "reason": "No longer in current GitHub manual projection"})
             continue
         try:
