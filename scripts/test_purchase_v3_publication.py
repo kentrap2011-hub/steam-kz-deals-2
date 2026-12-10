@@ -1,5 +1,5 @@
-import hashlib
 """Offline integration regression: no requests and no writes to real repository."""
+import hashlib
 import unittest
 from unittest.mock import patch
 from tempfile import TemporaryDirectory
@@ -250,6 +250,28 @@ class PublicationTest(unittest.TestCase):
         scenario=m.replay([anchor],store,fixed,metadata,frozen(pre+'history_snapshot.json'),extra,
                           clock,view['fx_rate_from_frozen_payload'],policy,mailing,
                           current_inputs=(obs['public'],obs['personal']))
+        # No private assessment: full numerical output is identical to the
+        # exact historical scorer, not just the three displayed route totals.
+        historical={}
+        exec(compile(old_model,'frozen_purchase_model.py','exec'),historical)
+        self.assertEqual(scenario,historical['replay'](
+            [anchor],store,fixed,metadata,frozen(pre+'history_snapshot.json'),extra,
+            clock,view['fx_rate_from_frozen_payload'],policy,mailing,
+            current_inputs=(obs['public'],obs['personal'])))
+        from bundle_member_analysis import select_members, typed_games
+        current_offers,_,_=m.combined_current_offers(obs['public'],obs['personal'],{},clock,
+            shadow_ownership(frozen('config/steam_owned_library.json')))
+        typed=typed_games(metadata,fixed)
+        members=select_members(current_offers,typed,
+            shadow_ownership(frozen('config/steam_owned_library.json')),
+            mailing['visible_paid_publication'],clock)
+        self.assertIn('202750',members)
+        self.assertIn('Bundle_20336',members['202750']['offer_ids'])
+        self.assertNotIn('866140',typed)
+        self.assertNotIn('866140',members)
+        self.assertEqual(typed['2162020']['title'],'Strayed Lights')
+        self.assertEqual(set(current_offers['Bundle_35531']['entitlement_ids']),{'2162020','866140'})
+        print('BUNDLE_MEMBER_FROZEN_SCOPE',len(members),'Arise exact type unresolved')
         scenario.update(semantic_snapshot_at_utc=view['semantic_snapshot_at_utc'],
                         fx_rate_from_frozen_payload=view['fx_rate_from_frozen_payload'],
                         not_frozen_replay_evidence=True)
@@ -334,6 +356,67 @@ class PublicationTest(unittest.TestCase):
             broken=deepcopy(previous)
             broken[p.VIEW]['items'][0]['content_inventory'][0]['title']='tampered'
             self.assertFalse(p.carry_last_good_view({},broken,verified+timedelta(days=1)))
+
+    def test_private_projection_has_no_price_until_exact_bundle_card(self):
+        import build_final_visual_payload as final
+        import deep_lite
+        import bundle_member_analysis as members
+        from validate_card_explanations import validate_item
+        clock=self.now.isoformat()
+        end=(self.now+timedelta(days=2)).isoformat()
+        member={'appid':'3','title':'Example Game','offer_ids':['Bundle_20'],
+                'offer_observations':{'Bundle_20':{'observed_at_utc':clock,'end_utc':end}}}
+        source={'analysis_bundle_only_appids':['3'],'analysis_bundle_members':{'3':member},
+                'analysis_bundle_observed_at_utc':clock}
+        entry={'appid':'3','title':'Example Game','fit_status':'fit','fit_points':45,
+               'positives':['Исследование и сюжет.'],'negatives':['Повторение задач.'],
+               'nuances':[],'placement_reason':'Сравнение с играми владельца.',
+               'item_id':'a'*64,'dossier_content_sha256':'b'*64,'accepted_at_utc':clock}
+        item={'family_id':'game:3','taste_subject_key':'App_3','appid':'3',
+              'taste_fingerprint':'c'*64,'candidate_context_sha256':'d'*64,
+              'semantic_generation_id':'e'*64,'dossier_content_sha256':'b'*64,
+              'item_id':'a'*64}
+        payload={'wishlist_binding':{'blob_sha':'f'*40,'is_context_only_not_taste_proof':True,
+                  'bundle_member_context':{'observed_at_utc':clock,'checked_appids':['3'],
+                                           'wishlist_appids':['3']}}}
+        with patch.object(deep_lite,'load',return_value=source), \
+             patch.object(deep_lite,'contract',return_value={'active':True}), \
+             patch.object(deep_lite,'accepted_current_index',return_value={'work':(entry,item)}), \
+             patch.object(members,'current_scope',return_value=({'3':member},clock)):
+            private=final.bundle_only_personal_projection([],payload,self.now)
+            self.assertEqual(len(private),1)
+            row=private[0]
+            self.assertEqual(row['personal_score'],49)
+            self.assertTrue(row['bundle_only_analysis'])
+            self.assertEqual(row['bundle_member_offer_ids'],['Bundle_20'])
+            self.assertNotIn('current_price_rub',row)
+            self.assertNotIn('web_url',row)
+            self.assertEqual(validate_item(row),[])
+            self.assertEqual(final.bundle_only_personal_projection(
+                [{'id':'game:3','base_appids':['3']}],payload,self.now),[])
+            self.assertEqual(final.bundle_only_personal_projection([],payload,
+                self.now+timedelta(days=3)),[])
+        offer={'offer_id':'Bundle_20','anchor_family_id':'game:3','rank':1,'score':70,
+               'price_rub':100,'price_kzt':500,'automatic_purchase_authorized':False,
+               'store_url':'https://store.steampowered.com/bundle/20/','end_utc':end,
+               'content_inventory':[{'appid':'2','app_type':'game','accepted_personal_score':40},
+                                    {'appid':'3','app_type':'game','accepted_personal_score':49}]}
+        card={**row,'priority_rank':1,'purchase_v3':offer,'current_price_rub':100,
+              'current_price_kzt':500,'sale_end_utc':end,'web_url':offer['store_url']}
+        view={'mode':'optional_purchase_ranking_v3','publication_allowed':True,
+              'canonical_v2_retained':False,'ranking_authority':p.RANKING_AUTHORITY,
+              'source_mailing_updated_at_utc':self.source,
+              'commercial_observed_at_utc':clock,'semantic_snapshot_at_utc':clock,
+              'source_observation_sha256':'a'*64,'source_sale_sha256':'b'*64,
+              'bindings':{'x':'y'},'item_count':1,'items':[offer],'catalog_items':[card]}
+        snapshot={'items':[],p.VIEW:view,'purchase_ranking_authority':p.RANKING_AUTHORITY,
+                  'purchase_v3_status':{'status':'available','source_mailing_updated_at_utc':self.source}}
+        with patch.object(p,'bindings',return_value={'x':'y'}),patch.object(final,'bound_paid_source_funnel',return_value=None):
+            p.seal_verified_view(snapshot,self.now)
+            final.cap_visible_paid_offers(snapshot,full_ranked_scope=True)
+        self.assertEqual(snapshot['items'][0]['web_url'],offer['store_url'])
+        self.assertEqual(snapshot['items'][0]['purchase_v3']['offer_id'],'Bundle_20')
+        self.assertEqual(snapshot['processing_status']['visible_paid_offer_count'],1)
 
     def test_bundle_scope_predecessor_compatibility_exact_model_only(self):
         old = dict(p.bindings())

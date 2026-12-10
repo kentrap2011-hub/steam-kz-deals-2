@@ -577,6 +577,8 @@ def bundle_only_personal_projection(items, payload, now):
             'ranking_stage': 'deep_fit', 'ranking_stage_rank': 1,
             'wishlist': appid in wishlist_ids if appid in wishlist_known else None,
             'practical': {}, 'offers': [],
+            'summary': None,
+            'description_status': 'needs_translation' if member.get('short_description') else 'missing_source',
         }
         taste = deep_lite.semantic_taste_entry(entry, item)
         apply_card_explanation_policy(card, taste, {})
