@@ -93,6 +93,9 @@ def source_bindings():
     # a previously published zero. Never silently omit a missing binding.
     result['deep_lite_contract_blob_sha'] = working_blob_sha(deep_lite.CONFIG)
     if deep_lite.contract()['active']:
+        if (deep_lite.contract().get('sale_episode_policy') or {}).get('contract') == 'DEEP-LITE-SALE-EPISODE-V1':
+            path = ROOT / 'data/production/pre_ai/store_snapshot.json'
+            result['deep_lite_sale_store_snapshot_blob_sha'] = working_blob_sha(path) if path.is_file() else None
         for key, path in (
             ('deep_lite_state_blob_sha', deep_lite.STATE),
             ('deep_lite_work_blob_sha', deep_lite.WORK),
@@ -301,7 +304,17 @@ def build_deep_lite_metrics(source):
         idx = progressive_personalization.build_lite_publication_index(
             _verified_lite_source=(source, accepted))
         provisional = {kind: sum((v.get('last_accepted_publication') or {}).get('fit_status') == kind for v in idx.values()) for kind in ('fit', 'not_fit')}
+    sale_metrics = {}
+    if (deep_lite.contract().get('sale_episode_policy') or {}).get('contract') == 'DEEP-LITE-SALE-EPISODE-V1':
+        sale_metrics = {
+            'deep_lite_sale_protected_count': sum(
+                (item.get('current_compatibility') or {}).get('assessment_profile_status') == 'current_for_sale'
+                for _, item in accepted.values()),
+            'deep_lite_sale_unknown_count': sum(row.get('reason') == 'sale_episode_unknown'
+                for row in work.get('blocked') or []) if queue_current else None,
+        }
     return {
+        **sale_metrics,
         'deep_lite_provisional_fit_count': provisional['fit'] if provisional is not None else None,
         'deep_lite_provisional_not_fit_count': provisional['not_fit'] if provisional is not None else None,
         'deep_lite_active': True,
