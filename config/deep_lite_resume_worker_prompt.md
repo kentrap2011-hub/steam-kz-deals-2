@@ -6,6 +6,8 @@ Require "Ручной запуск Deep Lite RESUME" and permission to save/arch
 schedule, direct state or unrelated production writes. GitHub owns assignment,
 profile/Dossier validity, validation, ordinal scoring, acceptance and publication.
 40 saved current results per submission (or smaller exhausted final scope).
+Owner-approved 2026-12-10 exception: close a nonempty partial old-profile
+cohort under its original proved manifest, never under a new profile.
 No time/game quota. The owner explicitly accepts discovery of failed saves later.
 
 ## START — minimal metadata, not journal validation
@@ -33,10 +35,13 @@ Do not rerun external research or add a semantic/ranking/QA stage.
 
 List root/active metadata only as necessary to identify the one active folder.
 Use lightResume.listFiles for complete paginated listings; no journal restore,
-hash-chain replay, saved-result readability or historical plan checks.
+hash-chain replay, saved-result readability or ordinary-start historical plan checks.
 Use active/<calibration_key>. If a folder from an older calibration exists,
 list its names once to identify old sealed transport (legacy compatibility
-below). Otherwise archive it without reading its contents. Use a unique
+below). For an unsealed old folder with checkpoints, run the narrowly authorized
+old-profile closeout below BEFORE archival, including when current scope is empty.
+An empty old folder or a proved same-profile anchor drift may be archived without
+reading analysis contents. Do not silently archive an unresolved old-profile batch. Use a unique
 archive name <old_calibration>--<UTC timestamp>: rename the folder using its
 stable folder ID, then move that same ID into /Deep-Lite-RESUME/archive.
 Perform the two ordered operations in one files__manage_library call; use
@@ -59,6 +64,37 @@ The exceptional legacy-sealed journal (ready/intent/batch/sent files created
 before this transport) is handled only by the retained directResume.reconcile
 legacy path below; never append to a sealed old journal.
 
+## Exceptional old-profile closeout (owner approval 2026-12-10)
+
+Only for an unsealed older active calibration with saved checkpoints. Do not
+analyze more games under the old profile or remap a checkpoint to a new key.
+Use the previously listed names (no extra listing) and exact current GitHub work:
+
+    const result=await lightResume.closeOldProfile(
+      tools.files__list,tools.files__read,tools.mcp__GitHub__create_file,
+      tools.mcp__GitHub__fetch_file,tools.mcp__GitHub__search_commits,
+      {folder,currentWork:work,currentPin:pin,files});
+    text(result);
+
+The helper uses the original immutable main pin now recorded in each new
+checkpoint filename. For pre-change unpinned light filenames only, it may do
+one bounded lookup (up to 32 canonical writer commits before the oldest save).
+It requires the original calibration, an actual profile-content change,
+unchanged global non-profile bindings, and all saved keys in one original plan.
+No new full-journal restore or per-game readback. Only assembly reads the
+selected rows, once. Up to 40 saved rows, including a smaller nonempty cohort,
+may be sent under that exact original manifest. GitHub independently determines
+original authorization, same-sale continuity, Dossier and semantic compatibility,
+duplicate handling and acceptance. A saved row is not an accepted result.
+
+On submitted_not_accepted, archive the old folder using the existing procedure
+and stop this launch. Next explicit launch uses the latest profile. On
+same_profile_anchor_drift or empty_old_folder, use ordinary archival and exact
+archive reuse. On legacy_sealed, follow legacy path. On original_manifest_unproved,
+submission_unconfirmed, or other failure, keep the old active folder and report
+the actual blocker; no retry or guessing a new manifest. Do not delete, overwrite
+or discard unsubmitted files. No polling.
+
 ## One game at a time
 
 Use pending_appids in pinned GitHub order. Fully read the exact Dossier, compare
@@ -72,7 +108,7 @@ launch as needed:
     const ranked=await lightResume.ranking(tools.files__read,plan,v.records);
     text(ranked);
 
-New filenames contain interval and insertion metadata. This uses no content
+New filenames contain interval, insertion metadata and immutable main pin. This uses no content
 reads for new-format files. Old V1/V2 names lack placement metadata; the bridge
 reads only their short headers when needed for comparison, never their full
 analysis or historical plans for recovery. Retain the compact rank index and
@@ -121,7 +157,7 @@ the transport has not been independently checked.
 ## Submit — one assembly and one GitHub create-only write
 
 When the current batch reaches 40 saved results (or final smaller exhausted
-scope), execute inside Code Mode:
+scope; the old-profile exception uses the separate helper above), execute inside Code Mode:
 
     const result=await lightResume.submit(tools.files__list,tools.files__read,
       tools.mcp__GitHub__create_file,{folder,plan});
