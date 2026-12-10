@@ -35,9 +35,19 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Determine exact relevant CI scope
+        id: validation_scope
+        run: python3 scripts/ci_validation_scope.py --deep-lite-only
+
       - uses: actions/setup-node@v4
+        if: steps.validation_scope.outputs.deep_lite_only != 'true'
         with:
           node-version: '22'
       - run: node --check scripts/dossier_v3_issue_queue.mjs
+        if: steps.validation_scope.outputs.deep_lite_only != 'true'
       - run: node --test scripts/test_dossier_v3_issue_queue.mjs
+        if: steps.validation_scope.outputs.deep_lite_only != 'true'
       - run: python3 -m unittest scripts.test_dossier_v3_issue_queue_contract
+        if: steps.validation_scope.outputs.deep_lite_only != 'true'

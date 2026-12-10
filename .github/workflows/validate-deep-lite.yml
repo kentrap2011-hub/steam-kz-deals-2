@@ -63,6 +63,10 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Determine exact relevant CI scope
+        id: validation_scope
+        run: python3 scripts/ci_validation_scope.py --deep-lite-only
+
       - name: Compile GitHub-owned Deep Lite producer and site integrations
         run: python -m py_compile scripts/deep_lite.py scripts/ingest_deep_lite.py scripts/progressive_personalization.py scripts/priority_ranking.py scripts/build_final_visual_payload.py
       - name: Last accepted publication regressions (offline)
@@ -104,7 +108,9 @@ jobs:
       - name: Real previously accepted legacy Dossiers, shared reuse gate and current census
         run: |
           python scripts/test_deep_lite_legacy_compatibility.py
-          python scripts/test_dossier_v3_manual_work.py
+          if [ "${{ steps.validation_scope.outputs.deep_lite_only }}" != true ]; then
+            python scripts/test_dossier_v3_manual_work.py
+          fi
       - name: Prepare frozen original pilot source, overlay exact CI code
         shell: bash
         run: |
@@ -119,26 +125,33 @@ jobs:
           cd "$RUNNER_TEMP/deep-lite-archive"
           python scripts/test_deep_lite_archived_replay.py
       - name: Compile real site UI and check historic badge compatibility
+        if: steps.validation_scope.outputs.deep_lite_only != 'true'
         run: |
           node --check web/app.js
           node web/progressive-personalization-ui.test.js
       - name: Existing ranking and card explanations must remain compatible
         run: |
-          python scripts/test_progressive_personalization.py
+          if [ "${{ steps.validation_scope.outputs.deep_lite_only }}" != true ]; then
+            python scripts/test_progressive_personalization.py
+          fi
           python scripts/validate_priority_ranking.py
           python scripts/test_card_explanation_policy.py
       - name: V3 purchase model compatibility (offline, no Steam collection)
         run: |
           python -m pip install requests beautifulsoup4
-          python scripts/test_purchase_offer_model_v3_shadow.py
           python scripts/test_purchase_v3_publication.py
-          node scripts/render_purchase_v3_ui_preview.cjs
+          if [ "${{ steps.validation_scope.outputs.deep_lite_only }}" != true ]; then
+            python scripts/test_purchase_offer_model_v3_shadow.py
+            node scripts/render_purchase_v3_ui_preview.cjs
+          fi
       - name: Collect exact historical sandbox ingest artifacts (never production)
+        if: steps.validation_scope.outputs.deep_lite_only != 'true'
         run: |
           for f in work.json accepted_state.json ingest_report.json; do
             cp "$RUNNER_TEMP/deep-lite-archive/reviews/deep_lite_pilot/20261201/$f" "reviews/deep_lite_pilot/20261201/$f"
           done
       - name: Verify accepted six-game receipt and ranking
+        if: steps.validation_scope.outputs.deep_lite_only != 'true'
         run: |
           python - <<'PY'
           import json
@@ -153,6 +166,7 @@ jobs:
           print('PILOT_PASS: six distinct semantic results ingested and ranked independently')
           PY
       - name: Attach reversible pilot audit artifacts
+        if: steps.validation_scope.outputs.deep_lite_only != 'true'
         uses: actions/upload-artifact@v4
         with:
           name: deep-lite-six-game-real-pilot

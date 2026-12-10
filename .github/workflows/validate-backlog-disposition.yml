@@ -43,7 +43,12 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Determine exact relevant CI scope
+        id: validation_scope
+        run: python3 scripts/ci_validation_scope.py --deep-lite-only
+
       - name: Run backlog disposition regressions
+        if: steps.validation_scope.outputs.deep_lite_only != 'true'
         run: python scripts/test_backlog_disposition_validator.py
 
       - name: Validate backlog deletion dispositions

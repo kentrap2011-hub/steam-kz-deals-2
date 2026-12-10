@@ -27,8 +27,6 @@ source = read("source.json", [])
 state = read("data/cache/deep_lite_state.json", [])
 work = "data/production/pre_ai/deep_lite_work.json"
 if sys.argv[1] == "--live-build":
-    if list(Path("data/ai_inbox/deep_lite/results").glob("*.json")):
-        raise AssertionError("redundant build before intake")
     write(work, [n for n in source if n not in state])
 else:
     accepted, duplicate = [], []

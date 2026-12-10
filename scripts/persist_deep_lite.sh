@@ -34,14 +34,11 @@ PY
       echo "Deep Lite inactive"
       exit 0
     fi
-    # One fresh projection per transaction before intake, not a build
-    # followed by an independent rebuild of the same inputs.
+    python scripts/ingest_deep_lite.py --live-build
     # Preserve the last actual intake report on a queue-only refresh.
     if compgen -G 'data/ai_inbox/deep_lite/results/*.json' >/dev/null ||
        [[ ! -f data/cache/deep_lite_ingest_report.json ]]; then
       python scripts/ingest_deep_lite.py --live-ingest
-    else
-      python scripts/ingest_deep_lite.py --live-build
     fi
     for path in \
       data/production/pre_ai/deep_lite_work.json \

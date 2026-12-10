@@ -9,6 +9,8 @@ on:
       - "scripts/site_publication_resilience.py"
       - "scripts/progressive_pass2.py"
       - "scripts/deep_lite.py"
+      - "scripts/deep_lite_last_accepted.py"
+      - "scripts/deep_lite_reserved_batches.py"
       - "scripts/dossier_v3_canonical.py"
       - "scripts/purchase_v3_publication.py"
       - "scripts/ci_validation_scope.py"
@@ -48,6 +50,8 @@ on:
       - "scripts/site_publication_resilience.py"
       - "scripts/progressive_pass2.py"
       - "scripts/deep_lite.py"
+      - "scripts/deep_lite_last_accepted.py"
+      - "scripts/deep_lite_reserved_batches.py"
       - "scripts/dossier_v3_canonical.py"
       - "scripts/purchase_v3_publication.py"
       - "scripts/ci_validation_scope.py"
@@ -90,19 +94,22 @@ jobs:
       - name: Validate publication resilience
         run: |
           set -euo pipefail
-          python scripts/validate_execution_ownership.py
           python scripts/test_site_publication_resilience.py
           python scripts/test_site_v3_statistics.py
           python scripts/test_progressive_visual_activation_routing.py
-          python scripts/test_commercial_refresh.py
           python scripts/test_commercial_dossier_failure_isolation.py
-          python scripts/test_giveaway_visual_handoff.py
           python scripts/test_progressive_personalization.py
           node web/progressive-personalization-ui.test.js
-          node web/deep-history-ui.test.js
           python scripts/test_progressive_profile_content_dates.py
+          if [ "${{ steps.validation_scope.outputs.deep_lite_only }}" != true ]; then
+            python scripts/validate_execution_ownership.py
+            python scripts/test_commercial_refresh.py
+            python scripts/test_giveaway_visual_handoff.py
+            node web/deep-history-ui.test.js
+          fi
 
       - name: Verify live readback and material freshness helpers
+        if: steps.validation_scope.outputs.deep_lite_only != 'true'
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: |

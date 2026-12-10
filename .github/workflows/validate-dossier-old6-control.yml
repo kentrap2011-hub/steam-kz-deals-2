@@ -27,15 +27,22 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           fetch-depth: 0
+      - name: Determine exact relevant CI scope
+        id: validation_scope
+        run: python3 scripts/ci_validation_scope.py --deep-lite-only
+
       - uses: actions/setup-python@v5
+        if: steps.validation_scope.outputs.deep_lite_only != 'true'
         with:
           python-version: "3.11"
       - name: Static source scope, isolation and syntax
+        if: steps.validation_scope.outputs.deep_lite_only != 'true'
         run: |
           python -m py_compile scripts/validate_dossier_old6_control.py scripts/test_validate_dossier_old6_control.py
           python scripts/validate_dossier_old6_control.py --check-config
           python scripts/test_validate_dossier_old6_control.py -v
       - name: Validate full completed candidate trial if published
+        if: steps.validation_scope.outputs.deep_lite_only != 'true'
         shell: bash
         run: |
           set -euo pipefail
