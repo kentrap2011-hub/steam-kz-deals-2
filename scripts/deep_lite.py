@@ -230,9 +230,9 @@ def anchors(cfg, profile, current_state):
     # The caller supplies only the shared reconciled current selection.
     out = list(_baseline_anchors(cfg, profile))
     for entry in current_state.get("entries", {}).values():
-        if entry.get("fit_status") == "fit" and entry.get("profile_semantic_sha256") == (
+        if entry.get("fit_status") == "fit" and (entry.get("profile_semantic_sha256") == (
             (profile.get("semantic_bindings") or {}).get("profile_semantic_sha256")
-        ):
+        ) or entry.get("item_id") in current_state.get("sale_protected_item_ids", set())):
             out.append({
                 "anchor_id": "lite:" + entry["item_id"], "title": entry["title"],
                 "source": "accepted_lite", "fit_points": entry["fit_points"],
@@ -371,20 +371,25 @@ def _lite_item(src, baseline=None):
     return row
 
 
-def _accepted_matches(source, items, current_state, at, cfg):
+def _accepted_matches(source, items, current_state, at, cfg, *, holds=None):
     """Single read-only selection for queue exclusion, anchors and publication.
 
     Exact current acceptance retains its existing authority (including new
     in-memory ingest rows). Historical repins require independent immutable
     acceptance and original input proof. Missing proof never becomes current.
     """
-    from deep_lite_last_accepted import compatible_current_evidence, current_reuse_context
+    from deep_lite_last_accepted import (compatible_current_evidence, current_reuse_context,
+        latest_definitive, sale_episode_context, classify_sale_episode)
 
     entries = current_state.get("entries") or {}
     profile = source.get("profile_pin") or {}
     semantic = (source.get("semantic_bindings") or {}).get("profile_semantic_sha256")
     reuse_enabled = (cfg.get("publication_authority") or {}).get("current_assessment") == (
         "exact_or_proven_accepted_semantic_equivalence_v1")
+    sale_enabled = reuse_enabled and (cfg.get("sale_episode_policy") or {}).get("contract") == "DEEP-LITE-SALE-EPISODE-V1"
+    latest = latest_definitive(current_state) if sale_enabled else {}
+    sale_context = None
+    sale_loaded = False
     history = None
     history_loaded = False
     out = {}
@@ -396,6 +401,38 @@ def _accepted_matches(source, items, current_state, at, cfg):
             continue
         key = item_id(item)
         entry = entries.get(key)
+        lite_item = _lite_item(item)
+        prior = latest.get(item.get("appid"))
+        if sale_enabled and prior and prior.get("profile_semantic_sha256") != semantic:
+            # Do not let an older exact-profile result override a later
+            # definitive same-sale assessment. Require original receipt proof.
+            if not history_loaded:
+                history = current_reuse_context()
+                history_loaded = True
+            if (prior.get("title") == lite_item["title"]
+                    and prior.get("dossier_path") == item.get("dossier_path")
+                    and prior.get("dossier_content_sha256") == item.get("dossier_content_sha256")):
+                try:
+                    exact_dossier(item, at=at)
+                except (ValueError, KeyError, TypeError, OSError):
+                    continue
+                proof = compatible_current_evidence(prior, lite_item, source, history, sale_source=item)
+                if proof is not None:
+                    if not sale_loaded:
+                        sale_context = sale_episode_context(at or datetime.now(timezone.utc))
+                        sale_loaded = True
+                    episode = classify_sale_episode(prior["appid"], prior["accepted_at_utc"], sale_context)
+                    if episode["relation"] == "same":
+                        proof = {**proof, "sale_episode": episode, "assessment_profile_status": "current_for_sale",
+                                 "current_profile_semantic_sha256": semantic}
+                        out[item["work_id"]] = (prior, {**item, "current_compatibility": proof})
+                        continue
+                    if episode["relation"] == "unknown":
+                        if holds is not None:
+                            holds[item["work_id"]] = episode
+                        continue
+                    # A confirmed next sale may use a compatible exact result
+                    # for the current profile, otherwise issue new work.
         if not isinstance(entry, dict) or entry.get("fit_status") not in {"fit", "not_fit", "insufficient"}:
             continue
         lite_item = _lite_item(item)
@@ -452,9 +489,12 @@ def build_work(source=None, current_state=None, at=None):
         if cfg["active"] else []
     )
     eligible = primary + backfill
-    matches = _accepted_matches(source, eligible, current_state, at, cfg)
+    holds = {}
+    matches = _accepted_matches(source, eligible, current_state, at, cfg, holds=holds)
     baseline = anchors(cfg, {**profile, "semantic_bindings": source.get("semantic_bindings")},
-                       {"entries": {entry["item_id"]: entry for entry, _ in matches.values()}})
+                       {"entries": {entry["item_id"]: entry for entry, _ in matches.values()},
+                        "sale_protected_item_ids": {entry["item_id"] for entry, item in matches.values()
+                            if (item.get("current_compatibility") or {}).get("assessment_profile_status") == "current_for_sale"}})
     if not baseline:
         raise ValueError("current profile version has no verified comparison anchors")
     for src in eligible:
@@ -470,6 +510,10 @@ def build_work(source=None, current_state=None, at=None):
             continue
         id_ = item_id(src)
         if src["work_id"] in matches:
+            continue
+        if src["work_id"] in holds:
+            blocked.append({"appid": src["appid"], "reason": "sale_episode_unknown",
+                            "sale_evidence": holds[src["work_id"]]})
             continue
         if id_ in (current_state.get("entries") or {}):
             # Immutable collision: failed proof is not permission to reissue
@@ -773,6 +817,10 @@ def accepted_current_index(source_work=None, current_state=None, at=None, *, cur
         entry["work_id"] for entry in (current_state.get("entries") or {}).values()
         if isinstance(entry, dict) and isinstance(entry.get("work_id"), str)
     }
+    if (cfg.get("sale_episode_policy") or {}).get("contract") == "DEEP-LITE-SALE-EPISODE-V1":
+        # Profile-only drift changes work_id; a historical exact App may now
+        # have a different work_id. Keep the existing backfill authority.
+        publication_work_ids = None
     items.extend(_current_v3_backfill(
         source_work, known_ids, at, publication_work_ids=publication_work_ids,
     ))
