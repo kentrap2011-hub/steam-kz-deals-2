@@ -460,3 +460,176 @@ def compatible_current_evidence(entry, current_item, current_work, context):
         }
     except (ValueError, KeyError, TypeError, OSError, subprocess.CalledProcessError):
         return None
+
+# Sale continuity is derived only from exact App Store observations. Package
+# archive keys identify offers, not a game-wide promotion: a package expiring
+# or disappearing cannot by itself prove a new App sale. No network or writer.
+STORE_SNAPSHOT_PATH = "data/production/pre_ai/store_snapshot.json"
+SALE_LOOKBACK_DAYS = 180
+
+
+def exact_game_item(item):
+    appid = item.get("appid")
+    return (isinstance(appid, str) and appid.isdigit()
+            and item.get("family_id") == "game:" + appid
+            and item.get("taste_subject_key") == "App_" + appid
+            and (item.get("semantic_input") or {}).get("semantic_condition", {}).get("base_appids") == [appid])
+
+
+def _sale_snapshot(doc):
+    from discovery_freshness import require_store_snapshot_freshness
+    if (not isinstance(doc, dict) or doc.get("schema_version") != 3
+            or doc.get("purpose") != "pre_ai_current_store_snapshot"
+            or doc.get("status") != "complete"
+            or doc.get("classification_complete") is not True):
+        raise ValueError("unproved Store sale observation")
+    require_store_snapshot_freshness(doc)
+    active, inactive = doc["entries"], doc["inactive_entries"]
+    if (not isinstance(active, dict) or not isinstance(inactive, dict)
+            or set(active) & set(inactive)
+            or len(active) != doc.get("entry_count")
+            or len(active) + len(inactive) != doc.get("source_item_count")
+            or doc.get("classified_source_candidate_count") != doc.get("source_item_count")):
+        raise ValueError("incomplete Store sale classification")
+    return deep_lite.utc(doc["observed_at_utc"])
+
+
+def _sale_fact(doc, appid):
+    key = "App_" + appid
+    observed = _sale_snapshot(doc)
+    active = doc["entries"].get(key)
+    inactive = doc["inactive_entries"].get(key)
+    row = active if active is not None else inactive
+    if (not isinstance(row, dict) or row.get("key") != key
+            or str(row.get("appid")) != appid):
+        return ("unknown", observed, None)
+    if active is not None:
+        pct, price = row.get("discount_percent"), row.get("final_kzt")
+        end = deep_lite.utc(row["discount_end_utc"]) if row.get("discount_end_utc") else None
+        if (type(pct) in (int, float) and 0 < pct <= 100
+                and type(price) in (int, float) and price > 0
+                and (end is None or end > observed)):
+            return ("active", observed, end)
+    elif row.get("reason") == "no_active_discounted_purchase_option":
+        # The App Store request returned no discounted option; absence from
+        # discovery, the budget, top-100 or an unrelated package is not this.
+        return ("no_sale", observed, None)
+    elif (row.get("reason") == "observed_option_is_not_an_active_paid_discount"
+            and row.get("observed_discount_percent") == 0
+            and type(row.get("observed_final_kzt")) in (int, float)
+            and row["observed_final_kzt"] > 0):
+        return ("no_sale", observed, None)
+    elif (row.get("reason") == "observed_option_outside_paid_50_percent_4500_kzt_scope"
+            and type(row.get("observed_discount_percent")) in (int, float)
+            and 0 < row["observed_discount_percent"] <= 100
+            and type(row.get("observed_final_kzt")) in (int, float)
+            and row["observed_final_kzt"] > 0):
+        # A lower discount or higher price still proves an App discount.
+        return ("active", observed, None)
+    # Store's earliest stacked component expiry is NOT proof all App purchase
+    # options stopped being discounted. Keep an unproved gap unknown.
+    return ("unknown", observed, None)
+
+
+@lru_cache(maxsize=2)
+def _sale_archive(head, since):
+    commits = _git("log", "--first-parent", "--format=%H", "--since=" + since,
+                   head, "--", STORE_SNAPSHOT_PATH).decode().splitlines()
+    out = []
+    for commit in commits:
+        try:
+            doc = _committed_json(commit, STORE_SNAPSHOT_PATH)
+            _sale_snapshot(doc)
+            out.append(doc)
+        except (ValueError, KeyError, TypeError, OSError, subprocess.CalledProcessError):
+            continue
+    return tuple(out)
+
+
+def sale_episode_context(at):
+    """Existing immutable Git history plus the bound current producer snapshot."""
+    from datetime import timedelta
+    try:
+        current = deep_lite.load(ROOT / STORE_SNAPSHOT_PATH)
+        observed = _sale_snapshot(current)
+        if observed > at or at - observed > timedelta(hours=24):
+            return None
+        source = current["discovery_source_updated_at_utc"]
+        if (deep_lite.load(ROOT / "data/production/manifest.json").get("updated_at_utc") != source
+                or deep_lite.load(ROOT / "data/production/shortlist/index.json").get("source_updated_at_utc") != source
+                or deep_lite.load(ROOT / "data/production/mailing/index.json").get("source_updated_at_utc") != source):
+            return None
+        head = _git("rev-parse", "HEAD").decode().strip()
+        since = (observed - timedelta(days=SALE_LOOKBACK_DAYS + 2)).date().isoformat()
+        return current, _sale_archive(head, since), at
+    except (ValueError, KeyError, TypeError, OSError, subprocess.CalledProcessError):
+        return None
+
+
+def classify_sale_episode(appid, accepted_at, context):
+    """Observed continuity, not an assertion of unobserved intra-day events.
+
+    A confirmed no-sale followed by a current active exact App is a new sale.
+    Otherwise protect only the continuously observed positive run containing
+    the original acceptance. An unknown gap never opens a new episode.
+    """
+    from datetime import timedelta
+    from zoneinfo import ZoneInfo
+    if context is None:
+        return {"relation": "unknown", "reason": "current_sale_snapshot_unproved"}
+    current, archive, at = context
+    try:
+        accepted = deep_lite.utc(accepted_at) if isinstance(accepted_at, str) else accepted_at
+        current_fact = _sale_fact(current, appid)
+        kind, observed, end = current_fact
+        if (kind != "active" or observed > at or accepted > at
+                or at - observed > timedelta(hours=24) or (end and end <= at)):
+            return {"relation": "unknown", "reason": "current_exact_app_sale_unproved"}
+        facts = {}
+        for doc in (*archive, current):
+            fact = _sale_fact(doc, appid)
+            if fact[1] > observed:
+                continue
+            prior = facts.get(fact[1])
+            facts[fact[1]] = fact if prior is None or prior == fact else ("unknown", fact[1], None)
+        if facts.get(observed) != current_fact:
+            return {"relation": "unknown", "reason": "conflicting_current_sale_observation"}
+        ordered = sorted(facts.values(), key=lambda row: row[1])
+        no_sales = [row for row in ordered if row[0] == "no_sale" and accepted < row[1] < observed]
+        if no_sales:
+            last_no_sale = no_sales[-1][1]
+            first = next(row[1] for row in ordered
+                         if row[0] == "active" and row[1] > last_no_sale)
+            return {"relation": "new", "reason": "observed_no_sale_then_active",
+                    "episode_id": deep_lite.sha256({"app": "App_" + appid, "first_observed": first.isoformat()}),
+                    "boundary_observed_at_utc": last_no_sale.isoformat(),
+                    "current_observed_at_utc": observed.isoformat()}
+        # Work backwards through the positively observed run. Gaps, incomplete
+        # observations and an unobserved crossing of a reported expiry break
+        # proof of continuity but do not prove a new sale.
+        zone = ZoneInfo("Europe/Samara")
+        start = observed
+        following = observed
+        for status, stamp, expiry in reversed(ordered[:-1]):
+            if status != "active":
+                break
+            if ((following.astimezone(zone).date() - stamp.astimezone(zone).date()).days > 1
+                    or (expiry is not None and expiry <= following)):
+                break
+            start = stamp
+            following = stamp
+        anchors = [row for row in ordered if row[1] <= accepted]
+        if not anchors:
+            return {"relation": "unknown", "reason": "no_original_sale_observation"}
+        anchor = anchors[-1]
+        if (anchor[0] != "active" or anchor[1] < start
+                or accepted - anchor[1] > timedelta(hours=24)
+                or (anchor[2] is not None and anchor[2] <= accepted)):
+            return {"relation": "unknown", "reason": "original_sale_continuity_unproved"}
+        return {"relation": "same", "reason": "continuous_observed_app_discount",
+                "episode_id": deep_lite.sha256({"app": "App_" + appid, "first_observed": start.isoformat()}),
+                "first_observed_at_utc": start.isoformat(),
+                "original_observed_at_utc": anchor[1].isoformat(),
+                "current_observed_at_utc": observed.isoformat()}
+    except (ValueError, KeyError, TypeError, OSError):
+        return {"relation": "unknown", "reason": "invalid_sale_evidence"}
