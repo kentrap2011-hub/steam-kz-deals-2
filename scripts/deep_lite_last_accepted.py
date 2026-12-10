@@ -419,6 +419,20 @@ def compatible_current_evidence(entry, current_item, current_work, context, *, s
                     commit, entry, original_work, original, sale_source):
                 return None
             old_work, old = original_work, original
+        elif entry.get("bundle_historical_acceptance"):
+            # A retired original reservation is independent of the current
+            # broad work at acceptance. Reprove the exact original manifest.
+            from deep_lite_reserved_batches import reservation_path
+            marker = entry["bundle_historical_acceptance"]
+            origin = marker.get("original_work_commit")
+            if (marker.get("contract") != "DEEP-LITE-BUNDLE-HISTORICAL-V1"
+                    or marker.get("original_manifest_id") != original_work["manual_manifest_id"]
+                    or not isinstance(origin, str) or not re.fullmatch(r"[a-f0-9]{40}", origin)
+                    or original["appid"] not in (original_work.get("bundle_analysis_scope") or {}).get("private_appids", [])
+                    or deep_lite.expand_work(_committed_json(origin, reservation_path(original_work))) != original_work):
+                return None
+            _git("merge-base", "--is-ancestor", origin, commit + "^")
+            old_work, old = original_work, original
         else:
             old_work = _acceptance_work(commit)
             if _verified_profile(old_work) != _verified_profile(original_work):

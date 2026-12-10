@@ -624,6 +624,15 @@ def build_work(source=None, current_state=None, at=None, *, verified_inflight=No
                     for entry, item in matches.values() if item.get("sale_episode_binding")}
         if bindings:
             manifest["sale_episode_bindings"] = bindings
+    if source.get("analysis_bundle_observed_at_utc"):
+        from bundle_member_analysis import live_members
+        live = live_members(source.get("analysis_bundle_members") or {}, at or datetime.now(timezone.utc))
+        manifest["bundle_analysis_scope"] = {
+            "contract": "BUNDLE-MEMBER-ANALYSIS-SCOPE-V1",
+            "observed_at_utc": source["analysis_bundle_observed_at_utc"],
+            "appids": sorted(live),
+            "private_appids": sorted(set(source.get("analysis_bundle_only_appids") or []) & set(live)),
+        }
     manifest_id = sha256(manifest)
     manifest["manual_manifest_id"] = manifest_id
     manifest["manual_submission_path"] = f"data/ai_inbox/deep_lite/results/batch_{manifest_id}.json"
@@ -751,7 +760,39 @@ def _same_manual_input(original, current, old_work, current_work):
             == {k: v for k, v in current.items() if k not in ignored})
 
 
-def ingest_manual_batch(work, path, batch, starting_state=None, accepted_at=None, current_work=None, *, sale_origin=None):
+def _retired_bundle_assignment(original_work, current_work, original, origin):
+    """Narrow historical-only exception; no relaxation of original provenance."""
+    from deep_lite_last_accepted import _verified_profile
+    from deep_lite_reserved_batches import reservation_path
+    from dossier_v3_canonical import _git_bytes
+    try:
+        old = original_work["bundle_analysis_scope"]
+        new = current_work["bundle_analysis_scope"]
+        appid = original["appid"]
+        if (old["contract"] != "BUNDLE-MEMBER-ANALYSIS-SCOPE-V1"
+                or new["contract"] != old["contract"]
+                or appid not in old["private_appids"] or appid not in old["appids"]
+                or appid in new["appids"]
+                or utc(new["observed_at_utc"]) < utc(old["observed_at_utc"])
+                or not original_work.get("reserved_batch")):
+            return False
+        # The canonical caller resolved the create-only submission against
+        # this exact GitHub-issued immutable reservation before intake.
+        import re
+        if not re.fullmatch(r"[a-f0-9]{40}", origin):
+            return False
+        committed = expand_work(json.loads(_git_bytes(ROOT, origin, reservation_path(original_work))))
+        if committed != original_work:
+            return False
+        _verified_profile(original_work)
+        # Exact Dossier receipt and TTL are still mandatory at acceptance.
+        exact_dossier(original)
+        return True
+    except (ValueError, KeyError, TypeError, OSError):
+        return False
+
+
+def ingest_manual_batch(work, path, batch, starting_state=None, accepted_at=None, current_work=None, *, sale_origin=None, retired_origin=None):
     """One ordered semantic batch. Bind identity and place scores in GitHub, not in the model."""
     current = starting_state if starting_state is not None else state()
     empty_report = {"accepted": [], "rejected": [], "duplicate": []}
@@ -776,6 +817,7 @@ def ingest_manual_batch(work, path, batch, starting_state=None, accepted_at=None
     current_by_id = {i["item_id"]: i for i in (current_work or {}).get("items", [])}
     rebound_items = {}
     inflight_proofs = {}
+    historical_proofs = {}
     previous_interval = None
     required = {"appid", *SECTIONS, "placement_reason", "fit_status", "higher_anchor_id", "lower_anchor_id"}
     for index, row in enumerate(rows):
@@ -863,6 +905,20 @@ def ingest_manual_batch(work, path, batch, starting_state=None, accepted_at=None
                                 "sale_episode_id": episode["episode_id"],
                             }
                             continue
+                # Retired bundle-only work remains valid historical research
+                # only when its original GitHub reservation is proved by the
+                # canonical caller. It cannot grant current commercial scope.
+                if (retired_origin and not possible and id_ not in current["entries"]
+                        and result["fit_status"] in {"fit", "not_fit"}
+                        and _retired_bundle_assignment(work, current_work, original, retired_origin)):
+                    rebound_items[id_] = original
+                    selected.append((p, result))
+                    historical_proofs[id_] = {
+                        "contract": "DEEP-LITE-BUNDLE-HISTORICAL-V1",
+                        "original_work_commit": retired_origin,
+                        "original_manifest_id": expected,
+                    }
+                    continue
                 rejected.append({"file": p, "item_id": id_, "reason": "manual game no longer has identical current inputs or proved same-sale authorization"})
                 continue
             # The original anchors are the actual semantic comparison evidence;
@@ -879,6 +935,8 @@ def ingest_manual_batch(work, path, batch, starting_state=None, accepted_at=None
             entry["source_profile_pin_sha256"] = by_appid[accepted["appid"]]["profile_pin_sha256"]
             if accepted["item_id"] in inflight_proofs:
                 entry["sale_inflight_acceptance"] = inflight_proofs[accepted["item_id"]]
+            if accepted["item_id"] in historical_proofs:
+                entry["bundle_historical_acceptance"] = historical_proofs[accepted["item_id"]]
     report["rejected"] = rejected + report["rejected"]
     return current, report
 

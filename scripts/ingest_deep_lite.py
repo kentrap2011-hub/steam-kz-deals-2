@@ -179,7 +179,7 @@ def live_ingest():
                                    "context": sale_episode_context(datetime.now(timezone.utc), issued)}
                 new_state, result = deep_lite.ingest_manual_batch(
                     original, path, doc, starting_state=new_state, current_work=recomputed,
-                    sale_origin=sale_origin)
+                    sale_origin=sale_origin, retired_origin=origin_commit)
                 for accepted in result["accepted"]:
                     entry = new_state["entries"][accepted["item_id"]]
                     if entry.get("sale_inflight_acceptance"):

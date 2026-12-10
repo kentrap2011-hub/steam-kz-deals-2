@@ -16,6 +16,16 @@ IDS = ("1222680", "1328670", "1222700", "1153640", "1225580", "1262600")
 
 
 class DeepLiteWorkPriorityTest(unittest.TestCase):
+    def test_retired_scope_cannot_authorize_ordinary_or_still_live_assignment(self):
+        old = {"bundle_analysis_scope": {"contract": "BUNDLE-MEMBER-ANALYSIS-SCOPE-V1",
+            "observed_at_utc": "2026-12-10T08:00:00Z", "appids": ["3"], "private_appids": []}}
+        current = {"bundle_analysis_scope": {**old["bundle_analysis_scope"],
+                   "observed_at_utc": "2026-12-11T08:00:00Z", "appids": []}}
+        self.assertFalse(deep_lite._retired_bundle_assignment(old, current, {"appid": "3"}, "a"*40))
+        old["bundle_analysis_scope"]["private_appids"] = ["3"]
+        current["bundle_analysis_scope"]["appids"] = ["3"]
+        self.assertFalse(deep_lite._retired_bundle_assignment(old, current, {"appid": "3"}, "a"*40))
+
     def test_bundle_relevance_requires_positive_continuity_and_expiry(self):
         from datetime import datetime, timezone
         from bundle_member_analysis import continuous_bundle_relevance

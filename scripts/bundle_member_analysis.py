@@ -88,7 +88,7 @@ def select_members(offers, games, ownership, paid_policy, now):
     return selected
 
 
-def current_members(now=None):
+def current_scope(now=None):
     """Reuse the commercial facts accepted by the existing V3 evidence gate."""
     import purchase_v3_publication as pub
     from purchase_ownership_evidence_v3 import shadow_ownership
@@ -96,16 +96,26 @@ def current_members(now=None):
     try:
         doc = model.load(pub.SIDE)
         if not pub.usable(doc, doc.get("source_mailing_updated_at_utc"), now):
-            return {}
+            return {}, None
         owner = shadow_ownership(model.load(pub.OWNER))
         observed = model.timestamp(doc["observed_at_utc"])
         offers, _, _ = model.combined_current_offers(doc["public"], doc["personal"], {}, observed, owner)
         metadata = model.load(pub.PRE / "content_metadata.json")
         fixed = model.load(pub.PRE / "fixed_package_options.json")
         policy = model.load(pub.ROOT / "config/mailing_policy.json")["visible_paid_publication"]
-        return select_members(offers, typed_games(metadata, fixed), owner, policy, now)
+        members = select_members(offers, typed_games(metadata, fixed), owner, policy, now)
+        # One validated commercial collection, one common observation boundary.
+        # Preserve offer-specific expiry. Record empty valid scope explicitly.
+        for member in members.values():
+            for route in member["offer_observations"].values():
+                route["observed_at_utc"] = observed.isoformat()
+        return members, observed.isoformat()
     except (OSError, ValueError, KeyError, TypeError, AttributeError, IndexError, SystemExit):
-        return {}
+        return {}, None
+
+
+def current_members(now=None):
+    return current_scope(now)[0]
 
 
 def analysis_only_queue_rows(members, existing_appids):
