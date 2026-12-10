@@ -213,6 +213,94 @@ class PublicationTest(unittest.TestCase):
                 self.assertFalse(p.recover_registered_legacy_view({},previous,now))
             self.assertFalse(p.recover_registered_legacy_view({},dict(previous,generated_at_utc='changed'),now))
 
+    def test_offer_explanations_frozen_strayed_lights(self):
+        # Same immutable KZ commercial evidence and accepted anchor as the sealed
+        # 10 Dec publication. Git archive is pinned as well, not today's history.
+        from project_purchase_model_v3_site_preview import project
+        from purchase_ownership_evidence_v3 import shadow_ownership
+        import collect_purchase_archive_history_v3 as archive
+        pin='3e495ed776b71fd0deaaa9c92fa6305bca65d56e'
+        def frozen(path):
+            return json.loads(p.git_bytes('show',pin+':'+path))
+        pre='data/production/pre_ai/'
+        visual=frozen('data/production/visual/current.json')
+        view=visual[p.VIEW]
+        anchor=next(c for c in view['catalog_items'] if c['id']=='game:2162020')
+        expected=anchor['purchase_v3']
+        clock=m.timestamp(view['commercial_observed_at_utc'])
+        obs=frozen(pre+'purchase_v3_current_observations.json')
+        metadata=frozen(pre+'content_metadata.json')
+        fixed=frozen(pre+'fixed_package_options.json')
+        store=frozen(pre+'store_snapshot.json')
+        policy=frozen('config/purchase_offer_model_v3_shadow.json')
+        mailing=frozen('config/mailing_policy.json')
+        self.assertEqual(p.git_bytes('show',pin+':scripts/purchase_offer_model_v3_shadow.py'),
+                         (p.ROOT/'scripts/purchase_offer_model_v3_shadow.py').read_bytes())
+        self.assertEqual(frozen('config/purchase_v3_content_evidence.json'),m.load(p.CONTENT_EVIDENCE))
+        original_git=archive.git
+        def exact_git(*args):
+            return original_git(*(pin if arg=='HEAD' else arg for arg in args))
+        with patch.object(archive,'git',side_effect=exact_git):
+            history_archive=archive.collect(clock)['entries']
+        extra=p.scoring_evidence(shadow_ownership(frozen('config/steam_owned_library.json')),history_archive)
+        # Exact accepted anchor; other three member IDs have no accepted score
+        # for these routes. All commercial inputs remain present for comparators.
+        scenario=m.replay([anchor],store,fixed,metadata,frozen(pre+'history_snapshot.json'),extra,
+                          clock,view['fx_rate_from_frozen_payload'],policy,mailing,
+                          current_inputs=(obs['public'],obs['personal']))
+        scenario.update(semantic_snapshot_at_utc=view['semantic_snapshot_at_utc'],
+                        fx_rate_from_frozen_payload=view['fx_rate_from_frozen_payload'],
+                        not_frozen_replay_evidence=True)
+        report={'joint_current_scenario':scenario,'published_scope_exact':True}
+        output=project(report,policy,mailing,metadata=metadata,fixed=fixed,store=store)
+        card=next(x for x in output['items'] if x['offer_id']=='Sub_773509')
+        old=project(report,policy,mailing)['items'][0]
+        self.assertEqual(card['offer_id'],expected['offer_id'])
+        self.assertEqual(card['rank'],expected['rank'])
+        self.assertEqual(card['score'],expected['score'])
+        self.assertEqual(card['components'],expected['components'])
+        self.assertEqual(card['content_inventory'][0]['title'],'Strayed Lights')
+        self.assertEqual(card['content_inventory'][0]['ownership'],'unknown')
+        self.assertEqual(card['content_inventory'][0]['accepted_personal_score'],43.7)
+        self.assertEqual(old['content_inventory'][0]['title'],None)
+        expected_alts={a['offer_id']:a for a in expected['purchase_alternatives']}
+        actual_alts={a['offer_id']:a for a in card['purchase_alternatives']}
+        self.assertEqual(set(actual_alts),set(expected_alts))
+        members={'Sub_773509':{'2162020'},'Bundle_35531':{'866140','2162020'},
+                 'Bundle_31038':{'2162020','2347160','2347510'}}
+        for row in [card,*actual_alts.values()]:
+            self.assertEqual({str(x['appid']) for x in row['content_inventory']},members[row['offer_id']])
+            self.assertAlmostEqual(sum(row['components'].values()),row['score'],places=3)
+            self.assertIn('route_comparison_score',row)
+            self.assertTrue(all(x['ownership']=='unknown' for x in row['content_inventory']))
+            if row is not card:
+                original=expected_alts[row['offer_id']]
+                for key in ('score','price_status','price_rub','price_range_kzt','end_utc','entitlements_complete'):
+                    self.assertEqual(row[key],original[key])
+            print('V3_STRAYED_EXACT',json.dumps({k:row.get(k) for k in
+                ('offer_id','score','components','route_comparison_score','content_inventory','uncertainty')},ensure_ascii=False))
+        self.assertTrue(all(card['route_comparison_score']>x['route_comparison_score'] for x in actual_alts.values()))
+
+    def test_display_only_predecessor_carries_exact_sealed_view(self):
+        # Actual immutable pre-change view, including its original seal.
+        pin=p.DISPLAY_PREDECESSOR
+        previous=json.loads(p.git_bytes('show',pin+':'+p.ARCHIVE_VISUAL))
+        view=previous[p.VIEW]
+        verified=m.timestamp(previous['purchase_v3_status']['verified_at_utc'])
+        with patch.object(p,'mode',return_value='visible'):
+            self.assertTrue(p.display_compatible_bindings(view['bindings'],p.bindings()))
+            ready={}
+            self.assertTrue(p.carry_last_good_view(ready,previous,verified+timedelta(days=1)))
+            self.assertEqual(ready[p.VIEW],view)
+            self.assertEqual(ready['purchase_v3_status']['verified_view_sha256'],previous['purchase_v3_status']['verified_view_sha256'])
+            self.assertTrue(p.carry_last_good_view({},ready,verified+timedelta(days=2)))
+            wrong=dict(p.bindings())
+            wrong['scripts/purchase_offer_model_v3_shadow.py']='changed'
+            self.assertFalse(p.display_compatible_bindings(view['bindings'],wrong))
+            broken=deepcopy(previous)
+            broken[p.VIEW]['items'][0]['content_inventory'][0]['title']='tampered'
+            self.assertFalse(p.carry_last_good_view({},broken,verified+timedelta(days=1)))
+
     def test_collection_success_reuse_and_optional_failure(self):
         with TemporaryDirectory() as td:
             root=Path(td)
