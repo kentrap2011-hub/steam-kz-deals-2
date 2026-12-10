@@ -130,7 +130,7 @@ def utc(value):
     return parsed.astimezone(timezone.utc)
 
 
-def exact_dossier(item, at=None):
+def exact_dossier(item, at=None, *, original_lite=False):
     """Use the accepted version in exact GitHub work, never a raw inbox candidate."""
     at = at or datetime.now(timezone.utc)
     path = ROOT / item.get("dossier_path", "")
@@ -152,8 +152,7 @@ def exact_dossier(item, at=None):
             rec, repo_root=ROOT, now=at, expected_appid=item["appid"],
             expected_title=(item.get("semantic_input") or {}).get("title"), stage="deep"
         )
-        if accepted["binding"] != item.get("dossier_compatibility_binding"):
-            raise ValueError("V3 receipt/Deep compatibility binding mismatch")
+        accepted_binding = accepted["binding"]
     else:
         from taste_steam_review_dossier_strict import inspect_accepted_legacy
         accepted_binding = inspect_accepted_legacy(
@@ -161,8 +160,19 @@ def exact_dossier(item, at=None):
             repo_root=ROOT, now=at, expected_appid=item["appid"],
             expected_title=(item.get("semantic_input") or {}).get("title"),
         )
-        if accepted_binding != item.get("dossier_compatibility_binding"):
-            raise ValueError("legacy/Deep compatibility binding mismatch")
+    if original_lite:
+        # Compact immutable Lite work intentionally omits the expanded Dossier
+        # binding. Re-derive it from the real canonical receipt, and prove the
+        # original authorization without modifying the issued item.
+        import progressive_pass2
+        expected = progressive_pass2.authorization_id(
+            item, item["dossier_content_sha256"], accepted_binding,
+            work_mode="normal_first_pass",
+            score_evidence_contract_value=progressive_pass2.SCORE_EVIDENCE_CONTRACT)
+        if expected != item["authorization_id"]:
+            raise ValueError("original Lite Dossier authorization mismatch")
+    elif accepted_binding != item.get("dossier_compatibility_binding"):
+        raise ValueError("Dossier receipt/Deep compatibility binding mismatch")
     return doc
 
 
@@ -765,7 +775,7 @@ def _same_manual_input(original, current, old_work, current_work):
             == {k: v for k, v in current.items() if k not in ignored})
 
 
-def _retired_bundle_assignment(original_work, current_work, original, origin):
+def _retired_bundle_assignment(original_work, current_work, original, origin, at=None):
     """Narrow historical-only exception; no relaxation of original provenance."""
     import subprocess
     from deep_lite_last_accepted import _verified_profile
@@ -792,7 +802,7 @@ def _retired_bundle_assignment(original_work, current_work, original, origin):
             return False
         _verified_profile(original_work)
         # Exact Dossier receipt and TTL are still mandatory at acceptance.
-        exact_dossier(original)
+        exact_dossier(original, at=at, original_lite=True)
         return True
     except (ValueError, KeyError, TypeError, OSError, subprocess.CalledProcessError):
         return False
@@ -932,7 +942,7 @@ def ingest_manual_batch(work, path, batch, starting_state=None, accepted_at=None
                 # canonical caller. It cannot grant current commercial scope.
                 if (retired_origin and not possible and id_ not in current["entries"]
                         and result["fit_status"] in {"fit", "not_fit"}
-                        and _retired_bundle_assignment(work, current_work, original, retired_origin)):
+                        and _retired_bundle_assignment(work, current_work, original, retired_origin, at=utc(accepted_at))):
                     rebound_items[id_] = original
                     selected.append((p, result))
                     historical_proofs[id_] = {
