@@ -18,11 +18,19 @@ jobs:
     steps:
       - name: Checkout PR head without production writes
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Determine exact relevant CI scope
+        id: validation_scope
+        run: python3 scripts/deep_lite_ci_scope.py --deep-lite-only
+
       - name: Setup Python
+        if: steps.validation_scope.outputs.deep_lite_only != 'true'
         uses: actions/setup-python@v5
         with:
           python-version: '3.12'
       - name: Validate canonical forward registry and UI
+        if: steps.validation_scope.outputs.deep_lite_only != 'true'
         run: |
           set -euo pipefail
           python -m py_compile scripts/build_site_tasks.py scripts/test_site_tasks.py

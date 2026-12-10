@@ -318,6 +318,7 @@ class LastAccepted(unittest.TestCase):
                                 "--detach", str(frozen), pin], check=True)
                 try:
                     for rel in ("scripts/deep_lite.py", "scripts/deep_lite_last_accepted.py",
+                                "scripts/deep_lite_reserved_batches.py", "scripts/ingest_deep_lite.py",
                                 "scripts/progressive_personalization.py",
                                 "scripts/build_visual_feed_v2.py", "scripts/build_final_visual_payload.py",
                                 "scripts/grounded_negative_visual.py", "scripts/build_site_status.py",
@@ -743,6 +744,44 @@ class SaleEpisode(unittest.TestCase):
             proof.assert_called_once()
             self.assertEqual(len(holds),1)
 
+    def test_inflight_batch_common_proof_reused(self):
+        origin, commit = "a"*40, "b"*40
+        manifest = "c"*64
+        path = "data/ai_inbox/deep_lite/results/batch_"+manifest+".json"
+        work_path = "data/production/pre_ai/deep_lite_work.json"
+        doc = {"manual_manifest_id": manifest}
+        def git(*args):
+            if args[0] == "log":
+                return b"d"*40
+            if args[0] == "show":
+                return b"2026-12-01T01:00:00+00:00"
+            if args[0] == "merge-base":
+                return b""
+            raise AssertionError(args)
+        history._inflight_origin_proof.cache_clear()
+        history._acceptance_source_digest.cache_clear()
+        try:
+            with patch.object(history, "_git", side_effect=git) as calls, \
+                 patch.object(history, "_committed_json", return_value=doc) as reads, \
+                 patch.object(history, "_historical_manual_candidate", return_value=doc) as proof, \
+                 patch.object(history, "_acceptance_source", return_value=doc), \
+                 patch.object(deep_lite, "sha256", wraps=deep_lite.sha256) as digest:
+                for _ in range(40):
+                    verified, issued = history._inflight_origin_proof(
+                        commit, origin, path, manifest, work_path)
+                    self.assertEqual(verified, doc)
+                    self.assertEqual(issued, deep_lite.utc("2026-12-01T01:00:00+00:00"))
+                    self.assertEqual(history._acceptance_source_digest(commit), deep_lite.sha256(doc))
+                self.assertEqual(calls.call_count, 4)
+                self.assertEqual(reads.call_count, 1)
+                self.assertEqual(proof.call_count, 1)
+                self.assertEqual(digest.call_count, 41)
+                history._inflight_origin_proof(commit, "e"*40, path, manifest, work_path)
+                self.assertEqual(proof.call_count, 2)
+        finally:
+            history._inflight_origin_proof.cache_clear()
+            history._acceptance_source_digest.cache_clear()
+
     def test_original_profile_binding_and_inflight(self):
         a,b = self.source("a"),self.source("b")
         old,new = self.manual(a,"1"),self.manual(b,"2")
@@ -849,6 +888,7 @@ class SaleEpisode(unittest.TestCase):
                 subprocess.run(["git","-C",str(root),"worktree","add","--detach",str(frozen),pin],check=True)
                 try:
                     for rel in ("scripts/deep_lite.py","scripts/deep_lite_last_accepted.py",
+                                "scripts/deep_lite_reserved_batches.py",
                                 "scripts/ingest_deep_lite.py","scripts/build_site_status.py",
                                 "scripts/test_deep_lite_last_accepted.py","config/deep_lite_contract.json"):
                         shutil.copyfile(root/rel,frozen/rel)

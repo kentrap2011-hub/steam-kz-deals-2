@@ -335,6 +335,12 @@ def _nearby_original_manual_work(commit, path, batch):
             except (ValueError, KeyError, TypeError, subprocess.CalledProcessError):
                 continue
         if phase == 0:
+            # Common legacy submissions already proved their exact parent
+            # above. Only a miss needs the reserved-file lookup.
+            from deep_lite_reserved_batches import committed_reserved_work
+            reserved = committed_reserved_work(lambda *args: _git(*args).decode(), origin, manifest, path)
+            if reserved is not None:
+                return reserved[0]
             revisions = _git("log", "--first-parent", "-n", "32", "--format=%H",
                              parent, "--", work_path).decode().splitlines()
             revisions = [revision for revision in revisions if revision != parent]
@@ -821,7 +827,34 @@ def _historical_sale_context(commit, at, earliest):
             return None
     since = (max(observed - timedelta(days=SALE_LOOKBACK_DAYS), min(earliest, observed))
              - timedelta(days=2)).date().isoformat()
-    return current, _sale_archive(commit + "^", since), at
+    # Full immutable snapshot already validated above; reuse that proof
+    # across every game accepted in this same historical batch.
+    return _ValidatedSaleContext(current, _sale_archive(commit + "^", since), at, {}, observed)
+
+
+@lru_cache(maxsize=32)
+def _acceptance_source_digest(commit):
+    return deep_lite.sha256(_acceptance_source(commit))
+
+
+@lru_cache(maxsize=32)
+def _inflight_origin_proof(commit, origin, source_path, manifest, work_path):
+    """Batch-common proof, keyed only by exact immutable Git identities.
+
+    Do not repeat the large expanded-manifest hash, Git ancestry and
+    submission origin lookup once per accepted game. Per-game compatibility,
+    receipt fields and sale continuity are still checked separately.
+    """
+    _git("merge-base", "--is-ancestor", origin, commit + "^")
+    source_origin = _git("log", "--first-parent", "--diff-filter=A", "-1",
+                         "--format=%H", commit + "^", "--", source_path).decode().strip()
+    if not source_origin:
+        return None, None
+    _git("merge-base", "--is-ancestor", origin, source_origin + "^")
+    pinned = _committed_json(origin, work_path)
+    verified = _historical_manual_candidate(pinned, manifest, source_path)
+    issued = deep_lite.utc(_git("show", "-s", "--format=%cI", origin).decode().strip())
+    return verified, issued
 
 
 def _verify_inflight_acceptance(commit, entry, original_work, original, current_source):
@@ -837,23 +870,21 @@ def _verify_inflight_acceptance(commit, entry, original_work, original, current_
     origin = proof["original_work_commit"]
     if not isinstance(origin, str) or not re.fullmatch(r"[a-f0-9]{40}", origin):
         return False
-    _git("merge-base", "--is-ancestor", origin, commit + "^")
-    source_origin = _git("log", "--first-parent", "--diff-filter=A", "-1",
-                         "--format=%H", commit + "^", "--", entry["source_path"]).decode().strip()
-    if not source_origin:
+    if original_work.get("reserved_batch") is not None:
+        from deep_lite_reserved_batches import reservation_path
+        work_path = reservation_path(original_work)
+    else:
+        work_path = "data/production/pre_ai/deep_lite_work.json"
+    verified, issued = _inflight_origin_proof(commit, origin, entry["source_path"],
+                                               original_work["manual_manifest_id"], work_path)
+    if verified != original_work or issued is None:
         return False
-    _git("merge-base", "--is-ancestor", origin, source_origin + "^")
-    pinned = _committed_json(origin, "data/production/pre_ai/deep_lite_work.json")
-    if _historical_manual_candidate(pinned, original_work["manual_manifest_id"],
-                                    entry["source_path"]) != original_work:
-        return False
-    issued = deep_lite.utc(_git("show", "-s", "--format=%cI", origin).decode().strip())
     accepted = deep_lite.utc(entry["accepted_at_utc"])
     if issued.isoformat() != proof["issued_at_utc"] or issued > accepted:
         return False
     old_source = _acceptance_source(commit)
     candidate = proof["accepted_against_item"]
-    if (deep_lite.sha256(old_source) != proof["accepted_against_source_work_sha256"]
+    if (_acceptance_source_digest(commit) != proof["accepted_against_source_work_sha256"]
             or not isinstance(candidate, dict)
             or candidate["item_id"] != proof["accepted_against_item_id"]
             or candidate["work_id"] != proof["accepted_against_work_id"]

@@ -33,6 +33,8 @@ on:
       - "scripts/dossier_v3_canonical.py"
       - "scripts/ci_validation_scope.py"
       - "scripts/test_ci_validation_scope.py"
+      - "scripts/deep_lite_ci_scope.py"
+      - "scripts/test_deep_lite_ci_scope.py"
       - "scripts/progressive_deep_history.py"
       - "scripts/progressive_profile_content_dates.py"
       - "scripts/test_progressive_profile_content_dates.py"
@@ -115,6 +117,8 @@ on:
       - "scripts/dossier_v3_canonical.py"
       - "scripts/ci_validation_scope.py"
       - "scripts/test_ci_validation_scope.py"
+      - "scripts/deep_lite_ci_scope.py"
+      - "scripts/test_deep_lite_ci_scope.py"
       - "scripts/progressive_deep_history.py"
       - "scripts/progressive_profile_content_dates.py"
       - "scripts/test_progressive_profile_content_dates.py"
@@ -184,6 +188,7 @@ jobs:
     timeout-minutes: 8
     outputs:
       full_pass2: ${{ steps.validation_scope.outputs.full_pass2 }}
+      deep_lite_only: ${{ steps.validation_scope.outputs.deep_lite_only }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -193,9 +198,13 @@ jobs:
           python-version: "3.12"
       - name: Determine exact relevant CI scope
         id: validation_scope
-        run: python scripts/ci_validation_scope.py
+        run: python scripts/deep_lite_ci_scope.py
       - name: CI scope routing regression
-        run: python scripts/test_ci_validation_scope.py
+        run: |
+          python scripts/test_deep_lite_ci_scope.py
+          if [ "${{ steps.validation_scope.outputs.deep_lite_only }}" != true ]; then
+            python scripts/test_ci_validation_scope.py
+          fi
   core:
     needs: scope
     runs-on: ubuntu-latest
@@ -208,6 +217,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Compile PASS 2 Python
+        if: needs.scope.outputs.deep_lite_only != 'true'
         run: |
           python -m py_compile \
             scripts/progressive_pass1.py \
@@ -250,56 +260,75 @@ jobs:
             scripts/visual_material_freshness_guard.py \
             scripts/test_visual_material_freshness_guard.py
       - name: Visual material freshness regressions
+        if: needs.scope.outputs.deep_lite_only != 'true'
         run: |
           python scripts/test_visual_material_freshness_guard.py
           python scripts/test_visual_freshness_receipt.py
 
       - name: Progressive async traversal + invalid transport regression
+        if: needs.scope.outputs.deep_lite_only != 'true'
         run: python scripts/test_progressive_async_traversal.py
       - name: Deep parallel frozen-start regression
+        if: needs.scope.outputs.deep_lite_only != 'true'
         run: python scripts/test_progressive_deep_parallel_frozen_start.py
       - name: Deep versioned history regression
+        if: needs.scope.outputs.deep_lite_only != 'true'
         run: |
           python scripts/test_progressive_deep_versioned_history.py
           python scripts/test_progressive_profile_content_dates.py
           node web/deep-history-ui.test.js
       - name: Semantic queue priority regression
+        if: needs.scope.outputs.deep_lite_only != 'true'
         run: python scripts/test_semantic_queue_priority.py
       - name: Exact profile pin and public Git fallback regression
+        if: needs.scope.outputs.deep_lite_only != 'true'
         run: python scripts/test_progressive_profile_pin.py
       - name: PASS 2 core regression
         run: python scripts/test_progressive_pass2.py
       - name: PASS 2 Dossier integration regression
         run: python scripts/test_progressive_pass2_integration.py
       - name: Dossier Deep release-year identity compatibility regression
+        if: needs.scope.outputs.deep_lite_only != 'true'
         run: python scripts/test_dossier_deep_release_year_identity_compatibility.py
       - name: Deep balanced negative assessment regression
+        if: needs.scope.outputs.deep_lite_only != 'true'
         run: python scripts/test_deep_balanced_negative_assessment.py
       - name: Deep invalid not-fit contract loop regression
+        if: needs.scope.outputs.deep_lite_only != 'true'
         run: python scripts/test_deep_invalid_not_fit_contract_loop.py
       - name: Deep two-stage architecture freeze regression
+        if: needs.scope.outputs.deep_lite_only != 'true'
         run: python scripts/test_deep_two_stage_architecture_freeze.py
       - name: PASS 2 canonical-writer staging regression
+        if: needs.scope.outputs.deep_lite_only != 'true'
         run: |
           bash -n scripts/stage_progressive_pass2_canonical_writer.sh
           python scripts/test_progressive_pass2_workflow_staging.py
       - name: PASS 1 regression
+        if: needs.scope.outputs.deep_lite_only != 'true'
         run: python scripts/test_progressive_pass1.py
       - name: PASS 1 ingest activation regression
+        if: needs.scope.outputs.deep_lite_only != 'true'
         run: python scripts/test_progressive_pass1_ingest_activation.py
       - name: PASS 1 canonical-writer staging regression
+        if: needs.scope.outputs.deep_lite_only != 'true'
         run: |
           bash -n scripts/stage_progressive_pass1_canonical_writer.sh
           python scripts/test_progressive_pass1_workflow_staging.py
       - name: Progressive personalization regression
+        if: needs.scope.outputs.deep_lite_only != 'true'
         run: python scripts/test_progressive_personalization.py
       - name: Deep-first final-score ordering regression
+        if: needs.scope.outputs.deep_lite_only != 'true'
         run: python scripts/test_deep_first_final_score_order.py
       - name: Unresolved-row preservation regression
+        if: needs.scope.outputs.deep_lite_only != 'true'
         run: python scripts/test_progressive_unresolved_row_preservation.py
       - name: Visual activation routing regression
+        if: needs.scope.outputs.deep_lite_only != 'true'
         run: python scripts/test_progressive_visual_activation_routing.py
       - name: UI provenance regression
+        if: needs.scope.outputs.deep_lite_only != 'true'
         run: node web/progressive-personalization-ui.test.js
 
   full_deep:

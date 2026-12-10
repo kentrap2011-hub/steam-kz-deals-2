@@ -6,6 +6,7 @@ import subprocess
 from pathlib import Path
 
 import deep_lite
+import deep_lite_reserved_batches as reserved
 
 ROOT = Path(__file__).resolve().parents[1]
 PILOT_DIR = ROOT / "reviews/deep_lite_pilot/20261201"
@@ -63,6 +64,8 @@ def live_build():
         raise ValueError("production Deep Lite is not activated")
     work = deep_lite.build_work()
     deep_lite.dump_work(deep_lite.WORK, work)
+    if reserved.enabled():
+        reserved.refresh(work)
     return {"prepared": len(work["items"]), "blocked": len(work["blocked"])}
 
 
@@ -91,6 +94,9 @@ def committed_manual_work(path, doc, *, with_origin=False):
     # The submitted bytes must be the create-only committed payload.
     if json.loads(git("show", origin + ":" + path)) != doc:
         return None
+    proved = reserved.committed_reserved_work(git, origin, manifest, expected_path)
+    if proved is not None:
+        return proved if with_origin else proved[0]
     work_path = str(deep_lite.WORK.relative_to(ROOT))
     # Pickaxe selects changes introducing/removing this exact ID, rather than
     # reading every large historical queue. Only first-parent main history
@@ -204,6 +210,10 @@ def live_ingest():
             dest.write_bytes(raw)
         path.unlink()
     deep_lite.dump(ROOT / "data/cache/deep_lite_ingest_report.json", report)
+    if reserved.enabled():
+        for path in paths:
+            reserved.release_processed(deep_lite.INBOX, path)
+        reserved.refresh(deep_lite.expand_work(deep_lite.load(deep_lite.WORK)))
     return report
 
 

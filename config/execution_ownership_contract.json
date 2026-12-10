@@ -630,7 +630,7 @@
     },
     "deep_lite_one_shot": {
       "allowed": true,
-      "authorization_source": "Owner correction 2026-12-02: Deep Lite exclusively manual",
+      "authorization_source": "Owner correction 2026-12-02: Deep Lite exclusively manual; 2026-12-10 owner decision issue 943: immutable reserved batches, analyst-only duties",
       "canonical_worker_prompt": "config/deep_lite_worker_prompt.md",
       "canonical_contract": "config/deep_lite_contract.json",
       "requires_fresh_explicit_user_launch_every_run": true,
@@ -640,23 +640,25 @@
         "prepared scope and reference anchors",
         "exact identity and Dossier/profile verification",
         "validation and ordinal scoring",
-        "canonical persistence and publication"
+        "canonical persistence and publication",
+        "atomic immutable batch assignment, AppID reservation across pending/issued work, terminal release and next ready work"
       ],
       "worker_may": [
         "read prepared snapshot and profile/Dossier",
         "analyze and compare games once",
-        "submit one ordered create-only batch",
+        "submit each fully completed GitHub-issued ordered batch once, continue to next already-issued ready batch within the same explicit launch",
         "on explicit owner-authorized RESUME launch only: save immutable per-game comparison blocks in a private ChatGPT Page, recover/reuse exact unchanged inputs; Library only for pre-existing non-migrated legacy journals and archive reuse"
       ],
       "forbidden": [
         "self QA",
         "manual control-plane checks",
         "automatic semantic schedule",
-        "direct canonical state writes"
+        "direct canonical state writes",
+        "additional analyst duties without exact prior explicit owner approval"
       ],
       "conditional_persistent_resume": {
         "allowed": true,
-        "authorization_source": "Owner CHAT 4 task 2026-12-06: Deep Lite RESUME development and integration; explicit owner decision 2026-12-10: use ChatGPT Pages after successful lossless pilot",
+        "authorization_source": "Owner CHAT 4 task 2026-12-06: Deep Lite RESUME development and integration; explicit owner decision 2026-12-10: use ChatGPT Pages after successful lossless pilot; owner decision issue 943 on 2026-12-10",
         "requires_reviewed_merged_source_on_main": true,
         "canonical_launcher_prompt": "config/deep_lite_resume_worker_prompt.md",
         "library_root": "/Deep-Lite-RESUME",
@@ -664,12 +666,14 @@
         "explicit_owner_launch_phrase": "Ручной запуск Deep Lite RESUME",
         "library_permission": "legacy compatibility only: explicit owner permission for pre-existing non-migrated Library journals and archive reuse; never write new Pages-mode checkpoints to Library or submit migrated backup",
         "exclusive_one_active_worker": true,
-        "github_owns": "existing exact work, current eligibility, identity binding, validation, ordinal scoring, acceptance, publication",
-        "worker_may": "Recover exact saved keys, sequence and comparative placement from the active Page in one startup read; compare each new game once by insertion; append one immutable per-game JSON block directly via Pages, no container, upload, extra post-save readback, checksum or local QA. Use only Page-tool-required fresh guards and narrow same-stream reconciliation of unknown edits; no blind retries. Assemble 40 actual current saved rows (or smaller exhausted final scope) once through unchanged bridge and submit one existing create-only batch. Owner approval 2026-12-10 permits a nonempty partial old-profile cohort under one proved original committed manifest on actual profile-content change, with GitHub alone deciding same-sale eligibility and acceptance. Preserve unresolved active Page, no old-profile new analysis. GitHub owns validation, acceptance and next work. Archive Page after confirmed submission; migrated Library backup is read-only and not an independent batch. Old unmigrated and sealed Library journals retain legacy compatibility only. No live Python, full plan transfer or repeated full analysis of identical inputs.",
+        "github_owns": "exact immutable reserved batches, AppID exclusion across all outstanding states, current eligibility, identity binding, terminal release/reissue, validation, ordinal scoring, acceptance, publication",
+        "worker_may": "Recover the existing exact reserved batch and saved progress from its active Page; no fresh assignment or profile recalibration mid-batch. Fully analyze and compare each missing game once; immediately append one immutable per-game comparison block. Assemble and submit one full original batch (40 or originally smaller exhausted scope), archive after receipt, and continue next already-issued ready batch in the same explicit launch without waiting for acceptance. No analyst AppID filtering, local QA, container, checksum, extra readback, polling or new scheduler; existing tool guards and narrow unknown-outcome reconciliation only. Pre-reservation legacy recovery remains isolated; no new legacy work or migrated backup submission.",
         "no_new_scheduler_or_semantic_retry": true,
         "no_artificial_game_limit": true,
         "checkpoint_transport": "chatgpt_pages",
-        "pages_permission": "explicit owner permission to save and archive private Deep Lite RESUME Pages; no deletion, no dual write"
+        "pages_permission": "explicit owner permission to save and archive private Deep Lite RESUME Pages; no deletion, no dual write",
+        "analyst_duty_guard": "Deep Lite exists for full, one-pass personal comparative game analysis. No additional analyst action, check, report, stage, validation, recovery routine or other obligation may be imposed without prior explicit owner approval of that exact addition. Developer/director convenience, generic implementation approval, CI or prior unrelated approval are not authorization. This includes additions hidden in START, PRE-SEND, helpers, transport or compatibility. Explain necessity, GitHub-side alternative and cost before requesting any new duty. Existing required tool guards and narrow unknown-outcome reconciliation remain unchanged; GitHub owns all control-plane logic.",
+        "reserved_batch_policy": "config/deep_lite_contract.json#manual_execution.resume.reserved_batch_policy"
       }
     }
   },

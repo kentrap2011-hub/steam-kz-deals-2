@@ -96,27 +96,38 @@ jobs:
     timeout-minutes: 2
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
 
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
 
+      - name: Determine exact relevant CI scope
+        id: validation_scope
+        run: python3 scripts/deep_lite_ci_scope.py --deep-lite-only
+
       - name: Validate component ownership boundaries
         run: python scripts/validate_execution_ownership.py
 
       - name: Test Dossier V1 isolated manual one-shot authorization (offline only)
+        if: steps.validation_scope.outputs.deep_lite_only != 'true'
         run: python scripts/test_taste_dossier_manual_one_shot_authorization.py
 
       - name: Validate workflow-run production authority
+        if: steps.validation_scope.outputs.deep_lite_only != 'true'
         run: python scripts/test_workflow_run_production_authority.py
 
       - name: Test exact visual-to-Pages direct dispatch (offline only)
+        if: steps.validation_scope.outputs.deep_lite_only != 'true'
         run: python scripts/test_visual_deploy_dispatch.py
 
       - name: Validate Russian description translation contract
+        if: steps.validation_scope.outputs.deep_lite_only != 'true'
         run: python scripts/validate_russian_description_translation_contract.py
 
       - name: Compile Russian description runtime
+        if: steps.validation_scope.outputs.deep_lite_only != 'true'
         run: |
           python -m py_compile \
             scripts/russian_description_quality.py \
@@ -131,6 +142,7 @@ jobs:
             scripts/test_russian_translation_partial_accept_diagnostics.py
 
       - name: Run Russian description regressions
+        if: steps.validation_scope.outputs.deep_lite_only != 'true'
         run: |
           python scripts/test_russian_description_quality.py
           python scripts/test_russian_description_translation_runtime.py

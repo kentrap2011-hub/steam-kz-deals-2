@@ -144,21 +144,36 @@
       "library_permission": "legacy-only authorization to save/archive pre-existing non-migrated journals; migrated backup read-only, no new Library checkpoint in Pages mode",
       "canonical_launcher_prompt": "config/deep_lite_resume_worker_prompt.md",
       "journal": "owner-authorized append-only per-game JSON block {name,row} in one active private Page; original filename encodes sequence, exact input key, anchor interval, insertion neighbor and original pin; one startup read, compact progress; legacy Library V1/V2 and sealed journals read compatible; direct JavaScript Code Mode, no container or full plan transfer",
-      "profile_and_dossier_changes": "new exact input key; retain prior history",
-      "queue_drift": "same calibration: reuse exact checkpoints and rebind current plan; only exact current inputs count toward each submission",
-      "anchor_drift": "reuse unchanged qualitative evidence and fit status; compare placement in current anchors without repeat full analysis",
-      "transport": "one actual assembly of saved current rows via Pages read-only adapter to unchanged bridge and one create-only DEEP-LITE-MANUAL-BATCH-V1 write; no extra per-game readback, local QA, batch checksum, ordinary-start history lookup, ready-file duplication or acceptance polling; only Page-tool-required fresh guards and narrow reconciliation of unknown edits; old non-migrated and already-sealed Library journals retain compatibility; GitHub owns validation, acceptance and next work",
+      "profile_and_dossier_changes": "Continue the original reserved batch; GitHub adjudicates exact compatibility at intake. New inputs apply to later GitHub-issued work only.",
+      "queue_drift": "Reserved batch and its order, original manifest, source pin, full anchors and profile remain immutable across all resumes; no new queue or profile read to decide eligibility.",
+      "anchor_drift": "Never recalibrate or rerank an unfinished reserved batch on resume. Original full anchors are authoritative for that batch.",
+      "transport": "One append-only Page row per complete game; one existing bridge assembly and create-only GitHub result per full immutable batch; archive after confirmed receipt, then proceed to next already-issued ready batch in the same explicitly launched session without acceptance polling. GitHub owns reservation, validation, scoring and next work. Existing required tool guards and narrow unknown-outcome reconciliation only.",
       "submission_batch_size": 40,
-      "submission_selection": "first up to 40 exact current unsubmitted checkpoints in durable completion sequence; smaller final remainder when scope exhausted; owner-approved exception 2026-12-10: close nonempty <=40 saved old-profile cohort under one proved original committed manifest on actual profile-content change, with GitHub alone deciding same-sale intake; never relabel old results or analyze more games against old profile",
+      "submission_selection": "All assigned rows of one immutable reserved batch, 40 or smaller GitHub-exhausted remainder. No partial old-profile closure in reserved mode. Legacy already-existing unresolved journals retain old compatibility only.",
       "journal_filename": "YYYY-MM-DD_HH-mm-ssZ_light-<sequence>-<input_key>-<higher_level_index>-<lower_level_index>-<before_key_or_end>-pin-<immutable_main_sha>.json; sequence gaps allowed; prior unpinned light, checkpoint and sealed filenames readable",
       "failed_save": "record explicit failed append, count only confirmed applied non-ignored insert; continue when safe; on unknown edit outcome use required narrow same-stream reconciliation, never blindly retry or replay an applied insert; later actual assembly determines saved rows",
-      "owner_transport_correction": "2026-12-09: remove analyst-side verification and delegate acceptance to GitHub; 2026-12-10: owner approved direct Pages persistence after five-row lossless pilot, avoiding temporary containers; do not reduce semantic depth",
+      "owner_transport_correction": "2026-12-09: remove analyst-side verification and delegate acceptance to GitHub; 2026-12-10: owner approved direct Pages persistence after five-row lossless pilot, avoiding temporary containers; do not reduce semantic depth; 2026-12-10 owner approved immutable reserved 40-game assignments, continuation across resumes and multiple ready batches without acceptance wait (decision issue 943).",
       "exclusive_manual_worker": true,
       "no_new_schedule_or_scoring": true,
-      "old_profile_closure": "use original Page metadata pin and immutable row names, or retained bounded exceptional lookup for legacy unpinned Library rows; exact original calibration and all saved input keys required; if no exact plan, ambiguous, or surplus, preserve active Page/legacy folder and report; original create-only submission; no polling/retry or full history replay",
+      "old_profile_closure": "Legacy pre-reservation unresolved journals only; never used for a reserved batch. Preserve original authorization and saved rows; no new legacy journal.",
       "checkpoint_transport": "chatgpt_pages",
       "pages_permission": "explicit owner authorization to save and archive private Deep Lite RESUME Pages, no deletion or dual write",
-      "archive": "archive active Page by guarded atomic title/status edit after confirmed GitHub transport; no deletion; never submit or mutate migrated Library backup; preserve old non-migrated Library archival procedure"
+      "archive": "archive active Page by guarded atomic title/status edit after confirmed GitHub transport; no deletion; never submit or mutate migrated Library backup; preserve old non-migrated Library archival procedure",
+      "reserved_batch_policy": {
+        "contract": "DEEP-LITE-RESERVED-BATCH-V1",
+        "enabled": true,
+        "authorization": "Owner decision 2026-12-10, GitHub issue 943",
+        "issuer": "existing serialized GitHub Deep Lite canonical writer",
+        "work_location": "data/ai_inbox/deep_lite/results/ready_<12-digit-sequence>_<manifest>.work",
+        "result_location": "existing create-only batch_<manifest>.json in same directory",
+        "scope": "Reserve all currently eligible unreserved AppIDs in existing order, immutable groups of 40 or exhausted remainder; one AppID in at most one outstanding batch independent of semantic/profile drift.",
+        "lifecycle": "Ready files and result files share one GitHub directory. Issuer retains outstanding ready files unchanged until terminal intake of the exact result; committed pending results suppress delivery of their ready manifest immediately; writer releases terminal reservations and issues eligible remainder atomically. Original issued work remains in Git history.",
+        "resume": "Active Page stores exact ready work path, immutable retrieval pin and source Dossier pin. Resume same assignment, not current work. Next ready selection is a deterministic delivery lookup only at batch boundary; no analyst AppID exclusion or acceptance poll.",
+        "activation_boundary": "Existing legacy active Pages must be closed or migrated before reviewed source activation. No new legacy work, no duplicate migrated backup. The known twelve-row closeout was already accepted and Page archived.",
+        "no_new_schedule": true,
+        "analyst_duty_guard": "Deep Lite exists for full, one-pass personal comparative game analysis. No additional analyst action, check, report, stage, validation, recovery routine or other obligation may be imposed without prior explicit owner approval of that exact addition. Developer/director convenience, generic implementation approval, CI or prior unrelated approval are not authorization. This includes additions hidden in START, PRE-SEND, helpers, transport or compatibility. Explain necessity, GitHub-side alternative and cost before requesting any new duty. Existing required tool guards and narrow unknown-outcome reconciliation remain unchanged; GitHub owns all control-plane logic.",
+        "ci_minimum_check_policy": "CI owner decision 2026-12-10: only relevant, nonduplicated CI checks; retain required job names but run a suite only when its input/consumer can change. One exact-diff scope decision, fail closed for unknown/shared changes. Each retained CI family requires a concrete prevented failure documented in docs/deep_lite_minimum_checks.md. This is CI only, not a change to analyst or production intake duties."
+      }
     }
   },
   "publication_authority": {
@@ -198,7 +213,7 @@
     "unknown": "do not claim current sale or a new sale from missing, stale, incomplete or ambiguous evidence; hold a proved profile-only refresh pending evidence rather than reissue indefinitely",
     "non_profile": "all original acceptance, exact product, model, semantic context, current valid Dossier and authorization checks remain mandatory",
     "publication": "shared eligibility controls current work, calibration and site current status; identify protected original profile separately from latest profile",
-    "transport": "original authorized manifest only; preserve #929 minimal transport and normal 40 or final exhausted scope; owner-approved 2026-12-10: close partial old-profile cohort under original proved manifest, preserve original anchors and profile, GitHub validates same sale; no new work on old profile",
+    "transport": "2026-12-10: old-profile partial closure only for pre-reservation legacy recovery. Reserved batches complete under original committed manifest; same-sale eligibility and non-profile gates unchanged; no worker rebinding.",
     "no_new_queue_scheduler_writer_requests_or_score_formula": true,
     "current_for_sale_seeds_anchors_and_completion": true
   }
