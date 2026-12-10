@@ -159,6 +159,102 @@ class LastAccepted(unittest.TestCase):
         finally:
             history._original_manual_work.cache_clear()
 
+    def test_batched_receipt_history_preserves_original_writer_and_parent_gate(self):
+        import json
+        import subprocess
+        import tempfile
+        from pathlib import Path
+        from dossier_v3_canonical import _read_only_git_scope
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            def git(*args):
+                return subprocess.check_output(["git","-C",str(root),*args],stderr=subprocess.DEVNULL).decode().strip()
+            git("init","-q")
+            git("config","user.name","steam-kz-bot")
+            git("config","user.email","steam-kz-bot@users.noreply.github.com")
+            (root/"marker").write_text("initial")
+            git("add",".")
+            git("commit","-qm","initial")
+            # Deliberately make a non-state commit between state writes.
+            # Path-limited log must use the actual first parent, not the
+            # preceding state-changing commit.
+            def write(doc,accepted,author="steam-kz-bot@users.noreply.github.com"):
+                for path,value in ((history.STATE_PATH,doc),(history.REPORT_PATH,{"accepted":accepted})):
+                    p=root/path
+                    p.parent.mkdir(parents=True,exist_ok=True)
+                    p.write_text(json.dumps(value),encoding="utf-8")
+                git("config","user.email",author)
+                git("add",".")
+                git("commit","-qm","data(deep-lite): ingest independent exact-bound one-pass results")
+                return git("rev-parse","HEAD")
+            a,b,c=entry("1"),entry("2"),entry("3")
+            def row(e):
+                return {k:e[k] for k in ("item_id","appid","fit_points")}
+            good=write(state(a),[row(a)])
+            # Noncanonical author cannot create an authoritative receipt.
+            write(state(a,b),[row(b)],"other@example.org")
+            git("config","user.email","steam-kz-bot@users.noreply.github.com")
+            (root/"marker").write_text("next")
+            git("add","marker")
+            git("commit","-qm","unrelated input")
+            parent=git("rev-parse","HEAD")
+            # A report that repeats an already-existing result must not
+            # retrospectively grant acceptance to an unauthorized writer.
+            last=write(state(a,b,c),[row(b),row(c)])
+            self.assertEqual(git("rev-parse",last+"^"),parent)
+            history._accepted_receipts.cache_clear()
+            try:
+                with patch.object(history,"ROOT",root), _read_only_git_scope():
+                    actual=history._accepted_receipts(last,deep_lite.sha256(state(a,b,c)))
+                    self.assertEqual(actual,{a["item_id"]:good,c["item_id"]:last})
+                    self.assertEqual(history._accepted_receipts(last,"0"*64),{})
+            finally:
+                history._accepted_receipts.cache_clear()
+
+    def test_receipt_replay_scale_counts_distinct_history_reads(self):
+        # Simulate increasing counts of completed 40-row canonical batches,
+        # without touching production. This measures exact algorithmic I/O
+        # counts, not runner latency. Full historical state bytes still grow
+        # cumulatively and are a separately reported architecture limitation.
+        for batches in (1,2,5,10):
+            docs={}
+            entries={}
+            expected={}
+            lines=[]
+            for n in range(batches):
+                commit=f"{n+1:040x}"
+                parent=f"{n+1001:040x}"
+                docs[parent,history.STATE_PATH]={"entries":dict(entries)}
+                rows=[]
+                for i in range(40):
+                    k=deep_lite.sha256([n,i])
+                    e={"item_id":k,"appid":str(n*40+i+1),"fit_points":42}
+                    entries[k]=e
+                    rows.append(e)
+                    expected[k]=commit
+                docs[commit,history.STATE_PATH]={"entries":dict(entries)}
+                docs[commit,history.REPORT_PATH]={"accepted":rows}
+                lines.append("\0".join((commit,"steam-kz-bot@users.noreply.github.com",
+                    "data(deep-lite): ingest independent exact-bound one-pass results",parent)))
+            head=f"{batches:040x}"
+            digest=deep_lite.sha256(docs[head,history.STATE_PATH])
+            history._accepted_receipts.cache_clear()
+            try:
+                with patch.object(history,"_git",return_value="\n".join(reversed(lines)).encode()) as git, \
+                     patch.object(history,"_committed_json",side_effect=lambda c,p:docs[c,p]) as read:
+                    result=history._accepted_receipts(head,digest)
+                    self.assertEqual(result,expected)
+                    self.assertEqual(git.call_count,1)
+                    self.assertEqual(read.call_count,1+3*batches)
+                    state_rows=sum(len(docs[call.args]["entries"]) for call in read.call_args_list
+                                   if call.args[1]==history.STATE_PATH)
+                    self.assertEqual(state_rows,40*batches*(batches+1))
+                    print("RECEIPT_HISTORY_SCALE",len(entries),"metadata_traversals",git.call_count,
+                          "document_reads",read.call_count,"state_rows_replayed",state_rows)
+            finally:
+                history._accepted_receipts.cache_clear()
+
     def test_real_committed_history(self):
         original=deep_lite.state()
         if not original["entries"]:
