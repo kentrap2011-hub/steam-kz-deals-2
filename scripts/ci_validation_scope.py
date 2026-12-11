@@ -183,6 +183,7 @@ def full_notes_v2(paths):
 # Live V3 collection parity is a commercial collector audit, not a second
 # Deep Lite publication/score test. Unknown paths or unproved diffs run it.
 PURCHASE_LIVE_NONCOMMERCIAL = BROWSER | frozenset({
+    "web/styles.css",  # Browser presentation only; keep offline UI validation.
     "scripts/deep_lite.py", "scripts/deep_lite_last_accepted.py",
     "scripts/ingest_deep_lite.py", "scripts/build_site_status.py",
     "scripts/deep_lite_resume_bridge.js", "scripts/test_deep_lite_resume_direct.cjs",
@@ -265,7 +266,7 @@ def status_readback_proof(paths):
 
 def full_purchase_live(paths, *, ownership_proved=False, harness_proved=False, status_readback_proved=False):
     changed = frozenset(p for p in paths if not re.fullmatch(
-        r"reviews/worker_reports/(?:deep-lite|purchase-ui)-[a-z0-9-]+\.md", p
+        r"reviews/worker_reports/(?:deep-lite|purchase-ui|site-deep-lite-statistics)-[a-z0-9-]+\.md", p
     ))
     if STATUS_READBACK_RUNTIME in changed:
         # This specific substitution is exempt only as an isolated delta.
