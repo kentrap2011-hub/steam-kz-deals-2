@@ -5,6 +5,11 @@
 
 `DIRECTOR_HANDOFF_CURRENT.md` is the required compact entry point for the next Director chat. Do not reconstruct context by broadly scanning GitHub; read the handoff + current top Board state, then inspect only exact files needed for the user's current request.
 
+## НОВОЕ НАЗНАЧЕНИЕ — задержки ночного запуска, 2026-12-11
+- **НОВЫЙ ЧАТ — ЧАТ 1**: `nightly-collector-schedule-delay-recon-20261211-01` → `WORKER_TASK_NIGHTLY_COLLECTOR_SCHEDULE_DELAY_RECON_20261211_01.md`. Владелец: «Оставь только разобраться с задержками ночного запуска. Назначай». RECON report-only: сопоставить actual cron, ожидаемый и наблюдаемый schedule/start, задержку триггера и исполнения, доказать причину либо явно указать неизвестную; минимальное предложение для отдельного решения. Не менять UI, 18h freshness, fallback, expiry, расписания или production. 
+- Закрыть `purchase-v3-offer-content-explanation-ui-01` как source acceptance: #947 exact HEAD f2ffd9240f68423547ddb46cb5160abc4e5d9267, 10/10 workflows green, merged 156713cdb068546091b08aa9ebc90bf8473f7f1a; ЧАТ 1 освобождён. Не утверждать отдельный live UI readback.
+- ЧАТ 2: bundle-member-priority-dossier-deep-lite-01, PR #946 in progress, #945 registration accepted b919a925dbdb2cb12137436e69929024c0ebc4ee; независимое поручение, не пересекать scope.
+
 ## НОВОЕ НАЗНАЧЕНИЕ — приоритет анализа участников наборов, 2026-12-10
 - **НОВЫЙ ЧАТ — ЧАТ 2**: `bundle-member-priority-dossier-deep-lite-01` → `WORKER_TASK_BUNDLE_MEMBER_PRIORITY_DOSSIER_DEEP_LITE_01.md`. Владелец ответил «Делаем» на приоритетный Dossier и Deep Lite для неоценённых игр актуальных наборов, включая отсутствующие в очереди и альтернативные варианты. Без самостоятельной скидки игра видна только в наборе, не отдельной карточкой. GitHub-owned existing scope/order/acceptance; сохранение выданных партий, дедупликация, актуальные оценки, отсутствие новых расписаний/очередей/операционных проверок. Один source PR, обычная условная приёмка директором; новая политика отдельно согласуется с владельцем.
 - ЧАТ 1 зарезервирован, не запущен по словам владельца: purchase-v3-offer-content-explanation-ui-01, регистрация #941 принята; его UI/display fileset не пересекать.
