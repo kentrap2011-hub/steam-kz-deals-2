@@ -34,6 +34,7 @@ on:
       - "scripts/progressive_personalization.py"
       - "scripts/site_publication_resilience.py"
       - "scripts/build_site_status.py"
+      - "scripts/build_site_status_verified.py"
       - "scripts/test_site_publication_resilience.py"
       - ".github/workflows/build-site-current-status.yml"
 
@@ -76,8 +77,10 @@ jobs:
           git config user.name "steam-kz-bot"
           git config user.email "steam-kz-bot@users.noreply.github.com"
 
-          python scripts/build_site_status.py
-          python scripts/build_site_status.py --validate-current data/production/site/current_status.json
+          # Same independently validated write + exact persisted bytes/bindings/HEAD
+          # check already used by the full visual producer. Avoid recomputing the
+          # canonical status a third time within the unchanged five-minute job.
+          python scripts/build_site_status_verified.py
           git add data/production/site/current_status.json
           git diff --cached --check
           if git diff --cached --quiet; then
