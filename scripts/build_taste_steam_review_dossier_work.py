@@ -2,6 +2,8 @@
 import argparse
 import hashlib
 import json
+import re
+import subprocess
 from datetime import datetime, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -32,8 +34,12 @@ _SAMARA = ZoneInfo("Europe/Samara")
 
 
 def _read_jsonl(path):
+    return _parse_jsonl(Path(path).read_text(encoding="utf-8"), path)
+
+
+def _parse_jsonl(text, path):
     rows = []
-    for n, line in enumerate(Path(path).read_text(encoding="utf-8").splitlines(), 1):
+    for n, line in enumerate(text.splitlines(), 1):
         if not line.strip():
             continue
         try:
@@ -267,6 +273,14 @@ def build_authorized_bundle_expansion(existing, contract, queue_rows, store_dir,
     if "bundle_member_priority_appids" in existing or "bundle_only_analysis_appids" in existing:
         raise ValueError("one-time expansion must begin from the unmarked original scope")
 
+    old_titles = {row["appid"]: row["title"] for row in existing["items"]}
+    for appid, member in bundle_members.items():
+        if (not isinstance(appid, str) or not re.fullmatch(r"[1-9][0-9]*", appid)
+                or not isinstance(member, dict) or member.get("appid") != appid
+                or not isinstance(member.get("title"), str) or not member["title"].strip()
+                or (appid in old_titles and old_titles[appid] != member["title"])):
+            raise ValueError("one-time expansion bundle member identity mismatch")
+
     candidate = build_daily_work_manifest_web(
         queue_rows, contract, store_dir, now=now,
         ttl_days=existing["ttl_days"], source_queue_path=existing["source_queue_path"],
@@ -302,6 +316,52 @@ def build_authorized_bundle_expansion(existing, contract, queue_rows, store_dir,
     return candidate
 
 
+def _git_blob_sha(raw):
+    return hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\x00" + raw).hexdigest()
+
+
+def frozen_expansion_inputs(existing, grant, *, queue_path, family_graph_path):
+    """Read only the exact committed inputs of the granted original snapshot.
+
+    The live Taste queue is NOT the authority for this one-time transition.
+    Current bundle relevance is independently verified by the caller.
+    """
+    root = Path(__file__).resolve().parents[1]
+    pin = grant.get("original_input_commit")
+    if not isinstance(pin, str) or not re.fullmatch(r"[a-f0-9]{40}", pin):
+        raise ValueError("one-time expansion missing original input commit")
+    if (Path(queue_path).as_posix() != existing["source_queue_path"]
+            or family_graph_path is None
+            or Path(family_graph_path).as_posix() != "data/production/pre_ai/family_graph.json"):
+        raise ValueError("one-time expansion original input path mismatch")
+    def git(*args):
+        return subprocess.check_output(["git", "-C", str(root), *args])
+    try:
+        # Never accept a worktree file, a floating ref, or an unrelated commit.
+        git("merge-base", "--is-ancestor", pin, "HEAD")
+        if pin not in git("rev-list", "--first-parent", "HEAD").decode().splitlines():
+            raise ValueError("one-time expansion original input is not first-parent authority")
+        for path, sha in (
+                ("data/production/pre_ai/taste_steam_review_dossier_work.json",
+                 grant["original_manifest_blob_sha"]),
+                (existing["source_queue_path"], grant["original_taste_queue_blob_sha"]),
+                (Path(family_graph_path).as_posix(), grant["original_family_graph_blob_sha"])):
+            if not isinstance(sha, str) or not re.fullmatch(r"[a-f0-9]{40}", sha):
+                raise ValueError("one-time expansion original input blob binding missing")
+            raw = git("show", pin + ":" + path)
+            if _git_blob_sha(raw) != sha:
+                raise ValueError("one-time expansion original input blob mismatch: " + path)
+            if path == existing["source_queue_path"]:
+                queue = _parse_jsonl(raw.decode("utf-8"), pin + ":" + path)
+            elif path == Path(family_graph_path).as_posix():
+                family_graph = json.loads(raw)
+        if canonical_sha256(queue) != existing["source_queue_sha256"]:
+            raise ValueError("one-time expansion cannot replace the original Taste source")
+    except (OSError, subprocess.CalledProcessError, KeyError) as exc:
+        raise ValueError("one-time expansion original committed inputs unavailable") from exc
+    return queue, family_graph
+
+
 def apply_authorized_bundle_expansion(contract, *, queue_path, store_dir,
                                       output_path, family_graph_path, now=None):
     """Called only within the existing serialized GitHub Dossier writer."""
@@ -317,7 +377,7 @@ def apply_authorized_bundle_expansion(contract, *, queue_path, store_dir,
     if existing["snapshot_id"] != grant["original_snapshot_id"]:
         # Normal daily rollover or successful one-time expansion: no work.
         return None
-    blob = hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\x00" + raw).hexdigest()
+    blob = _git_blob_sha(raw)
     if blob != grant["original_manifest_blob_sha"]:
         raise ValueError("one-time expansion original manifest bytes changed")
 
@@ -336,10 +396,10 @@ def apply_authorized_bundle_expansion(contract, *, queue_path, store_dir,
     if observed is None:
         raise ValueError("one-time expansion lacks validated current bundle evidence")
     members = live_members(members, now)
-    family_graph = (json.loads(Path(family_graph_path).read_text(encoding="utf-8"))
-                    if family_graph_path is not None else None)
+    queue_rows, family_graph = frozen_expansion_inputs(
+        existing, grant, queue_path=queue_path, family_graph_path=family_graph_path)
     candidate = build_authorized_bundle_expansion(
-        existing, contract, _read_jsonl(queue_path), store_dir,
+        existing, contract, queue_rows, store_dir,
         family_graph=family_graph, bundle_members=members, now=now,
     )
     # Normal projection writer; no inbox cleanup and no semantic state changes.
