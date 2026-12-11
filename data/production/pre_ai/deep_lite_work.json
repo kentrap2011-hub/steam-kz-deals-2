@@ -101,7 +101,7 @@
       "appid": "3107800",
       "reason": "sale_episode_unknown",
       "sale_evidence": {
-        "reason": "original_sale_continuity_unproved",
+        "reason": "current_exact_app_sale_unproved",
         "relation": "unknown"
       }
     },
@@ -181,7 +181,7 @@
       "appid": "2532550",
       "reason": "sale_episode_unknown",
       "sale_evidence": {
-        "reason": "original_sale_continuity_unproved",
+        "reason": "current_exact_app_sale_unproved",
         "relation": "unknown"
       }
     },
@@ -618,7 +618,6 @@
       "2521630",
       "2525380",
       "2531940",
-      "2532550",
       "2536960",
       "2543510",
       "2564520",
@@ -720,7 +719,6 @@
       "3089130",
       "3089420",
       "3100370",
-      "3107800",
       "3109280",
       "3109580",
       "311290",
@@ -1688,13 +1686,87 @@
   "eligible_backfill_sha256": "09d3249613ee6f791859fe5ca4cab0d1dfc89b068cd783638b3ae0174e023431",
   "items": [
     {
-      "appid": "3690030",
-      "authorization_id": "8441f1c41e56f1b91323112d6d39e04dce4c2a1c08bd90efb98ec7a7ee0cacea",
-      "candidate_context_sha256": "3dd57a39866db164ad15cbebf862c53174c366dd998b12441013a613629c0403",
-      "dossier_content_sha256": "b8d2ef075f2c306ac1c7bc8014a57adb150d22253c3ff0820461344b58bf47f6",
-      "dossier_path": "data/cache/dossier_v3/App_3690030--8064247943433ff63627ce7e8510c29048a676c373059d6d365e2c540e36c075.json",
-      "family_id": "game:3690030",
-      "item_id": "8c515789ca3a9f102d51417ec07bbe09a97f97642904122a7b56473c000242e8",
+      "appid": "2142160",
+      "authorization_id": "b4bd43b7d87ee1c401a8bf279925f0e42e6681bbc8da2bbdc56ce40f46f8debc",
+      "candidate_context_sha256": "db7b999d6693d6e3ca65dc9a21e77737c86c3b638df745410ec5f76f1c1cd600",
+      "dossier_content_sha256": "8f59541823b88b3104fc00bc5d4a0d21d19d4e4928197c459897e0a183d97d0c",
+      "dossier_path": "data/cache/dossier_v3/App_2142160--8064247943433ff63627ce7e8510c29048a676c373059d6d365e2c540e36c075.json",
+      "family_id": "game:2142160",
+      "item_id": "5659c040c8d2e9213f3728e35cb40e1d68c300222eedfdb6df2025bab35ff040",
+      "profile_pin_sha256": "2cce9bb7344c5572e1e8a33677df4aadad322d309851abf667dce086c9f15388",
+      "profile_semantic_sha256": "737d0b32eae87b419e248aa0c61d9b91a9b01a7fdb7fb3853e736ea4e14d2061",
+      "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
+      "semantic_input": {
+        "bundle_members": [],
+        "core_fit_count": 4,
+        "fit_tags": [
+          "Crime",
+          "Detective",
+          "Mystery",
+          "Story Rich"
+        ],
+        "release_date": "21 Feb, 2024",
+        "release_year": null,
+        "semantic_condition": {
+          "ai_condition": "taste_subject_include_controls_purchase_family",
+          "base_appids": [
+            "2142160"
+          ],
+          "requires_ai_base_support": false
+        },
+        "short_description": "A detective narrative puzzler without pre-set options! Raise your questions at will, and an AI-host will answer only with 'yes' or 'no.' Drive the investigation with your curiosity; the path to solving the mystery lies in questions you ask. Can you dig out the truth through your questions?",
+        "title": "Turlock Holmes"
+      },
+      "submission_path": "data/ai_inbox/deep_lite/results/5659c040c8d2e9213f3728e35cb40e1d68c300222eedfdb6df2025bab35ff040.json",
+      "taste_fingerprint": "8e882e175ed05a23865ca3557414c5f00aa633e38b668d881054602d5a49aa5e",
+      "taste_subject_key": "App_2142160",
+      "title": "Turlock Holmes",
+      "work_id": "5c51cceee30ca0abfe01ba2059962548cd0ce5502bd39b3bd075af21126ab981"
+    },
+    {
+      "appid": "1928690",
+      "authorization_id": "f76d846d75b91c813743ff35898e3e43d6c78b16271681dfd24998ed19a369c9",
+      "candidate_context_sha256": "601ca8c2ca9638c5145b7924fe2319d73c307a4c947a3b419c3afe705acce53e",
+      "dossier_content_sha256": "2e888e077e36d4db88adc00cfc5ecd3b7c6c63feb14aabdc3bba3ad091defae2",
+      "dossier_path": "data/cache/dossier_v3/App_1928690--9cc2ca2bab52146edf7f998a9413a20fadcef797f2480be0aba75aa290b6a993.json",
+      "family_id": "game:1928690",
+      "item_id": "9b7b82fce74f849f3d87727099637acd7f719e7d96a1870acce596471ea1fecb",
+      "profile_pin_sha256": "2cce9bb7344c5572e1e8a33677df4aadad322d309851abf667dce086c9f15388",
+      "profile_semantic_sha256": "737d0b32eae87b419e248aa0c61d9b91a9b01a7fdb7fb3853e736ea4e14d2061",
+      "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
+      "semantic_input": {
+        "bundle_members": [],
+        "core_fit_count": 1,
+        "fit_tags": [
+          "Adventure",
+          "Sci-fi"
+        ],
+        "release_date": "16 Apr, 2025",
+        "release_year": null,
+        "semantic_condition": {
+          "ai_condition": "taste_subject_include_controls_purchase_family",
+          "base_appids": [
+            "1928690"
+          ],
+          "requires_ai_base_support": false
+        },
+        "short_description": "A scientist uses a unique teleportation instrument to escape an ancient biomechanical world filled with imaginative technology, deadly traps, and hidden secrets.",
+        "title": "Bionic Bay"
+      },
+      "submission_path": "data/ai_inbox/deep_lite/results/9b7b82fce74f849f3d87727099637acd7f719e7d96a1870acce596471ea1fecb.json",
+      "taste_fingerprint": "0e704c8b35d0b7b2356b13a783fa4de5a29b32d1ade21ab83415081af2d519ca",
+      "taste_subject_key": "App_1928690",
+      "title": "Bionic Bay",
+      "work_id": "94c7fd67178d1dc0f21f86edbc1f936865dbb7cb974d515d4106ef02a857d797"
+    },
+    {
+      "appid": "1286580",
+      "authorization_id": "e1b2f85b64cc4258d3af5715ea2d63f11b500067228554458ac60d84d3346193",
+      "candidate_context_sha256": "66c5502a578b21c074ca05c12ddceafc17d38788d1d73700c39168178c8778a1",
+      "dossier_content_sha256": "ce8cd665cc2fd2c1bf72aed95d22807d63084ea62e54fd0533ba9448fd48dad0",
+      "dossier_path": "data/cache/dossier_v3/App_1286580--9cc2ca2bab52146edf7f998a9413a20fadcef797f2480be0aba75aa290b6a993.json",
+      "family_id": "game:1286580",
+      "item_id": "d1a32dfce5c3a5a89833ed0678c746810cec0ea18184dee81ee9e4bbe88354f0",
       "profile_pin_sha256": "2cce9bb7344c5572e1e8a33677df4aadad322d309851abf667dce086c9f15388",
       "profile_semantic_sha256": "737d0b32eae87b419e248aa0c61d9b91a9b01a7fdb7fb3853e736ea4e14d2061",
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -1702,98 +1774,32 @@
         "bundle_members": [],
         "core_fit_count": 0,
         "fit_tags": [],
-        "release_date": null,
+        "release_date": "22 Nov, 2022",
         "release_year": null,
         "semantic_condition": {
           "ai_condition": "taste_subject_include_controls_purchase_family",
           "base_appids": [
-            "3690030"
+            "1286580"
           ],
           "requires_ai_base_support": false
         },
-        "short_description": "In a world where electric cars reign supreme, you are now the owner of an old gas station out in the wilderness. Establish trade, develop your business and uncover the secret of this strange place in the compact gas station simulator.",
-        "title": "The Last Gas Station"
+        "short_description": "Ship of Fools is a seafaring cooperative roguelite. Set sail, man the cannons and battle sea monsters through the tempestuous seas of the Archipelago. Are you fool enough to stop the Aquapocalypse?",
+        "title": "Ship of Fools"
       },
-      "submission_path": "data/ai_inbox/deep_lite/results/8c515789ca3a9f102d51417ec07bbe09a97f97642904122a7b56473c000242e8.json",
-      "taste_fingerprint": "69b4ec4498cf988f8ff4b42329c0e436c5b63538330c2363dd6e888ebcbee7f9",
-      "taste_subject_key": "App_3690030",
-      "title": "The Last Gas Station",
-      "work_id": "a3707a8ce77d148e41e72de71ddc8cf06252ed26f0de5f3fb3c1130c6e43ffa5"
+      "submission_path": "data/ai_inbox/deep_lite/results/d1a32dfce5c3a5a89833ed0678c746810cec0ea18184dee81ee9e4bbe88354f0.json",
+      "taste_fingerprint": "3af6d078020bb86ac274b88dfc40e24f268841d4131ff9ee48683dda49afc7cd",
+      "taste_subject_key": "App_1286580",
+      "title": "Ship of Fools",
+      "work_id": "4260fcd2f345176bd6444fd7c1edfdb2648126ff001bc331735e144f5cdd9856"
     },
     {
-      "appid": "539720",
-      "authorization_id": "131400a12cbbdd7571c4df329391a197307c8fd89494a54d12b08d686c96c896",
-      "candidate_context_sha256": "45de7ee1c986e4488d4b680169bd16e834bac806d7b71437f7f58534d0565ef2",
-      "dossier_content_sha256": "5d79bf5c94e96141b6f412b08d7d9b656e2fee7e3db5ffc101ef98dc79a6d739",
-      "dossier_path": "data/cache/dossier_v3/App_539720--9a56ddda568125b4fbfce3cc6dda5d8c02e50322fecf49f8ed2cc8e55c67e410.json",
-      "family_id": "game:539720",
-      "item_id": "a0ebdd256fd52c5f34276904bbaa217315670b1f34a91997cb504e3aff311acb",
-      "profile_pin_sha256": "2cce9bb7344c5572e1e8a33677df4aadad322d309851abf667dce086c9f15388",
-      "profile_semantic_sha256": "737d0b32eae87b419e248aa0c61d9b91a9b01a7fdb7fb3853e736ea4e14d2061",
-      "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
-      "semantic_input": {
-        "bundle_members": [],
-        "core_fit_count": 0,
-        "fit_tags": [],
-        "release_date": null,
-        "release_year": null,
-        "semantic_condition": {
-          "ai_condition": "taste_subject_include_controls_purchase_family",
-          "base_appids": [
-            "539720"
-          ],
-          "requires_ai_base_support": false
-        },
-        "short_description": "RAZORTRON 2000 is a retro top-down endless racing game. Try to beat your highscore, unlock new cars and climb your way to the top of the leaderboards on this love letter to coin eater arcade machines era!",
-        "title": "Razortron 2000"
-      },
-      "submission_path": "data/ai_inbox/deep_lite/results/a0ebdd256fd52c5f34276904bbaa217315670b1f34a91997cb504e3aff311acb.json",
-      "taste_fingerprint": "1e9d765f435425e1fef8dcd7019bf6ab92a2353f0d3daf394e5855f276053309",
-      "taste_subject_key": "App_539720",
-      "title": "Razortron 2000",
-      "work_id": "b43cdee0f78a09a83a1f565f502ebd2d204a90f155f95b40d09c773d3e2c0891"
-    },
-    {
-      "appid": "590380",
-      "authorization_id": "0f2b26a0f84afc80b41eadca7a17476faa7b59e50f8b4d79fb2542c0cc4badec",
-      "candidate_context_sha256": "cae219cae1e04b5d1a964737f44d4e8330b7ec9b875be1b53bba1c65c5a7047e",
-      "dossier_content_sha256": "ba3b00ec27da6eff61254b95c70c528cb14e4b18798fc95d3b20d3194f12debb",
-      "dossier_path": "data/cache/dossier_v3/App_590380--0f91141946d9bf2c85ffcb2e9afda8639a1988149a424ff20c4264e9081ff285.json",
-      "family_id": "game:590380",
-      "item_id": "33cfc97c1da7cd6f3aaa2a480c6ce69c5027d5d0d3855551ca64a0f260f9fe0f",
-      "profile_pin_sha256": "2cce9bb7344c5572e1e8a33677df4aadad322d309851abf667dce086c9f15388",
-      "profile_semantic_sha256": "737d0b32eae87b419e248aa0c61d9b91a9b01a7fdb7fb3853e736ea4e14d2061",
-      "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
-      "semantic_input": {
-        "bundle_members": [],
-        "core_fit_count": 0,
-        "fit_tags": [],
-        "release_date": null,
-        "release_year": null,
-        "semantic_condition": {
-          "ai_condition": "taste_subject_include_controls_purchase_family",
-          "base_appids": [
-            "590380"
-          ],
-          "requires_ai_base_support": false
-        },
-        "short_description": "Control powerful mechs from the future to defeat an alien threat.  Each attempt to save the world presents a new randomly generated challenge in this turn-based strategy game.",
-        "title": "Into the Breach"
-      },
-      "submission_path": "data/ai_inbox/deep_lite/results/33cfc97c1da7cd6f3aaa2a480c6ce69c5027d5d0d3855551ca64a0f260f9fe0f.json",
-      "taste_fingerprint": "0e6d5cb9caeabb3241a94650759c8f9cac924f0bb4ce1de5ef2b44c8325f452e",
-      "taste_subject_key": "App_590380",
-      "title": "Into the Breach",
-      "work_id": "f5b6426787d26bfa7aae195108df6965b54594cf681494f969986182d23df0c0"
-    },
-    {
-      "appid": "3218530",
-      "authorization_id": "7f54eb10b5add3cdb9c62e44009180de5b622f5d7a41f752e84cba0e68a70f9f",
-      "candidate_context_sha256": "eb0a5502b5b2898f28686ffa899ed7f57e3b562ab3020e8e4b2fbf1092f06ddd",
-      "dossier_content_sha256": "2cd93ab98f2db4e6a2acb5efbf9ec19494a854a455467f7e6e1600ef97b1040f",
-      "dossier_path": "data/cache/dossier_v3/App_3218530--f54b037e58967c46f216146fd0bcf3c227ee19384f8cccac932fa50dd19783a7.json",
-      "family_id": "game:3218530",
-      "item_id": "802e414f10e73a2177aed048349d857c4b28a7d445e81a9ccaab18cec76846c1",
+      "appid": "1046790",
+      "authorization_id": "a02fa8089899eeff048f062323a24f89d34c506e564009263cdb45982b3d1064",
+      "candidate_context_sha256": "c5f43f6e188e28669ebf8c43e5d92a186235d99d129c379894744f99ad23a3ff",
+      "dossier_content_sha256": "e940c2117d2387fb793ca9f1303925168d2a151d28528a293944bce1674f8253",
+      "dossier_path": "data/cache/dossier_v3/App_1046790--9cc2ca2bab52146edf7f998a9413a20fadcef797f2480be0aba75aa290b6a993.json",
+      "family_id": "game:1046790",
+      "item_id": "91413295967d7798a7988391418d32c7f163921d5e3a19d9f843868972bd9845",
       "profile_pin_sha256": "2cce9bb7344c5572e1e8a33677df4aadad322d309851abf667dce086c9f15388",
       "profile_semantic_sha256": "737d0b32eae87b419e248aa0c61d9b91a9b01a7fdb7fb3853e736ea4e14d2061",
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -1805,32 +1811,68 @@
           "Detective",
           "Story Rich"
         ],
-        "release_date": "5 May, 2025",
+        "release_date": "19 May, 2022",
         "release_year": null,
         "semantic_condition": {
           "ai_condition": "taste_subject_include_controls_purchase_family",
           "base_appids": [
-            "3218530"
+            "1046790"
           ],
           "requires_ai_base_support": false
         },
-        "short_description": "Can you mix a cocktail while eye-to-eye with a criminal? Find out in Best Served Cold, a murder mystery set in a bustling speakeasy where you serve customers, make friends and enemies, and solve crimes. \r\nAt the Nightcap bar, prohibition is a killer… and so are some of your customers!",
-        "title": "Best Served Cold"
+        "short_description": "Eternal Threads is a single-player, first-person story-driven puzzle game of time manipulation, choice and consequence.",
+        "title": "Eternal Threads"
       },
-      "submission_path": "data/ai_inbox/deep_lite/results/802e414f10e73a2177aed048349d857c4b28a7d445e81a9ccaab18cec76846c1.json",
-      "taste_fingerprint": "4d5fdc36147329c4cd20452a67c3aa38901bc7a2605a7d277e4e8368d210c388",
-      "taste_subject_key": "App_3218530",
-      "title": "Best Served Cold",
-      "work_id": "4c5bbf7ec80636e8dd0a4f1fca99714025db76476922d600311d9d67d58c1982"
+      "submission_path": "data/ai_inbox/deep_lite/results/91413295967d7798a7988391418d32c7f163921d5e3a19d9f843868972bd9845.json",
+      "taste_fingerprint": "06485908ee4b6105fefd8407e3f962564f5e6a51caa3f054a28af73ef348fc80",
+      "taste_subject_key": "App_1046790",
+      "title": "Eternal Threads",
+      "work_id": "3faf2ce2302efe0697ece2bdeee5f50fce8544853b77c1b27f15d60e1456b7b6"
     },
     {
-      "appid": "1220010",
-      "authorization_id": "40faa3bb54e05754971fd42d2d111f93aad3d403a416b31f51ed185109c8033d",
-      "candidate_context_sha256": "2e6bfdc8593a1bc04e8713cdb240b8e30ce072cc1ffc54c391b03bb02419c2e1",
-      "dossier_content_sha256": "b6477ff87e3e5988237c6423a4651425ad64496f30dff908aedee4172250e22b",
-      "dossier_path": "data/cache/dossier_v3/App_1220010--f54b037e58967c46f216146fd0bcf3c227ee19384f8cccac932fa50dd19783a7.json",
-      "family_id": "game:1220010",
-      "item_id": "930cee1b944a52de25a1cb7615167f10a4f599a75e39cfcee189cdf52eba03d0",
+      "appid": "1161580",
+      "authorization_id": "07a7e3b9e183a63493fb86cf49bc8760f5c88978967ce4cd0381baf4749c73bb",
+      "candidate_context_sha256": "abb4dc1687f0b205838692233dea8d1d1be6fdc568cd23d3ead2539d642de87d",
+      "dossier_content_sha256": "4b0268ff6046975654ad9794308f56ea543fbee30483aa03a46b83324cf2b0a6",
+      "dossier_path": "data/cache/dossier_v3/App_1161580--cfd7ca0667c11c345d896d434a1ae590800c39f990616368f049640672c44bac.json",
+      "family_id": "game:1161580",
+      "item_id": "433bf1b69e33702d2a7b6590c79f96eb9ddd470262d72dd40d3bb93cdfaa7eaa",
+      "profile_pin_sha256": "2cce9bb7344c5572e1e8a33677df4aadad322d309851abf667dce086c9f15388",
+      "profile_semantic_sha256": "737d0b32eae87b419e248aa0c61d9b91a9b01a7fdb7fb3853e736ea4e14d2061",
+      "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
+      "semantic_input": {
+        "bundle_members": [],
+        "core_fit_count": 1,
+        "fit_tags": [
+          "Sci-fi",
+          "Singleplayer"
+        ],
+        "release_date": "24 May, 2022",
+        "release_year": null,
+        "semantic_condition": {
+          "ai_condition": "taste_subject_include_controls_purchase_family",
+          "base_appids": [
+            "1161580"
+          ],
+          "requires_ai_base_support": false
+        },
+        "short_description": "Equipped with cutting-edge salvaging tech, carve & slice spaceships to recover valuable materials. Upgrade your gear to take on more lucrative contracts and pay your billion credits debt to LYNX Corp!",
+        "title": "Hardspace: Shipbreaker"
+      },
+      "submission_path": "data/ai_inbox/deep_lite/results/433bf1b69e33702d2a7b6590c79f96eb9ddd470262d72dd40d3bb93cdfaa7eaa.json",
+      "taste_fingerprint": "ddf96f14e8bee39c2d8cd13ded6d57b3a6ce832af20e17f054083eaf06293be0",
+      "taste_subject_key": "App_1161580",
+      "title": "Hardspace: Shipbreaker",
+      "work_id": "6f51225446f748eef0f8b2e9730e479567b79886b87b4d8195dd0d31b468cea9"
+    },
+    {
+      "appid": "1563180",
+      "authorization_id": "6ea1a68223d0d85d7eb3405bdfd445836043ab540c2d6f03a66f435966b73f9b",
+      "candidate_context_sha256": "bb365d48701959a152570c48784f856c904fff3b503bf842de917ac461b2030e",
+      "dossier_content_sha256": "63e4aab0e998880f457d4fb1a033ab17712ded89bc6888e90260e4b0e9e6f8f5",
+      "dossier_path": "data/cache/dossier_v3/App_1563180--cfd7ca0667c11c345d896d434a1ae590800c39f990616368f049640672c44bac.json",
+      "family_id": "game:1563180",
+      "item_id": "9e015b49438f271899b3f39c6422d31835557c5135b0d1d538e7b5f21609a262",
       "profile_pin_sha256": "2cce9bb7344c5572e1e8a33677df4aadad322d309851abf667dce086c9f15388",
       "profile_semantic_sha256": "737d0b32eae87b419e248aa0c61d9b91a9b01a7fdb7fb3853e736ea4e14d2061",
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -1838,35 +1880,110 @@
         "bundle_members": [],
         "core_fit_count": 0,
         "fit_tags": [
-          "Adventure",
-          "RPG"
+          "Exploration"
         ],
-        "release_date": "16 Feb, 2022",
+        "release_date": "7 Jan, 2022",
         "release_year": null,
         "semantic_condition": {
           "ai_condition": "taste_subject_include_controls_purchase_family",
           "base_appids": [
-            "1220010"
+            "1563180"
           ],
           "requires_ai_base_support": false
         },
-        "short_description": "Home Behind 2 is a Roguelike RPG which set in Scaria, a country engulfed in a ten-year civil war. Lead a patchwork group of revolutionary fighters into the depths of the government's territory as you struggle to overthrow a brutal authoritarian regime!",
-        "title": "Home Behind 2"
+        "short_description": "Internet Cafe Simulator 2 is an extremely comprehensive and detailed internet cafe business simulation game.",
+        "title": "Internet Cafe Simulator 2"
       },
-      "submission_path": "data/ai_inbox/deep_lite/results/930cee1b944a52de25a1cb7615167f10a4f599a75e39cfcee189cdf52eba03d0.json",
-      "taste_fingerprint": "7a68a5d2ae510be2bb3627a9dbdf9d1509a398d1dfd9e5646b421fc91982acf7",
-      "taste_subject_key": "App_1220010",
-      "title": "Home Behind 2",
-      "work_id": "ef36cbf1ceea18dca94f3b061eb5080d60948f6010e5c66a4fe7f241c8aabdab"
+      "submission_path": "data/ai_inbox/deep_lite/results/9e015b49438f271899b3f39c6422d31835557c5135b0d1d538e7b5f21609a262.json",
+      "taste_fingerprint": "2aff483cd6c8dc4e51afa560be8db842b64680da545c1bec908006a2ae8d1a76",
+      "taste_subject_key": "App_1563180",
+      "title": "Internet Cafe Simulator 2",
+      "work_id": "3acaf4fe860e8f2968e577c185caa14c2804db868c76fba1ad989c1a11d2d504"
     },
     {
-      "appid": "1782460",
-      "authorization_id": "8090b06c792343bc159078c8b7994ee03fa2b93b7795f2ffe89256c2ebd4fd3c",
-      "candidate_context_sha256": "fc025fcb6c709ca08c6b56bceeb81c7aa0e5df85182dfdf8866343fffe18d3ab",
-      "dossier_content_sha256": "102da1ff7e20ce2c2f36c526e1adacc16c3826f5801c0af63e09992258732ccf",
-      "dossier_path": "data/cache/dossier_v3/App_1782460--9cc2ca2bab52146edf7f998a9413a20fadcef797f2480be0aba75aa290b6a993.json",
-      "family_id": "game:1782460",
-      "item_id": "4211d1ec8cfb94312d1fc1e58043e8f0645fb0f560351d32f4c24230bbc99cd8",
+      "appid": "1887840",
+      "authorization_id": "2f7fc576f63ff83cd7af5085f4193e021805adeccce6a128126f8cd8b029effa",
+      "candidate_context_sha256": "101347dbcac32c959ca1cb862036674fb5fb88a7c169ab6cb394cca957e76555",
+      "dossier_content_sha256": "64dabeee023fae7ce01befd193229609391ea0a01e8bda40b0ed5c35ebd0dfa1",
+      "dossier_path": "data/cache/dossier_v3/App_1887840--cfd7ca0667c11c345d896d434a1ae590800c39f990616368f049640672c44bac.json",
+      "family_id": "game:1887840",
+      "item_id": "c2c4e325ba67e3f31390bdaed76802fc4b0ad763939e53a1cfe0309c699be972",
+      "profile_pin_sha256": "2cce9bb7344c5572e1e8a33677df4aadad322d309851abf667dce086c9f15388",
+      "profile_semantic_sha256": "737d0b32eae87b419e248aa0c61d9b91a9b01a7fdb7fb3853e736ea4e14d2061",
+      "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
+      "semantic_input": {
+        "bundle_members": [],
+        "core_fit_count": 4,
+        "fit_tags": [
+          "Action RPG",
+          "Action-Adventure",
+          "Souls-like",
+          "Third Person"
+        ],
+        "release_date": "25 Apr, 2024",
+        "release_year": null,
+        "semantic_condition": {
+          "ai_condition": "taste_subject_include_controls_purchase_family",
+          "base_appids": [
+            "1887840"
+          ],
+          "requires_ai_base_support": false
+        },
+        "short_description": "In a vibrant undersea kingdom on the verge of collapse, a hermit crab embarks on a treasure hunt to buy back his repossessed shell. The second game from AGGRO CRAB.",
+        "title": "Another Crab's Treasure"
+      },
+      "submission_path": "data/ai_inbox/deep_lite/results/c2c4e325ba67e3f31390bdaed76802fc4b0ad763939e53a1cfe0309c699be972.json",
+      "taste_fingerprint": "11752622c461ebc78698830a75b19d2e40e8fe152f63d93167414b1725effe63",
+      "taste_subject_key": "App_1887840",
+      "title": "Another Crab's Treasure",
+      "work_id": "f237fcf599bc42e242c53877aab715746fbdb95229bf35cabd7656bd3997a6c6"
+    },
+    {
+      "appid": "1918450",
+      "authorization_id": "1b4480882a55d90c28b355052f1215eeb91dc73d35d830c3e965d9ebd9b02351",
+      "candidate_context_sha256": "c1e45dcab5e94c728dc46ec76488154eaaf415caad7250d9742489fde34aad30",
+      "dossier_content_sha256": "816fc0febbca9decededdd14d72680fb366bd7f132a9b448682751bf61f32846",
+      "dossier_path": "data/cache/dossier_v3/App_1918450--cfd7ca0667c11c345d896d434a1ae590800c39f990616368f049640672c44bac.json",
+      "family_id": "game:1918450",
+      "item_id": "51474302efb1feeb0fe64747a50971de0857a9ecc5266fbb4c5081d6cafa06a8",
+      "profile_pin_sha256": "2cce9bb7344c5572e1e8a33677df4aadad322d309851abf667dce086c9f15388",
+      "profile_semantic_sha256": "737d0b32eae87b419e248aa0c61d9b91a9b01a7fdb7fb3853e736ea4e14d2061",
+      "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
+      "semantic_input": {
+        "bundle_members": [],
+        "core_fit_count": 2,
+        "fit_tags": [
+          "Action",
+          "Action RPG",
+          "Adventure",
+          "Souls-like"
+        ],
+        "release_date": "28 Apr, 2022",
+        "release_year": null,
+        "semantic_condition": {
+          "ai_condition": "taste_subject_include_controls_purchase_family",
+          "base_appids": [
+            "1918450"
+          ],
+          "requires_ai_base_support": false
+        },
+        "short_description": "HunterX is an action-adventure game full of spirited battles. \r\nUse various styles of weapons and magic to experience your own fighting style and explore a great world.",
+        "title": "HunterX"
+      },
+      "submission_path": "data/ai_inbox/deep_lite/results/51474302efb1feeb0fe64747a50971de0857a9ecc5266fbb4c5081d6cafa06a8.json",
+      "taste_fingerprint": "6e582ad2318b16d9f91978c1a9784d712192a1ff6aa665671d69f73a5eb550c5",
+      "taste_subject_key": "App_1918450",
+      "title": "HunterX",
+      "work_id": "b623ac8a537a0cf6cc3aa099af7a56cf50ee1580107230d212c3446a3b0cf669"
+    },
+    {
+      "appid": "1033950",
+      "authorization_id": "488c00564d25a52f8b408fd2c02fce13ed7e4e3e20a4422a14dea5f427ce1745",
+      "candidate_context_sha256": "9db5db9cdc59b103c475e9d7540f6c2bed3393d143f43e2971d73fc7df298371",
+      "dossier_content_sha256": "45a61bea0a1f2298cac6d9944523f79256d8e4b3ddb7324187ccd9a1a7641f52",
+      "dossier_path": "data/cache/dossier_v3/App_1033950--9cc2ca2bab52146edf7f998a9413a20fadcef797f2480be0aba75aa290b6a993.json",
+      "family_id": "game:1033950",
+      "item_id": "4d905fc4669200dabd13b388ed73516678fb92029865fa769edee2db8ccb3443",
       "profile_pin_sha256": "2cce9bb7344c5572e1e8a33677df4aadad322d309851abf667dce086c9f15388",
       "profile_semantic_sha256": "737d0b32eae87b419e248aa0c61d9b91a9b01a7fdb7fb3853e736ea4e14d2061",
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -1874,318 +1991,37 @@
         "bundle_members": [],
         "core_fit_count": 3,
         "fit_tags": [
-          "Action",
-          "Action RPG",
-          "Dark Fantasy",
-          "Horror"
-        ],
-        "release_date": "22 Jul, 2025",
-        "release_year": null,
-        "semantic_condition": {
-          "ai_condition": "taste_subject_include_controls_purchase_family",
-          "base_appids": [
-            "1782460"
-          ],
-          "requires_ai_base_support": false
-        },
-        "short_description": "Forge powerful builds with endless loot in this relentless combination of Roguelike and ARPG. Blast through dungeons and unleash inhuman powers in a dark fantasy twist on Brazil’s War of Canudos.",
-        "title": "Hell Clock"
-      },
-      "submission_path": "data/ai_inbox/deep_lite/results/4211d1ec8cfb94312d1fc1e58043e8f0645fb0f560351d32f4c24230bbc99cd8.json",
-      "taste_fingerprint": "655d57ee9dff2ac6dde4718409ec55be417da7f27e3eb98acda1a77cb0c4a96c",
-      "taste_subject_key": "App_1782460",
-      "title": "Hell Clock",
-      "work_id": "18c0103b97d16bf6b20adf49865f001f652911ecc467f80913f6af65932a3bf5"
-    },
-    {
-      "appid": "718670",
-      "authorization_id": "4ff56d193558580518888bcf17c779c44d6fb7302095b787e954617ee5fc30ea",
-      "candidate_context_sha256": "a06275f22bd5d33fd40baa859bbe85c9a8e02400f34488e61962ba5153f98b15",
-      "dossier_content_sha256": "8d5d3b724df7fa820d25d306a3ffe9f2bf631048ad130402634d93c2afba68fa",
-      "dossier_path": "data/cache/dossier_v3/App_718670--f54b037e58967c46f216146fd0bcf3c227ee19384f8cccac932fa50dd19783a7.json",
-      "family_id": "game:718670",
-      "item_id": "9d110f0dd4050faa72186cf6c3d5c0c67d3794bd46e3c3ab7c2ab42c93c163a3",
-      "profile_pin_sha256": "2cce9bb7344c5572e1e8a33677df4aadad322d309851abf667dce086c9f15388",
-      "profile_semantic_sha256": "737d0b32eae87b419e248aa0c61d9b91a9b01a7fdb7fb3853e736ea4e14d2061",
-      "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
-      "semantic_input": {
-        "bundle_members": [],
-        "core_fit_count": 0,
-        "fit_tags": [],
-        "release_date": "31 May, 2018",
-        "release_year": null,
-        "semantic_condition": {
-          "ai_condition": "taste_subject_include_controls_purchase_family",
-          "base_appids": [
-            "718670"
-          ],
-          "requires_ai_base_support": false
-        },
-        "short_description": "Seize forbidden treasures. Summon alien gods. Feed on your disciples. \r\n\r\nCultist Simulator is a game of apocalypse and yearning. Play as a seeker after unholy mysteries, in a 1920s-themed setting of hidden gods and secret histories.",
-        "title": "Cultist Simulator"
-      },
-      "submission_path": "data/ai_inbox/deep_lite/results/9d110f0dd4050faa72186cf6c3d5c0c67d3794bd46e3c3ab7c2ab42c93c163a3.json",
-      "taste_fingerprint": "b798258eab2f217302f672257db86210044c47c5e6a9483c1ac3f8897b4406e6",
-      "taste_subject_key": "App_718670",
-      "title": "Cultist Simulator",
-      "work_id": "9692502eb8b2281a82838c9bed557f0cf8496f281ee54e85a95c3e7f3d7e8778"
-    },
-    {
-      "appid": "652190",
-      "authorization_id": "102ef3203cfa9c82e1ad21522ada5142db049c99be4bbe5c9bb4681f2523ccfa",
-      "candidate_context_sha256": "2ef913b9f7fbc7fc2ce8ea6b506c1bc2f0cd153f3d791d5bd3d5cd415166c126",
-      "dossier_content_sha256": "404e9a99f43c6a3830df88bb8260e2e7d0b2972877f690f4870aad7c943b30cf",
-      "dossier_path": "data/cache/dossier_v3/App_652190--f54b037e58967c46f216146fd0bcf3c227ee19384f8cccac932fa50dd19783a7.json",
-      "family_id": "game:652190",
-      "item_id": "bf313c5d74ae6c74ad2e457901bbcc942f02bfeb6d9236561bc922c6c53b9a44",
-      "profile_pin_sha256": "2cce9bb7344c5572e1e8a33677df4aadad322d309851abf667dce086c9f15388",
-      "profile_semantic_sha256": "737d0b32eae87b419e248aa0c61d9b91a9b01a7fdb7fb3853e736ea4e14d2061",
-      "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
-      "semantic_input": {
-        "bundle_members": [],
-        "core_fit_count": 2,
-        "fit_tags": [
-          "Action",
-          "Adventure",
-          "Horror",
-          "Survival Horror"
-        ],
-        "release_date": "13 Dec, 2017",
-        "release_year": null,
-        "semantic_condition": {
-          "ai_condition": "taste_subject_include_controls_purchase_family",
-          "base_appids": [
-            "652190"
-          ],
-          "requires_ai_base_support": false
-        },
-        "short_description": "No one believed the pizza guy. They kept the dolls. A sandwich delivery guy is on his way to Central Evidence. He is not ready for what he finds. Emily and the dolls are back with new friends, scares and more. Use stealth and strategy to survive their unique games in this survival horror.",
-        "title": "Emily Wants to Play Too"
-      },
-      "submission_path": "data/ai_inbox/deep_lite/results/bf313c5d74ae6c74ad2e457901bbcc942f02bfeb6d9236561bc922c6c53b9a44.json",
-      "taste_fingerprint": "ba2d14b7acb279f2f34cc5da9e1312db7eea03cdb81fdac25a9424f96fc4c37e",
-      "taste_subject_key": "App_652190",
-      "title": "Emily Wants to Play Too",
-      "work_id": "b56b300035277943f0c6be0d154f1cdbe04c2d19a0a8047bff27f3b1b53040f7"
-    },
-    {
-      "appid": "1796220",
-      "authorization_id": "39d6dcac93e3ca0d4aef8307595f3a8f978a52ca0a5f8cbef08d492b31fc63ee",
-      "candidate_context_sha256": "066c4cf691da445d27cef73975bac0ca27237a5863c9c20cd77faaa48026d865",
-      "dossier_content_sha256": "c8a206248249dc924a641e41358fc75d961a23824e7c6ca08d2a18ac5a36c3ee",
-      "dossier_path": "data/cache/dossier_v3/App_1796220--8064247943433ff63627ce7e8510c29048a676c373059d6d365e2c540e36c075.json",
-      "family_id": "game:1796220",
-      "item_id": "ce82558ecf44176ae9c35f721e2dd5f1125e0be900178516af94180c0df642e7",
-      "profile_pin_sha256": "2cce9bb7344c5572e1e8a33677df4aadad322d309851abf667dce086c9f15388",
-      "profile_semantic_sha256": "737d0b32eae87b419e248aa0c61d9b91a9b01a7fdb7fb3853e736ea4e14d2061",
-      "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
-      "semantic_input": {
-        "bundle_members": [],
-        "core_fit_count": 0,
-        "fit_tags": [],
-        "release_date": null,
-        "release_year": null,
-        "semantic_condition": {
-          "ai_condition": "taste_subject_include_controls_purchase_family",
-          "base_appids": [
-            "1796220"
-          ],
-          "requires_ai_base_support": false
-        },
-        "short_description": "Laika: Aged Through Blood is an action-adventure Metroidvania set in a post-apocalyptic western world. Play as Laika, a coyote mother and fierce warrior, and carve your motorbike through a land ravaged by betrayal and loss as you uncover dark secrets in the pursuit of vengeance against oppression.",
-        "title": "Laika: Aged Through Blood"
-      },
-      "submission_path": "data/ai_inbox/deep_lite/results/ce82558ecf44176ae9c35f721e2dd5f1125e0be900178516af94180c0df642e7.json",
-      "taste_fingerprint": "ce26fd216cd67964e01bcef397560342c06222ababbb20774c7f09e9ae560ba7",
-      "taste_subject_key": "App_1796220",
-      "title": "Laika: Aged Through Blood",
-      "work_id": "c289ed6031bf2f718d664904166cdb37e01dd37ec1840367db2a2edc175cfb24"
-    },
-    {
-      "appid": "40800",
-      "authorization_id": "ab94142a332921d0adf22a501c2fed78ce019b57f8de80b247ac2f4d55c77b84",
-      "candidate_context_sha256": "b5dfc7f5984be5a144bfe606689ef2ad3b19a79f0dffb920d03d1e855db4117f",
-      "dossier_content_sha256": "703f09a2f3111916c14b6db923e29ceb92299a7487f6c6108572147f58f16073",
-      "dossier_path": "data/cache/dossier_v3/App_40800--9a56ddda568125b4fbfce3cc6dda5d8c02e50322fecf49f8ed2cc8e55c67e410.json",
-      "family_id": "game:40800",
-      "item_id": "896af92ca7fba1581883a8f8ed059d421aef0626a7fcec45e644584bfd4df6aa",
-      "profile_pin_sha256": "2cce9bb7344c5572e1e8a33677df4aadad322d309851abf667dce086c9f15388",
-      "profile_semantic_sha256": "737d0b32eae87b419e248aa0c61d9b91a9b01a7fdb7fb3853e736ea4e14d2061",
-      "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
-      "semantic_input": {
-        "bundle_members": [],
-        "core_fit_count": 0,
-        "fit_tags": [],
-        "release_date": null,
-        "release_year": null,
-        "semantic_condition": {
-          "ai_condition": "taste_subject_include_controls_purchase_family",
-          "base_appids": [
-            "40800"
-          ],
-          "requires_ai_base_support": false
-        },
-        "short_description": "The infamous, tough-as-nails platformer comes to Steam with a playable Head Crab character (Steam-exclusive)!",
-        "title": "Super Meat Boy"
-      },
-      "submission_path": "data/ai_inbox/deep_lite/results/896af92ca7fba1581883a8f8ed059d421aef0626a7fcec45e644584bfd4df6aa.json",
-      "taste_fingerprint": "a821d9d71f79c14e3db20d2b5bc9deffb8ad6cc5f31733c5938bb9cb854ab28b",
-      "taste_subject_key": "App_40800",
-      "title": "Super Meat Boy",
-      "work_id": "ea72bc4b18a69eedbb646c9ade2791bf69702f0f5d36723526ac89a17345b0c6"
-    },
-    {
-      "appid": "1509510",
-      "authorization_id": "bee60942949e88387c89cf2e60c3ca38ff80b80bc318be2baf09bc2d52a91b4e",
-      "candidate_context_sha256": "fb6b785e532db387f1a4435b233174218fb4756a4a460282dc60553a153641ab",
-      "dossier_content_sha256": "a1dbb15939cd607edc85e6cd353362a088cd943412a3270fad8b3b867760dab1",
-      "dossier_path": "data/cache/dossier_v3/App_1509510--9cc2ca2bab52146edf7f998a9413a20fadcef797f2480be0aba75aa290b6a993.json",
-      "family_id": "game:1509510",
-      "item_id": "2010277fc52df12a605e5558bbc9e34c57490debbe52fcdea02c062edfd802a5",
-      "profile_pin_sha256": "2cce9bb7344c5572e1e8a33677df4aadad322d309851abf667dce086c9f15388",
-      "profile_semantic_sha256": "737d0b32eae87b419e248aa0c61d9b91a9b01a7fdb7fb3853e736ea4e14d2061",
-      "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
-      "semantic_input": {
-        "bundle_members": [],
-        "core_fit_count": 0,
-        "fit_tags": [],
-        "release_date": "24 Oct, 2022",
-        "release_year": null,
-        "semantic_condition": {
-          "ai_condition": "taste_subject_include_controls_purchase_family",
-          "base_appids": [
-            "1509510"
-          ],
-          "requires_ai_base_support": false
-        },
-        "short_description": "In this city-building game, you will lead a group of survivors in their search for a new home. Manipulate the landscape, manage limited supplies, plant crops, hunt wildlife, gather resources, and develop trade routes to build a bustling and unique town.",
-        "title": "Settlement Survival"
-      },
-      "submission_path": "data/ai_inbox/deep_lite/results/2010277fc52df12a605e5558bbc9e34c57490debbe52fcdea02c062edfd802a5.json",
-      "taste_fingerprint": "ce7eaf3f57c41cae02ac8875f1cc511f3295b8330497c2e4fdc12e598de1af14",
-      "taste_subject_key": "App_1509510",
-      "title": "Settlement Survival",
-      "work_id": "65758a0f788d12a0134ffbeaabee24c38825780d8000f0bc7538b2c346cfe06b"
-    },
-    {
-      "appid": "2114740",
-      "authorization_id": "97fc8aa67e30be720dd99dfec92e80005284a79561823681940a547667aa8c12",
-      "candidate_context_sha256": "6bb9b6686bf7d375bc01a7b5d55ce207e77b6fd138bb370c37f12448ea05c546",
-      "dossier_content_sha256": "01a69c937b607ac18eba698f2d96e7609769c267157c61d3f3c7c77f1e0a5cc0",
-      "dossier_path": "data/cache/dossier_v3/App_2114740--9cc2ca2bab52146edf7f998a9413a20fadcef797f2480be0aba75aa290b6a993.json",
-      "family_id": "game:2114740",
-      "item_id": "28501ef4923e7ee9d47911ea67608b91c635a59cf17b28c41dc1915440ad676d",
-      "profile_pin_sha256": "2cce9bb7344c5572e1e8a33677df4aadad322d309851abf667dce086c9f15388",
-      "profile_semantic_sha256": "737d0b32eae87b419e248aa0c61d9b91a9b01a7fdb7fb3853e736ea4e14d2061",
-      "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
-      "semantic_input": {
-        "bundle_members": [],
-        "core_fit_count": 2,
-        "fit_tags": [
-          "Adventure",
-          "Combat",
-          "Fantasy",
-          "Souls-like"
-        ],
-        "release_date": "24 Aug, 2023",
-        "release_year": null,
-        "semantic_condition": {
-          "ai_condition": "taste_subject_include_controls_purchase_family",
-          "base_appids": [
-            "2114740"
-          ],
-          "requires_ai_base_support": false
-        },
-        "short_description": "The Penitent One awakens as Blasphemous 2 joins him once again in an endless struggle against The Miracle. Dive into a perilous new world filled with mysteries and secrets to discover, and tear your way through monstrous foes that stand between you and your quest to end the cycle once and for all.",
-        "title": "Blasphemous 2"
-      },
-      "submission_path": "data/ai_inbox/deep_lite/results/28501ef4923e7ee9d47911ea67608b91c635a59cf17b28c41dc1915440ad676d.json",
-      "taste_fingerprint": "edde2179ed5822cfb246cfca59c495ce3ba7dfdca166b6ac0fc42198110898a5",
-      "taste_subject_key": "App_2114740",
-      "title": "Blasphemous 2",
-      "work_id": "077ba1602e2084923611732ffbf7554ecbed3617dfb31767bb7b58661e1ea9e8"
-    },
-    {
-      "appid": "2181720",
-      "authorization_id": "3cbbfeb79a45c15ee370e7c9b91c0c4f2baa89cd1802571952e6b2fbd6ba00b4",
-      "candidate_context_sha256": "59842daa2a4c9cdaaf306e3a6e2dd23cfa7c154b568ec18f4ebc2d29fa77a08b",
-      "dossier_content_sha256": "a7209de57366306874a8060121badb96a0f10c8608cb527d01f8428a0168ad29",
-      "dossier_path": "data/cache/dossier_v3/App_2181720--9cc2ca2bab52146edf7f998a9413a20fadcef797f2480be0aba75aa290b6a993.json",
-      "family_id": "game:2181720",
-      "item_id": "68aaf24867672fd68e1c8cc92969fde3f6f2b5fcc4f1fc057c5dcb04c015e50d",
-      "profile_pin_sha256": "2cce9bb7344c5572e1e8a33677df4aadad322d309851abf667dce086c9f15388",
-      "profile_semantic_sha256": "737d0b32eae87b419e248aa0c61d9b91a9b01a7fdb7fb3853e736ea4e14d2061",
-      "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
-      "semantic_input": {
-        "bundle_members": [],
-        "core_fit_count": 1,
-        "fit_tags": [
-          "Dark Fantasy"
-        ],
-        "release_date": "25 Mar, 2024",
-        "release_year": null,
-        "semantic_condition": {
-          "ai_condition": "taste_subject_include_controls_purchase_family",
-          "base_appids": [
-            "2181720"
-          ],
-          "requires_ai_base_support": false
-        },
-        "short_description": "Hunt during the day, be hunted during the NIGHT! Scarlet Tower is a gothic horror casual game with roguelike and RPG elements, like talent trees, classes, familiars and more!",
-        "title": "Scarlet Tower"
-      },
-      "submission_path": "data/ai_inbox/deep_lite/results/68aaf24867672fd68e1c8cc92969fde3f6f2b5fcc4f1fc057c5dcb04c015e50d.json",
-      "taste_fingerprint": "4444db18844b1de25db4a6f28ffe3f7b5d07d1847e51b12e7512bd1a4bb65499",
-      "taste_subject_key": "App_2181720",
-      "title": "Scarlet Tower",
-      "work_id": "b307de8a624605c94639f9b7e62e7a195c193c2c1259dc22e83f086f883e86a3"
-    },
-    {
-      "appid": "1824960",
-      "authorization_id": "0c231f15728192a1bd7f3057d4b19c7f8bc6f9e757529082e6c9331ae298f31c",
-      "candidate_context_sha256": "fb2de8794b5c85ff25e356bb75826bd665192e4252dc46e391a4e440a0411fc2",
-      "dossier_content_sha256": "025e64377e0a5f2352029cd4c9e045604b6da4670d4c8511e4921f0b407bec8c",
-      "dossier_path": "data/cache/dossier_v3/App_1824960--07aba496b42eab86ab31462f2dd3c04332623bf75ebb109a8896dc021f9e84da.json",
-      "family_id": "game:1824960",
-      "item_id": "cff64dd1306bc58caf9dac8db5b7ffa536f8f2e024bb99c89a8d8b757b4c0c22",
-      "profile_pin_sha256": "2cce9bb7344c5572e1e8a33677df4aadad322d309851abf667dce086c9f15388",
-      "profile_semantic_sha256": "737d0b32eae87b419e248aa0c61d9b91a9b01a7fdb7fb3853e736ea4e14d2061",
-      "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
-      "semantic_input": {
-        "bundle_members": [],
-        "core_fit_count": 2,
-        "fit_tags": [
-          "Action",
+          "Action-Adventure",
           "Exploration",
           "Horror",
           "Survival Horror"
         ],
-        "release_date": "4 May, 2023",
+        "release_date": "27 Aug, 2021",
         "release_year": null,
         "semantic_condition": {
           "ai_condition": "taste_subject_include_controls_purchase_family",
           "base_appids": [
-            "1824960"
+            "1033950"
           ],
           "requires_ai_base_support": false
         },
-        "short_description": "Trapped inside the Paradise Hotel, you are desperate to find your sister. Explore dark surroundings, gather resources, and survive terrifying encounters. This intense single-player VR survival horror game with great storytelling will get your adrenaline pumping.",
-        "title": "Propagation: Paradise Hotel"
+        "short_description": "Lamentum is a pixel art survival horror game, set in New England in the mid-nineteenth century.",
+        "title": "Lamentum"
       },
-      "submission_path": "data/ai_inbox/deep_lite/results/cff64dd1306bc58caf9dac8db5b7ffa536f8f2e024bb99c89a8d8b757b4c0c22.json",
-      "taste_fingerprint": "0ee49837205f3a0e944cc5597e6b1cb0be09fdedff8b815f8b06fed064ac245a",
-      "taste_subject_key": "App_1824960",
-      "title": "Propagation: Paradise Hotel",
-      "work_id": "3e4695a8e52e4a7e92fe9eb9a9f8526ab04741b51ff3705608fe3f0bed75e862"
+      "submission_path": "data/ai_inbox/deep_lite/results/4d905fc4669200dabd13b388ed73516678fb92029865fa769edee2db8ccb3443.json",
+      "taste_fingerprint": "1677c55d191da31afaffc2620de66697707292bd183c03ca9360716f46ca3ead",
+      "taste_subject_key": "App_1033950",
+      "title": "Lamentum",
+      "work_id": "0859d9cc99bd858d8085242ca62434b0a91ab1cf1b7f46b00573b37c32372473"
     },
     {
-      "appid": "1245430",
-      "authorization_id": "d083b45bdaa30b6ec55f8c7045d3f245cadf17f0e96f52d6c1d1c87ed6b32214",
-      "candidate_context_sha256": "c40e33f2d2fd16779749dc906e9b8b37cc381670dfc02106c282d6f7968e9d65",
-      "dossier_content_sha256": "cae6fe6bee45a3ad2bdfc38bd3a66d87b35fb03d03f13d6bc69d2745c03a3b7f",
-      "dossier_path": "data/cache/dossier_v3/App_1245430--f54b037e58967c46f216146fd0bcf3c227ee19384f8cccac932fa50dd19783a7.json",
-      "family_id": "game:1245430",
-      "item_id": "fbc571c031180aa9210a2f99ffcdc3a82f85c024229020ecd8ce40ef760b7c7b",
+      "appid": "1035120",
+      "authorization_id": "4f39e2e3e351b27aa7682af364c43a9ddc7139e6bf28714a78840db7a27cbb81",
+      "candidate_context_sha256": "c54e28299a013c4197f4d6c06e71554321fb2500740a5207234424cef244dba9",
+      "dossier_content_sha256": "01f411bc7e7641d10164ee5791c52f01d3d3fade11cc98eae35785721ae141e2",
+      "dossier_path": "data/cache/dossier_v3/App_1035120--cfd7ca0667c11c345d896d434a1ae590800c39f990616368f049640672c44bac.json",
+      "family_id": "game:1035120",
+      "item_id": "6e721801e2a0824a45ff085e0476668ea62e8540c4bbd1d2c826165f1d125a73",
       "profile_pin_sha256": "2cce9bb7344c5572e1e8a33677df4aadad322d309851abf667dce086c9f15388",
       "profile_semantic_sha256": "737d0b32eae87b419e248aa0c61d9b91a9b01a7fdb7fb3853e736ea4e14d2061",
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -2193,72 +2029,408 @@
         "bundle_members": [],
         "core_fit_count": 1,
         "fit_tags": [
-          "Action",
-          "Adventure",
-          "Singleplayer",
-          "Stealth"
+          "Horror"
         ],
-        "release_date": "11 Mar, 2022",
+        "release_date": "11 Mar, 2021",
         "release_year": null,
         "semantic_condition": {
           "ai_condition": "taste_subject_include_controls_purchase_family",
           "base_appids": [
-            "1245430"
+            "1035120"
           ],
           "requires_ai_base_support": false
         },
-        "short_description": "Eat weapons, be scared and question your own mind in this Survival-Horror FPS Prop Hunt Roguelike about meat. Walls are watching you!",
-        "title": "Golden Light"
+        "short_description": "A Victorian mansion. A cult worshipping an otherworldly erotic deity. Among all that - you. Explore a world inspired by the works of Lovecraft, Giger, and Beksiński. See for yourself that there are no limits to dark ecstasy.",
+        "title": "Lust from Beyond"
       },
-      "submission_path": "data/ai_inbox/deep_lite/results/fbc571c031180aa9210a2f99ffcdc3a82f85c024229020ecd8ce40ef760b7c7b.json",
-      "taste_fingerprint": "502f0c40968bbe15aa5538e5cc0c1df440e7feeb212beb372591294b3fa4152a",
-      "taste_subject_key": "App_1245430",
-      "title": "Golden Light",
-      "work_id": "31c499778c7fd45446031c6580e167274260ef44ff13e58a32e1cbfe653247f2"
+      "submission_path": "data/ai_inbox/deep_lite/results/6e721801e2a0824a45ff085e0476668ea62e8540c4bbd1d2c826165f1d125a73.json",
+      "taste_fingerprint": "d6025ac98071d4bb1ba9d14b8c6c4743e5234c9991d97ea98fd1ff77bf499677",
+      "taste_subject_key": "App_1035120",
+      "title": "Lust from Beyond",
+      "work_id": "4e9692fe0a0734d750abea8a3e90dda6e7a5487df377c5b14aef6464bd0435db"
     },
     {
-      "appid": "589290",
-      "authorization_id": "5331f34ad1b10a2834b1eb9265b1bae9a54b78939c4a5caa4fda616675da3298",
-      "candidate_context_sha256": "30a1d2cf031f77b4ba9ccf5497db645a29a179858843159e9b03773bc94e6ffd",
-      "dossier_content_sha256": "79eb1936bce1aa02dae8848a8f04c1c480a8093c2e87e2b0478bb013a1387eb8",
-      "dossier_path": "data/cache/dossier_v3/App_589290--0f91141946d9bf2c85ffcb2e9afda8639a1988149a424ff20c4264e9081ff285.json",
-      "family_id": "game:589290",
-      "item_id": "028829493a8c6c2964b62430ee852ffcc86d2744987cb173e9c24c089eadcd23",
+      "appid": "1045720",
+      "authorization_id": "edf8f8da669fbfcc1d69f04aab4f66124ffb56834719f6971d1d8da9671c7623",
+      "candidate_context_sha256": "02e120c9a2cd0b9cfbdfebec63a23bcab71dc4c112b146b38e9462e6a9ff7ba8",
+      "dossier_content_sha256": "d8eaf89d7c239b4cc65e3fe94b2a39408774b60699671f1d7f1cd2dd6eaa2622",
+      "dossier_path": "data/cache/dossier_v3/App_1045720--9cc2ca2bab52146edf7f998a9413a20fadcef797f2480be0aba75aa290b6a993.json",
+      "family_id": "game:1045720",
+      "item_id": "98fa9a98db5b3a41a287a9a87907c218ba4c8d0c269bebe90da3995fefc220f6",
       "profile_pin_sha256": "2cce9bb7344c5572e1e8a33677df4aadad322d309851abf667dce086c9f15388",
       "profile_semantic_sha256": "737d0b32eae87b419e248aa0c61d9b91a9b01a7fdb7fb3853e736ea4e14d2061",
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
       "semantic_input": {
         "bundle_members": [],
-        "core_fit_count": 0,
+        "core_fit_count": 2,
         "fit_tags": [
-          "Action"
+          "Action",
+          "Adventure",
+          "Horror",
+          "Singleplayer",
+          "Survival Horror"
         ],
-        "release_date": "5 Mar, 2020",
+        "release_date": "28 Jan, 2020",
         "release_year": null,
         "semantic_condition": {
           "ai_condition": "taste_subject_include_controls_purchase_family",
           "base_appids": [
-            "589290"
+            "1045720"
           ],
           "requires_ai_base_support": false
         },
-        "short_description": "Fight on multiple fronts in Holdfast: Nations At War - A multiplayer first and third-person shooter set during the great Napoleonic Era and WW1. Charge into battle with over 150 players per server!",
-        "title": "Holdfast: Nations At War"
+        "short_description": "The Coma 2: Vicious Sisters is a Korean survival horror-adventure. Venture from your deserted school to survive the horrors of the night. Explore the surrounding Sehwa district and uncover the shadow realm's dark secrets. Use everything at your disposal to avoid a demoness hellbent on killing you!",
+        "title": "The Coma 2: Vicious Sisters"
       },
-      "submission_path": "data/ai_inbox/deep_lite/results/028829493a8c6c2964b62430ee852ffcc86d2744987cb173e9c24c089eadcd23.json",
-      "taste_fingerprint": "efc7834129a2da9c0e2f91a8d6a6c259f78a1efa88bb18004f091b1bdc620088",
-      "taste_subject_key": "App_589290",
-      "title": "Holdfast: Nations At War",
-      "work_id": "7e11f9de2c29f39238f334d0be9835f27392aa2baa10699ce22b91c828bb57ca"
+      "submission_path": "data/ai_inbox/deep_lite/results/98fa9a98db5b3a41a287a9a87907c218ba4c8d0c269bebe90da3995fefc220f6.json",
+      "taste_fingerprint": "86531bb9ef441d6bdce138f1da40346a48125dd4ec4f0e43b80d7c02a8f176fb",
+      "taste_subject_key": "App_1045720",
+      "title": "The Coma 2: Vicious Sisters",
+      "work_id": "3fb5c693dc590d7078a17dba1394b02a4dd7be42cbb5b6ac7b9a7d5a00b617a8"
     },
     {
-      "appid": "2579280",
-      "authorization_id": "c5527cc069b7c80ab2acf636a8e0cb36c40ad770e454c92f91682a1414306cda",
-      "candidate_context_sha256": "49d485deeb1d5b38473fdde9ea642c63285501273f49508edbcf5392fb79c61e",
-      "dossier_content_sha256": "d5772d11cf88e2815ac450cdaba6249f0312fd691a86cccdbe4dd16daea1e794",
-      "dossier_path": "data/cache/dossier_v3/App_2579280--f54b037e58967c46f216146fd0bcf3c227ee19384f8cccac932fa50dd19783a7.json",
-      "family_id": "game:2579280",
-      "item_id": "d83fc7fd7e930cc3a21d67cb20bf734788d9734f3d36f4395f8bb5b8358f1aab",
+      "appid": "1052990",
+      "authorization_id": "e78082063adc9ad7c64788c98e27db32c1ceb91277c56bb8f7c55c180145d613",
+      "candidate_context_sha256": "1ff846d1378f923007a8220d3cd081b9b5671fa65e28c6132fc624909548a3c9",
+      "dossier_content_sha256": "40f6efc78b712b22206a8917c55f9e9f1e183248f0a777ea515492efde44f7ef",
+      "dossier_path": "data/cache/dossier_v3/App_1052990--9cc2ca2bab52146edf7f998a9413a20fadcef797f2480be0aba75aa290b6a993.json",
+      "family_id": "game:1052990",
+      "item_id": "2e2245c818ae49fc7804f3e680ac01c366e45978a4746ba7fe776fc1e3aa2ddd",
+      "profile_pin_sha256": "2cce9bb7344c5572e1e8a33677df4aadad322d309851abf667dce086c9f15388",
+      "profile_semantic_sha256": "737d0b32eae87b419e248aa0c61d9b91a9b01a7fdb7fb3853e736ea4e14d2061",
+      "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
+      "semantic_input": {
+        "bundle_members": [],
+        "core_fit_count": 1,
+        "fit_tags": [
+          "Adventure",
+          "Exploration",
+          "Open World"
+        ],
+        "release_date": "10 Sep, 2020",
+        "release_year": null,
+        "semantic_condition": {
+          "ai_condition": "taste_subject_include_controls_purchase_family",
+          "base_appids": [
+            "1052990"
+          ],
+          "requires_ai_base_support": false
+        },
+        "short_description": "An adorable and relaxing open world puzzle adventure for monsters who love to learn about humans!",
+        "title": "A Monster's Expedition"
+      },
+      "submission_path": "data/ai_inbox/deep_lite/results/2e2245c818ae49fc7804f3e680ac01c366e45978a4746ba7fe776fc1e3aa2ddd.json",
+      "taste_fingerprint": "df634ab83081ef263aaf7d47cb6545930dc6f6ebff38f6335c4d75fc51252338",
+      "taste_subject_key": "App_1052990",
+      "title": "A Monster's Expedition",
+      "work_id": "9505bc52322ddaa9de9f57b92d97a9718303966de57507bd1dc7e74da924dc88"
+    },
+    {
+      "appid": "1063660",
+      "authorization_id": "8cf046030cca54b19e3c0332181e313712fed388ae54721117d80a88b1f974a5",
+      "candidate_context_sha256": "f567c3c3e688730ff994929ae72349d7f0ca4de4c69bd577144c69f3f3c11b8a",
+      "dossier_content_sha256": "86b4201f49a4f7b784169964ebe41ae4d78f1a51ed556d7c0f653ee023727fe5",
+      "dossier_path": "data/cache/dossier_v3/App_1063660--9cc2ca2bab52146edf7f998a9413a20fadcef797f2480be0aba75aa290b6a993.json",
+      "family_id": "game:1063660",
+      "item_id": "5d6777b9cdb088b36655a7f003bef825813b263001a77368168e2607d534a28a",
+      "profile_pin_sha256": "2cce9bb7344c5572e1e8a33677df4aadad322d309851abf667dce086c9f15388",
+      "profile_semantic_sha256": "737d0b32eae87b419e248aa0c61d9b91a9b01a7fdb7fb3853e736ea4e14d2061",
+      "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
+      "semantic_input": {
+        "bundle_members": [],
+        "core_fit_count": 2,
+        "fit_tags": [
+          "Action",
+          "Adventure",
+          "Horror",
+          "Singleplayer",
+          "Survival Horror"
+        ],
+        "release_date": "15 Nov, 2022",
+        "release_year": null,
+        "semantic_condition": {
+          "ai_condition": "taste_subject_include_controls_purchase_family",
+          "base_appids": [
+            "1063660"
+          ],
+          "requires_ai_base_support": false
+        },
+        "short_description": "Bendy and the Dark Revival® is a first-person survival horror game set in the creepiest cartoon studio to ever exist. Discover the truth. Escape the studio. Above all, fear the Ink Demon…and survive.",
+        "title": "Bendy and the Dark Revival"
+      },
+      "submission_path": "data/ai_inbox/deep_lite/results/5d6777b9cdb088b36655a7f003bef825813b263001a77368168e2607d534a28a.json",
+      "taste_fingerprint": "82ebde3f1592756f5d5b8ea32b2331870da38ed807e17e6da25b31c77883e670",
+      "taste_subject_key": "App_1063660",
+      "title": "Bendy and the Dark Revival",
+      "work_id": "5866169698446e7f602be5a95fae7dbdd3c9a03a8200877ac8ddc55302bc5b37"
+    },
+    {
+      "appid": "1082430",
+      "authorization_id": "7c908f1cd579759da099fb38eaff8919aaf0b4f04b648ff6225747dfdc3f2fab",
+      "candidate_context_sha256": "476b2260001113a4630f984ab8d54934948c23170c9f22daf634431fdda9851f",
+      "dossier_content_sha256": "67cbf6038c7b806403f586941a7001983af58a19faa93aa9cfc5a855e9c8fdee",
+      "dossier_path": "data/cache/dossier_v3/App_1082430--cfd7ca0667c11c345d896d434a1ae590800c39f990616368f049640672c44bac.json",
+      "family_id": "game:1082430",
+      "item_id": "884a04481f885fc20aa6e938ef6f086913ab0cbd5a85127326f8c80c4eeba892",
+      "profile_pin_sha256": "2cce9bb7344c5572e1e8a33677df4aadad322d309851abf667dce086c9f15388",
+      "profile_semantic_sha256": "737d0b32eae87b419e248aa0c61d9b91a9b01a7fdb7fb3853e736ea4e14d2061",
+      "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
+      "semantic_input": {
+        "bundle_members": [],
+        "core_fit_count": 3,
+        "fit_tags": [
+          "Emotional",
+          "Narrative",
+          "Singleplayer",
+          "Story Rich"
+        ],
+        "release_date": "8 Apr, 2021",
+        "release_year": null,
+        "semantic_condition": {
+          "ai_condition": "taste_subject_include_controls_purchase_family",
+          "base_appids": [
+            "1082430"
+          ],
+          "requires_ai_base_support": false
+        },
+        "short_description": "Embark on an emotional first-person narrative adventure where you control the story—and affect its outcomes—with your real-life blinks. With this innovative technique you will fully immerse yourself in a world of memories, both joyous and heartbreaking, as your whole life flashes before your eyes.",
+        "title": "Before Your Eyes"
+      },
+      "submission_path": "data/ai_inbox/deep_lite/results/884a04481f885fc20aa6e938ef6f086913ab0cbd5a85127326f8c80c4eeba892.json",
+      "taste_fingerprint": "4a348c22dc2cd0f854f6df0f9a159c3594a385c943ddd94e5a7a090a1ddbcd27",
+      "taste_subject_key": "App_1082430",
+      "title": "Before Your Eyes",
+      "work_id": "dffc13fa800899ff59786d5d57c162793e947dd991b3c0f71c0b9ea3fd5f76e5"
+    },
+    {
+      "appid": "1077970",
+      "authorization_id": "de7cca06348950eab7eac5e80ba49bf937cd00519700199d0177922d4e486547",
+      "candidate_context_sha256": "e951f1a3ffdc730e5cec983abb62cfa3f47c0114c8f8b4057dec52fa7e6f8f02",
+      "dossier_content_sha256": "6314a829ef7ec405e608250e5807e32bcf9e7f5e05de535439a3b8f53e4a3bfd",
+      "dossier_path": "data/cache/dossier_v3/App_1077970--cfd7ca0667c11c345d896d434a1ae590800c39f990616368f049640672c44bac.json",
+      "family_id": "game:1077970",
+      "item_id": "d8412e23b39022f1d9b26abb8923f17bb06f9fac43b450926516baced300723f",
+      "profile_pin_sha256": "2cce9bb7344c5572e1e8a33677df4aadad322d309851abf667dce086c9f15388",
+      "profile_semantic_sha256": "737d0b32eae87b419e248aa0c61d9b91a9b01a7fdb7fb3853e736ea4e14d2061",
+      "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
+      "semantic_input": {
+        "bundle_members": [],
+        "core_fit_count": 2,
+        "fit_tags": [
+          "Adventure",
+          "Mystery",
+          "Sci-fi"
+        ],
+        "release_date": "2 Aug, 2019",
+        "release_year": null,
+        "semantic_condition": {
+          "ai_condition": "taste_subject_include_controls_purchase_family",
+          "base_appids": [
+            "1077970"
+          ],
+          "requires_ai_base_support": false
+        },
+        "short_description": "Dry Drowning is a psychological investigative visual novel set in a futuristic dystopian city. Follow the story of Mordred Foley, unscrupulous private detective haunted by his dark past, and look into a series of macabre serial killings inspired by Greek mythology.",
+        "title": "Dry Drowning"
+      },
+      "submission_path": "data/ai_inbox/deep_lite/results/d8412e23b39022f1d9b26abb8923f17bb06f9fac43b450926516baced300723f.json",
+      "taste_fingerprint": "f6dfd0d023d8b72755dd452411cb7f1cccdaede06364fdde195c225c1ff6df10",
+      "taste_subject_key": "App_1077970",
+      "title": "Dry Drowning",
+      "work_id": "a75fa1900f27211cae9b66bd0a9976bd6dce111ae4eddcd0df472d317378e846"
+    },
+    {
+      "appid": "1080750",
+      "authorization_id": "9c23fea4d3d9f0ce222d0bf4f2f3e0a2e13bb97adcc23927ba57e23898abf541",
+      "candidate_context_sha256": "c44093663c868214906742500540e307503f4f53ac9973f500364ad0da505499",
+      "dossier_content_sha256": "0950c05b819ab8853f245d1c97bca561329dd790eeb25895cee2f99e381fe668",
+      "dossier_path": "data/cache/dossier_v3/App_1080750--9cc2ca2bab52146edf7f998a9413a20fadcef797f2480be0aba75aa290b6a993.json",
+      "family_id": "game:1080750",
+      "item_id": "26adc111b3bc1b89fb884b37e7bde7b9c7af720ce93819e684c3239e339bc339",
+      "profile_pin_sha256": "2cce9bb7344c5572e1e8a33677df4aadad322d309851abf667dce086c9f15388",
+      "profile_semantic_sha256": "737d0b32eae87b419e248aa0c61d9b91a9b01a7fdb7fb3853e736ea4e14d2061",
+      "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
+      "semantic_input": {
+        "bundle_members": [],
+        "core_fit_count": 2,
+        "fit_tags": [
+          "Mystery",
+          "Story Rich"
+        ],
+        "release_date": "19 Sep, 2019",
+        "release_year": null,
+        "semantic_condition": {
+          "ai_condition": "taste_subject_include_controls_purchase_family",
+          "base_appids": [
+            "1080750"
+          ],
+          "requires_ai_base_support": false
+        },
+        "short_description": "A mutant soap opera where small-town gossip meets the supernatural. Explore the Mutazione community as Kai as she cares for her ailing grandfather. Discover magical gardens, new friends & old secrets. They can survive an apocalyptic meteor strike, but can they survive their small-town drama?",
+        "title": "Mutazione"
+      },
+      "submission_path": "data/ai_inbox/deep_lite/results/26adc111b3bc1b89fb884b37e7bde7b9c7af720ce93819e684c3239e339bc339.json",
+      "taste_fingerprint": "9c7bf69fad1788b89fdad5dcd47a95e8722ed61f4a8dfa6eb58019ea3ab18656",
+      "taste_subject_key": "App_1080750",
+      "title": "Mutazione",
+      "work_id": "e94301f2137aeece1b239660624988fbda32a01a454e61e04bf72bd54baeedfc"
+    },
+    {
+      "appid": "1092660",
+      "authorization_id": "78e6e6b46eb9a1b5c7deaf1f8adcd06eaea63684bb9e6d101d7f915c931aa419",
+      "candidate_context_sha256": "3190944f647ac12810dea8ddd4405a8ed388ea22f6bce2079f9ef255d5823d12",
+      "dossier_content_sha256": "ce8f8c6f6eba8b367a0d257af93671f3e61813dede14dec77f3352a9f101bc59",
+      "dossier_path": "data/cache/dossier_v3/App_1092660--9cc2ca2bab52146edf7f998a9413a20fadcef797f2480be0aba75aa290b6a993.json",
+      "family_id": "game:1092660",
+      "item_id": "741c5acfbbbc2d8cfe8bc6fced93b895743437cd3a56dfb5b41433598b3fed7e",
+      "profile_pin_sha256": "2cce9bb7344c5572e1e8a33677df4aadad322d309851abf667dce086c9f15388",
+      "profile_semantic_sha256": "737d0b32eae87b419e248aa0c61d9b91a9b01a7fdb7fb3853e736ea4e14d2061",
+      "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
+      "semantic_input": {
+        "bundle_members": [],
+        "core_fit_count": 1,
+        "fit_tags": [
+          "Adventure",
+          "Horror"
+        ],
+        "release_date": "30 Aug, 2019",
+        "release_year": null,
+        "semantic_condition": {
+          "ai_condition": "taste_subject_include_controls_purchase_family",
+          "base_appids": [
+            "1092660"
+          ],
+          "requires_ai_base_support": false
+        },
+        "short_description": "A first-person, story-driven psychological horror game based on the cinematic lore of the Blair Witch. Explore the haunted grounds of the Black Hills Forest in a harrowing investigation that forces you to confront the evil that resides deep in the woods.",
+        "title": "Blair Witch"
+      },
+      "submission_path": "data/ai_inbox/deep_lite/results/741c5acfbbbc2d8cfe8bc6fced93b895743437cd3a56dfb5b41433598b3fed7e.json",
+      "taste_fingerprint": "5062a2ed4d7e2468aa5cc5898451108dae762d7e6acc1298d0d07c739f0abbd2",
+      "taste_subject_key": "App_1092660",
+      "title": "Blair Witch",
+      "work_id": "d4ed0234533bc3b5e6ac5ab89b611b1ba803ce8d8139295d90c6997074d046fa"
+    },
+    {
+      "appid": "1562430",
+      "authorization_id": "828855ae72503e560eaf0209a545aa8991116a10895444ee8b136a1350a3722c",
+      "candidate_context_sha256": "3095e7a8c3a25f6b76d46ab381d02c868b3b74db8f41647704c1733a932f30c2",
+      "dossier_content_sha256": "b7556583ac955dd8cd76e1cf6af3dc0939ad6edf6465b2f329baa0edbfa83d66",
+      "dossier_path": "data/cache/dossier_v3/App_1562430--cfd7ca0667c11c345d896d434a1ae590800c39f990616368f049640672c44bac.json",
+      "family_id": "game:1562430",
+      "item_id": "364c88848a27d0303359171474cb7e5062599cc1d18e978477d2fc5dff9dc1b5",
+      "profile_pin_sha256": "2cce9bb7344c5572e1e8a33677df4aadad322d309851abf667dce086c9f15388",
+      "profile_semantic_sha256": "737d0b32eae87b419e248aa0c61d9b91a9b01a7fdb7fb3853e736ea4e14d2061",
+      "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
+      "semantic_input": {
+        "bundle_members": [],
+        "core_fit_count": 2,
+        "fit_tags": [
+          "Adventure",
+          "Exploration",
+          "Mystery",
+          "Open World"
+        ],
+        "release_date": "30 Mar, 2023",
+        "release_year": null,
+        "semantic_condition": {
+          "ai_condition": "taste_subject_include_controls_purchase_family",
+          "base_appids": [
+            "1562430"
+          ],
+          "requires_ai_base_support": false
+        },
+        "short_description": "DREDGE is a single-player fishing adventure with a sinister undercurrent. Sell your catch, upgrade your boat, and dredge the depths for long-buried secrets. Explore a mysterious archipelago and discover why some things are best left forgotten.",
+        "title": "DREDGE"
+      },
+      "submission_path": "data/ai_inbox/deep_lite/results/364c88848a27d0303359171474cb7e5062599cc1d18e978477d2fc5dff9dc1b5.json",
+      "taste_fingerprint": "3cf8683ad558b8b7901a85c7e203934ca37ae3b9527a0e002fd3b9e4bb3e3a70",
+      "taste_subject_key": "App_1562430",
+      "title": "DREDGE",
+      "work_id": "698aa98ccbd725ea4b455bc8de524fe100583967388cfcab8a1c26362d4c9ec3"
+    },
+    {
+      "appid": "1681430",
+      "authorization_id": "5d18ae498db0803dcc43d6cf36675885fbef7d2f814343f24b33ac72e8a9db53",
+      "candidate_context_sha256": "68c6a5ed348eb9935d5f2969c245d85719c9f3d79ba7090d677cad8ae865fdb4",
+      "dossier_content_sha256": "d94ecb9864aa9308fcb7fda228f7bc40a848aa697de563ec0d8b0964bed1ab99",
+      "dossier_path": "data/cache/dossier_v3/App_1681430--cfd7ca0667c11c345d896d434a1ae590800c39f990616368f049640672c44bac.json",
+      "family_id": "game:1681430",
+      "item_id": "3eb9712fff87dce8560819156e3676fffbb3dd940f811e7ee7488c095c5a62e5",
+      "profile_pin_sha256": "2cce9bb7344c5572e1e8a33677df4aadad322d309851abf667dce086c9f15388",
+      "profile_semantic_sha256": "737d0b32eae87b419e248aa0c61d9b91a9b01a7fdb7fb3853e736ea4e14d2061",
+      "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
+      "semantic_input": {
+        "bundle_members": [],
+        "core_fit_count": 2,
+        "fit_tags": [
+          "Action",
+          "Cyberpunk",
+          "Singleplayer",
+          "Story Rich"
+        ],
+        "release_date": "2 Nov, 2023",
+        "release_year": null,
+        "semantic_condition": {
+          "ai_condition": "taste_subject_include_controls_purchase_family",
+          "base_appids": [
+            "1681430"
+          ],
+          "requires_ai_base_support": false
+        },
+        "short_description": "Become the legendary part man, part machine, all cop hero and deliver justice in Old Detroit.",
+        "title": "RoboCop: Rogue City"
+      },
+      "submission_path": "data/ai_inbox/deep_lite/results/3eb9712fff87dce8560819156e3676fffbb3dd940f811e7ee7488c095c5a62e5.json",
+      "taste_fingerprint": "cd0f729e287edb9eeb309ed7c9e0f246c356fe35508cb5efe9b3af775aee4d53",
+      "taste_subject_key": "App_1681430",
+      "title": "RoboCop: Rogue City",
+      "work_id": "19945bb71230e19a2a4b7110a51abcf38d32be9f5170d6a975c3afb471eb6ea8"
+    },
+    {
+      "appid": "1573630",
+      "authorization_id": "518df12125b77fc974a8c0c6792fc94df88bd8315d48b10214066a84e6ec6684",
+      "candidate_context_sha256": "26ddb3b5d3a773a70c1d5246b810421f93cd2eda58e17cea1487b359b3bf63d9",
+      "dossier_content_sha256": "23125df34915f26c6918d6abedb2112c326bebe838b0f95b0f4c92e690ee5635",
+      "dossier_path": "data/cache/dossier_v3/App_1573630--07aba496b42eab86ab31462f2dd3c04332623bf75ebb109a8896dc021f9e84da.json",
+      "family_id": "game:1573630",
+      "item_id": "22c88e13569802ee3e2fbc3c8e918c98004cf4bd44eb49b67e53c46fd44441e7",
+      "profile_pin_sha256": "2cce9bb7344c5572e1e8a33677df4aadad322d309851abf667dce086c9f15388",
+      "profile_semantic_sha256": "737d0b32eae87b419e248aa0c61d9b91a9b01a7fdb7fb3853e736ea4e14d2061",
+      "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
+      "semantic_input": {
+        "bundle_members": [],
+        "core_fit_count": 2,
+        "fit_tags": [
+          "Choices Matter",
+          "Fantasy"
+        ],
+        "release_date": "30 Sep, 2022",
+        "release_year": null,
+        "semantic_condition": {
+          "ai_condition": "taste_subject_include_controls_purchase_family",
+          "base_appids": [
+            "1573630"
+          ],
+          "requires_ai_base_support": false
+        },
+        "short_description": "Rule a kingdom, pick the right allies, deal with traitors and face over a thousand events, where each choice has its own consequences.",
+        "title": "Choice of Life: Middle Ages 2"
+      },
+      "submission_path": "data/ai_inbox/deep_lite/results/22c88e13569802ee3e2fbc3c8e918c98004cf4bd44eb49b67e53c46fd44441e7.json",
+      "taste_fingerprint": "570ccf34cdf43a634dc508884afd0fb323ce7c8fff2bd16d28f7669c8016842a",
+      "taste_subject_key": "App_1573630",
+      "title": "Choice of Life: Middle Ages 2",
+      "work_id": "4f1825c040a7727b6972edc6ee0451d4a9b268750bfa0913e45da841cec4976d"
+    },
+    {
+      "appid": "1788850",
+      "authorization_id": "167005e86e3be2cdf06a185294e0518fa3f80406279664da5df86fc46ac54565",
+      "candidate_context_sha256": "876ea429769bf5406cdee0f66d9089d8a9d863c8223e5e22e09532e2925f5051",
+      "dossier_content_sha256": "905c81c061df6b7bbfdeae3eab91693cce197481e0595e9b74d7d641fefe1e2b",
+      "dossier_path": "data/cache/dossier_v3/App_1788850--cfd7ca0667c11c345d896d434a1ae590800c39f990616368f049640672c44bac.json",
+      "family_id": "game:1788850",
+      "item_id": "b311a15eddba09610e896c85ed7dc0f89f097d17950c822ee462d8ac552346c3",
       "profile_pin_sha256": "2cce9bb7344c5572e1e8a33677df4aadad322d309851abf667dce086c9f15388",
       "profile_semantic_sha256": "737d0b32eae87b419e248aa0c61d9b91a9b01a7fdb7fb3853e736ea4e14d2061",
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -2269,149 +2441,214 @@
           "Adventure",
           "Detective",
           "Horror",
+          "JRPG"
+        ],
+        "release_date": "14 Jul, 2022",
+        "release_year": null,
+        "semantic_condition": {
+          "ai_condition": "taste_subject_include_controls_purchase_family",
+          "base_appids": [
+            "1788850"
+          ],
+          "requires_ai_base_support": false
+        },
+        "short_description": "有些人死了，但没完全死，知道了结局但却未发现真相。\r\n一个人也能玩的海龟汤推理故事。\r\n海龟汤故事通常包含一个极不合理的结果，但不知道其中的过程，您可以自行猜测发生了什么，并提出问题，主持人只会用【是】【否】【无关】来回答你——本该如此，不过她似乎会破例给你些提示，但显然你很高冷，并不为之所动。",
+        "title": "你已经猜到结局了吗"
+      },
+      "submission_path": "data/ai_inbox/deep_lite/results/b311a15eddba09610e896c85ed7dc0f89f097d17950c822ee462d8ac552346c3.json",
+      "taste_fingerprint": "da34916829db723f1a0b6191daf8b59dadc4f53d55024e0ba67e767f60adff76",
+      "taste_subject_key": "App_1788850",
+      "title": "你已经猜到结局了吗",
+      "work_id": "4a9c4df84b62f50a08a0255fb5baf7e576aff4afd5e47ae740a8c871815c2787"
+    },
+    {
+      "appid": "1038280",
+      "authorization_id": "26ea267d512a489765aa7791bae403420ec3b25504755de5716e0ca2541072b3",
+      "candidate_context_sha256": "b70d72e21beb03d539435fcb8d94b5a8f0f214daa65098898a1e7b35486c5521",
+      "dossier_content_sha256": "226974ad8d1eff36890f3f86db7f1940b9b63ba23644c413390275d3f206b346",
+      "dossier_path": "data/cache/dossier_v3/App_1038280--cfd7ca0667c11c345d896d434a1ae590800c39f990616368f049640672c44bac.json",
+      "family_id": "game:1038280",
+      "item_id": "6c08858cf5ace99d1d54df328d4f19f4761bfe093698aa7d50b0d8de0e65bfda",
+      "profile_pin_sha256": "2cce9bb7344c5572e1e8a33677df4aadad322d309851abf667dce086c9f15388",
+      "profile_semantic_sha256": "737d0b32eae87b419e248aa0c61d9b91a9b01a7fdb7fb3853e736ea4e14d2061",
+      "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
+      "semantic_input": {
+        "bundle_members": [],
+        "core_fit_count": 2,
+        "fit_tags": [
+          "Adventure",
           "Mystery",
-          "RPG",
-          "Singleplayer"
-        ],
-        "release_date": "18 Jul, 2024",
-        "release_year": null,
-        "semantic_condition": {
-          "ai_condition": "taste_subject_include_controls_purchase_family",
-          "base_appids": [
-            "2579280"
-          ],
-          "requires_ai_base_support": false
-        },
-        "short_description": "Early spring, 1999, Taoyuan Village.\r\nIn just several days, a series of drowning incidents occurred in the same quaint village. Then, on the night of the fifteenth day, numerous villagers witnessed a woman in red who bore an uncanny resemblance to a lady who had previously met an unjust demise...",
-        "title": "子归 - Blossom"
-      },
-      "submission_path": "data/ai_inbox/deep_lite/results/d83fc7fd7e930cc3a21d67cb20bf734788d9734f3d36f4395f8bb5b8358f1aab.json",
-      "taste_fingerprint": "5e90d52126b0f590c454037418fec2fbdabe161db9507033ed920cdbbfcb17f5",
-      "taste_subject_key": "App_2579280",
-      "title": "子归 - Blossom",
-      "work_id": "3323124e198564c304255143967e2ba47d79c1cc284748b11ffb8b530c4be499"
-    },
-    {
-      "appid": "333980",
-      "authorization_id": "c719a110e9865525212522d4a0fb9d00300ecba247a712c26a3638bfe61e4919",
-      "candidate_context_sha256": "6c86bcde799d9fe841f5da5ed5d1b3ce85115980960df5b2b5658269245f99c1",
-      "dossier_content_sha256": "4633c803c9af25d5cf0c8ccd0e7317b82ee0fb5a1a7cde3b1db25d9abf242b7d",
-      "dossier_path": "data/cache/dossier_v3/App_333980--0f91141946d9bf2c85ffcb2e9afda8639a1988149a424ff20c4264e9081ff285.json",
-      "family_id": "game:333980",
-      "item_id": "97af90c29eb5bd2c0471e8e8978ac5612874059724888568b7a3731f586c4bdc",
-      "profile_pin_sha256": "2cce9bb7344c5572e1e8a33677df4aadad322d309851abf667dce086c9f15388",
-      "profile_semantic_sha256": "737d0b32eae87b419e248aa0c61d9b91a9b01a7fdb7fb3853e736ea4e14d2061",
-      "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
-      "semantic_input": {
-        "bundle_members": [],
-        "core_fit_count": 2,
-        "fit_tags": [
-          "Action",
-          "Adventure",
-          "JRPG",
-          "Open World",
-          "RPG"
-        ],
-        "release_date": "26 May, 2015",
-        "release_year": null,
-        "semantic_condition": {
-          "ai_condition": "taste_subject_include_controls_purchase_family",
-          "base_appids": [
-            "333980"
-          ],
-          "requires_ai_base_support": false
-        },
-        "short_description": "In Tokyo’s popular ”Electric Town” district, Akihabara, vampires called “Synthisters” walk among us. You must identify and dispose of them the only way you know how – by engaging them in hand-to-hand combat in order to strip them of their clothes so their bodies melt away in the sunlight.",
-        "title": "AKIBA'S TRIP: Undead ＆ Undressed"
-      },
-      "submission_path": "data/ai_inbox/deep_lite/results/97af90c29eb5bd2c0471e8e8978ac5612874059724888568b7a3731f586c4bdc.json",
-      "taste_fingerprint": "d1e94e784885cd648dd60d7367332446473d10568c62e0fafe1a7611ac0d3812",
-      "taste_subject_key": "App_333980",
-      "title": "AKIBA'S TRIP: Undead ＆ Undressed",
-      "work_id": "2c89993866bf4ba240e3aad9c9b742ce544ecb39fefdb27c3e208daf1f4d176e"
-    },
-    {
-      "appid": "2840250",
-      "authorization_id": "936e2d21d30ccdb303b299f91aa3d79e766b8c8e79bfca505c79a5a9c9348379",
-      "candidate_context_sha256": "3afbc7010d818386902abbd04c2f8313406e4381c6f6805e5b368bbf79ecbd36",
-      "dossier_content_sha256": "3d7fb5a2972be82dc8298ac791f9d938e7284d8dbc94dcd60721bce3fb52e090",
-      "dossier_path": "data/cache/dossier_v3/App_2840250--f54b037e58967c46f216146fd0bcf3c227ee19384f8cccac932fa50dd19783a7.json",
-      "family_id": "game:2840250",
-      "item_id": "dd4e31f80484d548628ca459986943408d4891d54b3c48465413067bae8b081e",
-      "profile_pin_sha256": "2cce9bb7344c5572e1e8a33677df4aadad322d309851abf667dce086c9f15388",
-      "profile_semantic_sha256": "737d0b32eae87b419e248aa0c61d9b91a9b01a7fdb7fb3853e736ea4e14d2061",
-      "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
-      "semantic_input": {
-        "bundle_members": [],
-        "core_fit_count": 2,
-        "fit_tags": [
-          "Exploration",
-          "Story Rich",
-          "Survival Horror"
-        ],
-        "release_date": "26 Sep, 2024",
-        "release_year": null,
-        "semantic_condition": {
-          "ai_condition": "taste_subject_include_controls_purchase_family",
-          "base_appids": [
-            "2840250"
-          ],
-          "requires_ai_base_support": false
-        },
-        "short_description": "In this immersive sci-fi thriller, you will experience the atmosphere of classic 3D games as you solve puzzles, follow an intriguing non-linear storyline, and engage in battles with monsters.",
-        "title": "ZERO PROTOCOL"
-      },
-      "submission_path": "data/ai_inbox/deep_lite/results/dd4e31f80484d548628ca459986943408d4891d54b3c48465413067bae8b081e.json",
-      "taste_fingerprint": "ee0fd66307483bab0c3062a5f618471d0eef04cef9a9062d4e9a398144621f12",
-      "taste_subject_key": "App_2840250",
-      "title": "ZERO PROTOCOL",
-      "work_id": "c3354fc42a5730fc99c6538799e9f23a4e485b20b168ce9290f5b6b72887f59f"
-    },
-    {
-      "appid": "747360",
-      "authorization_id": "15c47783c56ae8d6a9a1c4531461b9fc39036ddc07a2c271c6e70cc880bd841f",
-      "candidate_context_sha256": "8625e05c6412a10887e4417707fa9aa5369a677487c8f3cadf7ea45bfca2358d",
-      "dossier_content_sha256": "9631efddfcf3a9e04eead07f39726f3a958740442e9dc2423240d90ffaed38ce",
-      "dossier_path": "data/cache/dossier_v3/App_747360--f54b037e58967c46f216146fd0bcf3c227ee19384f8cccac932fa50dd19783a7.json",
-      "family_id": "game:747360",
-      "item_id": "40d6eef799903f42ae4e4552a3060cd118403c6ebbf34f51b14c85e0425d1c00",
-      "profile_pin_sha256": "2cce9bb7344c5572e1e8a33677df4aadad322d309851abf667dce086c9f15388",
-      "profile_semantic_sha256": "737d0b32eae87b419e248aa0c61d9b91a9b01a7fdb7fb3853e736ea4e14d2061",
-      "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
-      "semantic_input": {
-        "bundle_members": [],
-        "core_fit_count": 2,
-        "fit_tags": [
-          "Adventure",
-          "Horror",
+          "Singleplayer",
           "Story Rich"
         ],
-        "release_date": "7 Jun, 2018",
+        "release_date": "30 Sep, 2019",
         "release_year": null,
         "semantic_condition": {
           "ai_condition": "taste_subject_include_controls_purchase_family",
           "base_appids": [
-            "747360"
+            "1038280"
           ],
           "requires_ai_base_support": false
         },
-        "short_description": "Embark on a terrifying adventure of a priest accused of murdering an altar boy. Gray Dawn is a psychological thriller infused with religious elements and combines story-driven quests with an artistic experience.",
-        "title": "Gray Dawn"
+        "short_description": "Nobodies is a puzzle-filled point-and-click adventure in which you must cover up government-sanctioned assassinations. Hide the bodies, destroy the evidence, and leave no trace you were ever there. They do the dirty work. You clean it up.",
+        "title": "Nobodies: Murder Cleaner"
       },
-      "submission_path": "data/ai_inbox/deep_lite/results/40d6eef799903f42ae4e4552a3060cd118403c6ebbf34f51b14c85e0425d1c00.json",
-      "taste_fingerprint": "4506bf79072b95af7c373e61d3bbeb651d19e8e670b1b6a8308c007c36b9c1c1",
-      "taste_subject_key": "App_747360",
-      "title": "Gray Dawn",
-      "work_id": "f88d5e8d07e8feaf66996b94a3b82c02c65a679d64b1b121953ea1327774423c"
+      "submission_path": "data/ai_inbox/deep_lite/results/6c08858cf5ace99d1d54df328d4f19f4761bfe093698aa7d50b0d8de0e65bfda.json",
+      "taste_fingerprint": "abe939e9200c3531c2f601430a974f5ac504284d0919dff023bdb52995622e3e",
+      "taste_subject_key": "App_1038280",
+      "title": "Nobodies: Murder Cleaner",
+      "work_id": "b95d1b9358d81923ed4a1ae5e409ef15a194047d2af76b53963f192e6cd88fb9"
     },
     {
-      "appid": "909660",
-      "authorization_id": "9a02c341db60fab32887c8748f064532a3a337aa6966abaadbda1a3853e20109",
-      "candidate_context_sha256": "829f612c8422f0d0c6201b4f7b6b3804a9c1c7a3f6b26bd6549611fdc7f30cbc",
-      "dossier_content_sha256": "5dd3effffdb9a8db8203e31f5f36b948480534c88a51063be79bc12d6cc8d636",
-      "dossier_path": "data/cache/dossier_v3/App_909660--9cc2ca2bab52146edf7f998a9413a20fadcef797f2480be0aba75aa290b6a993.json",
-      "family_id": "game:909660",
-      "item_id": "abfb590a6c686835c317a2e73f2657b35b34b535c77afb68776a17f19d287667",
+      "appid": "1049410",
+      "authorization_id": "59de909703488d44dfb31978999cc8547742d2214f9719aaf3920b8d4c687668",
+      "candidate_context_sha256": "bb67c6fc1a551a344816ca92659c493643c019c60ad5d355ab63df72757eac62",
+      "dossier_content_sha256": "9c66efe370fa85ba6db322fc5208f1987e38d6dd55258fe74e91fe589e4e5760",
+      "dossier_path": "data/cache/dossier_v3/App_1049410--9cc2ca2bab52146edf7f998a9413a20fadcef797f2480be0aba75aa290b6a993.json",
+      "family_id": "game:1049410",
+      "item_id": "be629b243c4be394684626036d0bb6ef6706f8183ba2289e7aff823428c53587",
+      "profile_pin_sha256": "2cce9bb7344c5572e1e8a33677df4aadad322d309851abf667dce086c9f15388",
+      "profile_semantic_sha256": "737d0b32eae87b419e248aa0c61d9b91a9b01a7fdb7fb3853e736ea4e14d2061",
+      "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
+      "semantic_input": {
+        "bundle_members": [],
+        "core_fit_count": 0,
+        "fit_tags": [
+          "Singleplayer"
+        ],
+        "release_date": "5 Nov, 2020",
+        "release_year": null,
+        "semantic_condition": {
+          "ai_condition": "taste_subject_include_controls_purchase_family",
+          "base_appids": [
+            "1049410"
+          ],
+          "requires_ai_base_support": false
+        },
+        "short_description": "Perception is reality. In this mind-bending first-person puzzler, you escape a surreal dream world through solving impossible puzzles using the ambiguity of depth and perspective.",
+        "title": "Superliminal"
+      },
+      "submission_path": "data/ai_inbox/deep_lite/results/be629b243c4be394684626036d0bb6ef6706f8183ba2289e7aff823428c53587.json",
+      "taste_fingerprint": "8853c5bdeca52d816c0fe19b8e589c28f91aa8622763b84e9aae3969104ddda0",
+      "taste_subject_key": "App_1049410",
+      "title": "Superliminal",
+      "work_id": "730ea452a0496027cff28f54318f069a365f6bd98dda1bcaad54ef24f4fa6b3d"
+    },
+    {
+      "appid": "1048100",
+      "authorization_id": "4b49cacc8dc78decb7b9b59888010dbb43743a0de9898bf63d006c6cc71d2dbd",
+      "candidate_context_sha256": "87049696657c6340c8e3df6851a791eb4db957e536b988b18507bea3602231b7",
+      "dossier_content_sha256": "c957e9f518641f0f5bbc99dbe40f574eac9922ccff9e704ef7d9e17f5f16903f",
+      "dossier_path": "data/cache/dossier_v3/App_1048100--9cc2ca2bab52146edf7f998a9413a20fadcef797f2480be0aba75aa290b6a993.json",
+      "family_id": "game:1048100",
+      "item_id": "6cb3194c5d9bf9a932fc27731462638b96c5cd6351e6d43f3544b9e9fbe8ad01",
+      "profile_pin_sha256": "2cce9bb7344c5572e1e8a33677df4aadad322d309851abf667dce086c9f15388",
+      "profile_semantic_sha256": "737d0b32eae87b419e248aa0c61d9b91a9b01a7fdb7fb3853e736ea4e14d2061",
+      "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
+      "semantic_input": {
+        "bundle_members": [],
+        "core_fit_count": 1,
+        "fit_tags": [
+          "Action",
+          "Stealth"
+        ],
+        "release_date": "7 Aug, 2019",
+        "release_year": null,
+        "semantic_condition": {
+          "ai_condition": "taste_subject_include_controls_purchase_family",
+          "base_appids": [
+            "1048100"
+          ],
+          "requires_ai_base_support": false
+        },
+        "short_description": "Peekaboo — Hide & Seek Online. \r\nPlayers are divided into two teams: props and hunters.\r\nProps take the form of objects and adopt their physical properties, and hunters are trying with all their might to find them.",
+        "title": "Peekaboo"
+      },
+      "submission_path": "data/ai_inbox/deep_lite/results/6cb3194c5d9bf9a932fc27731462638b96c5cd6351e6d43f3544b9e9fbe8ad01.json",
+      "taste_fingerprint": "42de3d3d5eb982e272d94a6308b1dc8148b15f5cf7dffd277db1f9ae7dbc168f",
+      "taste_subject_key": "App_1048100",
+      "title": "Peekaboo",
+      "work_id": "d28d3a1a6a917f2dce29469fd19ae1658fd6545a30e961795c6bc15f90b65ce6"
+    },
+    {
+      "appid": "1101450",
+      "authorization_id": "6b9aa99e6fc3e0a49b9cf860bfe70a1a0d057468376c66ac671c7eee37f8dcde",
+      "candidate_context_sha256": "16295cbed95a080a0602e4b32d55ad5fb00ca58bec3629e31b8b5d8921489b48",
+      "dossier_content_sha256": "b79c4fa96556b25b74afe6bb91b895f13e32f8dc1997ca29bf32c541eb7af213",
+      "dossier_path": "data/cache/dossier_v3/App_1101450--cfd7ca0667c11c345d896d434a1ae590800c39f990616368f049640672c44bac.json",
+      "family_id": "game:1101450",
+      "item_id": "21598f2ec70bc6d35c35f11718dca549410164959f3de473ac46ba4ae2d2a260",
+      "profile_pin_sha256": "2cce9bb7344c5572e1e8a33677df4aadad322d309851abf667dce086c9f15388",
+      "profile_semantic_sha256": "737d0b32eae87b419e248aa0c61d9b91a9b01a7fdb7fb3853e736ea4e14d2061",
+      "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
+      "semantic_input": {
+        "bundle_members": [],
+        "core_fit_count": 0,
+        "fit_tags": [
+          "Action"
+        ],
+        "release_date": "13 Aug, 2019",
+        "release_year": null,
+        "semantic_condition": {
+          "ai_condition": "taste_subject_include_controls_purchase_family",
+          "base_appids": [
+            "1101450"
+          ],
+          "requires_ai_base_support": false
+        },
+        "short_description": "Together the full picture of all the lovely beast ladies with your own hands, play Yakyuken with them, collect their portraits. Hope you have a relaxing and enjoyable game time:)",
+        "title": "Miss Neko"
+      },
+      "submission_path": "data/ai_inbox/deep_lite/results/21598f2ec70bc6d35c35f11718dca549410164959f3de473ac46ba4ae2d2a260.json",
+      "taste_fingerprint": "65dfae7aa627607a40efcc328115ce7a39c5e55d8799c6e4e109672f65386eaf",
+      "taste_subject_key": "App_1101450",
+      "title": "Miss Neko",
+      "work_id": "ab069eb1f08ce82176cc638c9cdf617aff7398fdc9895b6c63303e190263fc30"
+    },
+    {
+      "appid": "1101930",
+      "authorization_id": "66e818f7942ca9afe222fcbe008b9696c584af85b46840ae8a01c7d89499a53b",
+      "candidate_context_sha256": "dc1c830cfb48a55c635907644d2b543edea9bff00be1eb48f0cc6b33a9384f7c",
+      "dossier_content_sha256": "374762387ff75a7796741f36cc8fbdef48875de1d01e338c15bed8efc9a224dd",
+      "dossier_path": "data/cache/dossier_v3/App_1101930--cfd7ca0667c11c345d896d434a1ae590800c39f990616368f049640672c44bac.json",
+      "family_id": "game:1101930",
+      "item_id": "c74d0f92946581d84dfd21841be7288e3ca82e11450c61f500472859e2536f21",
+      "profile_pin_sha256": "2cce9bb7344c5572e1e8a33677df4aadad322d309851abf667dce086c9f15388",
+      "profile_semantic_sha256": "737d0b32eae87b419e248aa0c61d9b91a9b01a7fdb7fb3853e736ea4e14d2061",
+      "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
+      "semantic_input": {
+        "bundle_members": [],
+        "core_fit_count": 2,
+        "fit_tags": [
+          "Choices Matter",
+          "Horror"
+        ],
+        "release_date": "9 Jul, 2019",
+        "release_year": null,
+        "semantic_condition": {
+          "ai_condition": "taste_subject_include_controls_purchase_family",
+          "base_appids": [
+            "1101930"
+          ],
+          "requires_ai_base_support": false
+        },
+        "short_description": "At the heart of the action are a twelve-year-old Kenneth and his younger sister Esme, children of the Murphy family, who hit the trail of a mysterious monster following series of entangled events.",
+        "title": "Monsters of Little Haven"
+      },
+      "submission_path": "data/ai_inbox/deep_lite/results/c74d0f92946581d84dfd21841be7288e3ca82e11450c61f500472859e2536f21.json",
+      "taste_fingerprint": "1e12f8a871e278b784e856cf5e66196f565c0cc0584452f8ec221ba3bfb659ef",
+      "taste_subject_key": "App_1101930",
+      "title": "Monsters of Little Haven",
+      "work_id": "b2317d5fb7c94468f46be2a600970f3ce26b86d11de894ee97225ce1bab727bc"
+    },
+    {
+      "appid": "1096530",
+      "authorization_id": "c072fd7c1ad5558c0c07e8f0fb05b1d6ba44dc092aa8a573a33852eafb6d6bf9",
+      "candidate_context_sha256": "899f57c2854b567407388fe9b82d1f00a91e5b4158c8ad502d18597599f75b92",
+      "dossier_content_sha256": "2a951533e9296bc8f8d2ba1e34109d21281ee9c7bc84dfba46b29e5a8a36b219",
+      "dossier_path": "data/cache/dossier_v3/App_1096530--cfd7ca0667c11c345d896d434a1ae590800c39f990616368f049640672c44bac.json",
+      "family_id": "game:1096530",
+      "item_id": "d9641d6aa58ed3c4e1eac34dd7cf9ee4f75af5226ab9ef0e15e5736bcf58576a",
       "profile_pin_sha256": "2cce9bb7344c5572e1e8a33677df4aadad322d309851abf667dce086c9f15388",
       "profile_semantic_sha256": "737d0b32eae87b419e248aa0c61d9b91a9b01a7fdb7fb3853e736ea4e14d2061",
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -2419,32 +2656,136 @@
         "bundle_members": [],
         "core_fit_count": 3,
         "fit_tags": [
-          "Narrative",
-          "Open World",
+          "Adventure",
+          "Choices Matter",
+          "Fantasy",
           "RPG",
           "Story Rich"
         ],
-        "release_date": "5 Oct, 2021",
+        "release_date": "27 May, 2021",
         "release_year": null,
         "semantic_condition": {
           "ai_condition": "taste_subject_include_controls_purchase_family",
           "base_appids": [
-            "909660"
+            "1096530"
           ],
           "requires_ai_base_support": false
         },
-        "short_description": "Embark on a perilous journey across a realm forsaken by the gods and devastated by an arcane cataclysm. Lead a traveling company through a harsh, unforgiving world where survival is never guaranteed in Vagrus, an award-winning turn-based post-apocalyptic fantasy RPG.",
-        "title": "Vagrus - The Riven Realms"
+        "short_description": "Roll for initiative, take attacks of opportunity, manage player location and the verticality of the battle field in this Turn-Based Tactical RPG based on the SRD 5.1 Ruleset. In Solasta, you make the choices, dice decide your destiny.",
+        "title": "Solasta: Crown of the Magister"
       },
-      "submission_path": "data/ai_inbox/deep_lite/results/abfb590a6c686835c317a2e73f2657b35b34b535c77afb68776a17f19d287667.json",
-      "taste_fingerprint": "50b33a84654af99326b8b8d9a63f7566fd137f4b8fc5e6788001583979c09c89",
-      "taste_subject_key": "App_909660",
-      "title": "Vagrus - The Riven Realms",
-      "work_id": "6a9e4443fe99d3f63c3d2148e64ab2c227fcf506c0536cfbd2cab8052da222c9"
+      "submission_path": "data/ai_inbox/deep_lite/results/d9641d6aa58ed3c4e1eac34dd7cf9ee4f75af5226ab9ef0e15e5736bcf58576a.json",
+      "taste_fingerprint": "6d3b715e70af2d3ae2d9f7f2b294e94f25985af27607f309a61741fc2bf35637",
+      "taste_subject_key": "App_1096530",
+      "title": "Solasta: Crown of the Magister",
+      "work_id": "30bba2b8633b5e8a6db767fc3c059807cd0c70c90b4070370ebcd1e546a7985a"
+    },
+    {
+      "appid": "12360",
+      "authorization_id": "a8dc386c581fd686cd37cfe123acacc6467efef73e8801bd6804d50c270000f9",
+      "candidate_context_sha256": "3f5353ddcf922ef7b74c839a971196bbc48e8d7c1ef7f82d1fdd277fafa906ad",
+      "dossier_content_sha256": "87bd8291ed48823b3f883d5cdeff3d498d43a25a5c1453883783201913271a0a",
+      "dossier_path": "data/cache/dossier_v3/App_12360--9cc2ca2bab52146edf7f998a9413a20fadcef797f2480be0aba75aa290b6a993.json",
+      "family_id": "game:12360",
+      "item_id": "c211bdb88bb2c53b981eaab324066cf216dcce830b42ffb16f46d794d9844589",
+      "profile_pin_sha256": "2cce9bb7344c5572e1e8a33677df4aadad322d309851abf667dce086c9f15388",
+      "profile_semantic_sha256": "737d0b32eae87b419e248aa0c61d9b91a9b01a7fdb7fb3853e736ea4e14d2061",
+      "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
+      "semantic_input": {
+        "bundle_members": [],
+        "core_fit_count": 0,
+        "fit_tags": [
+          "Action"
+        ],
+        "release_date": "26 Aug, 2008",
+        "release_year": null,
+        "semantic_condition": {
+          "ai_condition": "taste_subject_include_controls_purchase_family",
+          "base_appids": [
+            "12360"
+          ],
+          "requires_ai_base_support": false
+        },
+        "short_description": "Ready for the aggressive, adrenaline-filled ride that leaves you breathless? FlatOut: Ultimate Carnage Collector's Edition is all about destructive action. With carnage modes like the Deathmatch derby, Carnage Race and Head-on races are pure wreck-filled, adrenaline-pumping rides of maximum mayhem.",
+        "title": "FlatOut: Ultimate Carnage Collector's Edition"
+      },
+      "submission_path": "data/ai_inbox/deep_lite/results/c211bdb88bb2c53b981eaab324066cf216dcce830b42ffb16f46d794d9844589.json",
+      "taste_fingerprint": "afd0d808a1156dd29087331bcf7b99cfb86459665dbf55907861872f2d5fe195",
+      "taste_subject_key": "App_12360",
+      "title": "FlatOut: Ultimate Carnage Collector's Edition",
+      "work_id": "5a0de04512e825902b7fcdf5938a59a5b1d10f2a769a0da6ab9d92c15516d721"
+    },
+    {
+      "appid": "1835240",
+      "authorization_id": "4400f8883140291ca6dd96b65a3ccd0fc122b1720daf11fb5ec993a25e3378c3",
+      "candidate_context_sha256": "80eb9ed424fa0b305c731be89a322f9a4af74e1a1098ceae1bdbd88a5cf13671",
+      "dossier_content_sha256": "41670f34e68e3c94a9e39bebc9bd3c47e6a237629e529d865a8b5e2b423e9043",
+      "dossier_path": "data/cache/dossier_v3/App_1835240--cfd7ca0667c11c345d896d434a1ae590800c39f990616368f049640672c44bac.json",
+      "family_id": "game:1835240",
+      "item_id": "d390b1050f99d2e62e72470f6b17022a1abd9ddc8f437056cf521ae0b0d939b3",
+      "profile_pin_sha256": "2cce9bb7344c5572e1e8a33677df4aadad322d309851abf667dce086c9f15388",
+      "profile_semantic_sha256": "737d0b32eae87b419e248aa0c61d9b91a9b01a7fdb7fb3853e736ea4e14d2061",
+      "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
+      "semantic_input": {
+        "bundle_members": [],
+        "core_fit_count": 1,
+        "fit_tags": [
+          "Hack and Slash"
+        ],
+        "release_date": "28 Feb, 2024",
+        "release_year": null,
+        "semantic_condition": {
+          "ai_condition": "taste_subject_include_controls_purchase_family",
+          "base_appids": [
+            "1835240"
+          ],
+          "requires_ai_base_support": false
+        },
+        "short_description": "Spiritfall is a fast-paced Action Roguelite with combat inspired by Platform Fighters. Slash, smash, launch, and wall-splat a multitude of enemies using an ever-changing arsenal of divine powers.",
+        "title": "Spiritfall"
+      },
+      "submission_path": "data/ai_inbox/deep_lite/results/d390b1050f99d2e62e72470f6b17022a1abd9ddc8f437056cf521ae0b0d939b3.json",
+      "taste_fingerprint": "020f38969cd1d0eac3b61468a98ed38ce6c8ede16ea14977a4539c5e8d8b619f",
+      "taste_subject_key": "App_1835240",
+      "title": "Spiritfall",
+      "work_id": "041334f7e9d8bea62eff2d1fa21a8367523b69aa0d08e8ebb04533f8b2a68770"
+    },
+    {
+      "appid": "2990",
+      "authorization_id": "fec67bc54d5026a9ef84af3885e7bfdce7c0f6c001a84ba48c011a39865edf72",
+      "candidate_context_sha256": "e5f5e541dad35fb39495fe02738e04c83c66e029b3c940668e95e1ae6aeff301",
+      "dossier_content_sha256": "51c212e8bb03cb2901399ba431c8f626facea795e1e1b0b22379e665f7a9f0e8",
+      "dossier_path": "data/cache/dossier_v3/App_2990--cfd7ca0667c11c345d896d434a1ae590800c39f990616368f049640672c44bac.json",
+      "family_id": "game:2990",
+      "item_id": "0e44aa9db39f12fd5353bc95c6ae8990435fbdfa46dbd5db74860c0ee86ffa6a",
+      "profile_pin_sha256": "2cce9bb7344c5572e1e8a33677df4aadad322d309851abf667dce086c9f15388",
+      "profile_semantic_sha256": "737d0b32eae87b419e248aa0c61d9b91a9b01a7fdb7fb3853e736ea4e14d2061",
+      "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
+      "semantic_input": {
+        "bundle_members": [],
+        "core_fit_count": 0,
+        "fit_tags": [],
+        "release_date": "13 Dec, 2011",
+        "release_year": null,
+        "semantic_condition": {
+          "ai_condition": "taste_subject_include_controls_purchase_family",
+          "base_appids": [
+            "2990"
+          ],
+          "requires_ai_base_support": false
+        },
+        "short_description": "Experience the drive of your life as you throw yourself around on and off the track causing fences to shatter, tyre walls explode, water tanks and barrels fly across the track into other cars.",
+        "title": "FlatOut 2"
+      },
+      "submission_path": "data/ai_inbox/deep_lite/results/0e44aa9db39f12fd5353bc95c6ae8990435fbdfa46dbd5db74860c0ee86ffa6a.json",
+      "taste_fingerprint": "0bcb989e74325551d515637b98f28d9b79cb31c2fbffaff5cbedc1ceb4bb7406",
+      "taste_subject_key": "App_2990",
+      "title": "FlatOut 2",
+      "work_id": "0db2ec21c08275d112730087acfa7a70c939641606b936255d99a58a8dcad1d3"
     }
   ],
-  "manual_manifest_id": "8ed77081a16d2c821ad59dc025e7594bc68da830214941d61e6035440b4b35f9",
-  "manual_submission_path": "data/ai_inbox/deep_lite/results/batch_8ed77081a16d2c821ad59dc025e7594bc68da830214941d61e6035440b4b35f9.json",
+  "manual_manifest_id": "4ac381a5a8e305aa29cd3ee39136283daea1181ef764b45a09c34e1a9d802124",
+  "manual_submission_path": "data/ai_inbox/deep_lite/results/batch_4ac381a5a8e305aa29cd3ee39136283daea1181ef764b45a09c34e1a9d802124.json",
   "mode": "production_active",
   "profile_pin": {
     "authority": "github_pre_semantic_immutable_live_profile",
@@ -2503,12 +2844,6 @@
       "fit_points": 42.93333333333333,
       "source": "accepted_lite",
       "title": "CONTROL Ultimate Edition"
-    },
-    {
-      "anchor_id": "lite:a011d4b387b2d0a0c605e1ebe383b889b322139bac3308f24c198aa5957a3da9",
-      "fit_points": 42.7,
-      "source": "accepted_lite",
-      "title": "RoboCop: Rogue City"
     },
     {
       "anchor_id": "lite:b2c2074ca6a64c7395e90af5c9bd9d7f622a08f1d629f13824db65243be377f9",
@@ -2613,12 +2948,6 @@
       "title": "Nine Parchments"
     },
     {
-      "anchor_id": "lite:784213f79e4030769253f947d74d7eaae62cd1ef56be0691f65cc2e3894191a4",
-      "fit_points": 39.65980392156863,
-      "source": "accepted_lite",
-      "title": "Ship of Fools"
-    },
-    {
       "anchor_id": "lite:7f75f6086c7c2cdaaf3e16c7673a1ef389e13aa6ae9fd8a822b43d567b8a54d9",
       "fit_points": 39.65294117647059,
       "source": "accepted_lite",
@@ -2697,12 +3026,6 @@
       "title": "Prototype"
     },
     {
-      "anchor_id": "lite:72e2848f138e8aa5742bd8560f516a1a163c2ec24e2378505e9f3f77a1e0a064",
-      "fit_points": 39.19791666666667,
-      "source": "accepted_lite",
-      "title": "Another Crab's Treasure"
-    },
-    {
       "anchor_id": "lite:48e78c8452425886443df4fcf49f62ce0a763a70df1dd591a974f8a0df5283b6",
       "fit_points": 39.19583333333334,
       "source": "accepted_lite",
@@ -2725,6 +3048,18 @@
       "fit_points": 39.18169934640523,
       "source": "accepted_lite",
       "title": "Hollow Knight"
+    },
+    {
+      "anchor_id": "lite:28501ef4923e7ee9d47911ea67608b91c635a59cf17b28c41dc1915440ad676d",
+      "fit_points": 39.17941176470589,
+      "source": "accepted_lite",
+      "title": "Blasphemous 2"
+    },
+    {
+      "anchor_id": "lite:ce82558ecf44176ae9c35f721e2dd5f1125e0be900178516af94180c0df642e7",
+      "fit_points": 39.17941176470589,
+      "source": "accepted_lite",
+      "title": "Laika: Aged Through Blood"
     },
     {
       "anchor_id": "lite:5a27e710590a54a077047b74795767e06a981a7ec159e66b48c4f895007511df",
@@ -2799,34 +3134,16 @@
       "title": "What Lies in the Multiverse"
     },
     {
-      "anchor_id": "lite:b6b0dbc839b639c5dafbaf0fc0dabbac4cfc8d325685e3f43420d68c43c7093f",
-      "fit_points": 38.719607843137254,
-      "source": "accepted_lite",
-      "title": "Bionic Bay"
-    },
-    {
       "anchor_id": "lite:3ef5d0326c7580490da722f4724d3fd66f87a72c333a815a6fef5967d8537636",
       "fit_points": 38.70588235294118,
       "source": "accepted_lite",
       "title": "L.A. Noire"
     },
     {
-      "anchor_id": "lite:14c67d9875c14fc4fed1192aa9b2b5d43d1613fe3d36927c710a41be7173729c",
-      "fit_points": 38.68169934640523,
-      "source": "accepted_lite",
-      "title": "FlatOut: Ultimate Carnage Collector's Edition"
-    },
-    {
       "anchor_id": "lite:fcac14ed94ad163e40a0e05ee814a0938e0ba1b52caf31a12c52e89b85a5a3e9",
       "fit_points": 38.66960784313726,
       "source": "accepted_lite",
       "title": "Gas Guzzlers Extreme"
-    },
-    {
-      "anchor_id": "lite:6491fc34028ff166c97fd83ce7473bbb479c66d2feacc63a5896642e82479290",
-      "fit_points": 38.65751633986929,
-      "source": "accepted_lite",
-      "title": "FlatOut 2"
     },
     {
       "anchor_id": "lite:6ee77dae56fcbc3d89769a32820f570d942b5bfe24b15f02dd7cae6794ed9cbb",
@@ -2875,12 +3192,6 @@
       "fit_points": 38.43333333333334,
       "source": "accepted_lite",
       "title": "KILL KNIGHT"
-    },
-    {
-      "anchor_id": "lite:6ccc98b33bfc03c1abd865f11ffdb6cb5427092b5a03a70c67fbfe5ca245acc9",
-      "fit_points": 38.425000000000004,
-      "source": "accepted_lite",
-      "title": "Spiritfall"
     },
     {
       "anchor_id": "lite:3048e7d809264baa9743addb2ca11fa70507963ed5458b144a2269d448e64fd0",
@@ -2967,12 +3278,6 @@
       "title": "The Planet Crafter"
     },
     {
-      "anchor_id": "lite:57bc4d253ad2b90e6f830ced2948cf5737da646243eb226db9d628fd63df0f1c",
-      "fit_points": 37.962500000000006,
-      "source": "accepted_lite",
-      "title": "DREDGE"
-    },
-    {
       "anchor_id": "lite:c27dfbd814f39d1e5c9d1abfafa80aa4d42f923e33134b4ae858e4e51e2c1a9a",
       "fit_points": 37.95,
       "source": "accepted_lite",
@@ -2983,12 +3288,6 @@
       "fit_points": 37.88235294117647,
       "source": "accepted_lite",
       "title": "Blasphemous"
-    },
-    {
-      "anchor_id": "lite:94d4ecb3753fccaf7fa081034ed54899ceba09c31ff7542f3fb7dc627c9d1d59",
-      "fit_points": 37.84950980392156,
-      "source": "accepted_lite",
-      "title": "HunterX"
     },
     {
       "anchor_id": "lite:0ebf638b9af85be37a429b80b5c8adac50d8e031fb168149ec1459d588ad51f9",
@@ -3237,10 +3536,22 @@
       "title": "Karate Survivor"
     },
     {
+      "anchor_id": "lite:896af92ca7fba1581883a8f8ed059d421aef0626a7fcec45e644584bfd4df6aa",
+      "fit_points": 36.24497549019608,
+      "source": "accepted_lite",
+      "title": "Super Meat Boy"
+    },
+    {
       "anchor_id": "lite:eca5390f37a6b1c25ad28ee4e7dbe1c9d9689346098db41e5baab75b26766bf4",
       "fit_points": 36.22720588235295,
       "source": "accepted_lite",
       "title": "Shogun Showdown"
+    },
+    {
+      "anchor_id": "lite:33cfc97c1da7cd6f3aaa2a480c6ce69c5027d5d0d3855551ca64a0f260f9fe0f",
+      "fit_points": 36.20943627450981,
+      "source": "accepted_lite",
+      "title": "Into the Breach"
     },
     {
       "anchor_id": "lite:c4b53010d2fc65fe53adf7e0f6f1777594afe7ee6d7b97b68147efa63ad60862",
@@ -3319,6 +3630,12 @@
       "fit_points": 35.97916666666667,
       "source": "accepted_lite",
       "title": "Emissary Zero"
+    },
+    {
+      "anchor_id": "lite:4211d1ec8cfb94312d1fc1e58043e8f0645fb0f560351d32f4c24230bbc99cd8",
+      "fit_points": 35.97708333333334,
+      "source": "accepted_lite",
+      "title": "Hell Clock"
     },
     {
       "anchor_id": "lite:e5119c550bfae1940c0e680ff24dd55380dd7c04c495abd43c7c98f2767000a0",
@@ -3471,12 +3788,6 @@
       "title": "Strange Horticulture"
     },
     {
-      "anchor_id": "lite:96a1617f4737ce0cad426d32544187d70618ccfcfd7d3270fd0d44eef7443ec1",
-      "fit_points": 35.091666666666676,
-      "source": "accepted_lite",
-      "title": "Nobodies: Murder Cleaner"
-    },
-    {
       "anchor_id": "lite:c0dcad21f3afeb9567f7f566ff6c9a9a99d6a2a380e0e2a2213ab47c609da583",
       "fit_points": 35.08333333333334,
       "source": "accepted_lite",
@@ -3493,6 +3804,12 @@
       "fit_points": 35.02058823529413,
       "source": "accepted_lite",
       "title": "Monster Hunter Stories"
+    },
+    {
+      "anchor_id": "lite:cff64dd1306bc58caf9dac8db5b7ffa536f8f2e024bb99c89a8d8b757b4c0c22",
+      "fit_points": 35.010294117647064,
+      "source": "accepted_lite",
+      "title": "Propagation: Paradise Hotel"
     },
     {
       "anchor_id": "lite:8ae81234080720dc43c1316e656f7edc49bac84b2d054d312329575f20e40cd9",
@@ -3585,12 +3902,6 @@
       "title": "shapez"
     },
     {
-      "anchor_id": "lite:05de1c418e386614a72c521d5133fb8f484abeb410044a380ff42d9ea588d524",
-      "fit_points": 34.279411764705884,
-      "source": "accepted_lite",
-      "title": "Hardspace: Shipbreaker"
-    },
-    {
       "anchor_id": "lite:b432dcb23fc71e1bb5c8f6b2d9c750d18401eb81656e63d90bd02411e5c964e1",
       "fit_points": 34.258823529411764,
       "source": "accepted_lite",
@@ -3657,12 +3968,6 @@
       "title": "Rum & Gun"
     },
     {
-      "anchor_id": "lite:89a1d2171fc17306960f3beae2440d3f9689d2a889be6c6c8663bdc9ff98e2bd",
-      "fit_points": 33.94583333333334,
-      "source": "accepted_lite",
-      "title": "Lamentum"
-    },
-    {
       "anchor_id": "lite:afe80742bdbd8b0a9cd2e07e8d4fb969ae7e865b21e02386203008f077017eb5",
       "fit_points": 33.94166666666667,
       "source": "accepted_lite",
@@ -3727,12 +4032,6 @@
       "fit_points": 33.76470588235294,
       "source": "accepted_lite",
       "title": "Viewfinder"
-    },
-    {
-      "anchor_id": "lite:98d9d118bc30972edaa9387c4de65332eb9893acfc1628aaa8ae2a1afbaa8fb7",
-      "fit_points": 33.76470588235294,
-      "source": "accepted_lite",
-      "title": "Superliminal"
     },
     {
       "anchor_id": "lite:47cf7a6a4eef89d17578ede23c02f1c98c94d08f304e9e0413b9ea7be7cc033f",
@@ -3819,40 +4118,16 @@
       "title": "Syberia II"
     },
     {
-      "anchor_id": "lite:56d4d5b663c1f30bbb40e8f63fa87d5a32bad6c035bb7d057de1ad81a671a0be",
-      "fit_points": 33.398519736842104,
-      "source": "accepted_lite",
-      "title": "Eternal Threads"
-    },
-    {
       "anchor_id": "lite:a72193c173713e12108d879f1c5edd6a42ab77de5e8ea1b93982fed5053e5cdd",
       "fit_points": 33.381249999999994,
       "source": "accepted_lite",
       "title": "Mama's Sleeping Angels"
     },
     {
-      "anchor_id": "lite:637fa75e40bfe31c40a531aaca041213cf437cf17245ee64ef39e2ede12f7027",
-      "fit_points": 33.38009868421052,
-      "source": "accepted_lite",
-      "title": "Bendy and the Dark Revival"
-    },
-    {
       "anchor_id": "lite:ac9902b63fffa916b9cd32be08096821046abffec1278abbfecbd2b58b7f5df2",
       "fit_points": 33.37894736842105,
       "source": "accepted_lite",
       "title": "Bendy and the Ink Machine"
-    },
-    {
-      "anchor_id": "lite:cc68287bd9b6c9ebf668e0c4ac3935bc4e8b3f10c58cc1c46431be8d683480a6",
-      "fit_points": 33.27916666666667,
-      "source": "accepted_lite",
-      "title": "Before Your Eyes"
-    },
-    {
-      "anchor_id": "lite:2c85d4627b1644e2cd4b6cbf843573613ba5f8cb4252dc18d8d2fd1a7db3f0ef",
-      "fit_points": 33.27552083333334,
-      "source": "accepted_lite",
-      "title": "A Monster's Expedition"
     },
     {
       "anchor_id": "lite:32a78513839c74e88186e5a45d2fee36953332c6b8a846b1e1636f4fdc6af7db",
@@ -3933,12 +4208,6 @@
       "title": "Gloomhaven"
     },
     {
-      "anchor_id": "lite:6a1738db971601df58dd04d82b8353369dc3e192b0a0f17dea98948b8a006668",
-      "fit_points": 32.890789473684215,
-      "source": "accepted_lite",
-      "title": "Solasta: Crown of the Magister"
-    },
-    {
       "anchor_id": "lite:84fa372e9411cc8c160ee9bca70250b480d6afa9ce5ea382831733105067c566",
       "fit_points": 32.890789473684215,
       "source": "accepted_lite",
@@ -3961,6 +4230,12 @@
       "fit_points": 32.872368421052634,
       "source": "accepted_lite",
       "title": "Necrosmith"
+    },
+    {
+      "anchor_id": "lite:68aaf24867672fd68e1c8cc92969fde3f6f2b5fcc4f1fc057c5dcb04c015e50d",
+      "fit_points": 32.86776315789474,
+      "source": "accepted_lite",
+      "title": "Scarlet Tower"
     },
     {
       "anchor_id": "lite:9ff3c20cfab6f6ab5dd09b1ea6bc1d99e25bfa8814e7e1bc6999145ba22c18ae",
@@ -4041,12 +4316,6 @@
       "title": "The Beast Inside"
     },
     {
-      "anchor_id": "lite:158cc8536f8816a3671e30b2ad1811835feb89421300fca408998d5d5a6045d5",
-      "fit_points": 32.416959064327486,
-      "source": "accepted_lite",
-      "title": "Lust from Beyond"
-    },
-    {
       "anchor_id": "lite:4f2a8916242b108c72caa799a158d7763ba9ae27cfd34676c61e52ceeeee76fe",
       "fit_points": 32.41286549707603,
       "source": "accepted_lite",
@@ -4107,10 +4376,10 @@
       "title": "Amnesia: Rebirth"
     },
     {
-      "anchor_id": "lite:3f316b5aafb6ed27472288796bb5e8e7918a023c42316838d4b31d1faa5aee77",
-      "fit_points": 32.20818713450292,
+      "anchor_id": "lite:40d6eef799903f42ae4e4552a3060cd118403c6ebbf34f51b14c85e0425d1c00",
+      "fit_points": 32.2,
       "source": "accepted_lite",
-      "title": "Blair Witch"
+      "title": "Gray Dawn"
     },
     {
       "anchor_id": "lite:fe6f5e3414784c93f25fcb263ddf77203b1ddbc82fbda3ca07d49a55e49eae10",
@@ -4233,6 +4502,12 @@
       "title": "Tropico 4"
     },
     {
+      "anchor_id": "lite:2010277fc52df12a605e5558bbc9e34c57490debbe52fcdea02c062edfd802a5",
+      "fit_points": 31.35672514619883,
+      "source": "accepted_lite",
+      "title": "Settlement Survival"
+    },
+    {
       "anchor_id": "lite:8df34f89ec55782464565f86a6a49910b55781e0976f8c373f22034bc93013d8",
       "fit_points": 31.340350877192982,
       "source": "accepted_lite",
@@ -4251,10 +4526,10 @@
       "title": "Dead Age"
     },
     {
-      "anchor_id": "lite:8f5ff0fe33ec8524d8b11b2cd9ac3765486fef0c4391de2de22bfea281525da9",
-      "fit_points": 31.100493421052633,
+      "anchor_id": "lite:930cee1b944a52de25a1cb7615167f10a4f599a75e39cfcee189cdf52eba03d0",
+      "fit_points": 31.103371710526318,
       "source": "accepted_lite",
-      "title": "The Coma 2: Vicious Sisters"
+      "title": "Home Behind 2"
     },
     {
       "anchor_id": "lite:67e40762a221f809e4d106f427bd95a2d7e56ddc9e2f94902ab130441b61d70d",
@@ -4273,6 +4548,12 @@
       "fit_points": 31.04561403508772,
       "source": "accepted_lite",
       "title": "CASE: Animatronics"
+    },
+    {
+      "anchor_id": "lite:bf313c5d74ae6c74ad2e457901bbcc942f02bfeb6d9236561bc922c6c53b9a44",
+      "fit_points": 31.043119517543857,
+      "source": "accepted_lite",
+      "title": "Emily Wants to Play Too"
     },
     {
       "anchor_id": "lite:a7e71f3738f9656a345b9b3bed2d60160274d3d149587b7ebe646583975d4049",
@@ -4303,6 +4584,18 @@
       "fit_points": 30.947368421052634,
       "source": "accepted_lite",
       "title": "Scorn"
+    },
+    {
+      "anchor_id": "lite:dd4e31f80484d548628ca459986943408d4891d54b3c48465413067bae8b081e",
+      "fit_points": 30.94191033138402,
+      "source": "accepted_lite",
+      "title": "ZERO PROTOCOL"
+    },
+    {
+      "anchor_id": "lite:fbc571c031180aa9210a2f99ffcdc3a82f85c024229020ecd8ce40ef760b7c7b",
+      "fit_points": 30.9364522417154,
+      "source": "accepted_lite",
+      "title": "Golden Light"
     },
     {
       "anchor_id": "lite:15af4a544b65f43173a647cd2b03999a2da2f59dc01bef496cfbd4afc3f2f1be",
@@ -4383,6 +4676,12 @@
       "title": "Planet Coaster"
     },
     {
+      "anchor_id": "lite:8c515789ca3a9f102d51417ec07bbe09a97f97642904122a7b56473c000242e8",
+      "fit_points": 30.63421052631579,
+      "source": "accepted_lite",
+      "title": "The Last Gas Station"
+    },
+    {
       "anchor_id": "lite:f9c86522f2aa2d44c95ecab46713dfe64f003ce2ec35c67893f523c399f25e9d",
       "fit_points": 30.61578947368421,
       "source": "accepted_lite",
@@ -4413,6 +4712,12 @@
       "title": "Per Aspera"
     },
     {
+      "anchor_id": "lite:abfb590a6c686835c317a2e73f2657b35b34b535c77afb68776a17f19d287667",
+      "fit_points": 30.29457236842105,
+      "source": "accepted_lite",
+      "title": "Vagrus - The Riven Realms"
+    },
+    {
       "anchor_id": "lite:c721364266ac9c99b2bed22f5417b3d6b99de645e56e7bbfb552b42a03d0025a",
       "fit_points": 30.23125,
       "source": "accepted_lite",
@@ -4429,12 +4734,6 @@
       "fit_points": 30.07351973684211,
       "source": "accepted_lite",
       "title": "Beacon Pines"
-    },
-    {
-      "anchor_id": "lite:e0cd1f403c88e99b284c409de9672ae7155bbc7ec0b29f29db034af43e8a8d8c",
-      "fit_points": 30.07351973684211,
-      "source": "accepted_lite",
-      "title": "Monsters of Little Haven"
     },
     {
       "anchor_id": "lite:96f8ad9cb6af91f1033faaa3075d994213508a288942ef0e3a0ddb267eab8bc5",
@@ -4459,12 +4758,6 @@
       "fit_points": 29.80526315789474,
       "source": "accepted_lite",
       "title": "In Stars And Time"
-    },
-    {
-      "anchor_id": "lite:072ac7b960e76c18327ceb762acb36149056db8f4cc0ff586c9235b28b0cc324",
-      "fit_points": 29.786842105263162,
-      "source": "accepted_lite",
-      "title": "Choice of Life: Middle Ages 2"
     },
     {
       "anchor_id": "lite:87a68fb0aa81b55cc19acad88380970857562b7e32e9a17c5ddcd0634d6bf916",
@@ -4527,16 +4820,16 @@
       "title": "Venba"
     },
     {
-      "anchor_id": "lite:ee7c331486d546d7a966ae7379b441585a5e0eeb2aeb5fa18646dc013e8aca6f",
-      "fit_points": 29.644078947368424,
-      "source": "accepted_lite",
-      "title": "Mutazione"
-    },
-    {
       "anchor_id": "lite:3e5175dfb019b05421e0ffcf71cb8886efe52e6e6717f3f9d4dd5198812de1a5",
       "fit_points": 29.63947368421053,
       "source": "accepted_lite",
       "title": "Do Not Feed the Monkeys"
+    },
+    {
+      "anchor_id": "lite:802e414f10e73a2177aed048349d857c4b28a7d445e81a9ccaab18cec76846c1",
+      "fit_points": 29.631414473684213,
+      "source": "accepted_lite",
+      "title": "Best Served Cold"
     },
     {
       "anchor_id": "lite:df03bc10ccfe5a9651869710862f2aecd7f2bf5cda3fe3f1fd1e2e1dbf4793a2",
@@ -4707,6 +5000,12 @@
       "title": "Two Worlds Epic Edition"
     },
     {
+      "anchor_id": "lite:97af90c29eb5bd2c0471e8e8978ac5612874059724888568b7a3731f586c4bdc",
+      "fit_points": 28.534210526315793,
+      "source": "accepted_lite",
+      "title": "AKIBA'S TRIP: Undead ＆ Undressed"
+    },
+    {
       "anchor_id": "lite:9217af0a71709859e3538122baf4163c0afd02b4b531287f6898b5c5c83ff947",
       "fit_points": 28.5280701754386,
       "source": "accepted_lite",
@@ -4875,6 +5174,12 @@
       "title": "System Shock: Enhanced Edition"
     },
     {
+      "anchor_id": "lite:9d110f0dd4050faa72186cf6c3d5c0c67d3794bd46e3c3ab7c2ab42c93c163a3",
+      "fit_points": 26.91111111111111,
+      "source": "accepted_lite",
+      "title": "Cultist Simulator"
+    },
+    {
       "anchor_id": "lite:739d0a45c7d805ffa12a0bcf4e3b6b1636fbc666e8bd431dcf49fe5dde7e5450",
       "fit_points": 26.755555555555556,
       "source": "accepted_lite",
@@ -4893,22 +5198,10 @@
       "title": "Streamer Life Simulator"
     },
     {
-      "anchor_id": "lite:dffca95e2011726dfda863bdc64e293fb3d7e97b09b432a1cfd316790f0a73e0",
-      "fit_points": 25.666666666666664,
-      "source": "accepted_lite",
-      "title": "Internet Cafe Simulator 2"
-    },
-    {
       "anchor_id": "lite:47080de10d2925f94321db184b33ce5cfc8cce7b65f00ff1e6fd887cbad229f9",
       "fit_points": 25.2,
       "source": "accepted_lite",
       "title": "Witch It"
-    },
-    {
-      "anchor_id": "lite:5967889a6f4560c0937b7981ecd2d3a8b9d94b83471ed45bae713fd62f521cf1",
-      "fit_points": 24.966666666666665,
-      "source": "accepted_lite",
-      "title": "Peekaboo"
     },
     {
       "anchor_id": "lite:f32db5144c4e6afb7b2609f348954aafe44f38ca2026f3c45315d827a1b17884",
@@ -4929,6 +5222,12 @@
       "title": "Chivalry: Medieval Warfare"
     },
     {
+      "anchor_id": "lite:028829493a8c6c2964b62430ee852ffcc86d2744987cb173e9c24c089eadcd23",
+      "fit_points": 23.741666666666664,
+      "source": "accepted_lite",
+      "title": "Holdfast: Nations At War"
+    },
+    {
       "anchor_id": "lite:34946f6e80011626b11466113f0419640bc73982a03c24494558518ea147a426",
       "fit_points": 23.68333333333333,
       "source": "accepted_lite",
@@ -4945,6 +5244,12 @@
       "fit_points": 23.333333333333332,
       "source": "accepted_lite",
       "title": "SiN Episodes: Emergence"
+    },
+    {
+      "anchor_id": "lite:a0ebdd256fd52c5f34276904bbaa217315670b1f34a91997cb504e3aff311acb",
+      "fit_points": 23.099999999999998,
+      "source": "accepted_lite",
+      "title": "Razortron 2000"
     },
     {
       "anchor_id": "lite:c67c4c25b0b079d9c333dcdc8e5e8ad8dfc9449c4bba5c908312cf6c4ad0d284",
@@ -4995,6 +5300,12 @@
       "title": "寄居隅怪奇事件簿 Hermitage Strange Case Files"
     },
     {
+      "anchor_id": "lite:d83fc7fd7e930cc3a21d67cb20bf734788d9734f3d36f4395f8bb5b8358f1aab",
+      "fit_points": 19.133333333333333,
+      "source": "accepted_lite",
+      "title": "子归 - Blossom"
+    },
+    {
       "anchor_id": "lite:76ec6420cf0b2489f4dc880bf3402722cf6d6bc99546bdc94a1699044cf268b6",
       "fit_points": 18.666666666666668,
       "source": "accepted_lite",
@@ -5032,6 +5343,15 @@
       "episode_id": "e4da5e91fb43d33355cccfaa22652ec3ff0a4d459ee8bdd927e4c04dbb368216",
       "protected_since_observed_at_utc": "2026-12-09T16:34:37.922284+00:00"
     },
+    "028829493a8c6c2964b62430ee852ffcc86d2744987cb173e9c24c089eadcd23": {
+      "accepted_item_id": "028829493a8c6c2964b62430ee852ffcc86d2744987cb173e9c24c089eadcd23",
+      "accepted_profile_semantic_sha256": "737d0b32eae87b419e248aa0c61d9b91a9b01a7fdb7fb3853e736ea4e14d2061",
+      "appid": "589290",
+      "contract": "DEEP-LITE-SALE-EPISODE-V1",
+      "current_observed_at_utc": "2026-12-11T06:17:30.952525+00:00",
+      "episode_id": "be72ba55ac56ab53308aa71445b5f2212292c63609acb5ec52e9558d3ec304ba",
+      "protected_since_observed_at_utc": "2026-12-11T06:17:30.952525+00:00"
+    },
     "028d6e168cee76e4c20b8ff56ace01a4315168eba2a1ec5d6f4668be2db23609": {
       "accepted_item_id": "028d6e168cee76e4c20b8ff56ace01a4315168eba2a1ec5d6f4668be2db23609",
       "accepted_profile_semantic_sha256": "4246188081aa43d90720ec1ec0c6c57c931946c020dfff0c3ed3833f39824ccf",
@@ -5049,15 +5369,6 @@
       "current_observed_at_utc": "2026-12-11T06:17:30.952525+00:00",
       "episode_id": "53bbdcac0715fa430d0e5f37f712f74cfb879605be32745243f708d7a5899625",
       "protected_since_observed_at_utc": "2026-12-09T16:34:37.922284+00:00"
-    },
-    "03e8896cdeb6484679a1ad40dd72bae5eccb5b5376f2127bf52ad95233e48537": {
-      "accepted_item_id": "03e8896cdeb6484679a1ad40dd72bae5eccb5b5376f2127bf52ad95233e48537",
-      "accepted_profile_semantic_sha256": "c34fc0a75a3f037f4040676b73cd555a0663b381a76aedf93ab4dcb807864a05",
-      "appid": "1077970",
-      "contract": "DEEP-LITE-SALE-EPISODE-V1",
-      "current_observed_at_utc": "2026-12-11T06:17:30.952525+00:00",
-      "episode_id": "ea9fa8bbd2a7cf10b51cf77cc87fa19e2eb3033864249ebf07ef627f9831398c",
-      "protected_since_observed_at_utc": "2026-12-11T04:00:15.464788+00:00"
     },
     "0595b245ea53030e4f182562e126399a6ff9d9e760dfb5cd66f5efca1cedef9d": {
       "accepted_item_id": "0595b245ea53030e4f182562e126399a6ff9d9e760dfb5cd66f5efca1cedef9d",
@@ -5077,15 +5388,6 @@
       "episode_id": "9fa79ca49967a0f6c5828cc3a2c13a7ea4764343459cffa84c08265d17b5e261",
       "protected_since_observed_at_utc": "2026-12-09T16:34:37.922284+00:00"
     },
-    "05de1c418e386614a72c521d5133fb8f484abeb410044a380ff42d9ea588d524": {
-      "accepted_item_id": "05de1c418e386614a72c521d5133fb8f484abeb410044a380ff42d9ea588d524",
-      "accepted_profile_semantic_sha256": "c34fc0a75a3f037f4040676b73cd555a0663b381a76aedf93ab4dcb807864a05",
-      "appid": "1161580",
-      "contract": "DEEP-LITE-SALE-EPISODE-V1",
-      "current_observed_at_utc": "2026-12-11T06:17:30.952525+00:00",
-      "episode_id": "a0f68d13c47efd2599adbd7fe65ce12b3bf49dbbc02b434720b71d9059cbd07e",
-      "protected_since_observed_at_utc": "2026-12-11T04:00:15.464788+00:00"
-    },
     "06170433ddc6c27ce2e59321fa8dbf8104de81caa84b7e5cc9996c319b71d102": {
       "accepted_item_id": "06170433ddc6c27ce2e59321fa8dbf8104de81caa84b7e5cc9996c319b71d102",
       "accepted_profile_semantic_sha256": "4246188081aa43d90720ec1ec0c6c57c931946c020dfff0c3ed3833f39824ccf",
@@ -5094,15 +5396,6 @@
       "current_observed_at_utc": "2026-12-11T06:17:30.952525+00:00",
       "episode_id": "3e120fa1dcce0fa44b4b238c46425d983f14da9a348c8786f69d850e43f7ed07",
       "protected_since_observed_at_utc": "2026-12-09T07:08:14.591413+00:00"
-    },
-    "072ac7b960e76c18327ceb762acb36149056db8f4cc0ff586c9235b28b0cc324": {
-      "accepted_item_id": "072ac7b960e76c18327ceb762acb36149056db8f4cc0ff586c9235b28b0cc324",
-      "accepted_profile_semantic_sha256": "c34fc0a75a3f037f4040676b73cd555a0663b381a76aedf93ab4dcb807864a05",
-      "appid": "1573630",
-      "contract": "DEEP-LITE-SALE-EPISODE-V1",
-      "current_observed_at_utc": "2026-12-11T06:17:30.952525+00:00",
-      "episode_id": "e77a8a5f1d7ed9888a5bf29d2641c2f74be185491b286b334a2a4223c502a547",
-      "protected_since_observed_at_utc": "2026-12-11T04:00:15.464788+00:00"
     },
     "081713687ecdf1685ae27af8e75f069f3d7d7cb3900bab5dfbe0087e2bfb7b41": {
       "accepted_item_id": "081713687ecdf1685ae27af8e75f069f3d7d7cb3900bab5dfbe0087e2bfb7b41",
@@ -5329,24 +5622,6 @@
       "episode_id": "dc649ee9db765b45958c8c00dad41a7fc751d402e3a8f490c55a3dc2536bd757",
       "protected_since_observed_at_utc": "2026-12-10T08:55:12.452400+00:00"
     },
-    "14c67d9875c14fc4fed1192aa9b2b5d43d1613fe3d36927c710a41be7173729c": {
-      "accepted_item_id": "14c67d9875c14fc4fed1192aa9b2b5d43d1613fe3d36927c710a41be7173729c",
-      "accepted_profile_semantic_sha256": "c34fc0a75a3f037f4040676b73cd555a0663b381a76aedf93ab4dcb807864a05",
-      "appid": "12360",
-      "contract": "DEEP-LITE-SALE-EPISODE-V1",
-      "current_observed_at_utc": "2026-12-11T06:17:30.952525+00:00",
-      "episode_id": "d1104a41942dfe8988a7619b08ef0fab2a622ac1b1ee6a33c830ce297db9c1ec",
-      "protected_since_observed_at_utc": "2026-12-11T04:00:15.464788+00:00"
-    },
-    "158cc8536f8816a3671e30b2ad1811835feb89421300fca408998d5d5a6045d5": {
-      "accepted_item_id": "158cc8536f8816a3671e30b2ad1811835feb89421300fca408998d5d5a6045d5",
-      "accepted_profile_semantic_sha256": "c34fc0a75a3f037f4040676b73cd555a0663b381a76aedf93ab4dcb807864a05",
-      "appid": "1035120",
-      "contract": "DEEP-LITE-SALE-EPISODE-V1",
-      "current_observed_at_utc": "2026-12-11T06:17:30.952525+00:00",
-      "episode_id": "0b0814fe8a910adec696c759aca4a350854c6f55f2d4d20bbf083196fa085fd2",
-      "protected_since_observed_at_utc": "2026-12-11T04:00:15.464788+00:00"
-    },
     "15af4a544b65f43173a647cd2b03999a2da2f59dc01bef496cfbd4afc3f2f1be": {
       "accepted_item_id": "15af4a544b65f43173a647cd2b03999a2da2f59dc01bef496cfbd4afc3f2f1be",
       "accepted_profile_semantic_sha256": "c34fc0a75a3f037f4040676b73cd555a0663b381a76aedf93ab4dcb807864a05",
@@ -5373,15 +5648,6 @@
       "current_observed_at_utc": "2026-12-11T06:17:30.952525+00:00",
       "episode_id": "15574e445449602968f6e95ab11325fbe025424f420e807c7d88940e354faa1c",
       "protected_since_observed_at_utc": "2026-12-05T02:31:35.517855+00:00"
-    },
-    "18cf457f720722c16a72f702990646522812f4f1c5bdce4f3bee14c9034bda0b": {
-      "accepted_item_id": "18cf457f720722c16a72f702990646522812f4f1c5bdce4f3bee14c9034bda0b",
-      "accepted_profile_semantic_sha256": "c34fc0a75a3f037f4040676b73cd555a0663b381a76aedf93ab4dcb807864a05",
-      "appid": "2142160",
-      "contract": "DEEP-LITE-SALE-EPISODE-V1",
-      "current_observed_at_utc": "2026-12-11T06:17:30.952525+00:00",
-      "episode_id": "a7b331e1097846832c96b7d4c04a972448243f7a90b68eea06f8a7c86030dbde",
-      "protected_since_observed_at_utc": "2026-12-11T04:00:15.464788+00:00"
     },
     "19c2e7949b1fc661434786002b13f952d1fa6d346fd6c3a1267484ea19331ab9": {
       "accepted_item_id": "19c2e7949b1fc661434786002b13f952d1fa6d346fd6c3a1267484ea19331ab9",
@@ -5437,6 +5703,15 @@
       "episode_id": "684ffeb944295e62bcc4d134dc5e86afd3336d05bedfe28557ad437ac4284cf0",
       "protected_since_observed_at_utc": "2026-12-05T02:31:35.517855+00:00"
     },
+    "2010277fc52df12a605e5558bbc9e34c57490debbe52fcdea02c062edfd802a5": {
+      "accepted_item_id": "2010277fc52df12a605e5558bbc9e34c57490debbe52fcdea02c062edfd802a5",
+      "accepted_profile_semantic_sha256": "737d0b32eae87b419e248aa0c61d9b91a9b01a7fdb7fb3853e736ea4e14d2061",
+      "appid": "1509510",
+      "contract": "DEEP-LITE-SALE-EPISODE-V1",
+      "current_observed_at_utc": "2026-12-11T06:17:30.952525+00:00",
+      "episode_id": "8530d07c7453dfa1d652210b6b4b14e09268fc5232341253ef181959690f4f87",
+      "protected_since_observed_at_utc": "2026-12-11T06:17:30.952525+00:00"
+    },
     "20287b1143312f0cb32ff052b9e1196f4d40449fe2a83e816c57e753f872f0c6": {
       "accepted_item_id": "20287b1143312f0cb32ff052b9e1196f4d40449fe2a83e816c57e753f872f0c6",
       "accepted_profile_semantic_sha256": "4246188081aa43d90720ec1ec0c6c57c931946c020dfff0c3ed3833f39824ccf",
@@ -5490,6 +5765,15 @@
       "current_observed_at_utc": "2026-12-11T06:17:30.952525+00:00",
       "episode_id": "3078a2fe63eca3d81d74b597d8d3190210a7260bcf70057729f024b76d0794ba",
       "protected_since_observed_at_utc": "2026-12-09T16:34:37.922284+00:00"
+    },
+    "28501ef4923e7ee9d47911ea67608b91c635a59cf17b28c41dc1915440ad676d": {
+      "accepted_item_id": "28501ef4923e7ee9d47911ea67608b91c635a59cf17b28c41dc1915440ad676d",
+      "accepted_profile_semantic_sha256": "737d0b32eae87b419e248aa0c61d9b91a9b01a7fdb7fb3853e736ea4e14d2061",
+      "appid": "2114740",
+      "contract": "DEEP-LITE-SALE-EPISODE-V1",
+      "current_observed_at_utc": "2026-12-11T06:17:30.952525+00:00",
+      "episode_id": "8c3d7659c8ce861da43071123b466bda7c16f17b4a13fabd0ae7abb98d089358",
+      "protected_since_observed_at_utc": "2026-12-11T06:17:30.952525+00:00"
     },
     "28df654b3f712fbf83059648a0cb3c96ae69fd2ec64d1cf16f1b53e40d7a3997": {
       "accepted_item_id": "28df654b3f712fbf83059648a0cb3c96ae69fd2ec64d1cf16f1b53e40d7a3997",
@@ -5571,15 +5855,6 @@
       "current_observed_at_utc": "2026-12-11T06:17:30.952525+00:00",
       "episode_id": "3ececec73245f589ff392c93b67ae0cae7dddc8e0c286e33f963824d45c62589",
       "protected_since_observed_at_utc": "2026-12-04T07:03:07.284371+00:00"
-    },
-    "2c85d4627b1644e2cd4b6cbf843573613ba5f8cb4252dc18d8d2fd1a7db3f0ef": {
-      "accepted_item_id": "2c85d4627b1644e2cd4b6cbf843573613ba5f8cb4252dc18d8d2fd1a7db3f0ef",
-      "accepted_profile_semantic_sha256": "c34fc0a75a3f037f4040676b73cd555a0663b381a76aedf93ab4dcb807864a05",
-      "appid": "1052990",
-      "contract": "DEEP-LITE-SALE-EPISODE-V1",
-      "current_observed_at_utc": "2026-12-11T06:17:30.952525+00:00",
-      "episode_id": "a830e11154f1fa997b2dac1adbaab9bb26d29735c66138e90604bb2522c8be80",
-      "protected_since_observed_at_utc": "2026-12-11T04:00:15.464788+00:00"
     },
     "2cac847f3c808aab70ac52fea442e1d322a07f59bf1a83a290a467f06a3eda61": {
       "accepted_item_id": "2cac847f3c808aab70ac52fea442e1d322a07f59bf1a83a290a467f06a3eda61",
@@ -5797,15 +6072,6 @@
       "episode_id": "572b8139eb0d9dd8faf5749faff3f30013c15b8c77c7e83c13fac392a59d1a36",
       "protected_since_observed_at_utc": "2026-12-08T10:07:14.479802+00:00"
     },
-    "3f316b5aafb6ed27472288796bb5e8e7918a023c42316838d4b31d1faa5aee77": {
-      "accepted_item_id": "3f316b5aafb6ed27472288796bb5e8e7918a023c42316838d4b31d1faa5aee77",
-      "accepted_profile_semantic_sha256": "c34fc0a75a3f037f4040676b73cd555a0663b381a76aedf93ab4dcb807864a05",
-      "appid": "1092660",
-      "contract": "DEEP-LITE-SALE-EPISODE-V1",
-      "current_observed_at_utc": "2026-12-11T06:17:30.952525+00:00",
-      "episode_id": "c7c8b5fc15fa77159dbe3892503dbde7142ca760b7e3d9ec9ab62c258f4a22ad",
-      "protected_since_observed_at_utc": "2026-12-11T04:00:15.464788+00:00"
-    },
     "3fceeb236184d12b121e02d52eaf510adec9164433ca41d6d70ba87a14043939": {
       "accepted_item_id": "3fceeb236184d12b121e02d52eaf510adec9164433ca41d6d70ba87a14043939",
       "accepted_profile_semantic_sha256": "84f356df7b07f8ce57585909bacf79407667cf040b4e2cdb698e565da27996da",
@@ -5824,6 +6090,15 @@
       "episode_id": "e06678cf0d80a503eee28dc32ff079343686db353e5612d15a8e1e85299e9ee6",
       "protected_since_observed_at_utc": "2026-12-10T08:55:12.452400+00:00"
     },
+    "40d6eef799903f42ae4e4552a3060cd118403c6ebbf34f51b14c85e0425d1c00": {
+      "accepted_item_id": "40d6eef799903f42ae4e4552a3060cd118403c6ebbf34f51b14c85e0425d1c00",
+      "accepted_profile_semantic_sha256": "737d0b32eae87b419e248aa0c61d9b91a9b01a7fdb7fb3853e736ea4e14d2061",
+      "appid": "747360",
+      "contract": "DEEP-LITE-SALE-EPISODE-V1",
+      "current_observed_at_utc": "2026-12-11T06:17:30.952525+00:00",
+      "episode_id": "1febc8f26518253338ca9771a5a2ab64dab8f6053f839cbbe21521dd2145ade9",
+      "protected_since_observed_at_utc": "2026-12-11T06:17:30.952525+00:00"
+    },
     "4146b5bec2632a3d4d629d8d6250e1b565c66ebb4d130ce7ca6fdf768f7903e5": {
       "accepted_item_id": "4146b5bec2632a3d4d629d8d6250e1b565c66ebb4d130ce7ca6fdf768f7903e5",
       "accepted_profile_semantic_sha256": "4246188081aa43d90720ec1ec0c6c57c931946c020dfff0c3ed3833f39824ccf",
@@ -5841,6 +6116,15 @@
       "current_observed_at_utc": "2026-12-11T06:17:30.952525+00:00",
       "episode_id": "ba55fcaacfc2fcffd3fdc268ab1e6d40551b22887cca475c9a73af19ade9883b",
       "protected_since_observed_at_utc": "2026-12-04T09:01:20.744287+00:00"
+    },
+    "4211d1ec8cfb94312d1fc1e58043e8f0645fb0f560351d32f4c24230bbc99cd8": {
+      "accepted_item_id": "4211d1ec8cfb94312d1fc1e58043e8f0645fb0f560351d32f4c24230bbc99cd8",
+      "accepted_profile_semantic_sha256": "737d0b32eae87b419e248aa0c61d9b91a9b01a7fdb7fb3853e736ea4e14d2061",
+      "appid": "1782460",
+      "contract": "DEEP-LITE-SALE-EPISODE-V1",
+      "current_observed_at_utc": "2026-12-11T06:17:30.952525+00:00",
+      "episode_id": "b68579666f108523a0c6ad65434620a7fa46a70f4adb0ffbb650fabd75a0e33a",
+      "protected_since_observed_at_utc": "2026-12-11T06:17:30.952525+00:00"
     },
     "4269a63a6c9a6fed57df6e6e93507cbab9023d623479cec520ccde86210c2171": {
       "accepted_item_id": "4269a63a6c9a6fed57df6e6e93507cbab9023d623479cec520ccde86210c2171",
@@ -6247,15 +6531,6 @@
       "episode_id": "1905e62a80057f2e84423ca0ef510719ffd13018afd4bbf445a1ff1cb876c730",
       "protected_since_observed_at_utc": "2026-12-05T02:31:35.517855+00:00"
     },
-    "56d4d5b663c1f30bbb40e8f63fa87d5a32bad6c035bb7d057de1ad81a671a0be": {
-      "accepted_item_id": "56d4d5b663c1f30bbb40e8f63fa87d5a32bad6c035bb7d057de1ad81a671a0be",
-      "accepted_profile_semantic_sha256": "c34fc0a75a3f037f4040676b73cd555a0663b381a76aedf93ab4dcb807864a05",
-      "appid": "1046790",
-      "contract": "DEEP-LITE-SALE-EPISODE-V1",
-      "current_observed_at_utc": "2026-12-11T06:17:30.952525+00:00",
-      "episode_id": "7a68b556887f762bea626b28e51f29bd2f315d817006254c646fdf6b0ae3cef5",
-      "protected_since_observed_at_utc": "2026-12-11T04:00:15.464788+00:00"
-    },
     "56f39504ad71a05f09f2e5efabd5a121ad8ea4cdc9a9e7cafae98294765e1a70": {
       "accepted_item_id": "56f39504ad71a05f09f2e5efabd5a121ad8ea4cdc9a9e7cafae98294765e1a70",
       "accepted_profile_semantic_sha256": "84f356df7b07f8ce57585909bacf79407667cf040b4e2cdb698e565da27996da",
@@ -6301,15 +6576,6 @@
       "episode_id": "7c0570da4ff07b8524be43ab360bc3872b65586ae49003f15d0c3515239505eb",
       "protected_since_observed_at_utc": "2026-12-09T16:34:37.922284+00:00"
     },
-    "57bc4d253ad2b90e6f830ced2948cf5737da646243eb226db9d628fd63df0f1c": {
-      "accepted_item_id": "57bc4d253ad2b90e6f830ced2948cf5737da646243eb226db9d628fd63df0f1c",
-      "accepted_profile_semantic_sha256": "c34fc0a75a3f037f4040676b73cd555a0663b381a76aedf93ab4dcb807864a05",
-      "appid": "1562430",
-      "contract": "DEEP-LITE-SALE-EPISODE-V1",
-      "current_observed_at_utc": "2026-12-11T06:17:30.952525+00:00",
-      "episode_id": "da662b6704a4a2ff4bbaab00f47002547ac3f883f91b6c318d6f9acc7faa52e2",
-      "protected_since_observed_at_utc": "2026-12-11T04:00:15.464788+00:00"
-    },
     "57f667bfa93f6473c99554d842f746f82dcdc51e951e99e49a669d642fa1a725": {
       "accepted_item_id": "57f667bfa93f6473c99554d842f746f82dcdc51e951e99e49a669d642fa1a725",
       "accepted_profile_semantic_sha256": "84f356df7b07f8ce57585909bacf79407667cf040b4e2cdb698e565da27996da",
@@ -6318,15 +6584,6 @@
       "current_observed_at_utc": "2026-12-11T06:17:30.952525+00:00",
       "episode_id": "31e7ef967487f10b2ca1d04dd9ff566200ee6e86589b96063bf16cdc561c382b",
       "protected_since_observed_at_utc": "2026-12-05T09:40:12.662934+00:00"
-    },
-    "5967889a6f4560c0937b7981ecd2d3a8b9d94b83471ed45bae713fd62f521cf1": {
-      "accepted_item_id": "5967889a6f4560c0937b7981ecd2d3a8b9d94b83471ed45bae713fd62f521cf1",
-      "accepted_profile_semantic_sha256": "c34fc0a75a3f037f4040676b73cd555a0663b381a76aedf93ab4dcb807864a05",
-      "appid": "1048100",
-      "contract": "DEEP-LITE-SALE-EPISODE-V1",
-      "current_observed_at_utc": "2026-12-11T06:17:30.952525+00:00",
-      "episode_id": "bb420bbf2fc45cda9ab0919e270b3d0cd4371ed23b8578d18da2113b3c2ef5d5",
-      "protected_since_observed_at_utc": "2026-12-11T04:00:15.464788+00:00"
     },
     "59af6c11f37d35dafa2bdacf41e36f83b6d17ceac54091c3b02d29a3b589ded1": {
       "accepted_item_id": "59af6c11f37d35dafa2bdacf41e36f83b6d17ceac54091c3b02d29a3b589ded1",
@@ -6490,15 +6747,6 @@
       "episode_id": "9cb5a4675418c92e66bc4be2444edf1d1db8fa8673877a16489927e35f5ec567",
       "protected_since_observed_at_utc": "2026-12-09T07:08:14.591413+00:00"
     },
-    "637fa75e40bfe31c40a531aaca041213cf437cf17245ee64ef39e2ede12f7027": {
-      "accepted_item_id": "637fa75e40bfe31c40a531aaca041213cf437cf17245ee64ef39e2ede12f7027",
-      "accepted_profile_semantic_sha256": "c34fc0a75a3f037f4040676b73cd555a0663b381a76aedf93ab4dcb807864a05",
-      "appid": "1063660",
-      "contract": "DEEP-LITE-SALE-EPISODE-V1",
-      "current_observed_at_utc": "2026-12-11T06:17:30.952525+00:00",
-      "episode_id": "b91ec57c0508dffa08b6b2242fcb633fc9f5f0ce668998d6cf78a7ce15428507",
-      "protected_since_observed_at_utc": "2026-12-11T04:00:15.464788+00:00"
-    },
     "641aa0f84bf4caf6da1066e6457e6ffe02e3c35a73476802e2067bed93e3fbd1": {
       "accepted_item_id": "641aa0f84bf4caf6da1066e6457e6ffe02e3c35a73476802e2067bed93e3fbd1",
       "accepted_profile_semantic_sha256": "4246188081aa43d90720ec1ec0c6c57c931946c020dfff0c3ed3833f39824ccf",
@@ -6526,15 +6774,6 @@
       "episode_id": "ebfd68adc6da25ff003daf7e23044759943c460efbfaaa3ed86d7c5b08469789",
       "protected_since_observed_at_utc": "2026-12-10T08:55:12.452400+00:00"
     },
-    "6491fc34028ff166c97fd83ce7473bbb479c66d2feacc63a5896642e82479290": {
-      "accepted_item_id": "6491fc34028ff166c97fd83ce7473bbb479c66d2feacc63a5896642e82479290",
-      "accepted_profile_semantic_sha256": "c34fc0a75a3f037f4040676b73cd555a0663b381a76aedf93ab4dcb807864a05",
-      "appid": "2990",
-      "contract": "DEEP-LITE-SALE-EPISODE-V1",
-      "current_observed_at_utc": "2026-12-11T06:17:30.952525+00:00",
-      "episode_id": "53e21a30131778a9d6e845c1a85a192c0191a5b15b1657ffe5474a9466450db6",
-      "protected_since_observed_at_utc": "2026-12-11T04:00:15.464788+00:00"
-    },
     "6660f500d6a84d6f01ff9b7f97af740f41edff8c2d718c4ca22bd14e804cba86": {
       "accepted_item_id": "6660f500d6a84d6f01ff9b7f97af740f41edff8c2d718c4ca22bd14e804cba86",
       "accepted_profile_semantic_sha256": "84f356df7b07f8ce57585909bacf79407667cf040b4e2cdb698e565da27996da",
@@ -6553,6 +6792,15 @@
       "episode_id": "ebc6a2151ef3c48a9f1e93db4ebcd6fb798cb91492f67069b5de4b13d274c706",
       "protected_since_observed_at_utc": "2026-12-08T10:07:14.479802+00:00"
     },
+    "68aaf24867672fd68e1c8cc92969fde3f6f2b5fcc4f1fc057c5dcb04c015e50d": {
+      "accepted_item_id": "68aaf24867672fd68e1c8cc92969fde3f6f2b5fcc4f1fc057c5dcb04c015e50d",
+      "accepted_profile_semantic_sha256": "737d0b32eae87b419e248aa0c61d9b91a9b01a7fdb7fb3853e736ea4e14d2061",
+      "appid": "2181720",
+      "contract": "DEEP-LITE-SALE-EPISODE-V1",
+      "current_observed_at_utc": "2026-12-11T06:17:30.952525+00:00",
+      "episode_id": "b95a17c142c13be388519418100a1011c805c4aa7525665630c4bf79c7a02356",
+      "protected_since_observed_at_utc": "2026-12-11T06:17:30.952525+00:00"
+    },
     "6915c6ae526f8251d11f7a2a727b2925ea1b2495013e1d099a742121f16cfc3c": {
       "accepted_item_id": "6915c6ae526f8251d11f7a2a727b2925ea1b2495013e1d099a742121f16cfc3c",
       "accepted_profile_semantic_sha256": "c34fc0a75a3f037f4040676b73cd555a0663b381a76aedf93ab4dcb807864a05",
@@ -6570,15 +6818,6 @@
       "current_observed_at_utc": "2026-12-11T06:17:30.952525+00:00",
       "episode_id": "e496ad36f71b024a601e01e5770d0a6ef185a1af9ef74ca7f03f84adc68626e9",
       "protected_since_observed_at_utc": "2026-12-10T08:55:12.452400+00:00"
-    },
-    "6a1738db971601df58dd04d82b8353369dc3e192b0a0f17dea98948b8a006668": {
-      "accepted_item_id": "6a1738db971601df58dd04d82b8353369dc3e192b0a0f17dea98948b8a006668",
-      "accepted_profile_semantic_sha256": "c34fc0a75a3f037f4040676b73cd555a0663b381a76aedf93ab4dcb807864a05",
-      "appid": "1096530",
-      "contract": "DEEP-LITE-SALE-EPISODE-V1",
-      "current_observed_at_utc": "2026-12-11T06:17:30.952525+00:00",
-      "episode_id": "d3fbd4cc1f4cdb276097f6e6a03ecd8022b1c6044d624345df9df3ba7e4ee856",
-      "protected_since_observed_at_utc": "2026-12-11T04:00:15.464788+00:00"
     },
     "6b12361fb545b48084ce71eb82790c10daff7ef655cb78f064c9059cae60b493": {
       "accepted_item_id": "6b12361fb545b48084ce71eb82790c10daff7ef655cb78f064c9059cae60b493",
@@ -6633,15 +6872,6 @@
       "current_observed_at_utc": "2026-12-11T06:17:30.952525+00:00",
       "episode_id": "66cd1b3cdaee3853d9747757c511ea5aab039a9332868fa5151d50f328f775e2",
       "protected_since_observed_at_utc": "2026-12-10T08:55:12.452400+00:00"
-    },
-    "6ccc98b33bfc03c1abd865f11ffdb6cb5427092b5a03a70c67fbfe5ca245acc9": {
-      "accepted_item_id": "6ccc98b33bfc03c1abd865f11ffdb6cb5427092b5a03a70c67fbfe5ca245acc9",
-      "accepted_profile_semantic_sha256": "c34fc0a75a3f037f4040676b73cd555a0663b381a76aedf93ab4dcb807864a05",
-      "appid": "1835240",
-      "contract": "DEEP-LITE-SALE-EPISODE-V1",
-      "current_observed_at_utc": "2026-12-11T06:17:30.952525+00:00",
-      "episode_id": "605591454246a8c9e92020324a378ee120809d2de622838fb3626fdb7bbd07ce",
-      "protected_since_observed_at_utc": "2026-12-11T04:00:15.464788+00:00"
     },
     "6cfb1b6a4f3de3190304a8e0f0451f0fc0a5176608b292ea4500a7539b2b4ac0": {
       "accepted_item_id": "6cfb1b6a4f3de3190304a8e0f0451f0fc0a5176608b292ea4500a7539b2b4ac0",
@@ -6778,15 +7008,6 @@
       "episode_id": "8c999a639497b14f66e291d54906a1c79af75d8355a28916cde22cefb615e7c1",
       "protected_since_observed_at_utc": "2026-12-10T08:55:12.452400+00:00"
     },
-    "72e2848f138e8aa5742bd8560f516a1a163c2ec24e2378505e9f3f77a1e0a064": {
-      "accepted_item_id": "72e2848f138e8aa5742bd8560f516a1a163c2ec24e2378505e9f3f77a1e0a064",
-      "accepted_profile_semantic_sha256": "c34fc0a75a3f037f4040676b73cd555a0663b381a76aedf93ab4dcb807864a05",
-      "appid": "1887840",
-      "contract": "DEEP-LITE-SALE-EPISODE-V1",
-      "current_observed_at_utc": "2026-12-11T06:17:30.952525+00:00",
-      "episode_id": "3dac0e2d4334f58ab7c2e095a914d237bc235f273f611722160f72078aa27c86",
-      "protected_since_observed_at_utc": "2026-12-11T04:00:15.464788+00:00"
-    },
     "735ecee319461d1ebe441a55f5b753a349cf08fb861c3769cfb354553a3aef8d": {
       "accepted_item_id": "735ecee319461d1ebe441a55f5b753a349cf08fb861c3769cfb354553a3aef8d",
       "accepted_profile_semantic_sha256": "c34fc0a75a3f037f4040676b73cd555a0663b381a76aedf93ab4dcb807864a05",
@@ -6904,24 +7125,6 @@
       "episode_id": "d170b3292c4e02fd3e01fde85c93a6a60e5f9ba7f49af3e324c761f09943c7b5",
       "protected_since_observed_at_utc": "2026-12-08T10:07:14.479802+00:00"
     },
-    "784213f79e4030769253f947d74d7eaae62cd1ef56be0691f65cc2e3894191a4": {
-      "accepted_item_id": "784213f79e4030769253f947d74d7eaae62cd1ef56be0691f65cc2e3894191a4",
-      "accepted_profile_semantic_sha256": "c34fc0a75a3f037f4040676b73cd555a0663b381a76aedf93ab4dcb807864a05",
-      "appid": "1286580",
-      "contract": "DEEP-LITE-SALE-EPISODE-V1",
-      "current_observed_at_utc": "2026-12-11T06:17:30.952525+00:00",
-      "episode_id": "3b6e1a427a0aace5e717e9689a87ef3d538a001a02f76d29c266a3b2db696e6b",
-      "protected_since_observed_at_utc": "2026-12-11T04:00:15.464788+00:00"
-    },
-    "787b0563b752041c18ef35e759e41182ebce71d7e6e388a26f7173e1c4111a3c": {
-      "accepted_item_id": "787b0563b752041c18ef35e759e41182ebce71d7e6e388a26f7173e1c4111a3c",
-      "accepted_profile_semantic_sha256": "c34fc0a75a3f037f4040676b73cd555a0663b381a76aedf93ab4dcb807864a05",
-      "appid": "1101450",
-      "contract": "DEEP-LITE-SALE-EPISODE-V1",
-      "current_observed_at_utc": "2026-12-11T06:17:30.952525+00:00",
-      "episode_id": "993e65f5e3c5e2dc7f8ce8d827043a812d5515d0af83d50f91d04c23e3e6bc08",
-      "protected_since_observed_at_utc": "2026-12-11T04:00:15.464788+00:00"
-    },
     "795e4da06fc4667729ae8b1d291e585eccae6464a915859ff6986ebd96f631fa": {
       "accepted_item_id": "795e4da06fc4667729ae8b1d291e585eccae6464a915859ff6986ebd96f631fa",
       "accepted_profile_semantic_sha256": "84f356df7b07f8ce57585909bacf79407667cf040b4e2cdb698e565da27996da",
@@ -7002,6 +7205,15 @@
       "current_observed_at_utc": "2026-12-11T06:17:30.952525+00:00",
       "episode_id": "322880492087563207a9c24db4e6b5e2d988e49eac385626f76f0246bb16052f",
       "protected_since_observed_at_utc": "2026-12-04T09:01:20.744287+00:00"
+    },
+    "802e414f10e73a2177aed048349d857c4b28a7d445e81a9ccaab18cec76846c1": {
+      "accepted_item_id": "802e414f10e73a2177aed048349d857c4b28a7d445e81a9ccaab18cec76846c1",
+      "accepted_profile_semantic_sha256": "737d0b32eae87b419e248aa0c61d9b91a9b01a7fdb7fb3853e736ea4e14d2061",
+      "appid": "3218530",
+      "contract": "DEEP-LITE-SALE-EPISODE-V1",
+      "current_observed_at_utc": "2026-12-11T06:17:30.952525+00:00",
+      "episode_id": "8d08f7daf641342ecb39043e4dc2f6c07c6ab5193c98c2508aabc40e740f65f5",
+      "protected_since_observed_at_utc": "2026-12-11T06:17:30.952525+00:00"
     },
     "8036046b313db897dc320259a010957377a9b4f33d91fc4ca12671a00b1e2fdb": {
       "accepted_item_id": "8036046b313db897dc320259a010957377a9b4f33d91fc4ca12671a00b1e2fdb",
@@ -7174,15 +7386,6 @@
       "episode_id": "5660a0c0d914792275f0bbb4a0dfb0a02e2e306048754e4653abe9423b9946fe",
       "protected_since_observed_at_utc": "2026-12-05T09:40:12.662934+00:00"
     },
-    "89a1d2171fc17306960f3beae2440d3f9689d2a889be6c6c8663bdc9ff98e2bd": {
-      "accepted_item_id": "89a1d2171fc17306960f3beae2440d3f9689d2a889be6c6c8663bdc9ff98e2bd",
-      "accepted_profile_semantic_sha256": "c34fc0a75a3f037f4040676b73cd555a0663b381a76aedf93ab4dcb807864a05",
-      "appid": "1033950",
-      "contract": "DEEP-LITE-SALE-EPISODE-V1",
-      "current_observed_at_utc": "2026-12-11T06:17:30.952525+00:00",
-      "episode_id": "f0168718d1a923b4e6db462450fb6250acf4ea39029312e5653490cdf56bae3a",
-      "protected_since_observed_at_utc": "2026-12-11T04:00:15.464788+00:00"
-    },
     "8a5ad05be83a0c91808ffbf21d3d263b7cc7e2671d90e1702f21c1ad1b7e85ca": {
       "accepted_item_id": "8a5ad05be83a0c91808ffbf21d3d263b7cc7e2671d90e1702f21c1ad1b7e85ca",
       "accepted_profile_semantic_sha256": "c34fc0a75a3f037f4040676b73cd555a0663b381a76aedf93ab4dcb807864a05",
@@ -7245,15 +7448,6 @@
       "current_observed_at_utc": "2026-12-11T06:17:30.952525+00:00",
       "episode_id": "6485dab06fe8b01728a364a24bf7c8c3b2fafecc9cf51ba19c9427662ac5d1d9",
       "protected_since_observed_at_utc": "2026-12-08T10:07:14.479802+00:00"
-    },
-    "8f5ff0fe33ec8524d8b11b2cd9ac3765486fef0c4391de2de22bfea281525da9": {
-      "accepted_item_id": "8f5ff0fe33ec8524d8b11b2cd9ac3765486fef0c4391de2de22bfea281525da9",
-      "accepted_profile_semantic_sha256": "c34fc0a75a3f037f4040676b73cd555a0663b381a76aedf93ab4dcb807864a05",
-      "appid": "1045720",
-      "contract": "DEEP-LITE-SALE-EPISODE-V1",
-      "current_observed_at_utc": "2026-12-11T06:17:30.952525+00:00",
-      "episode_id": "3edd0b661271c6f9412d6261bd40f8fe9e8a4424aa6979dc0247b2f67c40bdb8",
-      "protected_since_observed_at_utc": "2026-12-11T04:00:15.464788+00:00"
     },
     "8fc54d21d6454f14faf469023c26b85cfff0d48dd3570f5086bfded0d69598ba": {
       "accepted_item_id": "8fc54d21d6454f14faf469023c26b85cfff0d48dd3570f5086bfded0d69598ba",
@@ -7327,6 +7521,15 @@
       "episode_id": "ab635b1eb19d095f46788794599a2c2bd3d2daeffe57d09dee113aac7d229e1f",
       "protected_since_observed_at_utc": "2026-12-04T07:03:07.284371+00:00"
     },
+    "930cee1b944a52de25a1cb7615167f10a4f599a75e39cfcee189cdf52eba03d0": {
+      "accepted_item_id": "930cee1b944a52de25a1cb7615167f10a4f599a75e39cfcee189cdf52eba03d0",
+      "accepted_profile_semantic_sha256": "737d0b32eae87b419e248aa0c61d9b91a9b01a7fdb7fb3853e736ea4e14d2061",
+      "appid": "1220010",
+      "contract": "DEEP-LITE-SALE-EPISODE-V1",
+      "current_observed_at_utc": "2026-12-11T06:17:30.952525+00:00",
+      "episode_id": "0d656ed8c573f2f695d33234876c13830da342ea9986cf8c99e0557b285d026e",
+      "protected_since_observed_at_utc": "2026-12-11T06:17:30.952525+00:00"
+    },
     "937c8c22dcf55ec71567d701f373bb96a8a63ba817f7e7d94ee20dacba09fccc": {
       "accepted_item_id": "937c8c22dcf55ec71567d701f373bb96a8a63ba817f7e7d94ee20dacba09fccc",
       "accepted_profile_semantic_sha256": "84f356df7b07f8ce57585909bacf79407667cf040b4e2cdb698e565da27996da",
@@ -7335,15 +7538,6 @@
       "current_observed_at_utc": "2026-12-11T06:17:30.952525+00:00",
       "episode_id": "d899fd9499e6a4c416138c966f153b7416b78de3e250a548bab5725e6703773b",
       "protected_since_observed_at_utc": "2026-12-03T20:38:38.283255+00:00"
-    },
-    "94d4ecb3753fccaf7fa081034ed54899ceba09c31ff7542f3fb7dc627c9d1d59": {
-      "accepted_item_id": "94d4ecb3753fccaf7fa081034ed54899ceba09c31ff7542f3fb7dc627c9d1d59",
-      "accepted_profile_semantic_sha256": "c34fc0a75a3f037f4040676b73cd555a0663b381a76aedf93ab4dcb807864a05",
-      "appid": "1918450",
-      "contract": "DEEP-LITE-SALE-EPISODE-V1",
-      "current_observed_at_utc": "2026-12-11T06:17:30.952525+00:00",
-      "episode_id": "d4946be1c0499eb1746e416a1741c86dbc3625c44fd9c8a7e3abd1537e3aa105",
-      "protected_since_observed_at_utc": "2026-12-11T04:00:15.464788+00:00"
     },
     "94e1e7f080c015a61542fdb84126560fe687de02edf102b9fa39254b508776d4": {
       "accepted_item_id": "94e1e7f080c015a61542fdb84126560fe687de02edf102b9fa39254b508776d4",
@@ -7372,15 +7566,6 @@
       "episode_id": "dce027240a0bc3624f6eed6ce79466763f84dff42adc1317dbe7e52ca5b3bcdc",
       "protected_since_observed_at_utc": "2026-12-09T16:34:37.922284+00:00"
     },
-    "96a1617f4737ce0cad426d32544187d70618ccfcfd7d3270fd0d44eef7443ec1": {
-      "accepted_item_id": "96a1617f4737ce0cad426d32544187d70618ccfcfd7d3270fd0d44eef7443ec1",
-      "accepted_profile_semantic_sha256": "c34fc0a75a3f037f4040676b73cd555a0663b381a76aedf93ab4dcb807864a05",
-      "appid": "1038280",
-      "contract": "DEEP-LITE-SALE-EPISODE-V1",
-      "current_observed_at_utc": "2026-12-11T06:17:30.952525+00:00",
-      "episode_id": "33782648d8afc86c3b69fdbbee4bf514555b56b9cf0b69a9a4c0b4119b579e30",
-      "protected_since_observed_at_utc": "2026-12-11T04:00:15.464788+00:00"
-    },
     "96f8ad9cb6af91f1033faaa3075d994213508a288942ef0e3a0ddb267eab8bc5": {
       "accepted_item_id": "96f8ad9cb6af91f1033faaa3075d994213508a288942ef0e3a0ddb267eab8bc5",
       "accepted_profile_semantic_sha256": "4246188081aa43d90720ec1ec0c6c57c931946c020dfff0c3ed3833f39824ccf",
@@ -7389,6 +7574,15 @@
       "current_observed_at_utc": "2026-12-11T06:17:30.952525+00:00",
       "episode_id": "c38ebad4489e0a3ef33acd9ef9165196c4a947791e2eb05d6962209998ff9973",
       "protected_since_observed_at_utc": "2026-12-08T10:07:14.479802+00:00"
+    },
+    "97af90c29eb5bd2c0471e8e8978ac5612874059724888568b7a3731f586c4bdc": {
+      "accepted_item_id": "97af90c29eb5bd2c0471e8e8978ac5612874059724888568b7a3731f586c4bdc",
+      "accepted_profile_semantic_sha256": "737d0b32eae87b419e248aa0c61d9b91a9b01a7fdb7fb3853e736ea4e14d2061",
+      "appid": "333980",
+      "contract": "DEEP-LITE-SALE-EPISODE-V1",
+      "current_observed_at_utc": "2026-12-11T06:17:30.952525+00:00",
+      "episode_id": "3b276dae5b36a5b8d76c2e23a3d922c181b8db38932f23a89a5c2e7884ceb1e1",
+      "protected_since_observed_at_utc": "2026-12-11T06:17:30.952525+00:00"
     },
     "985ab9344dae91ae07305bf806de0a1a8a5c768f0fd571fd003a7005e414fc30": {
       "accepted_item_id": "985ab9344dae91ae07305bf806de0a1a8a5c768f0fd571fd003a7005e414fc30",
@@ -7416,15 +7610,6 @@
       "current_observed_at_utc": "2026-12-11T06:17:30.952525+00:00",
       "episode_id": "ee507f0c92461332d1ab62edc9cb2b2a5f8283fb282bd45f60637f4e4150c6ba",
       "protected_since_observed_at_utc": "2026-12-05T09:40:12.662934+00:00"
-    },
-    "98d9d118bc30972edaa9387c4de65332eb9893acfc1628aaa8ae2a1afbaa8fb7": {
-      "accepted_item_id": "98d9d118bc30972edaa9387c4de65332eb9893acfc1628aaa8ae2a1afbaa8fb7",
-      "accepted_profile_semantic_sha256": "c34fc0a75a3f037f4040676b73cd555a0663b381a76aedf93ab4dcb807864a05",
-      "appid": "1049410",
-      "contract": "DEEP-LITE-SALE-EPISODE-V1",
-      "current_observed_at_utc": "2026-12-11T06:17:30.952525+00:00",
-      "episode_id": "a79446ce2a9d21b6fb46a5823bda644751c577c7843a7c444d040927b07b57ac",
-      "protected_since_observed_at_utc": "2026-12-11T04:00:15.464788+00:00"
     },
     "9989a6e081f3b1b878f4bd8d2bb333046f9909751289719f58ddfe96b5b8ab79": {
       "accepted_item_id": "9989a6e081f3b1b878f4bd8d2bb333046f9909751289719f58ddfe96b5b8ab79",
@@ -7479,6 +7664,15 @@
       "current_observed_at_utc": "2026-12-11T06:17:30.952525+00:00",
       "episode_id": "0a4c2090b2da6cab3ef5ecbcd146c348f01d58eaeb87b285b24a3f54546e7ff9",
       "protected_since_observed_at_utc": "2026-12-09T07:08:14.591413+00:00"
+    },
+    "9d110f0dd4050faa72186cf6c3d5c0c67d3794bd46e3c3ab7c2ab42c93c163a3": {
+      "accepted_item_id": "9d110f0dd4050faa72186cf6c3d5c0c67d3794bd46e3c3ab7c2ab42c93c163a3",
+      "accepted_profile_semantic_sha256": "737d0b32eae87b419e248aa0c61d9b91a9b01a7fdb7fb3853e736ea4e14d2061",
+      "appid": "718670",
+      "contract": "DEEP-LITE-SALE-EPISODE-V1",
+      "current_observed_at_utc": "2026-12-11T06:17:30.952525+00:00",
+      "episode_id": "5cf1a9b6f7417c378ba96d4445c11c6052e6b8b655fbc1bcb02d60706251bc41",
+      "protected_since_observed_at_utc": "2026-12-11T06:17:30.952525+00:00"
     },
     "9d70fb5bf3f41dd126eacb6207afad2a07e2caa492525f11b41041126d6f9814": {
       "accepted_item_id": "9d70fb5bf3f41dd126eacb6207afad2a07e2caa492525f11b41041126d6f9814",
@@ -7552,15 +7746,6 @@
       "episode_id": "ec8f6f3569f2429e1f7992f00e4d43d26f34602a916ed24a51fc75584ef94d2c",
       "protected_since_observed_at_utc": "2026-12-08T10:07:14.479802+00:00"
     },
-    "a011d4b387b2d0a0c605e1ebe383b889b322139bac3308f24c198aa5957a3da9": {
-      "accepted_item_id": "a011d4b387b2d0a0c605e1ebe383b889b322139bac3308f24c198aa5957a3da9",
-      "accepted_profile_semantic_sha256": "c34fc0a75a3f037f4040676b73cd555a0663b381a76aedf93ab4dcb807864a05",
-      "appid": "1681430",
-      "contract": "DEEP-LITE-SALE-EPISODE-V1",
-      "current_observed_at_utc": "2026-12-11T06:17:30.952525+00:00",
-      "episode_id": "66e7a163898a88f4d80626133aee0a86c77e5156e327cd43d6b017846e63b62e",
-      "protected_since_observed_at_utc": "2026-12-11T04:00:15.464788+00:00"
-    },
     "a41caa7f54d5f3dad5a1447e957f6695997030713d6e5874fa0d06552700ec4a": {
       "accepted_item_id": "a41caa7f54d5f3dad5a1447e957f6695997030713d6e5874fa0d06552700ec4a",
       "accepted_profile_semantic_sha256": "84f356df7b07f8ce57585909bacf79407667cf040b4e2cdb698e565da27996da",
@@ -7578,15 +7763,6 @@
       "current_observed_at_utc": "2026-12-11T06:17:30.952525+00:00",
       "episode_id": "cf907c4b9c2c971f1852e9bfe6fb46aeeadef643ca378e4ab8a220df3095680f",
       "protected_since_observed_at_utc": "2026-12-09T16:34:37.922284+00:00"
-    },
-    "a6c82b5c8e2e21811974aee0add2c7765e9616bd3dd00d0b2b51e0a88f3087a1": {
-      "accepted_item_id": "a6c82b5c8e2e21811974aee0add2c7765e9616bd3dd00d0b2b51e0a88f3087a1",
-      "accepted_profile_semantic_sha256": "c34fc0a75a3f037f4040676b73cd555a0663b381a76aedf93ab4dcb807864a05",
-      "appid": "1788850",
-      "contract": "DEEP-LITE-SALE-EPISODE-V1",
-      "current_observed_at_utc": "2026-12-11T06:17:30.952525+00:00",
-      "episode_id": "42567549e03bdf8d6b62a09f93d7deac6a31f951931cea680d1bd5c0f9174e8c",
-      "protected_since_observed_at_utc": "2026-12-11T04:00:15.464788+00:00"
     },
     "a72193c173713e12108d879f1c5edd6a42ab77de5e8ea1b93982fed5053e5cdd": {
       "accepted_item_id": "a72193c173713e12108d879f1c5edd6a42ab77de5e8ea1b93982fed5053e5cdd",
@@ -7677,6 +7853,15 @@
       "current_observed_at_utc": "2026-12-11T06:17:30.952525+00:00",
       "episode_id": "f5323496519c8516665f91577247b82c3a14a4ea1dd91e25abfa465a2200919b",
       "protected_since_observed_at_utc": "2026-12-09T07:08:14.591413+00:00"
+    },
+    "abfb590a6c686835c317a2e73f2657b35b34b535c77afb68776a17f19d287667": {
+      "accepted_item_id": "abfb590a6c686835c317a2e73f2657b35b34b535c77afb68776a17f19d287667",
+      "accepted_profile_semantic_sha256": "737d0b32eae87b419e248aa0c61d9b91a9b01a7fdb7fb3853e736ea4e14d2061",
+      "appid": "909660",
+      "contract": "DEEP-LITE-SALE-EPISODE-V1",
+      "current_observed_at_utc": "2026-12-11T06:17:30.952525+00:00",
+      "episode_id": "cb7b0100a96909af0da757aacedf2df580cc21d3bb8ef97eedc0568d02f3a22f",
+      "protected_since_observed_at_utc": "2026-12-11T06:17:30.952525+00:00"
     },
     "ac74a05b8ee04b9ee17f096a216883b7fe7030296cbfd27dddcf9e191ba64f8a": {
       "accepted_item_id": "ac74a05b8ee04b9ee17f096a216883b7fe7030296cbfd27dddcf9e191ba64f8a",
@@ -7903,15 +8088,6 @@
       "episode_id": "bf342f55560cb80b2fde4f2defb40fd4e43c8f29bf3496085252fd1cdf32c9d2",
       "protected_since_observed_at_utc": "2026-12-09T16:34:37.922284+00:00"
     },
-    "b6b0dbc839b639c5dafbaf0fc0dabbac4cfc8d325685e3f43420d68c43c7093f": {
-      "accepted_item_id": "b6b0dbc839b639c5dafbaf0fc0dabbac4cfc8d325685e3f43420d68c43c7093f",
-      "accepted_profile_semantic_sha256": "c34fc0a75a3f037f4040676b73cd555a0663b381a76aedf93ab4dcb807864a05",
-      "appid": "1928690",
-      "contract": "DEEP-LITE-SALE-EPISODE-V1",
-      "current_observed_at_utc": "2026-12-11T06:17:30.952525+00:00",
-      "episode_id": "37b953874174cf7b569f9a3950e5526aa5c9680f9103d98ecd169fe159a80cf7",
-      "protected_since_observed_at_utc": "2026-12-11T04:00:15.464788+00:00"
-    },
     "b72edd17782e13bc49147663625b3ab6c6f963edf1c18ace357caa5ed953ea9f": {
       "accepted_item_id": "b72edd17782e13bc49147663625b3ab6c6f963edf1c18ace357caa5ed953ea9f",
       "accepted_profile_semantic_sha256": "c34fc0a75a3f037f4040676b73cd555a0663b381a76aedf93ab4dcb807864a05",
@@ -8019,6 +8195,15 @@
       "current_observed_at_utc": "2026-12-11T06:17:30.952525+00:00",
       "episode_id": "4dff5fca00545307cd1c4fa59c32cc786eadd73c262d32deb9feeeebd613fcdd",
       "protected_since_observed_at_utc": "2026-12-09T16:34:37.922284+00:00"
+    },
+    "bf313c5d74ae6c74ad2e457901bbcc942f02bfeb6d9236561bc922c6c53b9a44": {
+      "accepted_item_id": "bf313c5d74ae6c74ad2e457901bbcc942f02bfeb6d9236561bc922c6c53b9a44",
+      "accepted_profile_semantic_sha256": "737d0b32eae87b419e248aa0c61d9b91a9b01a7fdb7fb3853e736ea4e14d2061",
+      "appid": "652190",
+      "contract": "DEEP-LITE-SALE-EPISODE-V1",
+      "current_observed_at_utc": "2026-12-11T06:17:30.952525+00:00",
+      "episode_id": "b40771e58fe01f896b2811a28bcf56a451d42c5a56760ff3dcfc657cbac18f91",
+      "protected_since_observed_at_utc": "2026-12-11T06:17:30.952525+00:00"
     },
     "c0dcad21f3afeb9567f7f566ff6c9a9a99d6a2a380e0e2a2213ab47c609da583": {
       "accepted_item_id": "c0dcad21f3afeb9567f7f566ff6c9a9a99d6a2a380e0e2a2213ab47c609da583",
@@ -8245,15 +8430,6 @@
       "episode_id": "402d371943898bb5548dfbd5edf935a21e7f519d0f6dea18a4210a3508450197",
       "protected_since_observed_at_utc": "2026-12-05T02:31:35.517855+00:00"
     },
-    "cc68287bd9b6c9ebf668e0c4ac3935bc4e8b3f10c58cc1c46431be8d683480a6": {
-      "accepted_item_id": "cc68287bd9b6c9ebf668e0c4ac3935bc4e8b3f10c58cc1c46431be8d683480a6",
-      "accepted_profile_semantic_sha256": "c34fc0a75a3f037f4040676b73cd555a0663b381a76aedf93ab4dcb807864a05",
-      "appid": "1082430",
-      "contract": "DEEP-LITE-SALE-EPISODE-V1",
-      "current_observed_at_utc": "2026-12-11T06:17:30.952525+00:00",
-      "episode_id": "8e94abab4035bc39c3066c43ab767ecd79aaa6fb0a0413eb5a900f4bf381c2b5",
-      "protected_since_observed_at_utc": "2026-12-11T04:00:15.464788+00:00"
-    },
     "cd085edc3afa1f4874120b5d730a67416aa87a7561ae2f16d7660cf6f928bfe3": {
       "accepted_item_id": "cd085edc3afa1f4874120b5d730a67416aa87a7561ae2f16d7660cf6f928bfe3",
       "accepted_profile_semantic_sha256": "84f356df7b07f8ce57585909bacf79407667cf040b4e2cdb698e565da27996da",
@@ -8280,6 +8456,15 @@
       "current_observed_at_utc": "2026-12-11T06:17:30.952525+00:00",
       "episode_id": "ca8e647f36d1aea5d999a7ebb406657c9597dd3c830f58a5cdc5165461f98f52",
       "protected_since_observed_at_utc": "2026-12-08T10:07:14.479802+00:00"
+    },
+    "cff64dd1306bc58caf9dac8db5b7ffa536f8f2e024bb99c89a8d8b757b4c0c22": {
+      "accepted_item_id": "cff64dd1306bc58caf9dac8db5b7ffa536f8f2e024bb99c89a8d8b757b4c0c22",
+      "accepted_profile_semantic_sha256": "737d0b32eae87b419e248aa0c61d9b91a9b01a7fdb7fb3853e736ea4e14d2061",
+      "appid": "1824960",
+      "contract": "DEEP-LITE-SALE-EPISODE-V1",
+      "current_observed_at_utc": "2026-12-11T06:17:30.952525+00:00",
+      "episode_id": "b3bf77d810754ace7cf153375740cde23f1f25453e7867e42833e254006e4529",
+      "protected_since_observed_at_utc": "2026-12-11T06:17:30.952525+00:00"
     },
     "d0f9e6b4325c8553bb228e3ae4eda125072a28a6299b19d84c1752b6cdda42fb": {
       "accepted_item_id": "d0f9e6b4325c8553bb228e3ae4eda125072a28a6299b19d84c1752b6cdda42fb",
@@ -8389,6 +8574,15 @@
       "episode_id": "98da666d1017636e0e88e6743d6e4b24d8e7eddb2d5f33f072af6f57645d742b",
       "protected_since_observed_at_utc": "2026-12-11T04:00:15.464788+00:00"
     },
+    "d83fc7fd7e930cc3a21d67cb20bf734788d9734f3d36f4395f8bb5b8358f1aab": {
+      "accepted_item_id": "d83fc7fd7e930cc3a21d67cb20bf734788d9734f3d36f4395f8bb5b8358f1aab",
+      "accepted_profile_semantic_sha256": "737d0b32eae87b419e248aa0c61d9b91a9b01a7fdb7fb3853e736ea4e14d2061",
+      "appid": "2579280",
+      "contract": "DEEP-LITE-SALE-EPISODE-V1",
+      "current_observed_at_utc": "2026-12-11T06:17:30.952525+00:00",
+      "episode_id": "17c2bc50a03ee57118927ddc37ea3f9df058563be1404995d705887319d23a23",
+      "protected_since_observed_at_utc": "2026-12-11T06:17:30.952525+00:00"
+    },
     "d8fdbacb4b32347878282929c45db16e6aab6a86fcdeba19b0625e97cf77bf01": {
       "accepted_item_id": "d8fdbacb4b32347878282929c45db16e6aab6a86fcdeba19b0625e97cf77bf01",
       "accepted_profile_semantic_sha256": "84f356df7b07f8ce57585909bacf79407667cf040b4e2cdb698e565da27996da",
@@ -8451,6 +8645,15 @@
       "current_observed_at_utc": "2026-12-11T06:17:30.952525+00:00",
       "episode_id": "e9806d8d0cfd8c1da2e3222605f04d40ba663b7d5e174c9b1cedf884e7e26795",
       "protected_since_observed_at_utc": "2026-12-05T02:31:35.517855+00:00"
+    },
+    "dd4e31f80484d548628ca459986943408d4891d54b3c48465413067bae8b081e": {
+      "accepted_item_id": "dd4e31f80484d548628ca459986943408d4891d54b3c48465413067bae8b081e",
+      "accepted_profile_semantic_sha256": "737d0b32eae87b419e248aa0c61d9b91a9b01a7fdb7fb3853e736ea4e14d2061",
+      "appid": "2840250",
+      "contract": "DEEP-LITE-SALE-EPISODE-V1",
+      "current_observed_at_utc": "2026-12-11T06:17:30.952525+00:00",
+      "episode_id": "e9d77f1d12a46e1e2f6292737835ae9b8b110b37e6155e06db9dc692f762f028",
+      "protected_since_observed_at_utc": "2026-12-11T06:17:30.952525+00:00"
     },
     "dd8a180129c7981fe27aeb895f7e763a8c74d9e26f028a79434db9a82ece03c2": {
       "accepted_item_id": "dd8a180129c7981fe27aeb895f7e763a8c74d9e26f028a79434db9a82ece03c2",
@@ -8515,15 +8718,6 @@
       "episode_id": "1a22515f58329d676a4be8b3f22b7de48245c2582e483c9a6eef61d22d2f6695",
       "protected_since_observed_at_utc": "2026-12-05T02:31:35.517855+00:00"
     },
-    "dffca95e2011726dfda863bdc64e293fb3d7e97b09b432a1cfd316790f0a73e0": {
-      "accepted_item_id": "dffca95e2011726dfda863bdc64e293fb3d7e97b09b432a1cfd316790f0a73e0",
-      "accepted_profile_semantic_sha256": "c34fc0a75a3f037f4040676b73cd555a0663b381a76aedf93ab4dcb807864a05",
-      "appid": "1563180",
-      "contract": "DEEP-LITE-SALE-EPISODE-V1",
-      "current_observed_at_utc": "2026-12-11T06:17:30.952525+00:00",
-      "episode_id": "654a7239da6572cc377dd2272ea6ee46a27905c9f74bee71068bf20ece6ab985",
-      "protected_since_observed_at_utc": "2026-12-11T04:00:15.464788+00:00"
-    },
     "e0bb2cccabeebc219ab5e130ff50885f045536b209ce2c761ff3f0bdbaaed43e": {
       "accepted_item_id": "e0bb2cccabeebc219ab5e130ff50885f045536b209ce2c761ff3f0bdbaaed43e",
       "accepted_profile_semantic_sha256": "c34fc0a75a3f037f4040676b73cd555a0663b381a76aedf93ab4dcb807864a05",
@@ -8532,15 +8726,6 @@
       "current_observed_at_utc": "2026-12-11T06:17:30.952525+00:00",
       "episode_id": "a8da2195522d8fe9331cb17feb1516b5949e9ff5781c40f3301d72fcbab05e57",
       "protected_since_observed_at_utc": "2026-12-10T08:55:12.452400+00:00"
-    },
-    "e0cd1f403c88e99b284c409de9672ae7155bbc7ec0b29f29db034af43e8a8d8c": {
-      "accepted_item_id": "e0cd1f403c88e99b284c409de9672ae7155bbc7ec0b29f29db034af43e8a8d8c",
-      "accepted_profile_semantic_sha256": "c34fc0a75a3f037f4040676b73cd555a0663b381a76aedf93ab4dcb807864a05",
-      "appid": "1101930",
-      "contract": "DEEP-LITE-SALE-EPISODE-V1",
-      "current_observed_at_utc": "2026-12-11T06:17:30.952525+00:00",
-      "episode_id": "18964d68fab2e3d9221bd18953364ea6e1c98f52894c4593ff26f87d9211a243",
-      "protected_since_observed_at_utc": "2026-12-11T04:00:15.464788+00:00"
     },
     "e3501985614419d2387e5ddf0a389882afa4cfd1c96b8b10834b92c99df0c2d1": {
       "accepted_item_id": "e3501985614419d2387e5ddf0a389882afa4cfd1c96b8b10834b92c99df0c2d1",
@@ -8686,15 +8871,6 @@
       "episode_id": "a577bb899fe05076485c7d916db943d2cb1cac006aaa9e7a371fae17c5e92392",
       "protected_since_observed_at_utc": "2026-12-09T16:34:37.922284+00:00"
     },
-    "ee7c331486d546d7a966ae7379b441585a5e0eeb2aeb5fa18646dc013e8aca6f": {
-      "accepted_item_id": "ee7c331486d546d7a966ae7379b441585a5e0eeb2aeb5fa18646dc013e8aca6f",
-      "accepted_profile_semantic_sha256": "c34fc0a75a3f037f4040676b73cd555a0663b381a76aedf93ab4dcb807864a05",
-      "appid": "1080750",
-      "contract": "DEEP-LITE-SALE-EPISODE-V1",
-      "current_observed_at_utc": "2026-12-11T06:17:30.952525+00:00",
-      "episode_id": "49fabcbf86bd508d6730e9fde4d24557bddc0ad2e799fa5a2aeb1445a878796c",
-      "protected_since_observed_at_utc": "2026-12-11T04:00:15.464788+00:00"
-    },
     "f093543101d24c7e02a8eea81774eb07ef9716b3e912bc4d335eb27ee7024659": {
       "accepted_item_id": "f093543101d24c7e02a8eea81774eb07ef9716b3e912bc4d335eb27ee7024659",
       "accepted_profile_semantic_sha256": "c34fc0a75a3f037f4040676b73cd555a0663b381a76aedf93ab4dcb807864a05",
@@ -8838,6 +9014,15 @@
       "current_observed_at_utc": "2026-12-11T06:17:30.952525+00:00",
       "episode_id": "24acf7028dd78d0555c21d183fc8103f2060bd1d36faa4d4934e5869632441ca",
       "protected_since_observed_at_utc": "2026-12-10T08:55:12.452400+00:00"
+    },
+    "fbc571c031180aa9210a2f99ffcdc3a82f85c024229020ecd8ce40ef760b7c7b": {
+      "accepted_item_id": "fbc571c031180aa9210a2f99ffcdc3a82f85c024229020ecd8ce40ef760b7c7b",
+      "accepted_profile_semantic_sha256": "737d0b32eae87b419e248aa0c61d9b91a9b01a7fdb7fb3853e736ea4e14d2061",
+      "appid": "1245430",
+      "contract": "DEEP-LITE-SALE-EPISODE-V1",
+      "current_observed_at_utc": "2026-12-11T06:17:30.952525+00:00",
+      "episode_id": "8820c00cdc342c717e510b26f9369c723287567a793154eb917ec6f25b1164ac",
+      "protected_since_observed_at_utc": "2026-12-11T06:17:30.952525+00:00"
     },
     "fcac14ed94ad163e40a0e05ee814a0938e0ba1b52caf31a12c52e89b85a5a3e9": {
       "accepted_item_id": "fcac14ed94ad163e40a0e05ee814a0938e0ba1b52caf31a12c52e89b85a5a3e9",
