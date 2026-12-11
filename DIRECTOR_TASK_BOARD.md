@@ -5,6 +5,10 @@
 
 `DIRECTOR_HANDOFF_CURRENT.md` is the required compact entry point for the next Director chat. Do not reconstruct context by broadly scanning GitHub; read the handoff + current top Board state, then inspect only exact files needed for the user's current request.
 
+## НОВОЕ НАЗНАЧЕНИЕ — повторный сбой статистики Dossier V3 и Deep Lite, 2026-12-11
+- **НОВЫЙ ЧАТ — ЧАТ 1**: `site-v3-deep-lite-statistics-publication-regression-01` → `WORKER_TASK_SITE_V3_DEEP_LITE_STATISTICS_PUBLICATION_REGRESSION_01.md`. Владелец ответил «Да» на диагностику и устранение причины исчезновения статистики (скриншот 11.12, оба раздела с прочерками). RECON + bounded IMPLEMENT только доказанного дефекта существующей цепочки status/visual/Pages; не менять расписания, оценки, semantic state, коммерческую свежесть или guards. Не запускать вручную production/deploy; новые полномочия отдельно. #549 ранее merged, не дублировать; проверять актуальный live readback и точные источники.
+- Предыдущий ЧАТ 1 сдал report-only #949 (финальная сдача освобождает номер; принятие отчёта отдельно). #946 merged; старые записи registry не являются фактом занятости. Не менять их в этом назначении.
+
 ## НОВОЕ НАЗНАЧЕНИЕ — задержки ночного запуска, 2026-12-11
 - **НОВЫЙ ЧАТ — ЧАТ 1**: `nightly-collector-schedule-delay-recon-20261211-01` → `WORKER_TASK_NIGHTLY_COLLECTOR_SCHEDULE_DELAY_RECON_20261211_01.md`. Владелец: «Оставь только разобраться с задержками ночного запуска. Назначай». RECON report-only: сопоставить actual cron, ожидаемый и наблюдаемый schedule/start, задержку триггера и исполнения, доказать причину либо явно указать неизвестную; минимальное предложение для отдельного решения. Не менять UI, 18h freshness, fallback, expiry, расписания или production. 
 - Закрыть `purchase-v3-offer-content-explanation-ui-01` как source acceptance: #947 exact HEAD f2ffd9240f68423547ddb46cb5160abc4e5d9267, 10/10 workflows green, merged 156713cdb068546091b08aa9ebc90bf8473f7f1a; ЧАТ 1 освобождён. Не утверждать отдельный live UI readback.
