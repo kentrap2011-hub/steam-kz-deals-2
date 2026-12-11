@@ -8,7 +8,9 @@ import subprocess
 from pathlib import Path
 
 BROWSER = frozenset({
-    "web/app.js", "web/index.html",
+    "web/app.js", "web/index.html", "web/styles.css",
+    "web/daily-design.css", "web/feed-sync.css", "web/feed-bootstrap.js",
+    "web/site-deep-status-browser-feed-refresh.test.js", "web/site-deep-count-queue.test.js",
     "web/progressive-personalization-ui.js", "web/progressive-personalization-ui.test.js",
     "web/deferred-feed-mobile.test.js", "web/site-design-browser.test.js",
     "web/deep-history-ui.js", "web/deep-history-ui.test.js", "web/deep-history.css",
@@ -33,6 +35,18 @@ REPORTS = frozenset({
 # It has no production entry point. Allow it alongside proved browser changes,
 # never use a test-only diff to infer a browser change.
 BROWSER_COMPANION_TESTS = frozenset({"scripts/test_fixed_package_purchase_options.py"})
+# A bounded routing change paired with its tests and actual browser code may
+# omit the unrelated full producer rebuild; other shared CI coverage stays on.
+BROWSER_ROUTING_COMPANIONS = frozenset({"scripts/ci_validation_scope.py",
+                                       "scripts/test_ci_validation_scope.py"})
+
+
+def without_worker_reports(paths):
+    # Direct Markdown worker reports are documentation, not producer inputs.
+    # Do not accept arbitrary reviews, nested paths, or other file types.
+    return frozenset(p for p in paths if not re.fullmatch(
+        r"reviews/worker_reports/[a-zA-Z0-9][a-zA-Z0-9_-]*\.md", p
+    ))
 
 
 VISUAL_PRODUCER = "scripts/build_final_visual_payload.py"
@@ -140,7 +154,7 @@ def resume_transport_proof(paths):
 def classify(paths, *, visual_savings_hook=False, resume_proved=False):
     if resume_proved and resume_candidate(frozenset(paths)):
         return "deep_lite_resume_only", False, True
-    changed = frozenset(paths) - REPORTS
+    changed = without_worker_reports(paths)
     if (visual_savings_hook and VISUAL_PRODUCER in changed
             and "scripts/purchase_v3_publication.py" in changed):
         changed = changed - {VISUAL_PRODUCER}
@@ -148,6 +162,9 @@ def classify(paths, *, visual_savings_hook=False, resume_proved=False):
         return "browser_only", False, False
     if changed & BROWSER and changed <= BROWSER | BROWSER_COMPANION_TESTS:
         return "browser_only", False, False
+    if (changed & BROWSER and BROWSER_ROUTING_COMPANIONS <= changed
+            and changed <= BROWSER | BROWSER_COMPANION_TESTS | BROWSER_ROUTING_COMPANIONS):
+        return "browser_scope_update", True, False
     if changed and changed <= BROWSER | PURCHASE:
         return "purchase_v3_only", False, True
     return "full", True, True
@@ -183,7 +200,6 @@ def full_notes_v2(paths):
 # Live V3 collection parity is a commercial collector audit, not a second
 # Deep Lite publication/score test. Unknown paths or unproved diffs run it.
 PURCHASE_LIVE_NONCOMMERCIAL = BROWSER | frozenset({
-    "web/styles.css",  # Browser presentation only; keep offline UI validation.
     "scripts/deep_lite.py", "scripts/deep_lite_last_accepted.py",
     "scripts/ingest_deep_lite.py", "scripts/build_site_status.py",
     "scripts/deep_lite_resume_bridge.js", "scripts/test_deep_lite_resume_direct.cjs",
@@ -265,9 +281,7 @@ def status_readback_proof(paths):
 
 
 def full_purchase_live(paths, *, ownership_proved=False, harness_proved=False, status_readback_proved=False):
-    changed = frozenset(p for p in paths if not re.fullmatch(
-        r"reviews/worker_reports/(?:deep-lite|purchase-ui|site-deep-lite-statistics)-[a-z0-9-]+\.md", p
-    ))
+    changed = without_worker_reports(paths)
     if STATUS_READBACK_RUNTIME in changed:
         # This specific substitution is exempt only as an isolated delta.
         # Do not combine it with even ordinarily exempt semantic changes.
