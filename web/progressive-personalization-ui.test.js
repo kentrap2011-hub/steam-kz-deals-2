@@ -410,6 +410,35 @@ assert.strictEqual(liteFallback[1].rows.find(r=>r.key==='deep_lite_completed_cou
 assert(!liteFallback.some(s=>s.key==='fast'||s.key==='deep'));
 
 
+// The producer counts insufficient inside remaining. Do not double count it or
+// overlap protected/provisional/ready/intake counters in the progress bar.
+const liteProgress=patch=>ui.statisticsSections({...liteStats,...patch}).find(s=>s.key==='deep_lite');
+const liteLayout=liteProgress({deep_lite_sale_protected_count:1,deep_lite_sale_unknown_count:0,
+  deep_lite_provisional_fit_count:3,deep_lite_provisional_not_fit_count:4,
+  deep_lite_last_intake_rejected_count:5,deep_lite_last_write_at_utc:'2026-12-11T08:00:00Z'});
+assert(liteLayout.deepLiteProgress);
+assert.deepStrictEqual(liteLayout.legendRows.map(r=>r.key),['deep_lite_fit_count','deep_lite_not_fit_count','deep_lite_remaining_count']);
+assert(Math.abs(liteLayout.legendRows.reduce((n,r)=>n+r.percent,0)-100)<1e-8);
+assert.deepStrictEqual(liteLayout.totals.map(r=>r.value),[2,677]);
+assert.deepStrictEqual(liteLayout.detailRows.map(r=>r.value),[1,0,3,4,1,null,5]);
+assert.equal(liteLayout.lastWriteAtUtc,'2026-12-11T08:00:00Z');
+const unknownOutcome=liteProgress({deep_lite_fit_count:null});
+assert.deepStrictEqual(unknownOutcome.legendRows.map(r=>r.key),['deep_lite_completed_count','deep_lite_remaining_count']);
+assert(unknownOutcome.detailRows.some(r=>r.key==='deep_lite_fit_count'&&r.value===null));
+const mismatch=liteProgress({deep_lite_remaining_count:700});
+assert.deepStrictEqual(mismatch.legendRows,[]);
+assert.deepStrictEqual(mismatch.totals.map(r=>r.percent),[null,null]);
+const zero=liteProgress({deep_lite_total_current_scope:0,deep_lite_completed_count:0,
+  deep_lite_fit_count:0,deep_lite_not_fit_count:0,deep_lite_insufficient_count:0,deep_lite_remaining_count:0});
+assert.deepStrictEqual(zero.totals.map(r=>r.value),[0,0]);
+assert(zero.legendRows.every(r=>r.percent===null));
+assert.deepStrictEqual(zero.totals.map(r=>r.percent),[null,null]);
+const absent=liteFallback[1];
+assert.deepStrictEqual(absent.legendRows,[]);
+assert.deepStrictEqual(absent.totals.map(r=>[r.value,r.percent]),[[null,null],[null,null]]);
+assert.equal(absent.showLastWrite,false);
+assert.deepStrictEqual(ui.statisticsSections({...liveStats,deep_lite_active:true})[0],currentDossier);
+
 // Exercise the real feed actions and storage lifecycle in an isolated browser-like VM.
 {
   const vm=require('vm');
