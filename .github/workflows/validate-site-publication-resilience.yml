@@ -16,6 +16,7 @@ on:
       - "scripts/ci_validation_scope.py"
       - "scripts/isolate_site_publication_defects.py"
       - "scripts/build_site_status.py"
+      - "scripts/build_site_status_verified.py"
       - "scripts/site_v3_statistics.py"
       - "scripts/test_site_v3_statistics.py"
       - "scripts/test_site_publication_resilience.py"
@@ -57,6 +58,7 @@ on:
       - "scripts/ci_validation_scope.py"
       - "scripts/isolate_site_publication_defects.py"
       - "scripts/build_site_status.py"
+      - "scripts/build_site_status_verified.py"
       - "scripts/test_site_publication_resilience.py"
       - "web/app.js"
       - "web/progressive-personalization-ui.js"
@@ -204,7 +206,7 @@ jobs:
           # write_current already validates every current binding before
           # serialization; the final visual assertions below read the saved file.
           # Do not rerun the same expensive exact status projection here.
-          time python scripts/build_site_status.py
+          time python scripts/build_site_status_verified.py
           python scripts/validate_card_explanations.py data/production/visual/current.json 30
           python scripts/validate_giveaway_visual_payload.py data/production/visual/current.json
           python scripts/validate_russian_descriptions.py data/production/visual/current.json --allow-untranslated

@@ -299,5 +299,45 @@ class DeepLiteCardPublicationTests(unittest.TestCase):
         self.assertTrue(validate_item(tampered))
 
 
+
+class VerifiedSiteStatusWriteTests(unittest.TestCase):
+    def test_exact_readback_and_source_drift_fail_closed(self):
+        import json
+        import tempfile
+        from pathlib import Path
+        from unittest.mock import patch
+        import build_site_status_verified as verified
+        doc = {
+            'source_bindings': {'source': 'bound'},
+            'source_snapshot_parent_commit_sha': 'a' * 40,
+            'generated_at_utc': '2026-12-11T04:12:05+00:00',
+            'processing_status': {'deep_authoritative_completed_count': 0},
+        }
+        raw = (json.dumps(doc, ensure_ascii=False, indent=2) + '\n').encode('utf-8')
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / 'status.json'
+            out.write_bytes(raw)
+            with patch.object(verified.status, 'OUT', out), \
+                 patch.object(verified.status, 'write_current', return_value=doc) as writer, \
+                 patch.object(verified.status, 'source_bindings', return_value=doc['source_bindings']) as bindings, \
+                 patch.object(verified.subprocess, 'check_output', return_value='a' * 40 + '\n') as head:
+                self.assertEqual(verified.write_verified_current(), doc)
+                writer.assert_called_once_with()
+                bindings.assert_called_once_with()
+                out.write_bytes(raw + b' ')
+                with self.assertRaisesRegex(RuntimeError, 'persisted bytes'):
+                    verified.write_verified_current()
+                out.write_bytes(raw)
+                bindings.return_value = {'source': 'changed'}
+                with self.assertRaisesRegex(RuntimeError, 'source binding changed'):
+                    verified.write_verified_current()
+                bindings.return_value = doc['source_bindings']
+                head.return_value = 'b' * 40 + '\n'
+                with self.assertRaisesRegex(RuntimeError, 'checkout changed'):
+                    verified.write_verified_current()
+                out.unlink()
+                with self.assertRaises(FileNotFoundError):
+                    verified.write_verified_current()
+
 if __name__ == '__main__':
     unittest.main()
