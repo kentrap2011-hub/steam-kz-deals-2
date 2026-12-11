@@ -116,6 +116,109 @@ class PriorityProjectionTests(unittest.TestCase):
         self.write(MANIFEST, expanded)
         self.assertEqual([x["appid"] for x in self.project()["ordered_items"]], ["2", "3", "1"])
 
+    def test_one_time_expansion_preserves_original_required_assignments_and_priority(self):
+        import copy
+        from build_taste_steam_review_dossier_work import (
+            build_authorized_bundle_expansion, _rebind_snapshot_and_plan,
+        )
+        from taste_steam_review_dossier_daily import load_contract
+        from taste_steam_review_dossier_web import build_daily_work_manifest_web
+        from dossier_v3_canonical import _same_assignment
+        contract = load_contract(self.root / "config/taste_steam_review_dossier_contract.json")
+        queue = [
+            {"appid": appid, "key": "App_" + appid, "title": "Game " + appid,
+             "work_required": ["evaluate_taste_fit"]}
+            for appid in ("1", "2")
+        ]
+        members = {appid: {"appid": appid, "title": "Game " + appid}
+                   for appid in ("2", "3", "4")}
+        base = _rebind_snapshot_and_plan(
+            build_daily_work_manifest_web(queue, contract, self.root / LEGACY, now=NOW),
+            contract)
+        old = copy.deepcopy(base)
+        expanded = build_authorized_bundle_expansion(
+            base, contract, queue, self.root / LEGACY, family_graph=None,
+            bundle_members=members, now=NOW)
+        self.assertEqual(base, old)
+        self.assertNotEqual(base["snapshot_id"], expanded["snapshot_id"])
+        self.assertEqual(expanded["ordered_appids"], ["1", "2", "3", "4"])
+        self.assertEqual(expanded["bundle_only_analysis_appids"], ["3", "4"])
+        for row in old["prepared_required_items"]:
+            _same_assignment(old, expanded, row["appid"], row["title"])
+        self.write(MANIFEST, expanded)
+        self.accept(4, OLD, "2026-11-25T00:00:00+00:00", "2026-12-15T00:00:00+00:00")
+        self.assertEqual([x["appid"] for x in self.project()["ordered_items"]],
+                         ["2", "3", "1"])
+        with self.assertRaisesRegex(ValueError, "original Taste source"):
+            build_authorized_bundle_expansion(
+                base, contract, queue[:1], self.root / LEGACY, family_graph=None,
+                bundle_members=members, now=NOW)
+        with self.assertRaisesRegex(ValueError, "exact additive bundle scope"):
+            build_authorized_bundle_expansion(
+                base, contract, queue, self.root / LEGACY, family_graph=None,
+                bundle_members={"2": members["2"]}, now=NOW)
+
+    def test_one_time_expansion_real_frozen_december_11_scope(self):
+        from build_taste_steam_review_dossier_work import (
+            build_authorized_bundle_expansion, _read_jsonl,
+        )
+        from taste_steam_review_dossier_daily import load_contract
+        from bundle_member_analysis import current_scope, live_members
+        contract = load_contract(ROOT / "config/taste_steam_review_dossier_contract.json")
+        grant = contract["scope"]["one_time_bundle_scope_expansion_20261211"]
+        raw = (ROOT / MANIFEST).read_bytes()
+        deep_path = ROOT / "data/production/pre_ai/progressive_pass2_work.json"
+        if (blob_sha(raw) != grant["original_manifest_blob_sha"]
+                or blob_sha(deep_path.read_bytes()) != "13ae39b8eee9628bea4cc4b5faf47c4d0a9c49cd"):
+            self.skipTest("exact original December 11 source no longer checked out")
+        original = json.loads(raw)
+        deep = json.loads(deep_path.read_bytes())
+        now = datetime.fromisoformat("2026-12-11T06:36:27+00:00")
+        members, clock = current_scope(now)
+        self.assertEqual(clock, deep["analysis_bundle_observed_at_utc"])
+        members = live_members(members, now)
+        private = set(deep["analysis_bundle_only_appids"]) & set(members)
+        self.assertEqual(len(private), 576)
+        candidate = build_authorized_bundle_expansion(
+            original, contract,
+            _read_jsonl(ROOT / contract["paths"]["taste_queue"]),
+            Path(contract["paths"]["dossier_store_dir"]),
+            family_graph=json.loads((ROOT / "data/production/pre_ai/family_graph.json").read_text()),
+            bundle_members=members, now=now)
+        # Absolute store paths change row path serialization; use the actual
+        # producer's relative path below if needed.
+        self.assertTrue(private <= set(candidate["ordered_appids"]))
+        self.assertTrue(private <= set(candidate["bundle_member_priority_appids"]))
+        self.assertEqual((ROOT / MANIFEST).read_bytes(), raw)
+
+    def test_one_time_expansion_is_bound_to_exact_snapshot_blob_and_date(self):
+        from datetime import timedelta
+        from build_taste_steam_review_dossier_work import apply_authorized_bundle_expansion
+        from taste_steam_review_dossier_daily import load_contract
+        contract = load_contract(self.root / "config/taste_steam_review_dossier_contract.json")
+        self.add(1)
+        self.manifest()
+        path = self.root / MANIFEST
+        grant = {
+            "owner": "github_control_plane",
+            "prepared_for_date": "2026-12-02",
+            "original_snapshot_id": CURRENT,
+            "original_manifest_blob_sha": "0" * 40,
+        }
+        contract["scope"]["one_time_bundle_scope_expansion_20261211"] = grant
+        kwargs = dict(queue_path=self.root / "unused", store_dir=self.root / LEGACY,
+                      output_path=path, family_graph_path=None)
+        before = path.read_bytes()
+        with patch("bundle_member_analysis.current_scope") as scope:
+            self.assertIsNone(apply_authorized_bundle_expansion(
+                contract, now=NOW + timedelta(days=1), **kwargs))
+            with self.assertRaisesRegex(ValueError, "original manifest bytes changed"):
+                apply_authorized_bundle_expansion(contract, now=NOW, **kwargs)
+            grant["original_snapshot_id"] = OLD
+            self.assertIsNone(apply_authorized_bundle_expansion(contract, now=NOW, **kwargs))
+            scope.assert_not_called()
+        self.assertEqual(path.read_bytes(), before)
+
     def test_bundle_priority_preserves_reuse_and_order_inside_each_group(self):
         for appid, previous in [(1, False), (2, True), (3, False), (4, False)]:
             self.add(appid, previous)
