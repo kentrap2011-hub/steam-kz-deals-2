@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 import argparse
+import hashlib
 import json
 from datetime import datetime, timezone
 from pathlib import Path
@@ -247,6 +248,109 @@ def apply_snapshot_rollover_inbox_cleanup(manifest, transition, contract, recove
     )
 
 
+def build_authorized_bundle_expansion(existing, contract, queue_rows, store_dir, *,
+                                      family_graph, bundle_members, now):
+    """One additive migration; every old V3 assignment remains identical.
+
+    This is not a new daily preparation policy. The caller must first prove
+    the exact one-time owner grant and canonical source bytes.
+    """
+    from dossier_v3_canonical import _same_assignment
+
+    validate_manifest(existing, contract)
+    if (existing.get("completed_required_count") != 0
+            or any(row.get("state") != "pending"
+                   for row in existing["group_progress"]["groups"])):
+        raise ValueError("one-time expansion cannot reset legacy group progress")
+    if canonical_sha256(queue_rows) != existing["source_queue_sha256"]:
+        raise ValueError("one-time expansion cannot replace the original Taste source")
+    if "bundle_member_priority_appids" in existing or "bundle_only_analysis_appids" in existing:
+        raise ValueError("one-time expansion must begin from the unmarked original scope")
+
+    candidate = build_daily_work_manifest_web(
+        queue_rows, contract, store_dir, now=now,
+        ttl_days=existing["ttl_days"], source_queue_path=existing["source_queue_path"],
+        bundle_members=bundle_members,
+    )
+    candidate = (bind_package_member_mappings(candidate, contract, family_graph)
+                 if family_graph is not None else _rebind_snapshot_and_plan(candidate, contract))
+    if candidate["prepared_for_date"] != existing["prepared_for_date"]:
+        raise ValueError("one-time expansion may not roll over the daily date")
+
+    old_ids = set(existing["ordered_appids"])
+    new_ids = set(candidate["ordered_appids"])
+    extra = set(bundle_members) - old_ids
+    if (len(old_ids) != len(existing["ordered_appids"])
+            or len(new_ids) != len(candidate["ordered_appids"])
+            or not extra or new_ids != old_ids | extra
+            or set(candidate["bundle_only_analysis_appids"]) != extra
+            or set(candidate["bundle_member_priority_appids"]) != set(bundle_members)):
+        raise ValueError("one-time expansion is not the exact additive bundle scope")
+
+    # Preserve the original per-game rows, including their required-work
+    # status; exact V3 historical intake already validates the original pin.
+    for field in ("items", "prepared_required_items"):
+        if [row for row in candidate[field] if row["appid"] in old_ids] != existing[field]:
+            raise ValueError("one-time expansion would change existing " + field)
+    for field in ("source_queue_sha256", "identity_blocked_items", "package_member_mappings",
+                  "story_dlc_scope", "web_evidence_contract_binding", "ttl_days"):
+        if candidate[field] != existing[field]:
+            raise ValueError("one-time expansion would change " + field)
+    for row in existing["prepared_required_items"]:
+        _same_assignment(existing, candidate, row["appid"], row["title"])
+    validate_manifest(candidate, contract)
+    return candidate
+
+
+def apply_authorized_bundle_expansion(contract, *, queue_path, store_dir,
+                                      output_path, family_graph_path, now=None):
+    """Called only within the existing serialized GitHub Dossier writer."""
+    from bundle_member_analysis import current_scope, live_members
+
+    now = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
+    grant = contract["scope"].get("one_time_bundle_scope_expansion_20261211")
+    if not grant or now.astimezone(_SAMARA).date().isoformat() != grant["prepared_for_date"]:
+        return None
+    if grant.get("owner") != "github_control_plane":
+        raise ValueError("invalid one-time expansion authority")
+    output_path = Path(output_path)
+    raw = output_path.read_bytes()
+    existing = json.loads(raw)
+    if existing["snapshot_id"] != grant["original_snapshot_id"]:
+        # Normal daily rollover or successful one-time expansion: no work.
+        return None
+    blob = hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\x00" + raw).hexdigest()
+    if blob != grant["original_manifest_blob_sha"]:
+        raise ValueError("one-time expansion original manifest bytes changed")
+
+    # Do not quarantine or discard any legacy submissions. If legacy work
+    # exists outside its historical run-start markers, defer the migration.
+    legacy_inbox = Path(contract["paths"]["submission_inbox_dir"])
+    if legacy_inbox.exists() and any(
+        item.is_file() and item.name != ".gitkeep"
+        and "run_starts" not in item.relative_to(legacy_inbox).parts
+        for item in legacy_inbox.rglob("*")
+    ):
+        raise ValueError("one-time expansion blocked by legacy inbox work")
+
+    members, observed = current_scope(now)
+    if observed is None:
+        raise ValueError("one-time expansion lacks validated current bundle evidence")
+    members = live_members(members, now)
+    family_graph = (json.loads(Path(family_graph_path).read_text(encoding="utf-8"))
+                    if family_graph_path is not None else None)
+    candidate = build_authorized_bundle_expansion(
+        existing, contract, _read_jsonl(queue_path), store_dir,
+        family_graph=family_graph, bundle_members=members, now=now,
+    )
+    # Normal projection writer; no inbox cleanup and no semantic state changes.
+    # Both the new projection and manifest are committed by the caller before
+    # the usual manual/RESUME projection, then published in one FF push.
+    write_worker_projection(candidate, contract)
+    atomic_write_json(output_path, candidate)
+    return candidate
+
+
 def main():
     parser = argparse.ArgumentParser(description="Build or preserve one complete fixed daily web-evidence dossier backlog snapshot")
     parser.add_argument("--contract", default="config/taste_steam_review_dossier_contract.json")
@@ -255,9 +359,20 @@ def main():
     parser.add_argument("--store-dir", default="data/cache/taste_steam_review_dossiers")
     parser.add_argument("--output", default="data/production/pre_ai/taste_steam_review_dossier_work.json")
     parser.add_argument("--ttl-days", type=int)
+    parser.add_argument("--apply-authorized-bundle-expansion", action="store_true")
     args = parser.parse_args()
 
     contract = load_contract(args.contract)
+    if args.apply_authorized_bundle_expansion:
+        candidate = apply_authorized_bundle_expansion(
+            contract, queue_path=args.queue, store_dir=args.store_dir,
+            output_path=args.output, family_graph_path=args.family_graph,
+        )
+        print(json.dumps({"mode": "expanded_authorized_bundle_scope" if candidate else "not_applicable",
+                          "snapshot_id": candidate["snapshot_id"] if candidate else None,
+                          "scope_count": candidate["eligible_scope_count"] if candidate else None,
+                          "bundle_only_count": len(candidate["bundle_only_analysis_appids"]) if candidate else None}))
+        return
     manifest, transition = build_or_preserve_daily_work(
         contract=contract,
         queue_path=args.queue,
