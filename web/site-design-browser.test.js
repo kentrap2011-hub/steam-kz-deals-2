@@ -282,10 +282,10 @@ async function browserRun(mode,w,h,port){
     const liteMetrics=await evaluate("(()=>{const e=document.querySelector('.statistics-stage-deep_lite');if(!e)return null;return {total:e.querySelector('.dossier-progress-total b,.statistics-scope b').innerText,rows:Object.fromEntries([...e.querySelectorAll('[data-stat-field]')].map(r=>[r.dataset.statField,r.querySelector('b').innerText])),note:e.querySelector('.statistics-note')?.innerText??null,write:e.querySelector('.statistics-last-write')?.innerText??null}})()");
     let newDossier=false;
     if(mode==='after'){
-      newDossier=await evaluate("!!document.querySelector('.dossier-progress')");
+      newDossier=await evaluate("!!document.querySelector('.statistics-stage-dossier.dossier-progress')");
       if(dossierExpected&&['available','partial'].includes(dossierExpected.state)){
         assert(newDossier,'New Dossier progress block missing');
-        const d=await evaluate(`(()=>{const e=document.querySelector('.dossier-progress'),bar=e.querySelector('.dossier-progress-bar'),br=bar.getBoundingClientRect();return {
+        const d=await evaluate(`(()=>{const e=document.querySelector('.statistics-stage-dossier.dossier-progress'),bar=e.querySelector('.dossier-progress-bar'),br=bar.getBoundingClientRect();return {
           total:e.querySelector('.dossier-progress-total b').innerText,
           rows:[...e.querySelectorAll('.dossier-progress-row')].map(x=>[x.dataset.statField,x.querySelector('b').innerText]),
           segments:[...bar.children].map(x=>({key:x.className,width:x.getBoundingClientRect().width,color:getComputedStyle(x).backgroundColor})),
@@ -310,7 +310,7 @@ async function browserRun(mode,w,h,port){
         assert(Math.abs(d.summaryRects[0].top-d.summaryRects[1].top)<=1&&d.summaryRects[0].right<=d.summaryRects[1].left,'Dossier totals must stay side by side');
         console.log('DOSSIER_ACTUAL_QUEUE_PROGRESS_OK',w,p.total,p.ready,p.remaining);
       }else if(dossierExpected&&dossierExpected.state==='unavailable'){
-        assert(newDossier&&await evaluate("document.querySelector('.dossier-progress-total b').innerText==='—'&&document.querySelectorAll('.dossier-progress-bar span').length===0"),'Unavailable Dossier projection must not invent counts');
+        assert(newDossier&&await evaluate("document.querySelector('.statistics-stage-dossier .dossier-progress-total b').innerText==='—'&&document.querySelectorAll('.statistics-stage-dossier .dossier-progress-bar span').length===0"),'Unavailable Dossier projection must not invent counts');
       }
     }
     if(mode==='after')assert(await evaluate("document.documentElement.scrollWidth<=innerWidth+1&&document.getElementById('cardNavigation').getClientRects().length===0"),'Statistics overflow or feed dock visible');
