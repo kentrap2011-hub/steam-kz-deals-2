@@ -1,0 +1,57 @@
+{
+  "schema": "TASTE-STEAM-REVIEW-DOSSIER-WORKER-GROUP-V1",
+  "schema_version": 1,
+  "snapshot_id": "89aa38f3f22e0f0080f58029e893b4b53da3d2fe8c48b2932ba181d1f7cb46d4",
+  "prepared_required_sha256": "573a08b4fc1131096c0fea45e7889374d0cfce4b6e0cb85402dd7dd5ee3c0010",
+  "group_plan_sha256": "64e7b33ab04274155e94639de10f15f041970a263a0c64be25580cd72dfd5ada",
+  "group_count": 399,
+  "web_evidence_contract_binding": {
+    "evidence_contract_schema": "TASTE-STEAM-REVIEW-DOSSIER-WEB-EVIDENCE-CONTRACT-V2",
+    "evidence_contract_version": 2,
+    "evidence_contract_revision": "github-derived-temporal-classification-2026-09-27",
+    "evidence_contract_sha256": "81d3feabea2f84f1605e82cae3f0f7c0a0f268c40a104ab01d5163d36788faed",
+    "worker_schema": "TASTE-STEAM-REVIEW-DOSSIER-WORKER-SCHEMA-V2",
+    "worker_schema_version": 2,
+    "worker_schema_revision": "github-derived-temporal-classification-2026-09-27",
+    "worker_schema_sha256": "3bc3486627f7a5eed3ab4c00fef8ef563550a6fbd83232fdccb1ec59fa6a2986",
+    "dossier_schema": "TASTE-STEAM-REVIEW-DOSSIER-V2",
+    "dossier_schema_version": 2,
+    "worker_prompt_revision": "web-evidence-v2-github-derived-temporal-classification-v1",
+    "worker_prompt_sha256": "b30aed8bd8768c9f9b074a655f1f15e82023363803bca5a4372aa662ef8285fb"
+  },
+  "sequence": 307,
+  "start_index": 918,
+  "end_index_exclusive": 921,
+  "appids": [
+    "1905980",
+    "1907720",
+    "1909100"
+  ],
+  "items_sha256": "4f4eec1babe6cff77fb69c8c7a9fba40ee659efd8df27550a93877d19c332053",
+  "scope_source": "daily_fixed_snapshot_of_full_current_canonical_taste_queue",
+  "source_queue_sha256": "9eab8231d444085be13a88d0cb36fdc0c20e8fb379fb3912cf819fc12a988e4c",
+  "items": [
+    {
+      "key": "App_1905980",
+      "appid": "1905980",
+      "title": "Farmer's Father: Save the Innocence",
+      "dossier_path": "data/cache/taste_steam_review_dossiers/App_1905980.json",
+      "reason": "missing_dossier"
+    },
+    {
+      "key": "App_1907720",
+      "appid": "1907720",
+      "title": "Autonauts vs Piratebots",
+      "dossier_path": "data/cache/taste_steam_review_dossiers/App_1907720.json",
+      "reason": "missing_dossier"
+    },
+    {
+      "key": "App_1909100",
+      "appid": "1909100",
+      "title": "Only Lead Can Stop Them",
+      "dossier_path": "data/cache/taste_steam_review_dossiers/App_1909100.json",
+      "reason": "missing_dossier"
+    }
+  ],
+  "group_sha256": "7f4e6f14171dcb6f370c8a6ef3be3ece74cbfba65d64881077e9b6b3b083a422"
+}

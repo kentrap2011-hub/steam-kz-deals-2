@@ -1,0 +1,57 @@
+{
+  "schema": "TASTE-STEAM-REVIEW-DOSSIER-WORKER-GROUP-V1",
+  "schema_version": 1,
+  "snapshot_id": "89aa38f3f22e0f0080f58029e893b4b53da3d2fe8c48b2932ba181d1f7cb46d4",
+  "prepared_required_sha256": "573a08b4fc1131096c0fea45e7889374d0cfce4b6e0cb85402dd7dd5ee3c0010",
+  "group_plan_sha256": "64e7b33ab04274155e94639de10f15f041970a263a0c64be25580cd72dfd5ada",
+  "group_count": 399,
+  "web_evidence_contract_binding": {
+    "evidence_contract_schema": "TASTE-STEAM-REVIEW-DOSSIER-WEB-EVIDENCE-CONTRACT-V2",
+    "evidence_contract_version": 2,
+    "evidence_contract_revision": "github-derived-temporal-classification-2026-09-27",
+    "evidence_contract_sha256": "81d3feabea2f84f1605e82cae3f0f7c0a0f268c40a104ab01d5163d36788faed",
+    "worker_schema": "TASTE-STEAM-REVIEW-DOSSIER-WORKER-SCHEMA-V2",
+    "worker_schema_version": 2,
+    "worker_schema_revision": "github-derived-temporal-classification-2026-09-27",
+    "worker_schema_sha256": "3bc3486627f7a5eed3ab4c00fef8ef563550a6fbd83232fdccb1ec59fa6a2986",
+    "dossier_schema": "TASTE-STEAM-REVIEW-DOSSIER-V2",
+    "dossier_schema_version": 2,
+    "worker_prompt_revision": "web-evidence-v2-github-derived-temporal-classification-v1",
+    "worker_prompt_sha256": "b30aed8bd8768c9f9b074a655f1f15e82023363803bca5a4372aa662ef8285fb"
+  },
+  "sequence": 243,
+  "start_index": 726,
+  "end_index_exclusive": 729,
+  "appids": [
+    "636150",
+    "658590",
+    "671970"
+  ],
+  "items_sha256": "1f8b9fe94411ed5e8876509af18e10bb247d8d0505c2feab3b26a1b291ce6f8d",
+  "scope_source": "daily_fixed_snapshot_of_full_current_canonical_taste_queue",
+  "source_queue_sha256": "9eab8231d444085be13a88d0cb36fdc0c20e8fb379fb3912cf819fc12a988e4c",
+  "items": [
+    {
+      "key": "App_636150",
+      "appid": "636150",
+      "title": "Cyberhunt",
+      "dossier_path": "data/cache/taste_steam_review_dossiers/App_636150.json",
+      "reason": "missing_dossier"
+    },
+    {
+      "key": "App_658590",
+      "appid": "658590",
+      "title": "She and the Light Bearer",
+      "dossier_path": "data/cache/taste_steam_review_dossiers/App_658590.json",
+      "reason": "missing_dossier"
+    },
+    {
+      "key": "App_671970",
+      "appid": "671970",
+      "title": "Junkyard Simulator",
+      "dossier_path": "data/cache/taste_steam_review_dossiers/App_671970.json",
+      "reason": "missing_dossier"
+    }
+  ],
+  "group_sha256": "35216fe203209660f66285da7093408850b5cef9fce3f0d4c446c8d86a1bf1fe"
+}
