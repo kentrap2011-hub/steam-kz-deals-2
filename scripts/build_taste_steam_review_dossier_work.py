@@ -305,8 +305,6 @@ def build_authorized_bundle_expansion(existing, contract, queue_rows, store_dir,
 def apply_authorized_bundle_expansion(contract, *, queue_path, store_dir,
                                       output_path, family_graph_path, now=None):
     """Called only within the existing serialized GitHub Dossier writer."""
-    from bundle_member_analysis import current_scope, live_members
-
     now = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
     grant = contract["scope"].get("one_time_bundle_scope_expansion_20261211")
     if not grant or now.astimezone(_SAMARA).date().isoformat() != grant["prepared_for_date"]:
@@ -333,6 +331,7 @@ def apply_authorized_bundle_expansion(contract, *, queue_path, store_dir,
     ):
         raise ValueError("one-time expansion blocked by legacy inbox work")
 
+    from bundle_member_analysis import current_scope, live_members
     members, observed = current_scope(now)
     if observed is None:
         raise ValueError("one-time expansion lacks validated current bundle evidence")
