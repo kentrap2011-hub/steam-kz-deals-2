@@ -5,6 +5,10 @@
 
 `DIRECTOR_HANDOFF_CURRENT.md` is the required compact entry point for the next Director chat. Do not reconstruct context by broadly scanning GitHub; read the handoff + current top Board state, then inspect only exact files needed for the user's current request.
 
+## НОВОЕ НАЗНАЧЕНИЕ — приоритет анализа участников наборов, 2026-12-10
+- **НОВЫЙ ЧАТ — ЧАТ 2**: `bundle-member-priority-dossier-deep-lite-01` → `WORKER_TASK_BUNDLE_MEMBER_PRIORITY_DOSSIER_DEEP_LITE_01.md`. Владелец ответил «Делаем» на приоритетный Dossier и Deep Lite для неоценённых игр актуальных наборов, включая отсутствующие в очереди и альтернативные варианты. Без самостоятельной скидки игра видна только в наборе, не отдельной карточкой. GitHub-owned existing scope/order/acceptance; сохранение выданных партий, дедупликация, актуальные оценки, отсутствие новых расписаний/очередей/операционных проверок. Один source PR, обычная условная приёмка директором; новая политика отдельно согласуется с владельцем.
+- ЧАТ 1 зарезервирован, не запущен по словам владельца: purchase-v3-offer-content-explanation-ui-01, регистрация #941 принята; его UI/display fileset не пересекать.
+
 ## НОВОЕ НАЗНАЧЕНИЕ — понятные варианты покупки V3, 2026-12-10
 - **НОВЫЙ ЧАТ — ЧАТ 1**: `purchase-v3-offer-content-explanation-ui-01` → `WORKER_TASK_PURCHASE_V3_OFFER_CONTENT_EXPLANATION_UI_01.md`. Владелец указал на AppID вместо названий и потребовал убрать подпись актуальной оценки; объяснить варианты Strayed Lights на точных frozen данных. Исправление display metadata/UI и точное объяснение компонентов без формул/выбора/новых сборов; не менять Control policy. #937/#939, #936/#940 merged; оба предыдущих чата свободны. ЧАТ 2 не назначен.
 
