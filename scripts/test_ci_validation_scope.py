@@ -108,6 +108,38 @@ class BrowserScopeTests(unittest.TestCase):
             with self.subTest(extra=extra):
                 self.assertEqual(scope.classify(paired + [extra]), ("full", True, True))
 
+    def test_site_main_reuses_proved_browser_merge_without_weakening_other_lanes(self):
+        import os
+        import tempfile
+        from pathlib import Path
+        browser_paths = ["web/styles.css", "web/app.js",
+                         "reviews/worker_reports/future-ui.md"]
+        with tempfile.TemporaryDirectory() as td:
+            out = Path(td) / "output"
+            for strict, proved, expected_site, expected_pass2 in (
+                ([], browser_paths, "false", "true"),
+                (browser_paths, browser_paths, "false", "false"),
+                ([], browser_paths + sorted(scope.BROWSER_ROUTING_COMPANIONS), "false", "true"),
+                ([], browser_paths + ["scripts/build_final_visual_payload.py"], "true", "true"),
+                ([], [], "true", "true"),
+                (browser_paths, [], "true", "true"),
+            ):
+                with self.subTest(strict=strict, proved=proved):
+                    out.write_text("")
+                    with patch.dict(os.environ, {"GITHUB_OUTPUT": str(out)}), \
+                            patch.object(scope, "checked_out_paths", return_value=strict), \
+                            patch.object(scope, "purchase_checked_out_paths", return_value=proved):
+                        scope.main()
+                    result = dict(line.split("=", 1) for line in out.read_text().splitlines())
+                    self.assertEqual(result["full_site"], expected_site)
+                    self.assertEqual(result["full_pass2"], expected_pass2)
+            out.write_text("")
+            with patch.dict(os.environ, {"GITHUB_OUTPUT": str(out)}), \
+                    patch.object(scope, "checked_out_paths", return_value=[]), \
+                    patch.object(scope, "purchase_checked_out_paths", side_effect=OSError("missing proof")):
+                scope.main()
+            self.assertIn("full_site=true", out.read_text())
+
     def test_existing_purchase_producer_route_preserved(self):
         self.assertEqual(
             scope.classify(["web/app.js", "scripts/purchase_v3_publication.py", scope.REPORT]),
@@ -393,6 +425,22 @@ class PurchaseLiveScopeTests(unittest.TestCase):
                     git("merge", "--no-ff", "-qm", "commercial merge", "commercial")
                     write_event(base, commercial)
                     self.assertTrue(scope.purchase_live_scope())
+                    # Same real Git proof for browser-only site CI, with main
+                    # ahead of the event base and the exact head as parent 2.
+                    git("checkout", "-qb", "browser", base)
+                    browser = commit("web/styles.css", "layout only")
+                    git("checkout", "-q", "--detach", actual)
+                    git("merge", "--no-ff", "-qm", "browser merge", "browser")
+                    write_event(base, browser)
+                    self.assertEqual(scope.checked_out_paths(), [])
+                    self.assertEqual(scope.browser_site_scope(), "browser_only")
+                    write_event(base, "a" * 40)
+                    self.assertIsNone(scope.browser_site_scope())
+                    write_event(browser, browser)
+                    self.assertIsNone(scope.browser_site_scope())
+                    write_event(base, browser)
+                    git("checkout", "-q", "--detach", browser)
+                    self.assertIsNone(scope.browser_site_scope())
             finally:
                 os.chdir(previous)
 

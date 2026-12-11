@@ -304,8 +304,8 @@ def full_purchase_live(paths, *, ownership_proved=False, harness_proved=False, s
 def purchase_checked_out_paths():
     """Prove the actual PR merge delta even if main advanced after the event.
 
-    Only this live-audit route supports forward base drift. Other CI scope
-    gates retain their original strict event-base rule. The exact event head
+    Used by live purchase audit and the browser-only site build decision.
+    Other CI scope gates retain their original strict event-base rule. The exact event head
     must be the second parent of the checked-out two-parent PR merge; the
     event base must be an ancestor of its first parent, not a divergent base.
     """
@@ -362,6 +362,12 @@ def purchase_live_scope():
         return True
 
 
+def browser_site_scope():
+    """Reuse exact event-head/ancestral-base proof for the site rebuild only."""
+    kind, _, _ = classify(purchase_checked_out_paths())
+    return kind if kind in {"browser_only", "browser_scope_update"} else None
+
+
 def main():
     paths = []
     try:
@@ -372,6 +378,18 @@ def main():
     except (OSError, ValueError, TypeError, KeyError, subprocess.SubprocessError):
         paths = []
         kind, full_pass2, full_site = "full", True, True
+    # The event base can lag the actual PR merge parent as main advances.
+    # Reuse the already verified live-audit diff: never include unrelated
+    # upstream data commits in the browser-only decision. Keep other lanes
+    # fail-closed when their original strict topology proof is unavailable.
+    try:
+        browser_kind = browser_site_scope()
+    except (OSError, ValueError, TypeError, KeyError, subprocess.SubprocessError):
+        browser_kind = None
+    if kind in {"browser_only", "browser_scope_update"} and browser_kind is None:
+        kind, full_pass2, full_site = "full", True, True
+    elif full_site and browser_kind is not None:
+        kind, full_site = browser_kind + "_proved_merge", False
     print(f"CI_VALIDATION_SCOPE={kind} full_pass2={full_pass2} full_site={full_site}")
     with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
         out.write(f"full_pass2={str(full_pass2).lower()}\n")
