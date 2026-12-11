@@ -510,9 +510,9 @@ def compatible_current_evidence(entry, current_item, current_work, context, *, s
     except (ValueError, KeyError, TypeError, OSError, subprocess.CalledProcessError):
         return None
 
-# Sale continuity is derived only from exact App Store observations. Package
-# archive keys identify offers, not a game-wide promotion: a package expiring
-# or disappearing cannot by itself prove a new App sale. No network or writer.
+# App episode boundaries use the known end of exact App Store discount observations.
+# Package-only evidence stays separate. This is an operational boundary, not
+# proof of a whole-App price interruption. No network or writer.
 STORE_SNAPSHOT_PATH = "data/production/pre_ai/store_snapshot.json"
 SALE_LOOKBACK_DAYS = 180
 
@@ -573,8 +573,7 @@ def _sale_fact(doc, appid, *, observed=None):
             and row["observed_final_kzt"] > 0):
         # A lower discount or higher price still proves an App discount.
         return ("active", observed, None)
-    # Store's earliest stacked component expiry is NOT proof all App purchase
-    # options stopped being discounted. Keep an unproved gap unknown.
+    # An expired selected option is not a current active observation.
     return ("unknown", observed, None)
 
 
@@ -620,7 +619,7 @@ def sale_episode_context(at, earliest=None):
         return None
 
 
-def classify_sale_episode(appid, accepted_at, context):
+def _classify_sale_episode_legacy(appid, accepted_at, context):
     """Observed continuity, not an assertion of unobserved intra-day events.
 
     A confirmed no-sale followed by a current active exact App is a new sale.
@@ -690,6 +689,71 @@ def classify_sale_episode(appid, accepted_at, context):
                 "current_observed_at_utc": observed.isoformat()}
     except (ValueError, KeyError, TypeError, OSError):
         return {"relation": "unknown", "reason": "invalid_sale_evidence"}
+
+def classify_sale_episode(appid, accepted_at, context):
+    """Owner-approved boundary: the previous known selected App end only.
+
+    Missing intermediate observations and zero-discount intervals do not
+    define an episode. An active known end observed before the prior end
+    updates that end; at or after the prior end it opens a new episode.
+    """
+    from datetime import timedelta
+    if context is None:
+        return {"relation": "unknown", "reason": "current_sale_snapshot_unproved"}
+    current, archive, at = context[:3]
+    try:
+        accepted = deep_lite.utc(accepted_at) if isinstance(accepted_at, str) else accepted_at
+        checked = context.observed if isinstance(context, _ValidatedSaleContext) else None
+        current_fact = _sale_fact(current, appid, observed=checked)
+        kind, observed, end = current_fact
+        if (kind != "active" or observed > at or accepted > at
+                or at - observed > timedelta(hours=24) or (end and end <= at)):
+            return {"relation": "unknown", "reason": "current_exact_app_sale_unproved"}
+        facts = {}
+        for stamp, doc in (*archive, (observed, current)):
+            fact = _sale_fact(doc, appid, observed=stamp)
+            if fact[1] > observed:
+                continue
+            prior = facts.get(fact[1])
+            facts[fact[1]] = fact if prior is None or prior == fact else ("unknown", fact[1], None)
+        if facts.get(observed) != current_fact:
+            return {"relation": "unknown", "reason": "conflicting_current_sale_observation"}
+        # Only known positive end observations supply boundaries. Keep the
+        # original acceptance freshness gate; an expired original anchor is
+        # not repaired by guessing from a later discount.
+        ordered = sorted((row for row in facts.values()
+                          if row[0] == "active" and row[2] is not None),
+                         key=lambda row: row[1])
+        anchors = [row for row in ordered if row[1] <= accepted]
+        if not anchors:
+            return {"relation": "unknown", "reason": "no_original_sale_observation"}
+        anchor = anchors[-1]
+        if accepted - anchor[1] > timedelta(hours=24) or anchor[2] <= accepted:
+            return {"relation": "unknown", "reason": "original_sale_continuity_unproved"}
+        expiry = anchor[2]
+        start = anchor[1]
+        boundary = None
+        for _, stamp, next_end in ordered:
+            if stamp <= anchor[1]:
+                continue
+            if stamp >= expiry:
+                boundary = expiry
+                start = stamp
+            expiry = next_end
+        if expiry <= at:
+            return {"relation": "unknown", "reason": "current_exact_app_sale_unproved"}
+        episode_id = deep_lite.sha256({"app": "App_" + appid, "first_observed": start.isoformat()})
+        if boundary is not None:
+            return {"relation": "new", "reason": "known_sale_end_then_active",
+                    "episode_id": episode_id, "boundary_observed_at_utc": boundary.isoformat(),
+                    "current_observed_at_utc": observed.isoformat()}
+        return {"relation": "same", "reason": "before_known_sale_end",
+                "episode_id": episode_id, "first_observed_at_utc": start.isoformat(),
+                "original_observed_at_utc": anchor[1].isoformat(),
+                "current_observed_at_utc": observed.isoformat()}
+    except (ValueError, KeyError, TypeError, OSError):
+        return {"relation": "unknown", "reason": "invalid_sale_evidence"}
+
 
 def profile_only_input(original, current, old_work, current_work, source_item, *, verify_current_source=True):
     """Prove every non-profile field and rederive both normal authorizations.
@@ -921,8 +985,13 @@ def _verify_inflight_acceptance(commit, entry, original_work, original, current_
             return False
         relevance = current_relevance_proof(entry["appid"], issued, old_source, accepted, head=commit + "^")
         return relevance is not None and relevance == proof.get("bundle_relevance")
-    episode = classify_sale_episode(entry["appid"], issued,
-                                    _historical_sale_context(commit, accepted, issued))
+    # Replay old immutable receipts under the policy at their writer parent.
+    # The new operational boundary must not invalidate previously accepted proofs.
+    policy = _committed_json(commit + "^", "config/deep_lite_contract.json").get("sale_episode_policy", {})
+    classifier = (classify_sale_episode if policy.get("boundary_rule") == "known_selected_end_v2"
+                  else _classify_sale_episode_legacy)
+    episode = classifier(entry["appid"], issued,
+                         _historical_sale_context(commit, accepted, issued))
     return (episode["relation"] == "same"
             and episode["episode_id"] == proof["sale_episode_id"]
             and episode["current_observed_at_utc"] == proof["sale_observed_at_utc"])
