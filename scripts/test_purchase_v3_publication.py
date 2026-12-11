@@ -736,8 +736,52 @@ class PublicationTest(unittest.TestCase):
         self.assertNotEqual(p.collection_model_fingerprint(changed),baseline)
 
     def test_actual_stored_observations_and_new_schema_fail_closed(self):
-        # Use the actual committed snapshot, at its own observation clock;
-        # never refresh Steam or move the real files.
+        # Pin ALL commercial inputs to the same already accepted Git commit.
+        # The live checkout can contain a newer Mailing before Pre-AI commits.
+        # Preserve original bytes, paths, digests and observation clock; execute
+        # the current validation code, without rewriting the index or patching
+        # collection_scope/usable to pretend that mismatched data is valid.
+        pin='3e495ed776b71fd0deaaa9c92fa6305bca65d56e'
+        import collect_commercial_snapshot_v3 as consolidated
+        import urllib.request
+        from contextlib import ExitStack
+        index_path='data/production/mailing/index.json'
+        index=json.loads(p.git_bytes('show',pin+':'+index_path))
+        paths=[index_path, *(row['path'] for row in
+            index['integrity_attestation']['mailing_chunks']),
+            'data/production/pre_ai/purchase_v3_current_observations.json',
+            'data/production/pre_ai/purchase_v3_bundle_sale_observations.json',
+            'data/production/pre_ai/store_snapshot.json',
+            'data/production/pre_ai/content_metadata.json',
+            'data/production/pre_ai/fixed_package_options.json',
+            'data/production/pre_ai/fx_snapshot.json']
+        exact={(p.ROOT/path).resolve():p.git_bytes('show',pin+':'+path) for path in paths}
+        old_bytes,old_text=Path.read_bytes,Path.read_text
+
+        def read_bytes(path):
+            key=path.resolve()
+            return exact[key] if key in exact else old_bytes(path)
+
+        def read_text(path, encoding=None, errors=None, **kwargs):
+            key=path.resolve()
+            if key in exact:
+                return exact[key].decode(encoding or 'utf-8',errors or 'strict')
+            return old_text(path,encoding=encoding,errors=errors,**kwargs)
+
+        with ExitStack() as stack:
+            stack.enter_context(patch.object(Path,'read_bytes',read_bytes))
+            stack.enter_context(patch.object(Path,'read_text',read_text))
+            stack.enter_context(patch.object(urllib.request,'urlopen',
+                side_effect=AssertionError('historical validation must not use HTTP')))
+            current=m.load(p.SIDE)
+            self.assertEqual(current['schema_version'],3)
+            self.assertEqual(p.collection_scope()['source'],index['source_updated_at_utc'])
+            self.assertEqual(current['source_mailing_updated_at_utc'],index['source_updated_at_utc'])
+            clock=m.timestamp(current['projection_manifest']['completed_at_utc'])
+            consolidated.validate_bound_projection(current,p.collection_scope(),clock)
+            self._assert_actual_stored_observations_and_new_schema_fail_closed()
+
+    def _assert_actual_stored_observations_and_new_schema_fail_closed(self):
         current=m.load(p.SIDE)
         clock=m.timestamp((current.get('projection_manifest') or {}).get('completed_at_utc') or current['observed_at_utc'])
         source=current['source_mailing_updated_at_utc']
