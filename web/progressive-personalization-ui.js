@@ -551,6 +551,28 @@
         p.total===0?'В текущей области нет игр.':null,
     };
   }
+  // Display only: the producer defines completed = fit + not_fit;
+  // insufficient is already included in remaining, never an extra segment.
+  function deepLiteProgress(section){
+    const count=value=>Number.isSafeInteger(value)&&value>=0;
+    const total=section.denominator;
+    const rows=section.rows;
+    const byKey=key=>rows.find(row=>row.key==='deep_lite_'+key+'_count');
+    const completed=byKey('completed'),remaining=byKey('remaining');
+    const fit=byKey('fit'),notFit=byKey('not_fit');
+    const coherent=count(total)&&count(completed.value)&&count(remaining.value)&&
+      completed.value+remaining.value===total;
+    const outcomes=coherent&&count(fit.value)&&count(notFit.value)&&
+      fit.value+notFit.value===completed.value;
+    const percent=value=>coherent&&total>0&&count(value)?value/total*100:null;
+    const legend=outcomes?[fit,notFit,remaining]:coherent?[completed,remaining]:[];
+    const displayed=new Set([completed.key,remaining.key,...legend.map(row=>row.key)]);
+    return {...section,deepLiteProgress:true,
+      legendRows:legend.map(row=>({...row,percent:percent(row.value)})),
+      totals:[completed,remaining].map(row=>({...row,percent:percent(row.value)})),
+      detailRows:rows.filter(row=>!displayed.has(row.key)),
+    };
+  }
   function statisticsSections(status){
     status=status||{};
     if(status.deep_lite_active===true){
@@ -583,7 +605,7 @@
           ].filter(Boolean).join(' '),
       };
       const currentDossier=dossierV3Section(status);
-      return [currentDossier,lite,
+      return [currentDossier,deepLiteProgress(lite),
         ...sections.filter(section=>['translation','publication','offers'].includes(section.key))];
     }
     if(status.deep_two_stage_site_contract===TWO_STAGE_CONTRACT){
