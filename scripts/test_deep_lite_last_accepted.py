@@ -614,12 +614,21 @@ class SaleEpisode(unittest.TestCase):
         self.assertEqual(history.classify_sale_episode("123", accepted, self.ctx(a,b,c))["relation"], "same")
         self.assertEqual(history.classify_sale_episode("456", accepted, self.ctx(a,b,c))["relation"], "unknown")
         missing = self.observation(2,status="missing")
-        self.assertEqual(history.classify_sale_episode("123", accepted,self.ctx(a,missing,self.observation(3)))["relation"],"unknown")
-        self.assertEqual(history.classify_sale_episode("123", accepted,self.ctx(a,self.observation(4)))["relation"],"unknown")
-        self.assertEqual(history.classify_sale_episode("123", accepted,self.ctx(a,self.observation(2,status="no_sale"),self.observation(3)))["relation"],"new")
+        self.assertEqual(history.classify_sale_episode("123", accepted,self.ctx(a,missing,self.observation(3)))["relation"],"same")
+        self.assertEqual(history.classify_sale_episode("123", accepted,self.ctx(a,self.observation(4)))["relation"],"same")
+        self.assertEqual(history.classify_sale_episode("123", accepted,self.ctx(a,self.observation(2,status="no_sale"),self.observation(3)))["relation"],"same")
         expired = self.observation(1,end="2026-12-01T12:00:00+00:00")
-        # Earliest stacked option expiry is not a game-wide end proof.
-        self.assertEqual(history.classify_sale_episode("123",accepted,self.ctx(expired,b))["relation"],"unknown")
+        # The known selected App end is the operational boundary.
+        self.assertEqual(history.classify_sale_episode("123",accepted,self.ctx(expired,b))["relation"],"new")
+        self.assertEqual(history._classify_sale_episode_legacy("123",accepted,self.ctx(expired,b))["relation"],"unknown")
+        # Same calendar day, exact expiry equality is already a new episode.
+        boundary=self.observation(1,end="2026-12-02T00:00:00+00:00")
+        self.assertEqual(history.classify_sale_episode("123",accepted,self.ctx(boundary,b))["relation"],"new")
+        extension=self.observation(2,end="2026-12-24T18:00:00+00:00")
+        short=self.observation(1,end="2026-12-02T12:00:00+00:00")
+        self.assertEqual(history.classify_sale_episode("123",accepted,self.ctx(short,extension,self.observation(4)))["relation"],"same")
+        self.assertEqual(history.classify_sale_episode("123",accepted,self.ctx(expired,self.observation(3,end=None)))["relation"],"unknown")
+        self.assertEqual(history.classify_sale_episode("123",accepted,self.ctx(self.observation(1,end=None),b))["relation"],"unknown")
         stale = list(self.ctx(a,b))
         from datetime import timedelta
         stale[2] += timedelta(days=2)
@@ -805,7 +814,7 @@ class SaleEpisode(unittest.TestCase):
         self.assertEqual(accepted["profile_pin_sha256"],original["profile_pin_sha256"])
         self.assertEqual(accepted["result_sha256"],original["result_sha256"])
         self.assertEqual(accepted["sale_inflight_acceptance"]["accepted_against_item_id"],new["items"][0]["item_id"])
-        for bad in (None,{**origin,"context":self.ctx(self.observation(1),self.observation(2,status="no_sale"),self.observation(3))},
+        for bad in (None,{**origin,"context":self.ctx(self.observation(1,end="2026-12-01T12:00:00+00:00"),self.observation(3))},
                     {**origin,"context":None}):
             rejected,r=deep_lite.ingest_manual_batch(old,path,batch,starting_state=state(),current_work=new,sale_origin=bad)
             self.assertEqual(rejected["entries"],{})
@@ -861,8 +870,9 @@ class SaleEpisode(unittest.TestCase):
         saved=copy.deepcopy(prior)
         orig=next(iter(prior["entries"].values()))
         active=self.ctx(self.observation(1),self.observation(2,price=123,offer=20))
-        new_sale=self.ctx(self.observation(1),self.observation(2,status="no_sale"),self.observation(3))
-        unknown=self.ctx(self.observation(1),self.observation(2,status="missing"),self.observation(3))
+        initial=self.observation(1,end="2026-12-01T12:00:00+00:00")
+        new_sale=self.ctx(initial,self.observation(2,status="missing"),self.observation(3))
+        unknown=self.ctx(initial,self.observation(2,status="missing"),self.observation(3,end=None))
         def proof(e,item,source,context,*,sale_source=None):
             if sale_source and history.profile_only_input(old["items"][0],item,old,source,sale_source):
                 return {"contract":"DEEP-LITE-SALE-EPISODE-V1","accepted_item_id":e["item_id"]}
@@ -896,7 +906,7 @@ class SaleEpisode(unittest.TestCase):
                 self.assertEqual(rebound["items"],[])
                 pins=rebound["sale_episode_bindings"]
                 self.assertEqual(pins[orig["item_id"]]["protected_since_observed_at_utc"],self.observation(3)["observed_at_utc"])
-            third=self.ctx(self.observation(1),self.observation(2,status="no_sale"),
+            third=self.ctx(initial,self.observation(2,status="missing"),
                            self.observation(3),self.observation(4),bindings=pins)
             with patch.object(history,"sale_episode_context",return_value=third):
                 self.assertEqual([x["appid"] for x in deep_lite.build_work(b,prior,third[2])["items"]],["456"])
@@ -905,6 +915,26 @@ class SaleEpisode(unittest.TestCase):
 
 
     @deep_lite.read_only_git_snapshot
+    def test_owner_approved_28_sale_end_boundaries(self):
+        pin = "f920aa48668aa39934ebb652da90e76e48e93a0b"
+        snapshot = history._committed_json(pin, history.STORE_SNAPSHOT_PATH)
+        saved = history._committed_json(pin, str(deep_lite.STATE.relative_to(deep_lite.ROOT)))
+        latest = history.latest_definitive(saved)
+        clock = deep_lite.utc("2026-12-11T09:48:38+00:00")
+        archive = history._sale_archive(pin, "2026-11-30")
+        context = (snapshot, archive, clock, {})
+        same = "1659040 1286990 2591280 2890830 232890 1654660 1772830 2243110 2597810 252410 1822060 263620 2533600 1755030 1939560 2202470 3110010 2276930 1018800 1084600".split()
+        new = "1730700 431240 788100 814370 1137350 1402110".split()
+        unknown = "3107800 2532550".split()
+        for relation, appids in (("same", same), ("new", new), ("unknown", unknown)):
+            for appid in appids:
+                with self.subTest(appid=appid):
+                    actual = history.classify_sale_episode(appid, latest[appid]["accepted_at_utc"], context)
+                    self.assertEqual(actual["relation"], relation, actual)
+
+
+    @deep_lite.read_only_git_snapshot
+    @patch.object(history, "classify_sale_episode", history._classify_sale_episode_legacy)
     def test_frozen_current_sale_episode_census(self):
         import json
         import shutil
