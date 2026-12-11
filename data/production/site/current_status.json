@@ -1,16 +1,16 @@
 {
   "schema_version": 1,
   "contract": "SITE-CURRENT-STATUS-V1",
-  "generated_at_utc": "2026-12-11T05:43:56+00:00",
-  "source_snapshot_parent_commit_sha": "eb6c40cbe6b5f33b3c33ec172c061f1ac6bae9a9",
+  "generated_at_utc": "2026-12-11T06:41:49+00:00",
+  "source_snapshot_parent_commit_sha": "dd57b8bbe5a41c3cd0df2c681a896baf78dde0e3",
   "source_bindings": {
-    "progressive_pass1_work_blob_sha": "175ec4b41e6ba62b75c4f07a1f8330d2de3d4417",
+    "progressive_pass1_work_blob_sha": "4ad9f9e76aae7e6b9c029163a1d4882d94be33df",
     "progressive_pass1_state_blob_sha": "7ada757c14f44ee62001b04a6f05d62d306913dd",
-    "progressive_pass2_work_blob_sha": "e2dc46e09f4a3db37ec3cc0164f8c36df8c02b04",
+    "progressive_pass2_work_blob_sha": "13ae39b8eee9628bea4cc4b5faf47c4d0a9c49cd",
     "progressive_pass2_state_blob_sha": "ac937152de992e1325d3255d05b91927d1099f1e",
     "dossier_work_blob_sha": "62b3d88e92354a9f2227b52dbef8f7aab9c9b56b",
-    "russian_description_status_blob_sha": "848855e048e0762703bc1c0a47f82aa33513ed77",
-    "publication_quarantine_blob_sha": "fa1982f0e63ca9c3e392b892587b25de14d7b5e9",
+    "russian_description_status_blob_sha": "a6bbde2f9e2c54940052f12b801cc5dd23fed5bc",
+    "publication_quarantine_blob_sha": "3c44116647a00e5f140985901a42a57ddd8b8924",
     "progressive_personalization_contract_blob_sha": "c6bb2e5341eed42335ff9739cc9df0385f5a7dc4",
     "progressive_pass1_contract_blob_sha": "9cdf09b0eba71984e1e031d16b29fc338ee42388",
     "progressive_pass2_contract_blob_sha": "f123546768fbf7f37b48db1aedee7f5d914a8989",
@@ -20,12 +20,12 @@
     "dossier_v3_store_tree_sha": "1f05477bea0e8eeb8b7998390664b8af829a0f83",
     "dossier_v3_receipt_tree_sha": "7d2b37e1ab08b7711ff82cf0951f26c612ae6072",
     "deep_lite_contract_blob_sha": "6ab576706717e9b5e028f923417e01e6d21e9aad",
-    "deep_lite_sale_store_snapshot_blob_sha": "d1f5bc40e5fcee8d768993f799cec10713792678",
+    "deep_lite_sale_store_snapshot_blob_sha": "a7994b81e4cbefb91c1532b710c4885604208ac1",
     "deep_lite_state_blob_sha": "fd15137896e9049ab4de02e71f19a04034f85d3b",
-    "deep_lite_work_blob_sha": "4379b593462079ea52c52aec77cce30a2d81da28",
+    "deep_lite_work_blob_sha": "46a37fd1b500ef2b4a13bcfafc8773e6c6b54a99",
     "deep_lite_ingest_report_blob_sha": "20a098c730376ce4cf92bc060d117329e0c03d9c",
-    "deep_lite_context_blob_sha": "d4597d681ab4015b6237a499246e8f26df7000f2",
-    "deep_lite_taste_projection_blob_sha": "6e6a71d2472c61905c07a633b1a5162fcd762636",
+    "deep_lite_context_blob_sha": "bbeaeba4873a6b17134806d2dd3feb38b3763c9d",
+    "deep_lite_taste_projection_blob_sha": "76d2684b3a4e8e81af9a3a229d1f9ad6dd5394e8",
     "deep_lite_taste_queue_blob_sha": "a814830b159190234ed0415fdb0c3750457db663"
   },
   "processing_status": {
@@ -35,8 +35,8 @@
     "fast_completed_not_fit_count": 0,
     "fast_incomplete_count": 0,
     "fast_error_count": 0,
-    "fast_skipped_due_to_authoritative_deep_count": 0,
-    "fast_remaining_count": 637,
+    "fast_skipped_due_to_authoritative_deep_count": 430,
+    "fast_remaining_count": 207,
     "fast_last_write_at_utc": null,
     "dossier_observability": "available",
     "dossier_last_write_at_utc": null,
@@ -71,16 +71,16 @@
     "deep_lite_provisional_fit_count": 37,
     "deep_lite_provisional_not_fit_count": 3,
     "deep_lite_active": true,
-    "deep_lite_total_current_scope": 637,
+    "deep_lite_total_current_scope": 1213,
     "deep_lite_accepted_count": 430,
     "deep_lite_completed_count": 430,
     "deep_lite_fit_count": 418,
     "deep_lite_not_fit_count": 12,
     "deep_lite_insufficient_count": 0,
-    "deep_lite_remaining_count": 207,
-    "deep_lite_not_analyzed_count": 207,
+    "deep_lite_remaining_count": 783,
+    "deep_lite_not_analyzed_count": 783,
     "deep_lite_queue_current": true,
-    "deep_lite_ready_count": 16,
+    "deep_lite_ready_count": 21,
     "deep_lite_last_write_at_utc": "2026-12-11T04:05:20+00:00",
     "deep_lite_last_intake_rejected_count": 7,
     "deep_lite_last_intake_stale_batch": false,
@@ -143,18 +143,18 @@
     "translation_diagnostic_count": 0,
     "last_translation_attempt_at_utc": "2026-12-10T16:41:23+00:00",
     "last_successful_translation_at_utc": "2026-12-10T16:41:23+00:00",
-    "site_quarantine_pending_count": 1,
+    "site_quarantine_pending_count": 2,
     "site_quarantine_category_counts": {
-      "card_explanation": 1
+      "card_explanation": 2
     },
-    "site_quarantine_last_change_at_utc": "2026-12-10T17:22:36.528572+00:00",
-    "site_status_generated_at_utc": "2026-12-11T05:43:56+00:00"
+    "site_quarantine_last_change_at_utc": "2026-12-11T06:38:47.112836+00:00",
+    "site_status_generated_at_utc": "2026-12-11T06:41:49+00:00"
   },
   "publication_quarantine": {
-    "pending_count": 1,
+    "pending_count": 2,
     "category_counts": {
-      "card_explanation": 1
+      "card_explanation": 2
     },
-    "last_change_at_utc": "2026-12-10T17:22:36.528572+00:00"
+    "last_change_at_utc": "2026-12-11T06:38:47.112836+00:00"
   }
 }
