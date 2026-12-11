@@ -105,6 +105,7 @@
     "base_support_only_behavior": "exclude_from_dossier_scope",
     "identity": "appid",
     "dedupe": "first_occurrence_by_appid_preserving_canonical_queue_order",
+    "bundle_member_analysis_policy": "Existing validated current V3 multi-game Sub/Bundle scope, including alternatives: exact typed eligible game members are additive analysis-only identities. Preserve same-day frozen snapshot; next daily build includes priority members without manufacturing standalone discounts, prices or public families.",
     "active_pin_role": "downstream_semantic_input_only_not_dossier_scope",
     "snapshot_membership_rule": "fixed_from_daily_preparation_until_next_daily_preparation",
     "manual_run_now_rule": "consume_latest_prepared_daily_snapshot_without_on_demand_scope_refresh",

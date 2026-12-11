@@ -256,6 +256,13 @@ def build_deep_lite_metrics(source):
     total = (source.get('scope') or {}).get('deep_total_current_coverage_target')
     if type(total) is not int or total < 0:
         raise RuntimeError('invalid Deep Lite scope')
+    # Private analysis scope is additive only for Lite metrics; ordinary
+    # progressive family and commercial card totals retain their meaning.
+    if source.get('analysis_bundle_members'):
+        from bundle_member_analysis import live_members
+        from datetime import datetime, timezone
+        live = live_members(source['analysis_bundle_members'], datetime.now(timezone.utc))
+        total += len(set(source.get('analysis_bundle_only_appids') or []) & set(live))
     state = deep_lite.state()
     accepted = deep_lite.accepted_current_index(source, state) if state['entries'] else {}
     by_family = {}

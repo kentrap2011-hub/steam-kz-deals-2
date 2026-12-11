@@ -91,6 +91,42 @@ class PriorityProjectionTests(unittest.TestCase):
         self.assertEqual(p["source_manifest_blob_sha"], blob_sha(raw))
         self.assertEqual((self.root / MANIFEST).read_bytes(), raw)
 
+    def test_missing_bundle_game_enters_existing_manifest_without_changing_taste_source(self):
+        from taste_steam_review_dossier import canonical_sha256
+        from taste_steam_review_dossier_daily import load_contract
+        from taste_steam_review_dossier_web import build_daily_work_manifest_web
+        contract = load_contract(self.root / "config/taste_steam_review_dossier_contract.json")
+        queue = [
+            {"appid": "1", "key": "App_1", "title": "Game 1",
+             "work_required": ["evaluate_taste_fit"]},
+            {"appid": "2", "key": "App_2", "title": "Game 2",
+             "work_required": ["evaluate_taste_fit"]},
+        ]
+        members = {appid: {"appid": appid, "title": "Game " + appid}
+                   for appid in ("2", "3")}
+        base = build_daily_work_manifest_web(queue, contract, self.root / LEGACY, now=NOW)
+        expanded = build_daily_work_manifest_web(queue, contract, self.root / LEGACY, now=NOW,
+                                                bundle_members=members)
+        self.assertEqual(expanded["source_queue_sha256"], canonical_sha256(queue))
+        self.assertEqual(base["source_queue_sha256"], expanded["source_queue_sha256"])
+        self.assertEqual(expanded["ordered_appids"], ["1", "2", "3"])
+        self.assertEqual(expanded["bundle_only_analysis_appids"], ["3"])
+        self.assertEqual(expanded["bundle_member_priority_appids"], ["2", "3"])
+        self.assertEqual([x["appid"] for x in expanded["prepared_required_items"]], ["1", "2", "3"])
+        self.write(MANIFEST, expanded)
+        self.assertEqual([x["appid"] for x in self.project()["ordered_items"]], ["2", "3", "1"])
+
+    def test_bundle_priority_preserves_reuse_and_order_inside_each_group(self):
+        for appid, previous in [(1, False), (2, True), (3, False), (4, False)]:
+            self.add(appid, previous)
+        self.manifest()
+        path = self.root / MANIFEST
+        manifest = json.loads(path.read_text())
+        manifest["bundle_member_priority_appids"] = ["2", "3", "4"]
+        self.write(MANIFEST, manifest)
+        self.accept(4, OLD, "2026-11-25T00:00:00+00:00", "2026-12-15T00:00:00+00:00")
+        self.assertEqual([x["appid"] for x in self.project()["ordered_items"]], ["3", "2", "1"])
+
     def test_latest_date_not_first_research_controls_refresh_order(self):
         self.add(1)
         self.add(2)

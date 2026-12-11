@@ -128,6 +128,84 @@ class CanonicalV3Tests(unittest.TestCase):
         self.assertLess(after, before)
         print("V3_GIT_BATCH_EQUIVALENCE_OK", "before", before, "after", after)
 
+    def test_private_bundle_dossier_to_lite_acceptance_and_expiry(self):
+        # Actual temporary Git Dossier writer/receipt + the existing Deep Lite
+        # backfill and scorer. Only input file locations and anchors are fixtures.
+        import copy
+        import deep_lite as lite
+        import progressive_pass1 as p1
+        clock = NOW + timedelta(days=1)
+        projection = {
+            "current_profile": {
+                "repository": p1.CANONICAL_PROFILE_REPOSITORY,
+                "path": p1.CANONICAL_PROFILE_PATH,
+                "resolved_commit_sha": "a"*40, "blob_sha": "b"*40,
+                "content_sha256": "c"*64, "bytes": 100,
+            },
+            "current_binding": {"taste_model_version": "taste-v3",
+                "taste_semantics_sha256": "d"*64,
+                "candidate_context_contract_blob_sha": "e"*40},
+        }
+        gen = p1.semantic_generation(projection)
+        stamp = clock.isoformat()
+        end = (clock + timedelta(hours=5)).isoformat()
+        member = {"appid": APPID, "title": TITLE, "offer_ids": ["Bundle_20"],
+                  "offer_observations": {"Bundle_20": {"observed_at_utc": stamp, "end_utc": end}}}
+        source = {"contract": "PROGRESSIVE-PASS2-WORK-V1", "implemented": True,
+                  "pass2_active": True, "items": [], "profile_pin": gen["profile_pin"],
+                  "semantic_bindings": gen["bindings"],
+                  "semantic_generation_id": gen["semantic_generation_id"],
+                  "analysis_bundle_members": {APPID: member},
+                  "analysis_bundle_only_appids": [APPID],
+                  "analysis_bundle_observed_at_utc": stamp}
+        empty = {"contract": lite.STATE_CONTRACT, "schema_version": 1, "entries": {}, "order": []}
+        anchor = {"anchor_id": "reference", "title": "Reference",
+                  "source": "historical_owner_rating", "fit_points": 40}
+        original_inspect = v3.inspect_accepted
+        def offline_inspect(record, **kwargs):
+            return original_inspect(record, **{**kwargs, "offline_fixture": True})
+        def load_dossier(appid):
+            self.assertEqual(appid, APPID)
+            return self.committed_record()
+        with patch.object(lite, "ROOT", self.root), \
+             patch.object(lite, "_BACKFILL_CACHE", {}), \
+             patch.object(p1, "load_jsonl", return_value=[]), \
+             patch.object(deep, "load_json", return_value=projection), \
+             patch.object(deep, "load_state", return_value={"entries": {}}), \
+             patch.object(deep, "canonical_dossier_loader", side_effect=load_dossier), \
+             patch.object(v3, "inspect_accepted", side_effect=offline_inspect), \
+             patch.object(lite, "_baseline_anchors", return_value=[anchor]):
+            self.assertEqual(lite.build_work(source, empty, clock)["items"], [])
+            self.ingest_commit()
+            work = lite.build_work(source, empty, clock)
+            self.assertEqual([x["appid"] for x in work["items"]], [APPID])
+            self.assertEqual(work["bundle_analysis_scope"]["private_appids"], [APPID])
+            self.assertEqual(source["items"], [])
+            original = work["items"][0]
+            self.assertEqual(original["family_id"], "game:"+APPID)
+            self.assertEqual(original["dossier_content_sha256"], self.committed_record()["content_sha256"])
+            # Re-prove exact canonical authorization from a compact Lite item.
+            self.assertEqual(lite.exact_dossier(original, at=clock, original_lite=True)["appid"], APPID)
+            with self.assertRaisesRegex(ValueError, "original Lite Dossier authorization"):
+                lite.exact_dossier({**original, "authorization_id": "0"*64}, at=clock, original_lite=True)
+            batch = {"contract": "DEEP-LITE-MANUAL-BATCH-V1",
+                     "manifest_id": work["manual_manifest_id"],
+                     "ranked_games": [{"appid": APPID, "positives": ["Positive"],
+                         "negatives": ["Negative"], "nuances": [], "placement_reason": "Comparison",
+                         "fit_status": "fit", "higher_anchor_id": None, "lower_anchor_id": "reference"}]}
+            accepted, report = lite.ingest_manual_batch(work, work["manual_submission_path"], batch,
+                starting_state=copy.deepcopy(empty), accepted_at=stamp)
+            self.assertEqual(len(report["accepted"]), 1, report)
+            self.assertEqual(accepted["entries"][original["item_id"]]["fit_points"], 48)
+            preserved = copy.deepcopy(accepted)
+            self.assertEqual(lite.build_work(source, accepted, clock)["items"], [])
+            matches = lite.accepted_current_index(source, accepted, clock, current_generation=gen)
+            self.assertEqual([entry["appid"] for entry, _ in matches.values()], [APPID])
+            expired = clock + timedelta(hours=5)
+            self.assertEqual(lite.build_work(source, accepted, expired)["items"], [])
+            self.assertEqual(lite.accepted_current_index(source, accepted, expired, current_generation=gen), {})
+            self.assertEqual(accepted, preserved)
+
     def test_scoped_git_reads_match_exact_normal_acceptance(self):
         self.ingest_commit()
         self._assert_scoped_git_equivalence()
@@ -382,7 +460,7 @@ class CanonicalV3Tests(unittest.TestCase):
         self.assertNotEqual(first["binding"], new["binding"])
         self.assertTrue((self.root / v3.RECEIPTS / Path(first_path).name).is_file())
 
-    def install_history_fixture(self):
+    def install_history_fixture(self, bundle_only=False):
         # Rebuild actual committed history, including a complete production-like
         # semantic manifest, before the original create-only submission.
         git(self.root, "reset", "--hard", "HEAD^")
@@ -403,6 +481,9 @@ class CanonicalV3Tests(unittest.TestCase):
         # Use a distinct snapshot ID introduced in this complete commit, rather
         # than relying on a sparse fixture sharing an older ID.
         self.manifest["snapshot_id"] = "c" * 64
+        if bundle_only:
+            self.manifest["bundle_member_priority_appids"] = [APPID]
+            self.manifest["bundle_only_analysis_appids"] = [APPID]
         write_json(self.root, v3.MANIFEST, self.manifest)
         git(self.root, "add", ".")
         git(self.root, "commit", "-qm", "Issue original complete snapshot")
@@ -435,6 +516,23 @@ class CanonicalV3Tests(unittest.TestCase):
         self.assertEqual(accepted["receipt"]["acceptance_snapshot_id"], "d" * 64)
         self.assertNotEqual(accepted["receipt"]["manifest_authority_commit"],
                             accepted["receipt"]["source_commit"])
+
+    def test_retired_bundle_only_original_assignment_saved_without_current_scope(self):
+        self.install_history_fixture(bundle_only=True)
+        def retire(manifest):
+            manifest["items"] = [r for r in manifest["items"] if r["appid"] != APPID]
+            manifest["prepared_required_items"] = [r for r in manifest["prepared_required_items"] if r["appid"] != APPID]
+            manifest["bundle_member_priority_appids"] = []
+            manifest["bundle_only_analysis_appids"] = []
+        self.rollover(retire)
+        self.commit_inflight_candidate()
+        self.ingest_commit()
+        accepted = self.inspect()
+        self.assertEqual(accepted["doc"]["source_table"], self.table)
+        self.assertEqual(accepted["receipt"]["snapshot_id"], "c" * 64)
+        self.assertEqual(accepted["receipt"]["acceptance_snapshot_id"], "d" * 64)
+        current = json.loads((self.root / v3.MANIFEST).read_text())
+        self.assertNotIn(APPID, [r["appid"] for r in current["items"]])
 
     def test_rollover_after_candidate_commit_before_writer(self):
         self.install_history_fixture()

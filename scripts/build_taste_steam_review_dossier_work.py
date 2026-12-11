@@ -68,6 +68,8 @@ def _snapshot_identity(manifest, contract):
         "ttl_days": manifest["ttl_days"],
         "web_evidence_contract_binding": current_worker_contract_binding(),
         "canonical_group_size": int(contract["checkpointing"]["checkpoint_size"]),
+        **({key: manifest[key] for key in ("bundle_member_priority_appids", "bundle_only_analysis_appids")}
+           if "bundle_member_priority_appids" in manifest else {}),
     })
 
 
@@ -170,6 +172,7 @@ def build_or_preserve_daily_work(
     family_graph_path=None,
     ttl_days=None,
     now=None,
+    include_current_bundle_members=False,
 ):
     """Preserve only a same-day snapshot whose identity and evidence/group binding are still compatible."""
     now = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
@@ -207,6 +210,10 @@ def build_or_preserve_daily_work(
             }
 
     queue_rows = _read_jsonl(queue_path)
+    bundle_members = None
+    if include_current_bundle_members:
+        from bundle_member_analysis import current_members
+        bundle_members = current_members(now)
     manifest = build_daily_work_manifest_web(
         queue_rows,
         contract,
@@ -214,6 +221,7 @@ def build_or_preserve_daily_work(
         now=now,
         ttl_days=ttl_days,
         source_queue_path=queue_path,
+        bundle_members=bundle_members,
     )
     if family_graph_path is not None:
         family_graph = json.loads(Path(family_graph_path).read_text(encoding="utf-8"))
@@ -257,6 +265,7 @@ def main():
         store_dir=args.store_dir,
         output_path=args.output,
         ttl_days=args.ttl_days,
+        include_current_bundle_members=True,
     )
     stale_cleanup = apply_snapshot_rollover_inbox_cleanup(manifest, transition, contract)
     atomic_write_json(args.output, manifest)

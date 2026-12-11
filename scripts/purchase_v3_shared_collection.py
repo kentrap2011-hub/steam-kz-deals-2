@@ -150,8 +150,98 @@ def extend_existing_collection(appids, package_ids, cache, out_dir, source, *, o
     return write_collection_outputs(public,personal,owner_doc,source,cache,out_dir,savings)
 
 
+def member_metadata_scope(public, personal, owner_doc, policy):
+    """Only members of current, affordable, verified multi-entitlement routes.
+
+    Count entitlements before typing; owned components can still establish that
+    a set contains multiple games. Analysis eligibility is decided downstream.
+    """
+    owner = ownership.shadow_ownership(owner_doc)
+    as_of = model.timestamp(personal['observed_at_utc'])
+    offers, _, _ = model.combined_current_offers(public, personal, {}, as_of, owner)
+    owned = model.ids(owner.get('owned_appids')) if owner.get('source') else set()
+    packages = model.ids(owner.get('owned_packageids')) if owner.get('source') else set()
+    for key, row in offers.items():
+        if key.startswith('Sub_') and key[4:] in packages and row.get('contents_complete') is True:
+            owned |= model.ids(row.get('entitlement_ids'))
+    result = set()
+    for key, row in offers.items():
+        members = model.ids(row.get('entitlement_ids'))
+        price, discount = row.get('final_kzt'), row.get('discount_percent')
+        if (len(members) < 2 or row.get('contents_complete') is not True
+                or row.get('identity_conflict')
+                or not model.number(price) or not 0 < price <= policy['maximum_current_paid_price_kzt']
+                or not model.number(discount) or not policy['minimum_current_discount_percent'] <= discount <= 100
+                or (key.startswith('Sub_') and key[4:] in packages)
+                or (row.get('pricing_mode') == 'must_purchase_together' and members & owned)):
+            continue
+        result.update(members)
+    return result
+
+
+def collect_member_metadata(public, personal, owner_doc, cache, policy):
+    """Reuse exact top-level App replies; fetch only missing exact member IDs.
+
+    No price route is produced. Missing, unsuccessful or ambiguous responses
+    remain unknown; an optional type lookup must not invalidate prices.
+    """
+    scope = member_metadata_scope(public, personal, owner_doc, policy)
+    wanted = sorted(int(a) for a in scope)
+    missing = [a for a in wanted if ('appid', a) not in cache.cache]
+    previous_phase = cache.phase
+    cache.phase = 'analysis_member_metadata'
+    try:
+        for start in range(0, len(missing), store.BATCH_SIZE):
+            try:
+                cache([{'appid': a} for a in missing[start:start + store.BATCH_SIZE]])
+            except (OSError, ValueError, TypeError, KeyError, AttributeError):
+                # No retries or guessed types; continue with other exact replies.
+                continue
+    finally:
+        cache.phase = previous_phase
+    result = {}
+    for aid in wanted:
+        row = cache.cache.get(('appid', aid))
+        if (not isinstance(row, dict) or row.get('id') != aid
+                or row.get('item_type', 0) != 0
+                or row.get('appid', aid) not in (0, aid)
+                or row.get('success', 1) != 1
+                or not isinstance(row.get('name'), str) or not row['name'].strip()):
+            continue
+        # Same StoreBrowse enum as the existing exact App collector: protobuf
+        # Game=0 is the default when an otherwise successful App omits type.
+        kind = row.get('type', 0)
+        if type(kind) is not int or kind not in store.APP_TYPE:
+            continue
+        basic = row.get('basic_info') or {}
+        desc = basic.get('short_description') if isinstance(basic, dict) else None
+        result[str(aid)] = {'appid': str(aid), 'title': row['name'].strip(),
+            'app_type': store.APP_TYPE[kind], 'source': 'IStoreBrowseService/GetItems',
+            'short_description': desc.strip() if isinstance(desc, str) and desc.strip() else None}
+    return result
+
+
+def validate_member_metadata(public, personal, owner_doc, policy):
+    """Optional legacy field; a new field may contain only exact typed facts."""
+    if 'analysis_member_metadata' not in personal:
+        return
+    rows = personal['analysis_member_metadata']
+    scope = member_metadata_scope(public, personal, owner_doc, policy)
+    if not isinstance(rows, dict) or not set(rows) <= scope:
+        raise ValueError('member metadata outside exact current scope')
+    for aid, row in rows.items():
+        if (not isinstance(row, dict) or set(row) != {'appid','title','app_type','source','short_description'}
+                or row['appid'] != aid or row['source'] != 'IStoreBrowseService/GetItems'
+                or row['app_type'] not in store.APP_TYPE.values()
+                or not isinstance(row['title'], str) or not row['title'].strip()
+                or (row['short_description'] is not None and not isinstance(row['short_description'], str))):
+            raise ValueError('invalid member metadata')
+
+
 def write_collection_outputs(public,personal,owner_doc,source,cache,out_dir,savings):
     sales=compact_sale_snapshot(public,personal,owner_doc,source)
+    policy=model.load(Path(__file__).resolve().parents[1]/'config/mailing_policy.json')['visible_paid_publication']
+    personal['analysis_member_metadata']=collect_member_metadata(public,personal,owner_doc,cache,policy)
     metrics={'source_mailing_updated_at_utc':source,'requests_by_phase':dict(cache.requests),
              'unique_requested_ids_by_phase':dict(cache.ids),'reused_item_reads':cache.reused,
              'sale_bundle_series':len(sales['entries']),'optimization_audit':savings,'regular_price_polling_added':False,

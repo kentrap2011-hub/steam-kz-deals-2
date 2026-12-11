@@ -1,4 +1,5 @@
 """Offline integration regression: no requests and no writes to real repository."""
+import hashlib
 import unittest
 from unittest.mock import patch
 from tempfile import TemporaryDirectory
@@ -234,8 +235,9 @@ class PublicationTest(unittest.TestCase):
         store=frozen(pre+'store_snapshot.json')
         policy=frozen('config/purchase_offer_model_v3_shadow.json')
         mailing=frozen('config/mailing_policy.json')
-        self.assertEqual(p.git_bytes('show',pin+':scripts/purchase_offer_model_v3_shadow.py'),
-                         (p.ROOT/'scripts/purchase_offer_model_v3_shadow.py').read_bytes())
+        old_model=p.git_bytes('show',pin+':scripts/purchase_offer_model_v3_shadow.py')
+        self.assertTrue(p.bundle_scope_model_compatible(
+            hashlib.sha256(old_model).hexdigest(),p.digest(p.ROOT/p.BUNDLE_SCOPE_MODEL_PATH)))
         self.assertEqual(frozen('config/purchase_v3_content_evidence.json'),m.load(p.CONTENT_EVIDENCE))
         original_git=archive.git
         def exact_git(*args):
@@ -248,6 +250,28 @@ class PublicationTest(unittest.TestCase):
         scenario=m.replay([anchor],store,fixed,metadata,frozen(pre+'history_snapshot.json'),extra,
                           clock,view['fx_rate_from_frozen_payload'],policy,mailing,
                           current_inputs=(obs['public'],obs['personal']))
+        # No private assessment: full numerical output is identical to the
+        # exact historical scorer, not just the three displayed route totals.
+        historical={}
+        exec(compile(old_model,'frozen_purchase_model.py','exec'),historical)
+        self.assertEqual(scenario,historical['replay'](
+            [anchor],store,fixed,metadata,frozen(pre+'history_snapshot.json'),extra,
+            clock,view['fx_rate_from_frozen_payload'],policy,mailing,
+            current_inputs=(obs['public'],obs['personal'])))
+        from bundle_member_analysis import select_members, typed_games
+        current_offers,_,_=m.combined_current_offers(obs['public'],obs['personal'],{},clock,
+            shadow_ownership(frozen('config/steam_owned_library.json')))
+        typed=typed_games(metadata,fixed)
+        members=select_members(current_offers,typed,
+            shadow_ownership(frozen('config/steam_owned_library.json')),
+            mailing['visible_paid_publication'],clock)
+        self.assertIn('202750',members)
+        self.assertIn('Bundle_20336',members['202750']['offer_ids'])
+        self.assertNotIn('866140',typed)
+        self.assertNotIn('866140',members)
+        self.assertEqual(typed['2162020']['title'],'Strayed Lights')
+        self.assertEqual(set(current_offers['Bundle_35531']['entitlement_ids']),{'2162020','866140'})
+        print('BUNDLE_MEMBER_FROZEN_SCOPE',len(members),'Arise exact type unresolved')
         scenario.update(semantic_snapshot_at_utc=view['semantic_snapshot_at_utc'],
                         fx_rate_from_frozen_payload=view['fx_rate_from_frozen_payload'],
                         not_frozen_replay_evidence=True)
@@ -285,6 +309,57 @@ class PublicationTest(unittest.TestCase):
             print('V3_STRAYED_EXACT',json.dumps({k:row.get(k) for k in
                 ('offer_id','score','components','route_comparison_score','content_inventory','uncertainty')},ensure_ascii=False))
         self.assertTrue(all(card['route_comparison_score']>x['route_comparison_score'] for x in actual_alts.values()))
+
+    def test_member_type_collection_exact_missing_only_and_fail_closed(self):
+        from purchase_v3_shared_collection import SharedFetch, collect_member_metadata, validate_member_metadata
+        from bundle_member_analysis import typed_games, select_members
+        from unittest.mock import Mock
+        from purchase_ownership_evidence_v3 import shadow_ownership
+        owner_doc=m.load(p.OWNER)
+        owner=shadow_ownership(owner_doc)
+        policy=m.load(p.ROOT/'config/mailing_policy.json')['visible_paid_publication']
+        public={'country_code':'KZ','status':'public_discovery_only',
+                'observed_at_utc':self.now.isoformat(),
+                'public_offer_observations':[{'id':'Sub_99999991','title':'Set',
+                    'status':'public_observation_only','pricing_mode':'fixed_sub',
+                    'membership_requires_review':False,'public_final_kzt':100,
+                    'discount_percent':90,'entitlement_ids':['99999901','99999902','99999903','99999904','99999905','99999906'],
+                    'observed_at_utc':self.now.isoformat()}],
+                'missing_offer_ids':[]}
+        personal={'country_code':'KZ','status':'current_conditional_ownership_scenario_only',
+                  'ownership_observed_date':owner['observed_date'],
+                  'observed_at_utc':self.now.isoformat(),'rows':[]}
+        responses=[{'id':99999902,'name':'Bundle game','type':0,'basic_info':{'short_description':'Game description'}},
+                   {'id':99999903,'name':'Soundtrack','type':11},
+                   {'id':99999904,'name':'DLC','type':4},
+                   {'id':99999905,'name':'Unavailable','success':2}]
+        fetch=Mock(return_value=responses)
+        cache=SharedFetch(fetch)
+        cache.cache[('appid',99999901)]={'id':99999901,'name':'Cached game'}
+        result=collect_member_metadata(public,personal,owner_doc,cache,policy)
+        fetch.assert_called_once_with([{'appid':i} for i in range(99999902,99999907)])
+        self.assertEqual(set(result),{'99999901','99999902','99999903','99999904'})
+        personal['analysis_member_metadata']=result
+        validate_member_metadata(public,personal,owner_doc,policy)
+        self.assertEqual(set(typed_games({}, {}, result)),{'99999901','99999902'})
+        offers,_,_=m.combined_current_offers(public,personal,{},self.now,owner)
+        members=select_members(offers,typed_games({}, {}, result),owner,policy,self.now)
+        self.assertEqual(set(members),{'99999901','99999902'})
+        # The exact prior omission is cached; no second lookup in this cycle.
+        self.assertEqual(collect_member_metadata(public,personal,owner_doc,cache,policy),result)
+        self.assertEqual(fetch.call_count,1)
+        self.assertEqual(cache.requests['analysis_member_metadata'],1)
+        wrong=deepcopy(personal)
+        wrong['analysis_member_metadata']['99999907']=dict(result['99999902'],appid='99999907')
+        with self.assertRaises(ValueError):
+            validate_member_metadata(public,wrong,owner_doc,policy)
+        conflict={'entries':{'App_99999902':{'key':'App_99999902','steam_id':'99999902',
+            'entity_kind':'app','metadata_source':'IStoreBrowseService/GetItems','store_name':'Bundle game','app_type':'dlc'}}}
+        self.assertNotIn('99999902',typed_games(conflict,{},result))
+        # Optional lookup failure does not alter current offers or guess types.
+        unavailable=SharedFetch(Mock(side_effect=OSError('offline')))
+        self.assertEqual(collect_member_metadata(public,personal,owner_doc,unavailable,policy),{})
+        self.assertEqual(m.combined_current_offers(public,personal,{},self.now,owner)[0],offers)
 
     def test_exact_member_display_identity_and_conflicts(self):
         from project_purchase_model_v3_site_preview import exact_member_names,display_inventory
@@ -332,6 +407,77 @@ class PublicationTest(unittest.TestCase):
             broken=deepcopy(previous)
             broken[p.VIEW]['items'][0]['content_inventory'][0]['title']='tampered'
             self.assertFalse(p.carry_last_good_view({},broken,verified+timedelta(days=1)))
+
+    def test_private_projection_has_no_price_until_exact_bundle_card(self):
+        import build_final_visual_payload as final
+        import deep_lite
+        import bundle_member_analysis as members
+        from validate_card_explanations import validate_item
+        clock=self.now.isoformat()
+        end=(self.now+timedelta(days=2)).isoformat()
+        member={'appid':'3','title':'Example Game','offer_ids':['Bundle_20'],
+                'offer_observations':{'Bundle_20':{'observed_at_utc':clock,'end_utc':end}}}
+        source={'analysis_bundle_only_appids':['3'],'analysis_bundle_members':{'3':member},
+                'analysis_bundle_observed_at_utc':clock}
+        entry={'appid':'3','title':'Example Game','fit_status':'fit','fit_points':45,
+               'positives':['Исследование и сюжет.'],'negatives':['Повторение задач.'],
+               'nuances':[],'placement_reason':'Сравнение с играми владельца.',
+               'item_id':'a'*64,'dossier_content_sha256':'b'*64,'accepted_at_utc':clock}
+        item={'family_id':'game:3','taste_subject_key':'App_3','appid':'3',
+              'taste_fingerprint':'c'*64,'candidate_context_sha256':'d'*64,
+              'semantic_generation_id':'e'*64,'dossier_content_sha256':'b'*64,
+              'item_id':'a'*64}
+        payload={'wishlist_binding':{'blob_sha':'f'*40,'is_context_only_not_taste_proof':True,
+                  'bundle_member_context':{'observed_at_utc':clock,'checked_appids':['3'],
+                                           'wishlist_appids':['3']}}}
+        with patch.object(deep_lite,'load',return_value=source), \
+             patch.object(deep_lite,'contract',return_value={'active':True}), \
+             patch.object(deep_lite,'accepted_current_index',return_value={'work':(entry,item)}), \
+             patch.object(members,'current_scope',return_value=({'3':member},clock)):
+            private=final.bundle_only_personal_projection([],payload,self.now)
+            self.assertEqual(len(private),1)
+            row=private[0]
+            self.assertEqual(row['personal_score'],49)
+            self.assertTrue(row['bundle_only_analysis'])
+            self.assertEqual(row['bundle_member_offer_ids'],['Bundle_20'])
+            self.assertNotIn('current_price_rub',row)
+            self.assertNotIn('web_url',row)
+            self.assertEqual(validate_item(row),[])
+            self.assertEqual(final.bundle_only_personal_projection(
+                [{'id':'game:3','base_appids':['3']}],payload,self.now),[])
+            self.assertEqual(final.bundle_only_personal_projection([],payload,
+                self.now+timedelta(days=3)),[])
+        offer={'offer_id':'Bundle_20','anchor_family_id':'game:3','rank':1,'score':70,
+               'price_rub':100,'price_kzt':500,'automatic_purchase_authorized':False,
+               'store_url':'https://store.steampowered.com/bundle/20/','end_utc':end,
+               'content_inventory':[{'appid':'2','app_type':'game','accepted_personal_score':40},
+                                    {'appid':'3','app_type':'game','accepted_personal_score':49}]}
+        card={**row,'priority_rank':1,'purchase_v3':offer,'current_price_rub':100,
+              'current_price_kzt':500,'sale_end_utc':end,'web_url':offer['store_url']}
+        view={'mode':'optional_purchase_ranking_v3','publication_allowed':True,
+              'canonical_v2_retained':False,'ranking_authority':p.RANKING_AUTHORITY,
+              'source_mailing_updated_at_utc':self.source,
+              'commercial_observed_at_utc':clock,'semantic_snapshot_at_utc':clock,
+              'source_observation_sha256':'a'*64,'source_sale_sha256':'b'*64,
+              'bindings':{'x':'y'},'item_count':1,'items':[offer],'catalog_items':[card]}
+        snapshot={'items':[],p.VIEW:view,'purchase_ranking_authority':p.RANKING_AUTHORITY,
+                  'purchase_v3_status':{'status':'available','source_mailing_updated_at_utc':self.source}}
+        with patch.object(p,'bindings',return_value={'x':'y'}),patch.object(final,'bound_paid_source_funnel',return_value=None):
+            p.seal_verified_view(snapshot,self.now)
+            final.cap_visible_paid_offers(snapshot,full_ranked_scope=True)
+        self.assertEqual(snapshot['items'][0]['web_url'],offer['store_url'])
+        self.assertEqual(snapshot['items'][0]['purchase_v3']['offer_id'],'Bundle_20')
+        self.assertEqual(snapshot['processing_status']['visible_paid_offer_count'],1)
+
+    def test_bundle_scope_predecessor_compatibility_exact_model_only(self):
+        old = dict(p.bindings())
+        for path in (p.BUNDLE_SCOPE_MODEL_PATH,'scripts/purchase_v3_publication.py'):
+            old[path] = hashlib.sha256(p.git_bytes('show',p.BUNDLE_SCOPE_PREDECESSOR+':'+path)).hexdigest()
+        self.assertTrue(p.bundle_scope_predecessor_compatible(old,p.bindings()))
+        self.assertFalse(p.bundle_scope_predecessor_compatible(
+            dict(old, **{p.BUNDLE_SCOPE_MODEL_PATH:'0'*64}),p.bindings()))
+        self.assertFalse(p.bundle_scope_predecessor_compatible(
+            old,dict(p.bindings(), **{p.BUNDLE_SCOPE_MODEL_PATH:'0'*64})))
 
     def test_collection_success_reuse_and_optional_failure(self):
         with TemporaryDirectory() as td:
@@ -590,8 +736,52 @@ class PublicationTest(unittest.TestCase):
         self.assertNotEqual(p.collection_model_fingerprint(changed),baseline)
 
     def test_actual_stored_observations_and_new_schema_fail_closed(self):
-        # Use the actual committed snapshot, at its own observation clock;
-        # never refresh Steam or move the real files.
+        # Pin ALL commercial inputs to the same already accepted Git commit.
+        # The live checkout can contain a newer Mailing before Pre-AI commits.
+        # Preserve original bytes, paths, digests and observation clock; execute
+        # the current validation code, without rewriting the index or patching
+        # collection_scope/usable to pretend that mismatched data is valid.
+        pin='3e495ed776b71fd0deaaa9c92fa6305bca65d56e'
+        import collect_commercial_snapshot_v3 as consolidated
+        import urllib.request
+        from contextlib import ExitStack
+        index_path='data/production/mailing/index.json'
+        index=json.loads(p.git_bytes('show',pin+':'+index_path))
+        paths=[index_path, *(row['path'] for row in
+            index['integrity_attestation']['mailing_chunks']),
+            'data/production/pre_ai/purchase_v3_current_observations.json',
+            'data/production/pre_ai/purchase_v3_bundle_sale_observations.json',
+            'data/production/pre_ai/store_snapshot.json',
+            'data/production/pre_ai/content_metadata.json',
+            'data/production/pre_ai/fixed_package_options.json',
+            'data/production/pre_ai/fx_snapshot.json']
+        exact={(p.ROOT/path).resolve():p.git_bytes('show',pin+':'+path) for path in paths}
+        old_bytes,old_text=Path.read_bytes,Path.read_text
+
+        def read_bytes(path):
+            key=path.resolve()
+            return exact[key] if key in exact else old_bytes(path)
+
+        def read_text(path, encoding=None, errors=None, **kwargs):
+            key=path.resolve()
+            if key in exact:
+                return exact[key].decode(encoding or 'utf-8',errors or 'strict')
+            return old_text(path,encoding=encoding,errors=errors,**kwargs)
+
+        with ExitStack() as stack:
+            stack.enter_context(patch.object(Path,'read_bytes',read_bytes))
+            stack.enter_context(patch.object(Path,'read_text',read_text))
+            stack.enter_context(patch.object(urllib.request,'urlopen',
+                side_effect=AssertionError('historical validation must not use HTTP')))
+            current=m.load(p.SIDE)
+            self.assertEqual(current['schema_version'],3)
+            self.assertEqual(p.collection_scope()['source'],index['source_updated_at_utc'])
+            self.assertEqual(current['source_mailing_updated_at_utc'],index['source_updated_at_utc'])
+            clock=m.timestamp(current['projection_manifest']['completed_at_utc'])
+            consolidated.validate_bound_projection(current,p.collection_scope(),clock)
+            self._assert_actual_stored_observations_and_new_schema_fail_closed()
+
+    def _assert_actual_stored_observations_and_new_schema_fail_closed(self):
         current=m.load(p.SIDE)
         clock=m.timestamp((current.get('projection_manifest') or {}).get('completed_at_utc') or current['observed_at_utc'])
         source=current['source_mailing_updated_at_utc']

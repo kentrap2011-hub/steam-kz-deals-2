@@ -192,6 +192,9 @@ def compare_full_view(results,clock):
     equivalence=package_options.load_purchase_equivalence()
     views={}
     bridges={}
+    previews={}
+    import project_purchase_model_v3_site_preview as preview
+    original_project=preview.project
     for kind in ('old','new'):
         row=results[kind]
         paths=row['paths']
@@ -214,7 +217,15 @@ def compare_full_view(results,clock):
                     isolated.enter_context(patch.object(module,key,value))
             isolated.enter_context(patch('collect_purchase_archive_history_v3.collect',
                                          return_value=copy.deepcopy(inputs['archive'])))
-            pub.attach_view(ready,items,payload,clock)
+            projected=[]
+            def capture_preview(*args,**kwargs):
+                result=original_project(*args,**kwargs)
+                projected.append(copy.deepcopy(result))
+                return result
+            with patch.object(preview,'project',side_effect=capture_preview):
+                pub.attach_view(ready,items,payload,clock)
+            assert len(projected)==1, 'expected exactly one validated current-scope preview'
+            previews[kind]=projected[0]
             assert ready.get('purchase_v3_status',{}).get('status')=='available',(kind,ready.get('purchase_v3_status'))
             producer.annotate_v3_provisional(ready,items)
             producer.project_v3_catalog(ready,items,inputs['previous'],clock)
@@ -231,6 +242,19 @@ def compare_full_view(results,clock):
     assert bridges['old']==bridges['new'],'real response bridge differs'
     assert comparable_view(views['old'])==comparable_view(views['new']),'real response V3 ranking/cards differ'
     assert len(views['new']['items'])==100,'expected full 100 offers on comparable source'
+    # The strict projector already validated every offer and alternative on
+    # the exact same full producer input. Do not compare this current scope
+    # with a rolling historical published catalogue from another cycle.
+    assert previews['old']==previews['new'], 'read-only preview differs on identical input'
+    validated=previews['new']
+    assert validated['mode']=='inactive_purchase_ranking_preview'
+    assert validated['publication_allowed'] is False
+    assert validated['external_lookup_allowed_in_ui'] is False
+    assert validated['ranking_calculation_allowed_in_ui'] is False
+    assert validated['item_count']==len(validated['items'])==100
+    assert validated['source_mailing_updated_at_utc']==source
+    assert pub.model.timestamp(validated['commercial_observed_at_utc'])==clock
+    assert pub.model.timestamp(validated['semantic_snapshot_at_utc'])==clock
     print('V3_REAL_RESPONSE_FULL_VIEW_PARITY',json.dumps({
         'frozen_personal_family_count':len(inputs['items']),'selected_offer_count':len(views['new']['items']),
         'bridge_stats':bridges['new'][1],
@@ -238,6 +262,7 @@ def compare_full_view(results,clock):
         'cards_excluding_schema_specific_observation_sha256':consolidated.canonical_digest(comparable_view(views['new']['catalog_items'])),
         'same_frozen_semantic_and_archive_inputs':True,'scoring_or_ui_network_requests':0
     },sort_keys=True),flush=True)
+    return validated
 
 
 def replay(capture,actual,out):
@@ -368,7 +393,7 @@ def replay(capture,actual,out):
             assert new['calls']['steam']<=65
             assert sum(v for k,v in new_phases.items() if k!='store_content_collection')<=59
         with patch.object(urllib.request,'urlopen',side_effect=AssertionError('unexpected scoring HTTP')):
-            compare_full_view(results,clock)
+            validated_preview=compare_full_view(results,clock)
         assert not calls
         print('V3_REAL_RESPONSE_PARITY',json.dumps({
             'source':source,'clock':clock.isoformat(),'real_capture_batches':len(capture.batches),
@@ -383,3 +408,12 @@ def replay(capture,actual,out):
             'identical_projections':True,'identical_public_personal_sale':True,'zero_same_cycle_requests':True
         },sort_keys=True),flush=True)
         assert before=={path:pub.digest(path) for path in before_paths},'production inputs changed'
+        # Emit only after all real-response, scope, seal, ranking and byte
+        # parity assertions have passed. Never publish or reuse an old preview.
+        target=(out/'purchase-model-v3-site-preview.json').resolve()
+        assert not target.is_relative_to(pub.ROOT.resolve())
+        with target.open('x',encoding='utf-8') as fp:
+            json.dump(validated_preview,fp,ensure_ascii=False,separators=(',',':'))
+        print('V3_CURRENT_SCOPE_PREVIEW',json.dumps({'source':source,
+            'clock':clock.isoformat(),'cards':validated_preview['item_count'],
+            'sha256':pub.digest(target),'publication_allowed':False},sort_keys=True),flush=True)

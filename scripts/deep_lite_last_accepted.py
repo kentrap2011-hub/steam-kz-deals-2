@@ -414,10 +414,24 @@ def compatible_current_evidence(entry, current_item, current_work, context, *, s
         if len(original_items) != 1:
             return None
         original = original_items[0]
-        if entry.get("sale_inflight_acceptance"):
+        if entry.get("sale_inflight_acceptance") or entry.get("bundle_inflight_acceptance"):
             if sale_source is None or not _verify_inflight_acceptance(
                     commit, entry, original_work, original, sale_source):
                 return None
+            old_work, old = original_work, original
+        elif entry.get("bundle_historical_acceptance"):
+            # A retired original reservation is independent of the current
+            # broad work at acceptance. Reprove the exact original manifest.
+            from deep_lite_reserved_batches import reservation_path
+            marker = entry["bundle_historical_acceptance"]
+            origin = marker.get("original_work_commit")
+            if (marker.get("contract") != "DEEP-LITE-BUNDLE-HISTORICAL-V1"
+                    or marker.get("original_manifest_id") != original_work["manual_manifest_id"]
+                    or not isinstance(origin, str) or not re.fullmatch(r"[a-f0-9]{40}", origin)
+                    or original["appid"] not in (original_work.get("bundle_analysis_scope") or {}).get("private_appids", [])
+                    or deep_lite.expand_work(_committed_json(origin, reservation_path(original_work))) != original_work):
+                return None
+            _git("merge-base", "--is-ancestor", origin, commit + "^")
             old_work, old = original_work, original
         else:
             old_work = _acceptance_work(commit)
@@ -864,8 +878,12 @@ def _verify_inflight_acceptance(commit, entry, original_work, original, current_
     so the parent work file need not contain that new manifest. Its durable
     canonical PASS2 source and the actual writer receipt remain authoritative.
     """
-    proof = entry["sale_inflight_acceptance"]
-    if proof.get("contract") != "DEEP-LITE-SALE-INFLIGHT-V1":
+    bundle = entry.get("bundle_inflight_acceptance")
+    sale = entry.get("sale_inflight_acceptance")
+    if bundle and sale:
+        return False
+    proof = bundle or sale
+    if not proof or proof.get("contract") != ("DEEP-LITE-BUNDLE-INFLIGHT-V1" if bundle else "DEEP-LITE-SALE-INFLIGHT-V1"):
         return False
     origin = proof["original_work_commit"]
     if not isinstance(origin, str) or not re.fullmatch(r"[a-f0-9]{40}", origin):
@@ -894,6 +912,15 @@ def _verify_inflight_acceptance(commit, entry, original_work, original, current_
     if not profile_only_input(original, candidate, original_work, old_source,
                               current_source, verify_current_source=False):
         return False
+    if bundle:
+        # Positive bundle continuity is independently re-proved at the actual
+        # acceptance parent, never interpreted as an App sale observation.
+        from bundle_member_analysis import current_relevance_proof
+        if (not original_work.get("reserved_batch") or entry["appid"] not in
+                (original_work.get("bundle_analysis_scope") or {}).get("private_appids", [])):
+            return False
+        relevance = current_relevance_proof(entry["appid"], issued, old_source, accepted, head=commit + "^")
+        return relevance is not None and relevance == proof.get("bundle_relevance")
     episode = classify_sale_episode(entry["appid"], issued,
                                     _historical_sale_context(commit, accepted, issued))
     return (episode["relation"] == "same"
