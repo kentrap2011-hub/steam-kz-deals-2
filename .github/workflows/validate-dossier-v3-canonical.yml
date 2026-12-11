@@ -19,6 +19,9 @@ on:
       - "scripts/test_dossier_v3_canonical.py"
       - "scripts/build_dossier_v3_manual_work.py"
       - "scripts/test_dossier_v3_manual_work.py"
+      - "scripts/build_taste_steam_review_dossier_work.py"
+      - "scripts/test_dossier_v3_one_time_expansion_source_drift.py"
+      - "config/taste_steam_review_dossier_contract.json"
       - "scripts/persist_dossier_v3_manual_work.sh"
       - "scripts/progressive_pass2.py"
       - ".github/workflows/ingest-dossier-v3.yml"
@@ -102,3 +105,21 @@ jobs:
           assert len({r["appid"] for r in result["ordered_items"]}) == result["work_count"]
           print("First ten assignments:", result["ordered_items"][:10])
           PY
+
+      - name: Validate pinned real changed-source Dossier expansion
+        if: steps.validation_scope.outputs.deep_lite_only != 'true'
+        run: |
+          set -euo pipefail
+          if ! git diff --name-only HEAD^1 HEAD | grep -Eq '^(scripts/(build_taste_steam_review_dossier_work|test_dossier_v3_one_time_expansion_source_drift|bundle_member_analysis|dossier_v3_canonical|build_dossier_v3_manual_work|dossier_v3_batch_transport)\.py|config/taste_steam_review_dossier_contract\.json|\.github/workflows/validate-dossier-v3-canonical\.yml)$'; then
+            echo "Pinned Dec 11 regression not applicable to changed source"
+            exit 0
+          fi
+          # A fixed real historical incident, not the floating checkout data.
+          incident=08c7cad7c718fb33e391a427eb51fae42d60e693
+          git fetch --no-tags --depth=256 origin "$incident"
+          fixture=$(mktemp -d)
+          trap 'git worktree remove --force "$fixture"' EXIT
+          git worktree add --detach "$fixture" "$incident"
+          cp -a scripts/. "$fixture/scripts/"
+          cp config/taste_steam_review_dossier_contract.json "$fixture/config/"
+          (cd "$fixture" && python scripts/test_dossier_v3_one_time_expansion_source_drift.py)
