@@ -218,6 +218,13 @@ STATUS_READBACK_FILES = {
     STATUS_READBACK_TEST: "a0c46689c077fa685f459e62f662066bb2d1eb98",
     STATUS_READBACK_CI: "2ab98570bf44976642305bbf87845e3278b98905",
 }
+# The historical CI partition is validation-only; require both exact blob
+# identities when combined with the reviewed status-readback substitution.
+STATUS_READBACK_DEEP_CI = ".github/workflows/validate-deep-lite.yml"
+STATUS_READBACK_DEEP_CI_BLOBS = (
+    "696b6aa61d6a31b2cec1f53bcad5191a0153b414",
+    "92b510ef6fdeb281b14201b57248eb77941956de",
+)
 STATUS_READBACK_PATHS = frozenset({
     STATUS_READBACK_RUNTIME, *STATUS_READBACK_FILES, STATUS_READBACK_REPORT,
 })
@@ -244,6 +251,12 @@ def status_readback_proof(paths):
     before, after = (subprocess.check_output(
         ["git", "show", f"{ref}:{STATUS_READBACK_RUNTIME}"]
     ) for ref in ("HEAD^1", "HEAD"))
+    if STATUS_READBACK_DEEP_CI in paths:
+        actual = tuple(subprocess.check_output(
+            ["git", "rev-parse", ref + ":" + STATUS_READBACK_DEEP_CI], text=True
+        ).strip() for ref in ("HEAD^1", "HEAD"))
+        if actual != STATUS_READBACK_DEEP_CI_BLOBS:
+            return False
     return exact_status_readback_workflow(before, after) and all(
         subprocess.check_output(["git", "rev-parse", "HEAD:" + path], text=True).strip() == sha
         for path, sha in STATUS_READBACK_FILES.items()
@@ -261,6 +274,7 @@ def full_purchase_live(paths, *, ownership_proved=False, harness_proved=False, s
                     and {STATUS_READBACK_RUNTIME, *STATUS_READBACK_FILES} <= changed
                     and changed <= STATUS_READBACK_PATHS | {
                         "scripts/ci_validation_scope.py", "scripts/test_ci_validation_scope.py",
+                        STATUS_READBACK_DEEP_CI,
                     })
     if not changed & PURCHASE_LIVE_NONCOMMERCIAL:
         return True

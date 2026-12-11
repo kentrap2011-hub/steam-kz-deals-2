@@ -214,6 +214,11 @@ class PurchaseLiveScopeTests(unittest.TestCase):
             "scripts/ci_validation_scope.py", "scripts/test_ci_validation_scope.py"]
         self.assertTrue(scope.full_purchase_live(paths))
         self.assertFalse(scope.full_purchase_live(paths, status_readback_proved=True))
+        split_paths = paths + [scope.STATUS_READBACK_DEEP_CI]
+        self.assertTrue(scope.full_purchase_live(split_paths))
+        self.assertFalse(scope.full_purchase_live(split_paths, status_readback_proved=True))
+        self.assertTrue(scope.full_purchase_live(split_paths + ["scripts/deep_lite.py"],
+                                                status_readback_proved=True))
         for path in ("scripts/purchase_v3_publication.py",
                      "scripts/build_final_visual_payload.py",
                      "scripts/collect_commercial_snapshot_v3.py",
@@ -233,9 +238,14 @@ class PurchaseLiveScopeTests(unittest.TestCase):
                 return before
             if key == "HEAD:" + scope.STATUS_READBACK_RUNTIME:
                 return after
+            if key == "HEAD^1:" + scope.STATUS_READBACK_DEEP_CI:
+                return scope.STATUS_READBACK_DEEP_CI_BLOBS[0] + "\n"
+            if key == "HEAD:" + scope.STATUS_READBACK_DEEP_CI:
+                return scope.STATUS_READBACK_DEEP_CI_BLOBS[1] + "\n"
             return scope.STATUS_READBACK_FILES[key.split(":", 1)[1]] + "\n"
         with patch.object(scope.subprocess, "check_output", side_effect=read):
             self.assertTrue(scope.status_readback_proof(paths))
+            self.assertTrue(scope.status_readback_proof(split_paths))
             self.assertFalse(scope.status_readback_proof([scope.STATUS_READBACK_RUNTIME]))
         def altered(args, **kwargs):
             if args[-1] == "HEAD:" + scope.STATUS_READBACK_HELPER:
@@ -243,6 +253,13 @@ class PurchaseLiveScopeTests(unittest.TestCase):
             return read(args, **kwargs)
         with patch.object(scope.subprocess, "check_output", side_effect=altered):
             self.assertFalse(scope.status_readback_proof(paths))
+        for rev in ("HEAD^1", "HEAD"):
+            def altered_split(args, **kwargs):
+                if args[-1] == rev + ":" + scope.STATUS_READBACK_DEEP_CI:
+                    return "0" * 40 + "\n"
+                return read(args, **kwargs)
+            with patch.object(scope.subprocess, "check_output", side_effect=altered_split):
+                self.assertFalse(scope.status_readback_proof(split_paths))
 
     def test_missing_diff_or_proof_fails_closed(self):
         with patch.object(scope, "purchase_checked_out_paths", return_value=[]):
