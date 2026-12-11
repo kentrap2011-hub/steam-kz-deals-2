@@ -36,9 +36,9 @@
     "maximal_contiguous_prefix": false
   },
   "scope": {
-    "pass1_total_scope": 190,
+    "pass1_total_scope": 170,
     "pass1_attempted_count": 0,
-    "pass1_remaining_count": 190,
+    "pass1_remaining_count": 170,
     "compatible_cache_resolved_count": 0,
     "expired_before_pass1_count": 0,
     "fast_total_current_scope": 635,
@@ -47,8 +47,8 @@
     "fast_completed_not_fit_count": 0,
     "fast_incomplete_count": 0,
     "fast_error_count": 0,
-    "fast_skipped_due_to_authoritative_deep_count": 445,
-    "fast_remaining_count": 190
+    "fast_skipped_due_to_authoritative_deep_count": 465,
+    "fast_remaining_count": 170
   },
   "items": [
     {
@@ -92,140 +92,6 @@
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
       "profile_semantic_sha256": "737d0b32eae87b419e248aa0c61d9b91a9b01a7fdb7fb3853e736ea4e14d2061",
-      "family_id": "game:1822060",
-      "taste_subject_key": "App_1822060",
-      "appid": "1822060",
-      "taste_fingerprint": "aaacf3f00f18bae0a165281b68793af15722345d9412e3cefcd92f22478dc451",
-      "candidate_context_sha256": "f5f47e5812d32721ba0cfea0fade52316674b82ad6ea5bb930d3d8a981148856",
-      "profile_pin_sha256": "2cce9bb7344c5572e1e8a33677df4aadad322d309851abf667dce086c9f15388",
-      "work_id": "b14247e0338a0076130276351a13d7b73b65833c56356ff90b235163b304a77c",
-      "taste_model_version": "taste-v3",
-      "taste_semantics_sha256": "0dbcc4c167a995bf6505b4e1e361e38103c5eacb254a308b4ba6d5ae13eb2828",
-      "candidate_context_contract_blob_sha": "077dd7cf1f1c300f5029a34be87f056d25d01804",
-      "semantic_input": {
-        "title": "Those Who Rule",
-        "short_description": "Join three fresh recruits caught in a web of betrayal as war looms over the land. Lead your band of heroes through tactical turn-based battles, master unique abilities, and forge powerful gear to turn the tide of battle. Will you unravel the conspiracy driving the conflict—or be consumed by it?",
-        "bundle_members": [],
-        "fit_tags": [
-          "RPG",
-          "Story Rich"
-        ],
-        "core_fit_count": 1,
-        "release_date": "27 Jan, 2025",
-        "semantic_condition": {
-          "ai_condition": "taste_subject_include_controls_purchase_family",
-          "requires_ai_base_support": false,
-          "base_appids": [
-            "1822060"
-          ]
-        }
-      },
-      "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--b14247e0338a0076130276351a13d7b73b65833c56356ff90b235163b304a77c.json",
-      "sequence": 2
-    },
-    {
-      "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
-      "profile_semantic_sha256": "737d0b32eae87b419e248aa0c61d9b91a9b01a7fdb7fb3853e736ea4e14d2061",
-      "family_id": "game:232890",
-      "taste_subject_key": "App_232890",
-      "appid": "232890",
-      "taste_fingerprint": "4920d2c6b15d9e942fa8a927176f8585832b05f950737a4ad94bdb2f06e7b08e",
-      "candidate_context_sha256": "4c938ed663557333fea7f0cbd4bde81008f97aa853f1b262bde3d025601cbbef",
-      "profile_pin_sha256": "2cce9bb7344c5572e1e8a33677df4aadad322d309851abf667dce086c9f15388",
-      "work_id": "651bfb3719ff9ca086dbee93dc0e898961182497e1e28eeb4328b2c0334effba",
-      "taste_model_version": "taste-v3",
-      "taste_semantics_sha256": "0dbcc4c167a995bf6505b4e1e361e38103c5eacb254a308b4ba6d5ae13eb2828",
-      "candidate_context_contract_blob_sha": "077dd7cf1f1c300f5029a34be87f056d25d01804",
-      "semantic_input": {
-        "title": "Stronghold Crusader 2",
-        "short_description": "Stronghold Crusader 2 is the long awaited sequel to the original castle sim. After 12 years Stronghold returns to the desert with a new 3D engine and powerful Havok Physics. Crusader 2 recaptures the original game’s addictive, fast-paced gameplay and authentic castle simulation.",
-        "bundle_members": [],
-        "fit_tags": [],
-        "core_fit_count": 0,
-        "release_date": "22 Sep, 2014",
-        "semantic_condition": {
-          "ai_condition": "taste_subject_include_controls_purchase_family",
-          "requires_ai_base_support": false,
-          "base_appids": [
-            "232890"
-          ]
-        }
-      },
-      "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--651bfb3719ff9ca086dbee93dc0e898961182497e1e28eeb4328b2c0334effba.json",
-      "sequence": 3
-    },
-    {
-      "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
-      "profile_semantic_sha256": "737d0b32eae87b419e248aa0c61d9b91a9b01a7fdb7fb3853e736ea4e14d2061",
-      "family_id": "game:2890830",
-      "taste_subject_key": "App_2890830",
-      "appid": "2890830",
-      "taste_fingerprint": "daa9e617e25016406a5f900f475f28d1111cc49284f23678679b53cd6f856ece",
-      "candidate_context_sha256": "fa0dd04e5a18c55bdc64458b4422bb5f6d46a05d6e2a1ab6c45e1225a9900ec9",
-      "profile_pin_sha256": "2cce9bb7344c5572e1e8a33677df4aadad322d309851abf667dce086c9f15388",
-      "work_id": "56579acf13d01400a077263a7ef7e8c13999c323e8ad1a07d5361d8a7d740871",
-      "taste_model_version": "taste-v3",
-      "taste_semantics_sha256": "0dbcc4c167a995bf6505b4e1e361e38103c5eacb254a308b4ba6d5ae13eb2828",
-      "candidate_context_contract_blob_sha": "077dd7cf1f1c300f5029a34be87f056d25d01804",
-      "semantic_input": {
-        "title": "Streamer Life Simulator 2",
-        "short_description": "In the second game of the series, competition has increased and now everyone wants to be a streamer. Are you ready to stream until your cpu burns out?",
-        "bundle_members": [],
-        "fit_tags": [
-          "Open World",
-          "Singleplayer"
-        ],
-        "core_fit_count": 1,
-        "release_date": "5 Feb, 2026",
-        "semantic_condition": {
-          "ai_condition": "taste_subject_include_controls_purchase_family",
-          "requires_ai_base_support": false,
-          "base_appids": [
-            "2890830"
-          ]
-        }
-      },
-      "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--56579acf13d01400a077263a7ef7e8c13999c323e8ad1a07d5361d8a7d740871.json",
-      "sequence": 4
-    },
-    {
-      "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
-      "profile_semantic_sha256": "737d0b32eae87b419e248aa0c61d9b91a9b01a7fdb7fb3853e736ea4e14d2061",
-      "family_id": "game:3110010",
-      "taste_subject_key": "App_3110010",
-      "appid": "3110010",
-      "taste_fingerprint": "9b8c2c022cdcc100569d671a1bc276045d85d14f375d4604fe72a674897eba51",
-      "candidate_context_sha256": "967c6a5cc831a021a6b526a17d1bba1bb5d173d7038d3adf26935cf2b6857829",
-      "profile_pin_sha256": "2cce9bb7344c5572e1e8a33677df4aadad322d309851abf667dce086c9f15388",
-      "work_id": "1f130bcf9fcc95adbf4de5a66053428d1eece1301cf79865e6c57d8f5ba62044",
-      "taste_model_version": "taste-v3",
-      "taste_semantics_sha256": "0dbcc4c167a995bf6505b4e1e361e38103c5eacb254a308b4ba6d5ae13eb2828",
-      "candidate_context_contract_blob_sha": "077dd7cf1f1c300f5029a34be87f056d25d01804",
-      "semantic_input": {
-        "title": "FREE DUROV",
-        "short_description": "FREE DUROV – Dive into the most meme-worthy horror game. Experience the hardships of prison life and try to escape by securing the encryption keys. Save anonymity!",
-        "bundle_members": [],
-        "fit_tags": [
-          "Action-Adventure",
-          "Adventure",
-          "Horror"
-        ],
-        "core_fit_count": 2,
-        "release_date": "5 Dec, 2024",
-        "semantic_condition": {
-          "ai_condition": "taste_subject_include_controls_purchase_family",
-          "requires_ai_base_support": false,
-          "base_appids": [
-            "3110010"
-          ]
-        }
-      },
-      "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--1f130bcf9fcc95adbf4de5a66053428d1eece1301cf79865e6c57d8f5ba62044.json",
-      "sequence": 5
-    },
-    {
-      "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
-      "profile_semantic_sha256": "737d0b32eae87b419e248aa0c61d9b91a9b01a7fdb7fb3853e736ea4e14d2061",
       "family_id": "package:Sub_552",
       "taste_subject_key": "Sub_552",
       "appid": "2500",
@@ -259,210 +125,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--01bc1061c8a051419d83e2d83b2f5cc041356dab5ed4e172efc39d31fb17c212.json",
-      "sequence": 6
-    },
-    {
-      "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
-      "profile_semantic_sha256": "737d0b32eae87b419e248aa0c61d9b91a9b01a7fdb7fb3853e736ea4e14d2061",
-      "family_id": "game:2276930",
-      "taste_subject_key": "App_2276930",
-      "appid": "2276930",
-      "taste_fingerprint": "00f477cec6b3decf84863dbaf6e49fd86f7ad015a26ad665ff0dc2bb6fb41b9d",
-      "candidate_context_sha256": "acb8895b1d10259668705a9bc28267283461f78171dbfc9a7c089e8e79c02b8f",
-      "profile_pin_sha256": "2cce9bb7344c5572e1e8a33677df4aadad322d309851abf667dce086c9f15388",
-      "work_id": "e2ac289bcc96e52ed89c330df384f286bd54818cafbbdf445f7acf3dbb9a3e4e",
-      "taste_model_version": "taste-v3",
-      "taste_semantics_sha256": "0dbcc4c167a995bf6505b4e1e361e38103c5eacb254a308b4ba6d5ae13eb2828",
-      "candidate_context_contract_blob_sha": "077dd7cf1f1c300f5029a34be87f056d25d01804",
-      "semantic_input": {
-        "title": "Chillquarium",
-        "short_description": "Chillquarium is a cozy and relaxing idle game. Buy fish and raise them in real time, then sell them to turn a profit! Customize your aquarium as you progress from a simple starter tank to your dream setup by filling your collection with rare exotic fish and ultra-rare color variants!",
-        "bundle_members": [],
-        "fit_tags": [],
-        "core_fit_count": 0,
-        "release_date": "6 Sep, 2023",
-        "semantic_condition": {
-          "ai_condition": "taste_subject_include_controls_purchase_family",
-          "requires_ai_base_support": false,
-          "base_appids": [
-            "2276930"
-          ]
-        }
-      },
-      "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--e2ac289bcc96e52ed89c330df384f286bd54818cafbbdf445f7acf3dbb9a3e4e.json",
-      "sequence": 7
-    },
-    {
-      "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
-      "profile_semantic_sha256": "737d0b32eae87b419e248aa0c61d9b91a9b01a7fdb7fb3853e736ea4e14d2061",
-      "family_id": "game:252410",
-      "taste_subject_key": "App_252410",
-      "appid": "252410",
-      "taste_fingerprint": "4e5f70b4ac46c0fb2b1e6693cc53fe8a7056891a5b73a4102be0024386d14ae1",
-      "candidate_context_sha256": "3e9a4892acc69b732990724bd7cef34dbddc7730971547ee793a584a790db964",
-      "profile_pin_sha256": "2cce9bb7344c5572e1e8a33677df4aadad322d309851abf667dce086c9f15388",
-      "work_id": "59de87868672ac146d00434f016e3f715db30000d0c367da1fe2d28c821afe59",
-      "taste_model_version": "taste-v3",
-      "taste_semantics_sha256": "0dbcc4c167a995bf6505b4e1e361e38103c5eacb254a308b4ba6d5ae13eb2828",
-      "candidate_context_contract_blob_sha": "077dd7cf1f1c300f5029a34be87f056d25d01804",
-      "semantic_input": {
-        "title": "SteamWorld Dig",
-        "short_description": "SteamWorld Dig is an action-adventure puzzler with strong Metroidvanian influences set in the SteamWorld Universe. You’ll need to dig deep into the earth, gather resources to upgrade your tools and abilities, take on enemies, solve challenging puzzles and uncover the secrets to save a dying town.",
-        "bundle_members": [],
-        "fit_tags": [
-          "Adventure",
-          "Western"
-        ],
-        "core_fit_count": 1,
-        "release_date": "5 Dec, 2013",
-        "semantic_condition": {
-          "ai_condition": "taste_subject_include_controls_purchase_family",
-          "requires_ai_base_support": false,
-          "base_appids": [
-            "252410"
-          ]
-        }
-      },
-      "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--59de87868672ac146d00434f016e3f715db30000d0c367da1fe2d28c821afe59.json",
-      "sequence": 8
-    },
-    {
-      "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
-      "profile_semantic_sha256": "737d0b32eae87b419e248aa0c61d9b91a9b01a7fdb7fb3853e736ea4e14d2061",
-      "family_id": "game:2243110",
-      "taste_subject_key": "App_2243110",
-      "appid": "2243110",
-      "taste_fingerprint": "b2e4a47fac44a7a8e662f5f73c2486499cb19aee729be65cc05e21cb82f3c14b",
-      "candidate_context_sha256": "90958ca18b5c4abd6d9055ef0b6b55fc9884161ec33d5ef804daabd45c1c1036",
-      "profile_pin_sha256": "2cce9bb7344c5572e1e8a33677df4aadad322d309851abf667dce086c9f15388",
-      "work_id": "2a2a10f349f5773945ae86bf5ef782f4579789364f4d4e373521ec51183a04a0",
-      "taste_model_version": "taste-v3",
-      "taste_semantics_sha256": "0dbcc4c167a995bf6505b4e1e361e38103c5eacb254a308b4ba6d5ae13eb2828",
-      "candidate_context_contract_blob_sha": "077dd7cf1f1c300f5029a34be87f056d25d01804",
-      "semantic_input": {
-        "title": "EMPTY SHELL",
-        "short_description": "EMPTY SHELL will throw you in a dark industrial environment, a secret facility on a Japanese island. Each volunteer has signed a contract for a \"recovery operation\" without being privy to too many details. A tense roguelite survival horror with a top down perspective.",
-        "bundle_members": [],
-        "fit_tags": [
-          "Action-Adventure",
-          "Horror"
-        ],
-        "core_fit_count": 2,
-        "release_date": "16 Oct, 2023",
-        "semantic_condition": {
-          "ai_condition": "taste_subject_include_controls_purchase_family",
-          "requires_ai_base_support": false,
-          "base_appids": [
-            "2243110"
-          ]
-        }
-      },
-      "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--2a2a10f349f5773945ae86bf5ef782f4579789364f4d4e373521ec51183a04a0.json",
-      "sequence": 9
-    },
-    {
-      "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
-      "profile_semantic_sha256": "737d0b32eae87b419e248aa0c61d9b91a9b01a7fdb7fb3853e736ea4e14d2061",
-      "family_id": "game:2202470",
-      "taste_subject_key": "App_2202470",
-      "appid": "2202470",
-      "taste_fingerprint": "9cc2fd2fe95082a6b8f9a6e1c97dff3a416ace703697c4d6444880c26855ad5b",
-      "candidate_context_sha256": "fe2f03d3af3863e5cd7273bd94f5dbdfc79be9349f74b32b3999bfb44e64d547",
-      "profile_pin_sha256": "2cce9bb7344c5572e1e8a33677df4aadad322d309851abf667dce086c9f15388",
-      "work_id": "710169470c081ddbec90f7be346b989ce12b9215b4f92d69fe8a69554c421655",
-      "taste_model_version": "taste-v3",
-      "taste_semantics_sha256": "0dbcc4c167a995bf6505b4e1e361e38103c5eacb254a308b4ba6d5ae13eb2828",
-      "candidate_context_contract_blob_sha": "077dd7cf1f1c300f5029a34be87f056d25d01804",
-      "semantic_input": {
-        "title": "No Sun To Worship",
-        "short_description": "A short, minimalist stealth-action game about the importance of art. \r\nWe painted the sky ashen gray. Burned the heavens to starve each other. Now we walk an endless cemetery of regret.",
-        "bundle_members": [],
-        "fit_tags": [
-          "Action",
-          "Action-Adventure",
-          "Cyberpunk",
-          "Singleplayer",
-          "Stealth"
-        ],
-        "core_fit_count": 3,
-        "release_date": "15 Sep, 2023",
-        "semantic_condition": {
-          "ai_condition": "taste_subject_include_controls_purchase_family",
-          "requires_ai_base_support": false,
-          "base_appids": [
-            "2202470"
-          ]
-        }
-      },
-      "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--710169470c081ddbec90f7be346b989ce12b9215b4f92d69fe8a69554c421655.json",
-      "sequence": 10
-    },
-    {
-      "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
-      "profile_semantic_sha256": "737d0b32eae87b419e248aa0c61d9b91a9b01a7fdb7fb3853e736ea4e14d2061",
-      "family_id": "game:1654660",
-      "taste_subject_key": "App_1654660",
-      "appid": "1654660",
-      "taste_fingerprint": "b2b7134ed2cfdf2d2783fba4803a3cda7ef80635209374cfe9022ce5f79a2463",
-      "candidate_context_sha256": "161f86951c5e27fe27a48b33958344a2ab0c52c8d8913f4cde158d750f00b6c9",
-      "profile_pin_sha256": "2cce9bb7344c5572e1e8a33677df4aadad322d309851abf667dce086c9f15388",
-      "work_id": "c5679a486acad6a48d041d06be5c9a3d0bcdd61573d5c5e3ae21740d014feb76",
-      "taste_model_version": "taste-v3",
-      "taste_semantics_sha256": "0dbcc4c167a995bf6505b4e1e361e38103c5eacb254a308b4ba6d5ae13eb2828",
-      "candidate_context_contract_blob_sha": "077dd7cf1f1c300f5029a34be87f056d25d01804",
-      "semantic_input": {
-        "title": "En Garde!",
-        "short_description": "En Garde! – the swashbuckler action game! Battle graceless guards and nefarious noblemen in fast-paced fights full of spectacle. Use the environment, your wit and your blade to teach them all a lesson!",
-        "bundle_members": [],
-        "fit_tags": [
-          "Action",
-          "Third Person"
-        ],
-        "core_fit_count": 1,
-        "release_date": "16 Aug, 2023",
-        "semantic_condition": {
-          "ai_condition": "taste_subject_include_controls_purchase_family",
-          "requires_ai_base_support": false,
-          "base_appids": [
-            "1654660"
-          ]
-        }
-      },
-      "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--c5679a486acad6a48d041d06be5c9a3d0bcdd61573d5c5e3ae21740d014feb76.json",
-      "sequence": 11
-    },
-    {
-      "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
-      "profile_semantic_sha256": "737d0b32eae87b419e248aa0c61d9b91a9b01a7fdb7fb3853e736ea4e14d2061",
-      "family_id": "game:2533600",
-      "taste_subject_key": "App_2533600",
-      "appid": "2533600",
-      "taste_fingerprint": "2a40c6d7b9af3bca3c19a0edbf5bafe445c6804aebe517b1960b0ba215723929",
-      "candidate_context_sha256": "51173f2dc69851255d5a54c32105499b97bf4b98f1708a034f00dfc89c53d488",
-      "profile_pin_sha256": "2cce9bb7344c5572e1e8a33677df4aadad322d309851abf667dce086c9f15388",
-      "work_id": "971797c76e038929e2b5810b511017b64835ed407bd6392f473b039b919476a2",
-      "taste_model_version": "taste-v3",
-      "taste_semantics_sha256": "0dbcc4c167a995bf6505b4e1e361e38103c5eacb254a308b4ba6d5ae13eb2828",
-      "candidate_context_contract_blob_sha": "077dd7cf1f1c300f5029a34be87f056d25d01804",
-      "semantic_input": {
-        "title": "Bloodthief",
-        "short_description": "Bloodthief is an ultra-fast melee dungeon-runner where you use momentum to parkour through hazardous dungeons and brutally slash through enemies. Speed-run through haunted crypts and castles and learn what dark secrets lie beneath.",
-        "bundle_members": [],
-        "fit_tags": [
-          "Hack and Slash"
-        ],
-        "core_fit_count": 1,
-        "release_date": "22 Sep, 2025",
-        "semantic_condition": {
-          "ai_condition": "taste_subject_include_controls_purchase_family",
-          "requires_ai_base_support": false,
-          "base_appids": [
-            "2533600"
-          ]
-        }
-      },
-      "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--971797c76e038929e2b5810b511017b64835ed407bd6392f473b039b919476a2.json",
-      "sequence": 12
+      "sequence": 2
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -500,179 +163,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--d3ae191e0ab05f1acb8e412674aa799848ae74ddab3ab2ced52fe7b608331145.json",
-      "sequence": 13
-    },
-    {
-      "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
-      "profile_semantic_sha256": "737d0b32eae87b419e248aa0c61d9b91a9b01a7fdb7fb3853e736ea4e14d2061",
-      "family_id": "game:1772830",
-      "taste_subject_key": "App_1772830",
-      "appid": "1772830",
-      "taste_fingerprint": "bdf1d67f7bc943c29d8d3aea997d1d5cd8304018edbcd115f9cd492379e498a7",
-      "candidate_context_sha256": "c5707f714708fdae10bfd017375dc8a36103a3f0e4e5ffaf272687a7efcf6569",
-      "profile_pin_sha256": "2cce9bb7344c5572e1e8a33677df4aadad322d309851abf667dce086c9f15388",
-      "work_id": "4bdb5a98b4e1e088a841b94c3d8b47f9115fb72a8b2f44b49ea4165beb82f59b",
-      "taste_model_version": "taste-v3",
-      "taste_semantics_sha256": "0dbcc4c167a995bf6505b4e1e361e38103c5eacb254a308b4ba6d5ae13eb2828",
-      "candidate_context_contract_blob_sha": "077dd7cf1f1c300f5029a34be87f056d25d01804",
-      "semantic_input": {
-        "title": "Rusted Moss",
-        "short_description": "Rusted Moss is a twin-stick shooter metroidvania where you sling around the map with your grapple, blasting your way through witches and rusted machine monstrosities alike. This wasteland once harboring mankind has since fallen, and Fae long forgotten now knock on humanity's door...",
-        "bundle_members": [],
-        "fit_tags": [
-          "Action",
-          "Adventure",
-          "Story Rich"
-        ],
-        "core_fit_count": 1,
-        "release_date": "11 Apr, 2023",
-        "semantic_condition": {
-          "ai_condition": "taste_subject_include_controls_purchase_family",
-          "requires_ai_base_support": false,
-          "base_appids": [
-            "1772830"
-          ]
-        }
-      },
-      "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--4bdb5a98b4e1e088a841b94c3d8b47f9115fb72a8b2f44b49ea4165beb82f59b.json",
-      "sequence": 14
-    },
-    {
-      "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
-      "profile_semantic_sha256": "737d0b32eae87b419e248aa0c61d9b91a9b01a7fdb7fb3853e736ea4e14d2061",
-      "family_id": "game:1084600",
-      "taste_subject_key": "App_1084600",
-      "appid": "1084600",
-      "taste_fingerprint": "7d954ac9546f7b01c6d8048a947f95a1774ce21c7c4c59ee74e88da4a8714008",
-      "candidate_context_sha256": "b732dccaff733e9cece84485b7b7eb3986e4b3080cbbcf18ed0beb6835dcc437",
-      "profile_pin_sha256": "2cce9bb7344c5572e1e8a33677df4aadad322d309851abf667dce086c9f15388",
-      "work_id": "1626aeaf31dfa5d1c7627d107aff0b4ade70bae74b7a2502ebe4e263cef9beb4",
-      "taste_model_version": "taste-v3",
-      "taste_semantics_sha256": "0dbcc4c167a995bf6505b4e1e361e38103c5eacb254a308b4ba6d5ae13eb2828",
-      "candidate_context_contract_blob_sha": "077dd7cf1f1c300f5029a34be87f056d25d01804",
-      "semantic_input": {
-        "title": "My Time at Sandrock",
-        "short_description": "Travel to the desert community of Sandrock and take on the role of a fledgling Builder. Use your trusty toolset to gather resources, construct machines, and turn your run-down workshop into a well-oiled production facility to save the town from the jaws of economic ruin!",
-        "bundle_members": [],
-        "fit_tags": [],
-        "core_fit_count": 0,
-        "release_date": "2 Nov, 2023",
-        "semantic_condition": {
-          "ai_condition": "taste_subject_include_controls_purchase_family",
-          "requires_ai_base_support": false,
-          "base_appids": [
-            "1084600"
-          ]
-        }
-      },
-      "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--1626aeaf31dfa5d1c7627d107aff0b4ade70bae74b7a2502ebe4e263cef9beb4.json",
-      "sequence": 15
-    },
-    {
-      "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
-      "profile_semantic_sha256": "737d0b32eae87b419e248aa0c61d9b91a9b01a7fdb7fb3853e736ea4e14d2061",
-      "family_id": "game:2597810",
-      "taste_subject_key": "App_2597810",
-      "appid": "2597810",
-      "taste_fingerprint": "23cda4e9244f304b2c5b82f56997a049ad4728b46f7cefa0a88b043902949d1a",
-      "candidate_context_sha256": "f3835c4a0bb4689875758fd5d60d2a3bd4c9eb796bef878af0b9c30498da145e",
-      "profile_pin_sha256": "2cce9bb7344c5572e1e8a33677df4aadad322d309851abf667dce086c9f15388",
-      "work_id": "f901a7784a8b49999345bf4c06f90d0fba6ff60994886f42d86fd4d3b92b4dc7",
-      "taste_model_version": "taste-v3",
-      "taste_semantics_sha256": "0dbcc4c167a995bf6505b4e1e361e38103c5eacb254a308b4ba6d5ae13eb2828",
-      "candidate_context_contract_blob_sha": "077dd7cf1f1c300f5029a34be87f056d25d01804",
-      "semantic_input": {
-        "title": "Afallon",
-        "short_description": "Afallon is a single-player RPG with the feel of an MMO. Choose your class and race to forge a unique character, explore a large open world with diverse zones and biomes, and experience a living world that changes based on your actions.",
-        "bundle_members": [],
-        "fit_tags": [
-          "Action",
-          "Action RPG",
-          "Action-Adventure",
-          "Adventure",
-          "Exploration",
-          "RPG"
-        ],
-        "core_fit_count": 2,
-        "release_date": "27 Nov, 2025",
-        "semantic_condition": {
-          "ai_condition": "taste_subject_include_controls_purchase_family",
-          "requires_ai_base_support": false,
-          "base_appids": [
-            "2597810"
-          ]
-        }
-      },
-      "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--f901a7784a8b49999345bf4c06f90d0fba6ff60994886f42d86fd4d3b92b4dc7.json",
-      "sequence": 16
-    },
-    {
-      "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
-      "profile_semantic_sha256": "737d0b32eae87b419e248aa0c61d9b91a9b01a7fdb7fb3853e736ea4e14d2061",
-      "family_id": "game:263620",
-      "taste_subject_key": "App_263620",
-      "appid": "263620",
-      "taste_fingerprint": "efe2f2194939eb35dc8122e4046ffdd588ef9315fd75f9853a076c29c267f5ff",
-      "candidate_context_sha256": "48e4f1e2f982550f9438581ba2db52f9f9f29b91eb0af0d1b01ac65145025b78",
-      "profile_pin_sha256": "2cce9bb7344c5572e1e8a33677df4aadad322d309851abf667dce086c9f15388",
-      "work_id": "5fcde403014618c59fd0a5c304095f2f387f33d475f625d30a1340f02f5f9d58",
-      "taste_model_version": "taste-v3",
-      "taste_semantics_sha256": "0dbcc4c167a995bf6505b4e1e361e38103c5eacb254a308b4ba6d5ae13eb2828",
-      "candidate_context_contract_blob_sha": "077dd7cf1f1c300f5029a34be87f056d25d01804",
-      "semantic_input": {
-        "title": "Mitsurugi Kamui Hikae",
-        "short_description": "Take on the role of a warrior maiden forced to hunt down her best friend, who has stolen a sacred demon blade. Immerse yourself in the tale of a deadly feud between two old friends and the demonic sword tearing them apart―told through high-speed action!",
-        "bundle_members": [],
-        "fit_tags": [
-          "Hack and Slash",
-          "Third Person"
-        ],
-        "core_fit_count": 2,
-        "release_date": "10 Mar, 2014",
-        "semantic_condition": {
-          "ai_condition": "taste_subject_include_controls_purchase_family",
-          "requires_ai_base_support": false,
-          "base_appids": [
-            "263620"
-          ]
-        }
-      },
-      "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--5fcde403014618c59fd0a5c304095f2f387f33d475f625d30a1340f02f5f9d58.json",
-      "sequence": 17
-    },
-    {
-      "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
-      "profile_semantic_sha256": "737d0b32eae87b419e248aa0c61d9b91a9b01a7fdb7fb3853e736ea4e14d2061",
-      "family_id": "game:1018800",
-      "taste_subject_key": "App_1018800",
-      "appid": "1018800",
-      "taste_fingerprint": "b2ed5bc2b9ca93300f8cf563808d3ebf303c76750af7ec75615b4cedde43d0a2",
-      "candidate_context_sha256": "fae751870f1baee9d92990be833dedb63f8f24976819b61fd581d3986ffcdd71",
-      "profile_pin_sha256": "2cce9bb7344c5572e1e8a33677df4aadad322d309851abf667dce086c9f15388",
-      "work_id": "f4c33112780f49c8233e098f9eaf927b4c380fe1640761b34370c35c4060bf0b",
-      "taste_model_version": "taste-v3",
-      "taste_semantics_sha256": "0dbcc4c167a995bf6505b4e1e361e38103c5eacb254a308b4ba6d5ae13eb2828",
-      "candidate_context_contract_blob_sha": "077dd7cf1f1c300f5029a34be87f056d25d01804",
-      "semantic_input": {
-        "title": "DEEEER Simulator: Your Average Everyday Deer Game",
-        "short_description": "Put simply, DEEEER Simulator is a “Slow-Life Town Destruction Game”. You can spend your days enjoying a nice, relaxed frolic here and there together with the other animals around town, or you can choose to relieve some stress and absolutely destroy the town and everything in it.",
-        "bundle_members": [],
-        "fit_tags": [
-          "Exploration",
-          "Third Person"
-        ],
-        "core_fit_count": 1,
-        "release_date": "23 Nov, 2021",
-        "semantic_condition": {
-          "ai_condition": "taste_subject_include_controls_purchase_family",
-          "requires_ai_base_support": false,
-          "base_appids": [
-            "1018800"
-          ]
-        }
-      },
-      "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--f4c33112780f49c8233e098f9eaf927b4c380fe1640761b34370c35c4060bf0b.json",
-      "sequence": 18
+      "sequence": 3
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -722,77 +213,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--9de216bac1e3b8d4382e5635c2efad5cddb4eff2975ccbc671c18fe68329e301.json",
-      "sequence": 19
-    },
-    {
-      "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
-      "profile_semantic_sha256": "737d0b32eae87b419e248aa0c61d9b91a9b01a7fdb7fb3853e736ea4e14d2061",
-      "family_id": "game:1755030",
-      "taste_subject_key": "App_1755030",
-      "appid": "1755030",
-      "taste_fingerprint": "7cb118fb73415c8408b875ca6b7a6c5ccdd1da4402b7db3613a63fdb5d96314d",
-      "candidate_context_sha256": "ac058070bfec6ce3ec4b7260adfa3d0e8d39c4487885defe8111046363b81a6b",
-      "profile_pin_sha256": "2cce9bb7344c5572e1e8a33677df4aadad322d309851abf667dce086c9f15388",
-      "work_id": "7ebbccb6c25bff6c922b28eeb8ae6aa18b5cd6adddf7d08f72fc1807805ed295",
-      "taste_model_version": "taste-v3",
-      "taste_semantics_sha256": "0dbcc4c167a995bf6505b4e1e361e38103c5eacb254a308b4ba6d5ae13eb2828",
-      "candidate_context_contract_blob_sha": "077dd7cf1f1c300f5029a34be87f056d25d01804",
-      "semantic_input": {
-        "title": "Mothmen 1966",
-        "short_description": "Mothmen 1966 is a 'Pixel Pulp' - a visual novel fusing exceptional writing and stunning illustration, inspired by mid-20th century pulp fiction and 80s home computer graphics - set amongst the strange occurrences of the Leonid meteor shower of 1966.",
-        "bundle_members": [],
-        "fit_tags": [
-          "Choices Matter",
-          "Horror",
-          "Story Rich"
-        ],
-        "core_fit_count": 3,
-        "release_date": "14 Jul, 2022",
-        "semantic_condition": {
-          "ai_condition": "taste_subject_include_controls_purchase_family",
-          "requires_ai_base_support": false,
-          "base_appids": [
-            "1755030"
-          ]
-        }
-      },
-      "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--7ebbccb6c25bff6c922b28eeb8ae6aa18b5cd6adddf7d08f72fc1807805ed295.json",
-      "sequence": 20
-    },
-    {
-      "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
-      "profile_semantic_sha256": "737d0b32eae87b419e248aa0c61d9b91a9b01a7fdb7fb3853e736ea4e14d2061",
-      "family_id": "game:1659040",
-      "taste_subject_key": "App_1659040",
-      "appid": "1659040",
-      "taste_fingerprint": "c15477f0c9c00d4eae4a02d1aad3aa6c8467189756e701f04e8ce8881fb418cd",
-      "candidate_context_sha256": "d508b986298ea69c514940356fb2cbf25ced961dc11988737ffb539560242b90",
-      "profile_pin_sha256": "2cce9bb7344c5572e1e8a33677df4aadad322d309851abf667dce086c9f15388",
-      "work_id": "d53d902e56ecb9205af67be5b827e36894a2dab27bd406d1c68c79959ddcdf3f",
-      "taste_model_version": "taste-v3",
-      "taste_semantics_sha256": "0dbcc4c167a995bf6505b4e1e361e38103c5eacb254a308b4ba6d5ae13eb2828",
-      "candidate_context_contract_blob_sha": "077dd7cf1f1c300f5029a34be87f056d25d01804",
-      "semantic_input": {
-        "title": "HITMAN World of Assassination",
-        "short_description": "Enter the world of the ultimate assassin. HITMAN World of Assassination delivers the definitive stealth action experience, putting you in the shoes of Agent 47, a master assassin. Explore immersive locations, uncover hidden secrets, and eliminate targets with complete freedom of approach.",
-        "bundle_members": [],
-        "fit_tags": [
-          "Action",
-          "Singleplayer",
-          "Stealth"
-        ],
-        "core_fit_count": 1,
-        "release_date": "20 Jan, 2022",
-        "semantic_condition": {
-          "ai_condition": "taste_subject_include_controls_purchase_family",
-          "requires_ai_base_support": false,
-          "base_appids": [
-            "1659040"
-          ]
-        }
-      },
-      "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--d53d902e56ecb9205af67be5b827e36894a2dab27bd406d1c68c79959ddcdf3f.json",
-      "sequence": 21
+      "sequence": 4
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -827,44 +248,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--00f0efc5393a34586deaa656a5ba44c7634e29f202d6a50011005a8a9f0e4a0b.json",
-      "sequence": 22
-    },
-    {
-      "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
-      "profile_semantic_sha256": "737d0b32eae87b419e248aa0c61d9b91a9b01a7fdb7fb3853e736ea4e14d2061",
-      "family_id": "game:1939560",
-      "taste_subject_key": "App_1939560",
-      "appid": "1939560",
-      "taste_fingerprint": "1f392d07bb79ffec284fa36aa7baf12f3120eded1bd5d4ee7fbf88d836cf0712",
-      "candidate_context_sha256": "c5173dd688575b4a3d2dfa54857aa5b494ee232967e321558f010aa20203dded",
-      "profile_pin_sha256": "2cce9bb7344c5572e1e8a33677df4aadad322d309851abf667dce086c9f15388",
-      "work_id": "b5a79559f9e3768fe8f3bf2c92d3f69f82989f96beefd95b07378e00b87c6ba0",
-      "taste_model_version": "taste-v3",
-      "taste_semantics_sha256": "0dbcc4c167a995bf6505b4e1e361e38103c5eacb254a308b4ba6d5ae13eb2828",
-      "candidate_context_contract_blob_sha": "077dd7cf1f1c300f5029a34be87f056d25d01804",
-      "semantic_input": {
-        "title": "镇邪",
-        "short_description": "《镇邪》是一款单机国风道士题材游戏，根据大量的民间故事改编。玩家将扮演道门弟子前往神秘村庄调查身世之谜，不想却无意中卷入一场巨大的阴谋。摸金寻宝，驱邪镇灵，开坛做法，画符炼尸...空前绝后的人鬼较量，灵异邪祟的无尽纠缠。二十载宿命，难抵一生夙愿。",
-        "bundle_members": [],
-        "fit_tags": [
-          "Adventure",
-          "Horror",
-          "Mystery",
-          "RPG",
-          "Singleplayer"
-        ],
-        "core_fit_count": 2,
-        "release_date": "4 Nov, 2022",
-        "semantic_condition": {
-          "ai_condition": "taste_subject_include_controls_purchase_family",
-          "requires_ai_base_support": false,
-          "base_appids": [
-            "1939560"
-          ]
-        }
-      },
-      "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--b5a79559f9e3768fe8f3bf2c92d3f69f82989f96beefd95b07378e00b87c6ba0.json",
-      "sequence": 23
+      "sequence": 5
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -900,7 +284,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--5c51cceee30ca0abfe01ba2059962548cd0ce5502bd39b3bd075af21126ab981.json",
-      "sequence": 24
+      "sequence": 6
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -938,7 +322,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--d13c12ea67e102107738f9717e590c724e9d32b706c317d1c46c1ae77470b430.json",
-      "sequence": 25
+      "sequence": 7
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -982,7 +366,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--2d54e1177e2b2bae998d6991531c2744bc58ca3d575933b3726604def93b0941.json",
-      "sequence": 26
+      "sequence": 8
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -1015,7 +399,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--9e6addd7b7cb3f9fed0d4e57881995c3f91cfc8b7d72850746e22e781de0c3d7.json",
-      "sequence": 27
+      "sequence": 9
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -1051,7 +435,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--5be0898eecfdb9428b6dfdeccddb793c7ee3bd06ca5f9f2c9e0725c9ce6e7d26.json",
-      "sequence": 28
+      "sequence": 10
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -1087,7 +471,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--c4f33ff8e65709df630016fe7e2da13162bc5202a6895aab80bdf7a87faea135.json",
-      "sequence": 29
+      "sequence": 11
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -1121,7 +505,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--ea7046441bcbf9facc2eafa0b89ab78087c2b2665fcaa84a1abc71fc9bc616b9.json",
-      "sequence": 30
+      "sequence": 12
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -1154,7 +538,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--ac5fa38c0d367880e59b6b0fc397127ace988705a4ae94b86d76be04ff9e20cd.json",
-      "sequence": 31
+      "sequence": 13
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -1189,7 +573,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--363ad5a346079784e8c6e33873d690326b26b74c1e6ca6e5ba932ce091f650b1.json",
-      "sequence": 32
+      "sequence": 14
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -1225,7 +609,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--6d7ec3a392fcec07d3bd862aae252e8bb70c0e60971159c916ebcb3b9633719c.json",
-      "sequence": 33
+      "sequence": 15
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -1260,7 +644,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--8fc95d204c47695d7439464e6939053b86d69ef32d3e3cfe946c5cdabb271402.json",
-      "sequence": 34
+      "sequence": 16
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -1293,7 +677,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--98df005ede19dd52df5053c57cae7adf69572eaf57aa9d8db45f2181a9ad7bd3.json",
-      "sequence": 35
+      "sequence": 17
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -1327,7 +711,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--4c1b651cc76762173460a8997ef39d562cdceea5f2ab0d30221cf897f98d6f48.json",
-      "sequence": 36
+      "sequence": 18
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -1365,7 +749,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--4bd0c06c6b4aea65d8412b077300035a521ab2bf6e54c8aa3b9e0e191928bb4a.json",
-      "sequence": 37
+      "sequence": 19
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -1401,41 +785,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--7781c89b4d3030030be9ecb8e96cf5399ea43ac25b030b1ed79b6e4ff0e6eff9.json",
-      "sequence": 38
-    },
-    {
-      "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
-      "profile_semantic_sha256": "737d0b32eae87b419e248aa0c61d9b91a9b01a7fdb7fb3853e736ea4e14d2061",
-      "family_id": "game:1286990",
-      "taste_subject_key": "App_1286990",
-      "appid": "1286990",
-      "taste_fingerprint": "7bf7b46d9b70675676f1c48eed0f651a6f97ce665ee76f14fdf13c3893a09b23",
-      "candidate_context_sha256": "7bc5b55a58ce9cba81bbd022080170fafb058f632e482ed62be8de7ac7325df3",
-      "profile_pin_sha256": "2cce9bb7344c5572e1e8a33677df4aadad322d309851abf667dce086c9f15388",
-      "work_id": "b74fc9e06e6a9d61a2ac60d50fd543b969d77eb89a4ec6c57e768937251e8c57",
-      "taste_model_version": "taste-v3",
-      "taste_semantics_sha256": "0dbcc4c167a995bf6505b4e1e361e38103c5eacb254a308b4ba6d5ae13eb2828",
-      "candidate_context_contract_blob_sha": "077dd7cf1f1c300f5029a34be87f056d25d01804",
-      "semantic_input": {
-        "title": "CONSCRIPT: Director’s Cut",
-        "short_description": "During the First World War, a lone French soldier must navigate twisted trenches, scavenge for limited supplies and solve complex puzzles—all whilst fighting for survival in the midst of mankind’s most brutal and horrifying conflict. CONSCRIPT is a new historical take on classic survival horror.",
-        "bundle_members": [],
-        "fit_tags": [
-          "Horror",
-          "Survival Horror"
-        ],
-        "core_fit_count": 2,
-        "release_date": "23 Jul, 2024",
-        "semantic_condition": {
-          "ai_condition": "taste_subject_include_controls_purchase_family",
-          "requires_ai_base_support": false,
-          "base_appids": [
-            "1286990"
-          ]
-        }
-      },
-      "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--b74fc9e06e6a9d61a2ac60d50fd543b969d77eb89a4ec6c57e768937251e8c57.json",
-      "sequence": 39
+      "sequence": 20
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -1470,7 +820,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--afb8fba5bc295f025fe9256876f566539b660fe1ec583c1d40eb4352aa8f5734.json",
-      "sequence": 40
+      "sequence": 21
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -1506,7 +856,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--145e1e39651eb4b14b6c4b2a8cc3aec0eb3d43d43eacc382e2588c8e0d115f5a.json",
-      "sequence": 41
+      "sequence": 22
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -1542,7 +892,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--31fb0b033a1bc4aeeb3bd607960ffcc29a5f96780bed4e468ff77d2ecd3b561a.json",
-      "sequence": 42
+      "sequence": 23
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -1578,7 +928,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--adf2b6e3d0c5c54f05125fe9eb168bf14c87430d95ac0a13644ef758c0b4e6e3.json",
-      "sequence": 43
+      "sequence": 24
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -1614,7 +964,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--673d6ffcd051b87a47230933e4f63c1e00f307c8229cfefd6ba62e385dfafaa2.json",
-      "sequence": 44
+      "sequence": 25
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -1650,7 +1000,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--cc275b6a3f7be9a04b18e4aa83a4a05baa434b7047b362199a229f7edc763dc2.json",
-      "sequence": 45
+      "sequence": 26
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -1684,7 +1034,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--58eaac3a150f67c9739a3484c9ff321425b470eb12b2a49ad749507d48e5affe.json",
-      "sequence": 46
+      "sequence": 27
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -1721,7 +1071,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--735e13e02922a8eeff1878841a6f1154b507d6a89b577e8d2811b2eee5ccb66b.json",
-      "sequence": 47
+      "sequence": 28
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -1755,7 +1105,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--2049c0e86377cd0e6258cc6b40933d73e6c9eebc411d2d1a587f475148180021.json",
-      "sequence": 48
+      "sequence": 29
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -1803,7 +1153,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--7226d748bb3c2fc88cac633bbd08408968061bc1c4195c20ec7ce4aa258f6cec.json",
-      "sequence": 49
+      "sequence": 30
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -1834,7 +1184,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--f9be4411b9b52250de25990e41197f531cfbd0b5ffa43822646e78c952ea713e.json",
-      "sequence": 50
+      "sequence": 31
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -1871,7 +1221,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--9ca7a04f8e1e6bb4d89ba2b8393dffe085042627ffd8efb542403a6192402938.json",
-      "sequence": 51
+      "sequence": 32
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -1905,7 +1255,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--6634764b72eacdb52185ce6e7da386a555af28c0fcc461ad93b915aed64debf8.json",
-      "sequence": 52
+      "sequence": 33
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -1943,7 +1293,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--bcfba4e832435f8e5e6064e39fe2dd6c46762b1550561118f693d096a3faefd7.json",
-      "sequence": 53
+      "sequence": 34
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -1976,7 +1326,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--7fd9a3da52a03cb9ca28d22d629e69ebc194315ce250957b8a24d5399f779f6a.json",
-      "sequence": 54
+      "sequence": 35
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -2009,7 +1359,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--4f7a742bcf4f88fe6acb27da4b0475059729f986a0e33dd089565a6077eb401e.json",
-      "sequence": 55
+      "sequence": 36
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -2046,7 +1396,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--0a9bd906ac395a4a0ac168adc0e195906fc55be91becfaaee9235c02d72d8833.json",
-      "sequence": 56
+      "sequence": 37
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -2080,7 +1430,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--6c2085035c6f91ca020789e8f6cdcd008fae273b516bc0ae4c919cfe327e4062.json",
-      "sequence": 57
+      "sequence": 38
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -2113,7 +1463,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--e62ebf5bdd760df9f482fb41e6fba433b589437c321a760cb9a60c22e24bc5bc.json",
-      "sequence": 58
+      "sequence": 39
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -2146,7 +1496,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--aa559aec146f52b904be2ace836c944ee998303bc93dbd7aba09711f628c7403.json",
-      "sequence": 59
+      "sequence": 40
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -2183,7 +1533,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--b2b60ea695f43abed0b420d35859f79058cd277adb6b98895648d2097d2674f7.json",
-      "sequence": 60
+      "sequence": 41
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -2221,7 +1571,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--59daef1d4958a40e774a16ccade5858b357b4e76a10d1d802f9d943d4ed184c0.json",
-      "sequence": 61
+      "sequence": 42
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -2258,7 +1608,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--6cac33fe38dbf5792f316c73c9ab7830595febc9321b851bf994c7db1652c772.json",
-      "sequence": 62
+      "sequence": 43
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -2310,7 +1660,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--e7b42501e9ed5c440206fbb504b0fdfb5f06d82e4549b5ce8442a61396efeb52.json",
-      "sequence": 63
+      "sequence": 44
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -2358,7 +1708,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--ebca6e29abb2d3f7b08b65a2a94da54d17392432abac34457100bc18632776af.json",
-      "sequence": 64
+      "sequence": 45
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -2402,7 +1752,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--27505e056ae91af59fca2886d26d0e77ec14147153b8face3943c5e7c904fa0f.json",
-      "sequence": 65
+      "sequence": 46
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -2440,7 +1790,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--3fb27aee111c1ee7b3b7ba37f8c010a32b68b4311c98e60157ec7c914d318d44.json",
-      "sequence": 66
+      "sequence": 47
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -2473,7 +1823,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--6ee8f0e3285c8ae8585852911e7faebf7761af3d2f8198560386069968ef1490.json",
-      "sequence": 67
+      "sequence": 48
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -2504,7 +1854,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--496ff511cd93756f9ba762d3f190720ab43f813d8ecad531f0e191f393d127c7.json",
-      "sequence": 68
+      "sequence": 49
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -2539,7 +1889,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--4e606c12f13ee37b70cba589c3a8ade4d5edae39b861e295a2b1904dd9c4ee12.json",
-      "sequence": 69
+      "sequence": 50
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -2573,7 +1923,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--7ee0f5d897b3fd34bfd247ac7161db7192a5fa646c4c021ca4d4951a6b225e7a.json",
-      "sequence": 70
+      "sequence": 51
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -2611,38 +1961,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--e9dbe068b47b74fd5c915fcf70cedf2eda93d0bdf3fb81c2e96369c8d1e4079a.json",
-      "sequence": 71
-    },
-    {
-      "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
-      "profile_semantic_sha256": "737d0b32eae87b419e248aa0c61d9b91a9b01a7fdb7fb3853e736ea4e14d2061",
-      "family_id": "game:2591280",
-      "taste_subject_key": "App_2591280",
-      "appid": "2591280",
-      "taste_fingerprint": "58e3f7b65ac8ba33eabe22fde249c06c7b5b0b9b547a9c1633196f7822b5a7e5",
-      "candidate_context_sha256": "069f305c765676587a262934105f6a0b33060a5193e16d550f3adbc10a37f1ae",
-      "profile_pin_sha256": "2cce9bb7344c5572e1e8a33677df4aadad322d309851abf667dce086c9f15388",
-      "work_id": "55adf96f320e364a034fb7bec66397f4d0f08c3cde1b8e9a7bac1dd6d7e2e72c",
-      "taste_model_version": "taste-v3",
-      "taste_semantics_sha256": "0dbcc4c167a995bf6505b4e1e361e38103c5eacb254a308b4ba6d5ae13eb2828",
-      "candidate_context_contract_blob_sha": "077dd7cf1f1c300f5029a34be87f056d25d01804",
-      "semantic_input": {
-        "title": "F1® Manager 2024",
-        "short_description": "Lead your team to glory in F1® Manager 2024. A new Formula 1® season has arrived, and with it, the most comprehensive F1® management experience to date. Build a legacy with one of 10 official F1® constructors or create your own team for the very first time.",
-        "bundle_members": [],
-        "fit_tags": [],
-        "core_fit_count": 0,
-        "release_date": "23 Jul, 2024",
-        "semantic_condition": {
-          "ai_condition": "taste_subject_include_controls_purchase_family",
-          "requires_ai_base_support": false,
-          "base_appids": [
-            "2591280"
-          ]
-        }
-      },
-      "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--55adf96f320e364a034fb7bec66397f4d0f08c3cde1b8e9a7bac1dd6d7e2e72c.json",
-      "sequence": 72
+      "sequence": 52
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -2677,7 +1996,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--f5784f5a2ef89a1f314a9be06fcd9c29e41d7d8a1fbf490d99b25e59aa2d9ee4.json",
-      "sequence": 73
+      "sequence": 53
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -2711,7 +2030,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--84811b5961cf9b78daca764e40480d04e0c788e96d8140b842d5af03e587cefc.json",
-      "sequence": 74
+      "sequence": 54
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -2746,7 +2065,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--86e27992b57ce8cc24878fe7eba8806677f24d57b22fb8d5e52e7eac180da7b0.json",
-      "sequence": 75
+      "sequence": 55
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -2784,7 +2103,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--6919e94ae7ec7bf0c8a157f7a39ff400a68e53934a0596d7607bb83667e89d2a.json",
-      "sequence": 76
+      "sequence": 56
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -2818,7 +2137,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--c9a13593a76b896489747ac2be70d189996b21b797f675663188bb1dd23875bd.json",
-      "sequence": 77
+      "sequence": 57
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -2853,7 +2172,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--a73dd8252581f534f18d07e61a6bcdaf239cbd4961dd43611b6756b034c3fb28.json",
-      "sequence": 78
+      "sequence": 58
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -2884,7 +2203,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--ff020be53a62f8bd73ddc995b7efc03b0fc63ff1148138d8938c3b79816ce84c.json",
-      "sequence": 79
+      "sequence": 59
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -2920,7 +2239,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--7c91dbbc799c5dda490bfb4c7da35e1b8ac6597eaac0ad417d3176e5781b88ee.json",
-      "sequence": 80
+      "sequence": 60
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -2955,7 +2274,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--9e675c0b6ffc60c08c58a1b5aa52d3f8a5a08cee1bef09ff07a60b5991fedf6c.json",
-      "sequence": 81
+      "sequence": 61
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -2990,7 +2309,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--ae029bb50a09835b8e7c663ab56edb0b75704ca1495af4522a8eb059f553d55b.json",
-      "sequence": 82
+      "sequence": 62
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -3024,7 +2343,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--0a3287e66554d4a444e71378d72349d69baf28d5a3dd6fff5200f9c595d251b3.json",
-      "sequence": 83
+      "sequence": 63
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -3060,7 +2379,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--6c1871e13a4af6b64a2b6ebd7345cc3a7751b875d2b6e317e2cee8b546d58320.json",
-      "sequence": 84
+      "sequence": 64
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -3099,7 +2418,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--c09944290c221b8b016ee98886cbaeae9a675a30d7b7f26df392dc7f0f942640.json",
-      "sequence": 85
+      "sequence": 65
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -3134,7 +2453,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--0519fcf3c155c90e38b66128c627375352c320ea142a3abd51bd0963bda42924.json",
-      "sequence": 86
+      "sequence": 66
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -3170,7 +2489,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--7740435f84de521e4edf16d5cd8f0d9b4a9a159e745bfbedc3f183542eac5196.json",
-      "sequence": 87
+      "sequence": 67
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -3205,7 +2524,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--625d3ac6f40b62c51700279903d46487fefe09da295887cc012c13f653ca1ed3.json",
-      "sequence": 88
+      "sequence": 68
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -3240,7 +2559,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--f0a9bd8039845583ed81e9b7f3b8e62077a5f21450422df7144d2e143cf26a70.json",
-      "sequence": 89
+      "sequence": 69
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -3275,7 +2594,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--50fe9e91e499b2ce7fc7bb56c91e2c489784b44031c762414af7b1e14ef25cad.json",
-      "sequence": 90
+      "sequence": 70
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -3312,7 +2631,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--fd001e09c3add7810984ee3168a0bf326597e4716e942f3b4f141317bbd35776.json",
-      "sequence": 91
+      "sequence": 71
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -3346,7 +2665,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--3610b9e4b558340e9893ad276c13f8619ba55bb1077d944a618886b3753ba2b1.json",
-      "sequence": 92
+      "sequence": 72
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -3383,7 +2702,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--b4bd2c7d02f4537d4cf9aa5b93a0cfcc9df85db1c908a4efa7b9d83581ebdd3d.json",
-      "sequence": 93
+      "sequence": 73
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -3416,7 +2735,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--3788b0c626e4d2f70e84b6630c4912584937017adc08cec01667119cd5934684.json",
-      "sequence": 94
+      "sequence": 74
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -3560,7 +2879,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--7567301998766c21f13d693066d59891f3d9a457349e88fb984ad5db6004dcf5.json",
-      "sequence": 95
+      "sequence": 75
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -3604,7 +2923,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--69a34ba9ee0c0e565646c7adf6b4bec6903f118e10acaa79c0ed9f219a937e96.json",
-      "sequence": 96
+      "sequence": 76
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -3648,7 +2967,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--1e4dabf575ab5c324334c5556e11d496b09330c5666556ea529c022961047d36.json",
-      "sequence": 97
+      "sequence": 77
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -3688,7 +3007,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--672889eb867105a324b5ae848a895ce980029a12bbba6c569fa15f05bd476f25.json",
-      "sequence": 98
+      "sequence": 78
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -3723,7 +3042,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--1ca1d77b6389a7422db6200e70790868574e782f360bf898d9053b1f477c2ae9.json",
-      "sequence": 99
+      "sequence": 79
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -3754,7 +3073,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--cb176e0cf2433bf76d3963a726c1d49732cf0c779b8d007a28030aade5404f74.json",
-      "sequence": 100
+      "sequence": 80
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -3789,7 +3108,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--3d10871cf62d72b6faec8286b580175e198ec467751dc3de20ba5d3a5526ca96.json",
-      "sequence": 101
+      "sequence": 81
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -3827,7 +3146,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--658172afae6e62381b7d9e606ba944a100ec9f0f0236412e4fbe138ba80b5726.json",
-      "sequence": 102
+      "sequence": 82
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -3861,7 +3180,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--0b1e7a1a05ef13d5ea7d3d1d000deb60a5c0c17db7c98fe887dcbb12c2d92cb1.json",
-      "sequence": 103
+      "sequence": 83
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -3900,7 +3219,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--1db151181d6c9cabc80293201f9fc241bd2801fd3ceb3d24eb47ea8cdb5cb384.json",
-      "sequence": 104
+      "sequence": 84
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -3933,7 +3252,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--baa393c05a75838c0cead1b5ead8aa4a667742ad0e9c8ff6700b439620dac434.json",
-      "sequence": 105
+      "sequence": 85
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -3968,7 +3287,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--f0f7876eb8728cd5c60af14138c117455da9a69cfefca815b9fb84bae38ec76e.json",
-      "sequence": 106
+      "sequence": 86
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -4024,7 +3343,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--71587c43803bb613c82b4390223f71dbe95ac9e420ba7c35299c72341bc79524.json",
-      "sequence": 107
+      "sequence": 87
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -4078,7 +3397,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--089d8582d855340bc85c0d53e380fb09efcaa550ab70ba65caf6838f1c97901f.json",
-      "sequence": 108
+      "sequence": 88
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -4142,7 +3461,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--962c1ae740b86432063617b58ffa73ea8125384408d4bb8112a722a2e3809901.json",
-      "sequence": 109
+      "sequence": 89
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -4176,7 +3495,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--4ca32c588698ac50182ba650f11f6d31ed66887586395e1f43162221191dbb77.json",
-      "sequence": 110
+      "sequence": 90
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -4212,7 +3531,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--5ea5af1221f67cfa0efa5a6ec67a3ba3084bbf1bb3298a53cdfcef795d62c202.json",
-      "sequence": 111
+      "sequence": 91
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -4246,7 +3565,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--ebe1cc4103255e086dbe6bda2dc2d5a9b2760536ccea2d91cdb6c17fc6136967.json",
-      "sequence": 112
+      "sequence": 92
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -4280,7 +3599,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--f6dd68264ce89bce11a4db2812634a79b945f3b72d3f2777c10fecd248c4b4c0.json",
-      "sequence": 113
+      "sequence": 93
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -4318,7 +3637,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--f385c8aba597e7bdaa3bab6f17ea8157b6a60ac9764d680df0aa428bf7d6789c.json",
-      "sequence": 114
+      "sequence": 94
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -4354,7 +3673,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--6c8e5e4df70dfbd9e1039a2a7b78437147a5a136495f1b03105d36c64b5d7243.json",
-      "sequence": 115
+      "sequence": 95
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -4391,7 +3710,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--49b6ac0afd35935df477fdf792fdf1f3c3c1e8fdcb8da33c992104e1ca3eb2b4.json",
-      "sequence": 116
+      "sequence": 96
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -4425,7 +3744,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--8cfb9bc3aa241bb034fdea9aee42f6214daae1491df99dd168723a805392fb28.json",
-      "sequence": 117
+      "sequence": 97
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -4461,7 +3780,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--64e3014c77edb309a9a8e1cbd6f4f2c9d218f48787f32dd53bc6c9585512d1f2.json",
-      "sequence": 118
+      "sequence": 98
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -4496,7 +3815,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--22d50871a2a94898c7a5fa75e9c537ab3d39bb43acf5c677b5d23c5e35520345.json",
-      "sequence": 119
+      "sequence": 99
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -4533,7 +3852,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--ef27fbd7c3b86de05ff49013abb5573bb9fd7c3f0dab6a10f02a5ab5fca3dcba.json",
-      "sequence": 120
+      "sequence": 100
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -4569,7 +3888,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--691002d04cf1d55ebd02891c9232d238ac7e11928e3e24bd6c701b645dcd03ab.json",
-      "sequence": 121
+      "sequence": 101
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -4603,7 +3922,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--fafeeabe4572080b36b7b93067a515aacf188499b91a6b74438bcd0470cc050c.json",
-      "sequence": 122
+      "sequence": 102
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -4637,7 +3956,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--6567e3fc7922cf3e1f16c28e91cc7b06571586f0f77f09c661e4c0174cc26a30.json",
-      "sequence": 123
+      "sequence": 103
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -4672,7 +3991,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--0019939f102b82c0fbec97ac89dcc46f36d7b8fa72e171bf854dd0d1f205c8a8.json",
-      "sequence": 124
+      "sequence": 104
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -4712,7 +4031,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--9b63f8672d13f16b28ad9cac9cd3ff8b75e562ec35536ceec6159162e75324e0.json",
-      "sequence": 125
+      "sequence": 105
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -4750,7 +4069,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--a4bdc1ec69dd32676a583b30eef8b57ce15cf8b1c3b7c72133a4d91b3e1eb59c.json",
-      "sequence": 126
+      "sequence": 106
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -4804,7 +4123,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--1be37bd82243247898291857a4dab851527df0e755a8e9db272591e3efd54e3a.json",
-      "sequence": 127
+      "sequence": 107
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -4848,7 +4167,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--b60261f09a142bc56f9d91e4d315cd9b3cd3e1699f0139df4c2b3f300853c8fe.json",
-      "sequence": 128
+      "sequence": 108
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -4884,7 +4203,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--c925180edfe7b1e62806f12c04f10e19fbd8a88b3e3c15b50cd92d260c45cf0f.json",
-      "sequence": 129
+      "sequence": 109
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -4921,7 +4240,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--6c887196294f8e61d86df0bbaa757b6458efa27d837fafc6729c7bcdc9944ef5.json",
-      "sequence": 130
+      "sequence": 110
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -4959,7 +4278,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--a2b0af54bd4a0b727b88aef38c8a24290cf1eea87b5672876598c4ef213e198a.json",
-      "sequence": 131
+      "sequence": 111
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -4993,7 +4312,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--38f4c1a4f5cce3aca40ae3b0d15cad978d3c0c7a9a5e7ed5be4b87cc31829563.json",
-      "sequence": 132
+      "sequence": 112
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -5027,7 +4346,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--a61401c5a1665620d2b0920e76945124e791507035206b25ecfd63ff010bd53b.json",
-      "sequence": 133
+      "sequence": 113
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -5060,7 +4379,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--ac41dd63126c6f4c7e10019e6f5d521b7d492dbe8af6c778ce4262bc1e47d776.json",
-      "sequence": 134
+      "sequence": 114
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -5091,7 +4410,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--709a7a917703142b9896062a1df7d2819b952c654a12bf1f263b969aa68549c5.json",
-      "sequence": 135
+      "sequence": 115
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -5126,7 +4445,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--b44b1f961c5c9cd16dcc1f4778b1808571a442c8913273487dbf092ade0df367.json",
-      "sequence": 136
+      "sequence": 116
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -5157,7 +4476,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--6336189df460bf7a03e9c9ed19595e139a0a92f8d65c9292bd3820ee3468e1d1.json",
-      "sequence": 137
+      "sequence": 117
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -5190,7 +4509,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--5f81287bb6ae66bc6374724c4a399a77d852cb604a5bbbdc8992e53c4b0b86b3.json",
-      "sequence": 138
+      "sequence": 118
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -5227,7 +4546,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--bf404362530b96b9d2759c5b76ea863cd76b7e0b413f8b10fe19835a8555581f.json",
-      "sequence": 139
+      "sequence": 119
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -5267,7 +4586,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--190ca1e6967dd4e854899379c0ce5a5c73b9dbbbb3f97309bf3dea3e62a87b3a.json",
-      "sequence": 140
+      "sequence": 120
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -5300,7 +4619,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--e766e65dee60ce70a4aa970a7c44d1f7c65ecbed6754469be3b9a7e8036ec8ea.json",
-      "sequence": 141
+      "sequence": 121
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -5337,7 +4656,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--6a389344ab122c2ba2d3dc126e9514e40d7b971792f372f592a415b410c82c8f.json",
-      "sequence": 142
+      "sequence": 122
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -5374,7 +4693,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--9d16ab2a1cc6988a81104ad7b58fe3133d65d01bd211750386ffc1779447dd92.json",
-      "sequence": 143
+      "sequence": 123
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -5409,7 +4728,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--9389f450d216bf86734726199ef994bbe52442a93317ff586a85f0a1397dcd9e.json",
-      "sequence": 144
+      "sequence": 124
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -5443,7 +4762,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--4eefea31cd6600b1c625c496a440ed6a092abaca41b08c374f79ff936468b7f4.json",
-      "sequence": 145
+      "sequence": 125
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -5474,7 +4793,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--fb4c11bea539122a85ff54a864c9a4ea338f79a3d16faae294612cbde5a8f3d2.json",
-      "sequence": 146
+      "sequence": 126
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -5509,7 +4828,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--a47a1f6e2668bab99a7a3f1c50603b966492818089fd679741eb9b26c6d0ed23.json",
-      "sequence": 147
+      "sequence": 127
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -5542,7 +4861,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--2f77696a89701f1861e39d6ecc47457c0b2fd322e198d2358d5be34e6217e4d2.json",
-      "sequence": 148
+      "sequence": 128
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -5577,7 +4896,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--2b8b8625071a81091ee92b9a1621f2dabde1e38e456c7cb9686100dce8315b10.json",
-      "sequence": 149
+      "sequence": 129
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -5613,7 +4932,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--090ec50942f045605e4aeebb007a82a3b919bb76cf98740bedfbbbac2d01da35.json",
-      "sequence": 150
+      "sequence": 130
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -5644,7 +4963,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--4f29fcebc081add834bc4e76c1bcdd5d6ef6b74e9af8e5456bd35c67d9172001.json",
-      "sequence": 151
+      "sequence": 131
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -5682,7 +5001,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--6cb46a26fde3f0bfe026e0eed418dadf729a09f4d97e691845dadee2605fcaf0.json",
-      "sequence": 152
+      "sequence": 132
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -5717,7 +5036,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--418f731b408c5e0ad2f59ada475a184ad1d94299bec62184a4e71bf7c2970be0.json",
-      "sequence": 153
+      "sequence": 133
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -5750,7 +5069,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--ba5017f5bc722f29773bdce1e8c979eacc9a3363df52b13b1c83925442dc8ddb.json",
-      "sequence": 154
+      "sequence": 134
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -5787,7 +5106,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--857d5480c0ac54cb1e7711f7aa4e2a6279bc905383e395284119e4094ef7c798.json",
-      "sequence": 155
+      "sequence": 135
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -5824,7 +5143,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--7b3d631e06b4a5cd8b5edf6beb2881af7a2586b232772af590fd3a06b499f229.json",
-      "sequence": 156
+      "sequence": 136
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -5860,7 +5179,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--3bb0ed4aec7239743744301d1b7e9179a0b244f4c8a54ce8f457a8f636837713.json",
-      "sequence": 157
+      "sequence": 137
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -5897,7 +5216,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--4a9d16e79191dde849fa2cea00b98efc651e530e57edb0993cf16c98f2a80be6.json",
-      "sequence": 158
+      "sequence": 138
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -5930,7 +5249,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--c5d37b5e90ef42ec5d6936cbd9d801cfffc04d83d3a637ec5d7c8d00b14cdbac.json",
-      "sequence": 159
+      "sequence": 139
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -5968,7 +5287,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--97a6a98c762e963fa9a26d0b6f2680c35e911fd837d52601e284f99758dea30f.json",
-      "sequence": 160
+      "sequence": 140
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -6003,7 +5322,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--7b94b3404237402287b42f87e35039fc0d5c1e2e994d516c0ac4df031f3f2aa4.json",
-      "sequence": 161
+      "sequence": 141
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -6034,7 +5353,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--97e2e5f956be2260334f378d48807fc2e61f90296e825ce42a259e0aba4e68f7.json",
-      "sequence": 162
+      "sequence": 142
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -6068,7 +5387,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--512edcc15ad25deaf1af17eaf85b9adfecb801b4837f86205f13e915c0ef0610.json",
-      "sequence": 163
+      "sequence": 143
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -6136,7 +5455,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--0577199daf2c442b3c0cee09aec82cbe1ea2be06ae71c530e69fe890925ea6f1.json",
-      "sequence": 164
+      "sequence": 144
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -6188,7 +5507,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--b7fea7fe5b78b82c520c7e208da5f274dc82451e0eee0cc7b90a94f83b8e5f77.json",
-      "sequence": 165
+      "sequence": 145
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -6226,7 +5545,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--370a13f4f796f97b04d88f83f20906186116e0c4fb88dbfb6b82ad59a30c3460.json",
-      "sequence": 166
+      "sequence": 146
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -6263,7 +5582,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--6d7dc8d9b756b4ac6e7928e212cadb05e0b5ac2358206aab12fd824c0a426dcf.json",
-      "sequence": 167
+      "sequence": 147
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -6301,7 +5620,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--158ae4d2566c079d46878fc62935e947f77e7b3f985f8ffef4fd7b290203527c.json",
-      "sequence": 168
+      "sequence": 148
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -6337,7 +5656,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--efcf54a7bdfc68ed7635b22378836f234e75e163af35989a645d67c325424ed3.json",
-      "sequence": 169
+      "sequence": 149
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -6375,7 +5694,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--2b1a1ccdd02a2a23a16e3e4e7c87e2badd632f3b2564e6c6d08995710fa8c841.json",
-      "sequence": 170
+      "sequence": 150
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -6411,7 +5730,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--2514f895ad6b80dfd676f02d41d26d63652c31952766a659d7a037e65d00a553.json",
-      "sequence": 171
+      "sequence": 151
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -6447,7 +5766,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--b9729460b203f7f76b29968860d2bda9625389034fa8ef81620ecd602b10ef45.json",
-      "sequence": 172
+      "sequence": 152
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -6482,7 +5801,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--149e660fca43a9ce0906f3c50b1e851e4ef6d136e0fc543d2897d5c7b40281a4.json",
-      "sequence": 173
+      "sequence": 153
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -6516,7 +5835,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--281a3968f577dadcdc653bb1ddf537e9012d7fa2724deb79412ce5134f391fcf.json",
-      "sequence": 174
+      "sequence": 154
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -6552,7 +5871,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--a393a006537614e7dd7096a02c830cd283f8becb99e6b37ba42166d4119599f1.json",
-      "sequence": 175
+      "sequence": 155
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -6590,7 +5909,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--94269be7bfeddbfec4947f89807941c91ba4d9d429997ca191775de75dc25b30.json",
-      "sequence": 176
+      "sequence": 156
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -6628,7 +5947,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--e8b68fa1f58b18440736e6292edea986bf2a37474d5943f4238c53c7216a9fc5.json",
-      "sequence": 177
+      "sequence": 157
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -6662,7 +5981,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--99862ebb19f86c202fd80619d0b8fa57d282de02dd587981b9d9bb27a268e7c1.json",
-      "sequence": 178
+      "sequence": 158
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -6696,7 +6015,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--b62b24ea228dd65121f19912c8adf15324b5ad3646a8091b8815c42465fde323.json",
-      "sequence": 179
+      "sequence": 159
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -6731,7 +6050,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--95fd98a5440246c8b44a3a40fdd8f07e5593575d2df1ddff40467ead730d1d6b.json",
-      "sequence": 180
+      "sequence": 160
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -6766,7 +6085,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--d814eb61236a5e593e99aa475310bec00596368e1f4251a408a99a70ded20412.json",
-      "sequence": 181
+      "sequence": 161
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -6804,7 +6123,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--b59d5b9fa37096d299fe469d6494eb5aebcc61361957a8c40f55d8a72431cc2f.json",
-      "sequence": 182
+      "sequence": 162
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -6841,7 +6160,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--670d661cc7e8dd75c2b7a2d002b4cc7481dab6d57bb130218a13d0a8928f72f9.json",
-      "sequence": 183
+      "sequence": 163
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -6872,7 +6191,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--2f5511c0eebb975be9b87ac7c316d9e360a707f75dd669e8ffe7367b1051de07.json",
-      "sequence": 184
+      "sequence": 164
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -6914,7 +6233,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--0c6966bc85371aed5c162beac5928a954e0662ef4394bb931ec4009f3738472e.json",
-      "sequence": 185
+      "sequence": 165
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -6950,7 +6269,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--cc27ccf62e73b6fadf4b7ed1015e6e5a7df1bd86c0d5589d61a2cb15e89b7089.json",
-      "sequence": 186
+      "sequence": 166
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -6986,7 +6305,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--67ab7e1f9e5ec35bff45a11e8307a3d1fa5ab8c5fb68d808e01121ce4c0b5d62.json",
-      "sequence": 187
+      "sequence": 167
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -7022,7 +6341,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--a622a16853743503fca5619c0090f86d4b46d3d77954d419c2aa0caff51bc547.json",
-      "sequence": 188
+      "sequence": 168
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -7058,7 +6377,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--2faab07521a0ac0673dcaa863e4ced358c5f59e2e1a35a63ce5bbc5c827b9f9f.json",
-      "sequence": 189
+      "sequence": 169
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -7091,7 +6410,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--6efafdae599e8e361a56f3130758c01db346ea346f84c6d88a6eab386ef085fa.json",
-      "sequence": 190
+      "sequence": 170
     }
   ]
 }
