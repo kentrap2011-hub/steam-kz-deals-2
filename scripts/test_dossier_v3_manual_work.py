@@ -158,6 +158,39 @@ class PriorityProjectionTests(unittest.TestCase):
                 base, contract, queue, self.root / LEGACY, family_graph=None,
                 bundle_members={"2": members["2"]}, now=NOW)
 
+    def test_one_time_expansion_real_frozen_december_11_scope(self):
+        from build_taste_steam_review_dossier_work import (
+            build_authorized_bundle_expansion, _read_jsonl,
+        )
+        from taste_steam_review_dossier_daily import load_contract
+        from bundle_member_analysis import current_scope, live_members
+        contract = load_contract(ROOT / "config/taste_steam_review_dossier_contract.json")
+        grant = contract["scope"]["one_time_bundle_scope_expansion_20261211"]
+        raw = (ROOT / MANIFEST).read_bytes()
+        deep_path = ROOT / "data/production/pre_ai/progressive_pass2_work.json"
+        if (blob_sha(raw) != grant["original_manifest_blob_sha"]
+                or blob_sha(deep_path.read_bytes()) != "13ae39b8eee9628bea4cc4b5faf47c4d0a9c49cd"):
+            self.skipTest("exact original December 11 source no longer checked out")
+        original = json.loads(raw)
+        deep = json.loads(deep_path.read_bytes())
+        now = datetime.fromisoformat("2026-12-11T06:36:27+00:00")
+        members, clock = current_scope(now)
+        self.assertEqual(clock, deep["analysis_bundle_observed_at_utc"])
+        members = live_members(members, now)
+        private = set(deep["analysis_bundle_only_appids"]) & set(members)
+        self.assertEqual(len(private), 576)
+        candidate = build_authorized_bundle_expansion(
+            original, contract,
+            _read_jsonl(ROOT / contract["paths"]["taste_queue"]),
+            Path(contract["paths"]["dossier_store_dir"]),
+            family_graph=json.loads((ROOT / "data/production/pre_ai/family_graph.json").read_text()),
+            bundle_members=members, now=now)
+        # Absolute store paths change row path serialization; use the actual
+        # producer's relative path below if needed.
+        self.assertTrue(private <= set(candidate["ordered_appids"]))
+        self.assertTrue(private <= set(candidate["bundle_member_priority_appids"]))
+        self.assertEqual((ROOT / MANIFEST).read_bytes(), raw)
+
     def test_one_time_expansion_is_bound_to_exact_snapshot_blob_and_date(self):
         from datetime import timedelta
         from build_taste_steam_review_dossier_work import apply_authorized_bundle_expansion
