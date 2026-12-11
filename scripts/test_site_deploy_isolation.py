@@ -7,6 +7,7 @@ import json
 import subprocess
 import tempfile
 from pathlib import Path
+from unittest.mock import patch
 
 MODULE = Path(__file__).with_name("stage_site_optional_sections.py")
 spec = importlib.util.spec_from_file_location("site_deploy_optional", MODULE)
@@ -140,6 +141,83 @@ def test_crashed_generator(repo):
     out = isolation.stage(repo, "general")
     assert out["sections"]["tasks"]["disposition"] == "omitted"
     assert "generation" in out["sections"]["tasks"]["reason"]
+
+
+def test_slow_exact_current_status_remains_publishable(repo):
+    # Incident: standalone exact status validation took ~108 seconds.
+    # Simulate that duration without sleeping in the PR regression suite.
+    real_run = subprocess.run
+    budgets = []
+    def simulated(args, **kwargs):
+        if "scripts/build_site_status.py" in args:
+            budgets.append(kwargs["timeout"])
+            if kwargs["timeout"] < 108:
+                raise subprocess.TimeoutExpired(args, kwargs["timeout"])
+            return subprocess.CompletedProcess(args, 0, "VALID_CURRENT", "")
+        assert kwargs["timeout"] == 90
+        return real_run(args, **kwargs)
+    with patch.object(isolation.subprocess, "run", side_effect=simulated):
+        out = isolation.stage(repo, "general")
+    assert budgets == [isolation.STATUS_VALIDATION_TIMEOUT_SECONDS]
+    assert out["sections"]["status"]["disposition"] == "fresh"
+    assert (repo / "web/data/status.json").read_bytes() == (
+        repo / "data/production/site/current_status.json").read_bytes()
+
+
+def test_slow_frozen_status_after_source_advance_remains_publishable(repo):
+    # Reproduce the Pages omission path: latest-source mismatch followed by
+    # a valid frozen-snapshot proof that needs longer than the old budget.
+    write(repo, "data/production/site/current_status.json",
+          '{"schema_version":1,"source_snapshot_parent_commit_sha":"' + "a" * 40 + '"}')
+    real_run = subprocess.run
+    budgets = []
+    def simulated(args, **kwargs):
+        if "scripts/build_site_status.py" in args:
+            budgets.append(kwargs["timeout"])
+            return subprocess.CompletedProcess(args, 1, "", "source advanced")
+        if "validate-published-status" in args:
+            budgets.append(kwargs["timeout"])
+            if kwargs["timeout"] < 108:
+                raise subprocess.TimeoutExpired(args, kwargs["timeout"])
+            return subprocess.CompletedProcess(args, 0, "VALID_PUBLISHED_SNAPSHOT", "")
+        assert kwargs["timeout"] == 90
+        return real_run(args, **kwargs)
+    with patch.object(isolation.subprocess, "run", side_effect=simulated):
+        out = isolation.stage(repo, "status_only")
+    assert budgets == [isolation.STATUS_VALIDATION_TIMEOUT_SECONDS] * 2
+    assert out["sections"]["status"]["source"] == "validated_frozen_snapshot"
+    assert (repo / "web/data/status.json").read_bytes() == (
+        repo / "data/production/site/current_status.json").read_bytes()
+
+
+def test_status_budget_exhaustion_or_invalid_frozen_proof_fails_closed(repo):
+    write(repo, "data/production/site/current_status.json",
+          '{"schema_version":1,"source_snapshot_parent_commit_sha":"' + "a" * 40 + '"}')
+    real_run = subprocess.run
+    for exhausted in (False, True):
+        def simulated(args, **kwargs):
+            if ("scripts/build_site_status.py" in args or
+                    "validate-published-status" in args):
+                if exhausted:
+                    raise subprocess.TimeoutExpired(args, kwargs["timeout"])
+                return subprocess.CompletedProcess(args, 1, "", "invalid binding")
+            return real_run(args, **kwargs)
+        with patch.object(isolation.subprocess, "run", side_effect=simulated):
+            out = isolation.stage(repo, "general")
+            assert out["sections"]["status"]["disposition"] == "omitted"
+            assert not (repo / "web/data/status.json").exists()
+            expect_rejected(lambda: isolation.stage(repo, "status_only"), "Status-only")
+
+
+def test_independent_status_uses_verified_write_and_keeps_serialization(repo):
+    project = MODULE.parents[1]
+    workflow = (project / ".github/workflows/build-site-current-status.yml").read_text()
+    assert "python scripts/build_site_status_verified.py" in workflow
+    assert "python scripts/build_site_status.py --validate-current" not in workflow
+    assert "timeout-minutes: 5" in workflow
+    for name in ("build-site-current-status.yml", "build-daily-visual-payload.yml", "deploy-visual.yml"):
+        source = (project / ".github/workflows" / name).read_text()
+        assert "cancel-in-progress: false" in source
 
 
 def test_optional_status_and_status_only_gate(repo):
