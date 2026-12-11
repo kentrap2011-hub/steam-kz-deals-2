@@ -577,14 +577,15 @@
     status=status||{};
     if(status.deep_lite_active===true){
       const sections=statisticsSections({...status,deep_lite_active:false,deep_two_stage_site_contract:null});
-      const available=Number.isInteger(status.deep_lite_total_current_scope);
+      const liteCount=key=>Number.isSafeInteger(status[key])&&status[key]>=0?status[key]:null;
+      const available=liteCount('deep_lite_total_current_scope')!==null;
       const lite={
         key:'deep_lite',
         title:'Deep Lite — персональный разбор',
         showLastWrite:available,
         lastWriteAtUtc:status.deep_lite_last_write_at_utc??null,
         scopeLabel:'Всего игр в текущей области разбора',
-        denominator:field(status,'deep_lite_total_current_scope'),
+        denominator:liteCount('deep_lite_total_current_scope'),
         rows:[
           ['Окончательно разобрано','deep_lite_completed_count'],
           ...(Number.isInteger(status.deep_lite_sale_protected_count)?[['Актуальны на текущую скидку при смене профиля','deep_lite_sale_protected_count']]:[]),
@@ -596,7 +597,7 @@
           ['Осталось до окончательного разбора','deep_lite_remaining_count'],
           ['Готово к ручному разбору','deep_lite_ready_count'],
           ['Отклонений в последнем приёме','deep_lite_last_intake_rejected_count'],
-        ].map(([label,key])=>({label,key,value:field(status,key)})),
+        ].map(([label,key])=>({label,key,value:liteCount(key)})),
         note:!available?'Актуальная статистика Deep Lite ещё не опубликована; старые оценки не учитываются.'
           :[
             Number.isInteger(status.deep_lite_sale_protected_count)?'Учитываются принятые результаты с действующим досье: по текущему профилю или защищённые на период подтверждённой скидки.':'Учитываются только принятые результаты, совместимые с текущими досье и профилем.',
