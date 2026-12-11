@@ -551,18 +551,41 @@
         p.total===0?'В текущей области нет игр.':null,
     };
   }
+  // Display only: the producer defines completed = fit + not_fit;
+  // insufficient is already included in remaining, never an extra segment.
+  function deepLiteProgress(section){
+    const count=value=>Number.isSafeInteger(value)&&value>=0;
+    const total=section.denominator;
+    const rows=section.rows;
+    const byKey=key=>rows.find(row=>row.key==='deep_lite_'+key+'_count');
+    const completed=byKey('completed'),remaining=byKey('remaining');
+    const fit=byKey('fit'),notFit=byKey('not_fit');
+    const coherent=count(total)&&count(completed.value)&&count(remaining.value)&&
+      completed.value+remaining.value===total;
+    const outcomes=coherent&&count(fit.value)&&count(notFit.value)&&
+      fit.value+notFit.value===completed.value;
+    const percent=value=>coherent&&total>0&&count(value)?value/total*100:null;
+    const legend=outcomes?[fit,notFit,remaining]:coherent?[completed,remaining]:[];
+    const displayed=new Set([completed.key,remaining.key,...legend.map(row=>row.key)]);
+    return {...section,deepLiteProgress:true,
+      legendRows:legend.map(row=>({...row,percent:percent(row.value)})),
+      totals:[completed,remaining].map(row=>({...row,percent:percent(row.value)})),
+      detailRows:rows.filter(row=>!displayed.has(row.key)),
+    };
+  }
   function statisticsSections(status){
     status=status||{};
     if(status.deep_lite_active===true){
       const sections=statisticsSections({...status,deep_lite_active:false,deep_two_stage_site_contract:null});
-      const available=Number.isInteger(status.deep_lite_total_current_scope);
+      const liteCount=key=>Number.isSafeInteger(status[key])&&status[key]>=0?status[key]:null;
+      const available=liteCount('deep_lite_total_current_scope')!==null;
       const lite={
         key:'deep_lite',
         title:'Deep Lite — персональный разбор',
         showLastWrite:available,
         lastWriteAtUtc:status.deep_lite_last_write_at_utc??null,
         scopeLabel:'Всего игр в текущей области разбора',
-        denominator:field(status,'deep_lite_total_current_scope'),
+        denominator:liteCount('deep_lite_total_current_scope'),
         rows:[
           ['Окончательно разобрано','deep_lite_completed_count'],
           ...(Number.isInteger(status.deep_lite_sale_protected_count)?[['Актуальны на текущую скидку при смене профиля','deep_lite_sale_protected_count']]:[]),
@@ -574,7 +597,7 @@
           ['Осталось до окончательного разбора','deep_lite_remaining_count'],
           ['Готово к ручному разбору','deep_lite_ready_count'],
           ['Отклонений в последнем приёме','deep_lite_last_intake_rejected_count'],
-        ].map(([label,key])=>({label,key,value:field(status,key)})),
+        ].map(([label,key])=>({label,key,value:liteCount(key)})),
         note:!available?'Актуальная статистика Deep Lite ещё не опубликована; старые оценки не учитываются.'
           :[
             Number.isInteger(status.deep_lite_sale_protected_count)?'Учитываются принятые результаты с действующим досье: по текущему профилю или защищённые на период подтверждённой скидки.':'Учитываются только принятые результаты, совместимые с текущими досье и профилем.',
@@ -583,7 +606,7 @@
           ].filter(Boolean).join(' '),
       };
       const currentDossier=dossierV3Section(status);
-      return [currentDossier,lite,
+      return [currentDossier,deepLiteProgress(lite),
         ...sections.filter(section=>['translation','publication','offers'].includes(section.key))];
     }
     if(status.deep_two_stage_site_contract===TWO_STAGE_CONTRACT){

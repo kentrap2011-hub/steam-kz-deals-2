@@ -62,7 +62,8 @@ class BrowserScopeTests(unittest.TestCase):
             "data/production/visual/current.json",
             ".github/workflows/validate-site-publication-resilience.yml",
             "web/unknown.js",
-            "reviews/worker_reports/unrelated.md",
+            "reviews/unrelated.md",
+            "reviews/worker_reports/unrelated.json",
         ):
             with self.subTest(path=path):
                 self.assertEqual(scope.classify(self.COMPACT_PR + [path]), ("full", True, True))
@@ -71,6 +72,73 @@ class BrowserScopeTests(unittest.TestCase):
         for paths in ([], self.COMPACT_PR[:1], self.COMPACT_PR[1:2], self.COMPACT_PR[:2]):
             with self.subTest(paths=paths):
                 self.assertEqual(scope.classify(paths), ("full", True, True))
+
+    def test_future_browser_report_and_style_changes_skip_real_producer_build(self):
+        for report in ("reviews/worker_reports/site-deep-lite-statistics-dossier-layout-01.md",
+                       "reviews/worker_reports/new-future-ui-task.md"):
+            for path in ("web/styles.css", "web/daily-design.css", "web/feed-sync.css",
+                         "web/feed-bootstrap.js", "web/site-deep-status-browser-feed-refresh.test.js",
+                         "web/site-deep-count-queue.test.js"):
+                with self.subTest(path=path, report=report):
+                    paths = [path, report]
+                    self.assertEqual(scope.classify(paths), ("browser_only", False, False))
+                    self.assertFalse(scope.full_purchase_live(paths))
+            self.assertEqual(scope.classify([report]), ("full", True, True))
+            self.assertTrue(scope.full_purchase_live([report]))
+
+    def test_actual_statistics_and_paired_routing_delta(self):
+        paths = ["reviews/worker_reports/site-deep-lite-statistics-dossier-layout-01.md",
+                 "web/app.js", "web/index.html", "web/progressive-personalization-ui.js",
+                 "web/progressive-personalization-ui.test.js", "web/site-design-browser.test.js",
+                 "web/styles.css"]
+        self.assertEqual(scope.classify(paths), ("browser_only", False, False))
+        paired = paths + sorted(scope.BROWSER_ROUTING_COMPANIONS)
+        self.assertEqual(scope.classify(paired), ("browser_scope_update", True, False))
+        self.assertFalse(scope.full_purchase_live(paired))
+        self.assertEqual(scope.classify(sorted(scope.BROWSER_ROUTING_COMPANIONS)),
+                         ("full", True, True))
+        for path in scope.BROWSER_ROUTING_COMPANIONS:
+            self.assertEqual(scope.classify(paths + [path]), ("full", True, True))
+        for extra in ("scripts/build_final_visual_payload.py", "scripts/build_site_status.py",
+                      "scripts/purchase_v3_publication.py", "scripts/progressive_pass2.py",
+                      "config/execution_ownership_contract.json", "data/production/visual/current.json",
+                      ".github/workflows/validate-site-publication-resilience.yml",
+                      "web/unknown.js", "reviews/unrelated.md",
+                      "reviews/worker_reports/unknown.json", "reviews/worker_reports/nested/report.md"):
+            with self.subTest(extra=extra):
+                self.assertEqual(scope.classify(paired + [extra]), ("full", True, True))
+
+    def test_site_main_reuses_proved_browser_merge_without_weakening_other_lanes(self):
+        import os
+        import tempfile
+        from pathlib import Path
+        browser_paths = ["web/styles.css", "web/app.js",
+                         "reviews/worker_reports/future-ui.md"]
+        with tempfile.TemporaryDirectory() as td:
+            out = Path(td) / "output"
+            for strict, proved, expected_site, expected_pass2 in (
+                ([], browser_paths, "false", "true"),
+                (browser_paths, browser_paths, "false", "false"),
+                ([], browser_paths + sorted(scope.BROWSER_ROUTING_COMPANIONS), "false", "true"),
+                ([], browser_paths + ["scripts/build_final_visual_payload.py"], "true", "true"),
+                ([], [], "true", "true"),
+                (browser_paths, [], "true", "true"),
+            ):
+                with self.subTest(strict=strict, proved=proved):
+                    out.write_text("")
+                    with patch.dict(os.environ, {"GITHUB_OUTPUT": str(out)}), \
+                            patch.object(scope, "checked_out_paths", return_value=strict), \
+                            patch.object(scope, "purchase_checked_out_paths", return_value=proved):
+                        scope.main()
+                    result = dict(line.split("=", 1) for line in out.read_text().splitlines())
+                    self.assertEqual(result["full_site"], expected_site)
+                    self.assertEqual(result["full_pass2"], expected_pass2)
+            out.write_text("")
+            with patch.dict(os.environ, {"GITHUB_OUTPUT": str(out)}), \
+                    patch.object(scope, "checked_out_paths", return_value=[]), \
+                    patch.object(scope, "purchase_checked_out_paths", side_effect=OSError("missing proof")):
+                scope.main()
+            self.assertIn("full_site=true", out.read_text())
 
     def test_existing_purchase_producer_route_preserved(self):
         self.assertEqual(
@@ -103,7 +171,10 @@ class BrowserScopeTests(unittest.TestCase):
         from pathlib import Path
         workflow = (Path(__file__).resolve().parents[1] /
                     ".github/workflows/validate-browser-deep-feed-refresh.yml").read_text()
-        for path in ("web/package-deal-ui.js", "web/purchase-options.css", "web/score-details.css"):
+        for path in ("web/package-deal-ui.js", "web/purchase-options.css", "web/score-details.css",
+                     "web/styles.css", "web/daily-design.css", "web/feed-sync.css",
+                     "web/feed-bootstrap.js", "web/site-deep-status-browser-feed-refresh.test.js",
+                     "web/site-deep-count-queue.test.js"):
             self.assertIn(f"- '{path}'", workflow)
         self.assertIn("run: node web/site-design-browser.test.js", workflow)
 
@@ -188,6 +259,31 @@ class PurchaseLiveScopeTests(unittest.TestCase):
                       ["scripts/deep_lite_last_accepted.py", "config/deep_lite_contract.json",
                        "scripts/build_site_status.py", "web/progressive-personalization-ui.js"]):
             self.assertFalse(scope.full_purchase_live(paths), paths)
+
+    def test_deep_lite_statistics_layout_omits_only_live_commercial_audit(self):
+        # Actual #955 UI delta plus this bounded CI-routing correction.
+        paths = [
+            "reviews/worker_reports/site-deep-lite-statistics-dossier-layout-01.md",
+            "web/app.js", "web/index.html", "web/progressive-personalization-ui.js",
+            "web/progressive-personalization-ui.test.js",
+            "web/site-design-browser.test.js", "web/styles.css",
+        ]
+        self.assertFalse(scope.full_purchase_live(paths))
+        self.assertFalse(scope.full_purchase_live(paths + [
+            "scripts/ci_validation_scope.py", "scripts/test_ci_validation_scope.py"]))
+        self.assertFalse(scope.full_purchase_live(["web/styles.css"]))
+        self.assertTrue(scope.full_purchase_live(paths[:1]))
+        self.assertTrue(scope.full_purchase_live(["scripts/ci_validation_scope.py",
+                                                  "scripts/test_ci_validation_scope.py"]))
+        for extra in ("scripts/build_final_visual_payload.py",
+                      "scripts/purchase_v3_publication.py",
+                      "scripts/test_purchase_v3_real_response_parity.py",
+                      "config/execution_ownership_contract.json",
+                      "web/unknown.js", "reviews/unrelated.md",
+                      "reviews/worker_reports/unrelated.json",
+                      "data/production/visual/current.json"):
+            with self.subTest(extra=extra):
+                self.assertTrue(scope.full_purchase_live(paths + [extra]))
 
     def test_collector_projector_and_unknown_keep_full(self):
         for path in ("scripts/collect_commercial_snapshot_v3.py",
@@ -329,6 +425,22 @@ class PurchaseLiveScopeTests(unittest.TestCase):
                     git("merge", "--no-ff", "-qm", "commercial merge", "commercial")
                     write_event(base, commercial)
                     self.assertTrue(scope.purchase_live_scope())
+                    # Same real Git proof for browser-only site CI, with main
+                    # ahead of the event base and the exact head as parent 2.
+                    git("checkout", "-qb", "browser", base)
+                    browser = commit("web/styles.css", "layout only")
+                    git("checkout", "-q", "--detach", actual)
+                    git("merge", "--no-ff", "-qm", "browser merge", "browser")
+                    write_event(base, browser)
+                    self.assertEqual(scope.checked_out_paths(), [])
+                    self.assertEqual(scope.browser_site_scope(), "browser_only")
+                    write_event(base, "a" * 40)
+                    self.assertIsNone(scope.browser_site_scope())
+                    write_event(browser, browser)
+                    self.assertIsNone(scope.browser_site_scope())
+                    write_event(base, browser)
+                    git("checkout", "-q", "--detach", browser)
+                    self.assertIsNone(scope.browser_site_scope())
             finally:
                 os.chdir(previous)
 

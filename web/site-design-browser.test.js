@@ -276,14 +276,16 @@ async function browserRun(mode,w,h,port){
     await poll(()=>evaluate("!document.getElementById('statisticsView').classList.contains('hidden')&&document.querySelectorAll('.statistics-stage').length>0"),'actual statistics');
     await wait(350);await screenshot('statistics');
     const statistics=await evaluate("document.getElementById('stageStatistics').innerText");
-    const otherStatistics=await evaluate("[...document.querySelectorAll('#stageStatistics .statistics-stage:not(.statistics-stage-dossier)')].map(e=>e.innerText)");
+    const otherStatistics=await evaluate("[...document.querySelectorAll('#stageStatistics .statistics-stage:not(.statistics-stage-dossier):not(.statistics-stage-deep_lite)')].map(e=>e.innerText)");
     const dossierWrite=await evaluate("document.querySelector('.statistics-stage-dossier .statistics-last-write')?.innerText??null");
+    const dossierMarkup=await evaluate("document.querySelector('.statistics-stage-dossier')?.outerHTML??null");
+    const liteMetrics=await evaluate("(()=>{const e=document.querySelector('.statistics-stage-deep_lite');if(!e)return null;return {total:e.querySelector('.dossier-progress-total b,.statistics-scope b').innerText,rows:Object.fromEntries([...e.querySelectorAll('[data-stat-field]')].map(r=>[r.dataset.statField,r.querySelector('b').innerText])),note:e.querySelector('.statistics-note')?.innerText??null,write:e.querySelector('.statistics-last-write')?.innerText??null}})()");
     let newDossier=false;
     if(mode==='after'){
-      newDossier=await evaluate("!!document.querySelector('.dossier-progress')");
+      newDossier=await evaluate("!!document.querySelector('.statistics-stage-dossier.dossier-progress')");
       if(dossierExpected&&['available','partial'].includes(dossierExpected.state)){
         assert(newDossier,'New Dossier progress block missing');
-        const d=await evaluate(`(()=>{const e=document.querySelector('.dossier-progress'),bar=e.querySelector('.dossier-progress-bar'),br=bar.getBoundingClientRect();return {
+        const d=await evaluate(`(()=>{const e=document.querySelector('.statistics-stage-dossier.dossier-progress'),bar=e.querySelector('.dossier-progress-bar'),br=bar.getBoundingClientRect();return {
           total:e.querySelector('.dossier-progress-total b').innerText,
           rows:[...e.querySelectorAll('.dossier-progress-row')].map(x=>[x.dataset.statField,x.querySelector('b').innerText]),
           segments:[...bar.children].map(x=>({key:x.className,width:x.getBoundingClientRect().width,color:getComputedStyle(x).backgroundColor})),
@@ -308,10 +310,61 @@ async function browserRun(mode,w,h,port){
         assert(Math.abs(d.summaryRects[0].top-d.summaryRects[1].top)<=1&&d.summaryRects[0].right<=d.summaryRects[1].left,'Dossier totals must stay side by side');
         console.log('DOSSIER_ACTUAL_QUEUE_PROGRESS_OK',w,p.total,p.ready,p.remaining);
       }else if(dossierExpected&&dossierExpected.state==='unavailable'){
-        assert(newDossier&&await evaluate("document.querySelector('.dossier-progress-total b').innerText==='—'&&document.querySelectorAll('.dossier-progress-bar span').length===0"),'Unavailable Dossier projection must not invent counts');
+        assert(newDossier&&await evaluate("document.querySelector('.statistics-stage-dossier .dossier-progress-total b').innerText==='—'&&document.querySelectorAll('.statistics-stage-dossier .dossier-progress-bar span').length===0"),'Unavailable Dossier projection must not invent counts');
       }
     }
     if(mode==='after')assert(await evaluate("document.documentElement.scrollWidth<=innerWidth+1&&document.getElementById('cardNavigation').getClientRects().length===0"),'Statistics overflow or feed dock visible');
+    // Use identical representative producer fields in both builds, independently
+    // of whether the day's real snapshot happens to contain Lite results.
+    const liteFixture={deep_lite_active:true,dossier_v3_observability:'available',
+      dossier_v3_queue_progress:{state:'available',total:100,today:10,fresh:30,refresh:20,missing:40,unconfirmed:0,ready:40,remaining:60},
+      deep_lite_total_current_scope:100,deep_lite_completed_count:40,deep_lite_fit_count:25,
+      deep_lite_not_fit_count:15,deep_lite_insufficient_count:7,deep_lite_remaining_count:60,
+      deep_lite_ready_count:12,deep_lite_last_intake_rejected_count:2,deep_lite_sale_protected_count:3,
+      deep_lite_sale_unknown_count:0,deep_lite_provisional_fit_count:4,deep_lite_provisional_not_fit_count:1,
+      deep_lite_last_write_at_utc:'2026-12-11T08:00:00Z',deep_lite_queue_current:true};
+    const setStats=async value=>evaluate("siteStatus={processing_status:"+JSON.stringify(value)+"};renderStatisticsView()");
+    await evaluate("globalThis.__previousStatisticsStatus=siteStatus");
+    await setStats(liteFixture);
+    const fixtureDossier=await evaluate("document.querySelector('.statistics-stage-dossier').outerHTML");
+    await screenshot('statistics-lite-fixture');
+    if(mode==='after'){
+      const readLite=()=>evaluate(`(()=>{const e=document.querySelector('.statistics-stage-deep_lite'),bar=e.querySelector('.dossier-progress-bar'),br=bar.getBoundingClientRect();
+        const cards=[...e.querySelectorAll('.dossier-progress-summary>div')];
+        return {total:e.querySelector('.dossier-progress-total b').innerText,
+          segments:[...bar.children].map(x=>({key:x.className,width:x.getBoundingClientRect().width,color:getComputedStyle(x).backgroundColor})),
+          barWidth:br.width,values:cards.map(x=>[x.querySelector('b').innerText,x.querySelector('small').innerText]),
+          fields:Object.fromEntries([...e.querySelectorAll('[data-stat-field]')].map(x=>[x.dataset.statField,x.querySelector('b').innerText])),
+          overflow:document.documentElement.scrollWidth>innerWidth+1||[...e.querySelectorAll('.dossier-progress-row,.dossier-progress-summary>div,.deep-lite-progress-detail')].some(x=>x.scrollWidth>x.clientWidth+1),
+          paired:cards.length===2&&Math.abs(cards[0].getBoundingClientRect().top-cards[1].getBoundingClientRect().top)<=1,
+          write:e.querySelector('.statistics-last-write')?.innerText??null,note:e.querySelector('.statistics-note')?.innerText??null}
+      })()`);
+      let d=await readLite();
+      assert.equal(d.total,'100');assert.deepEqual(d.values,[['40','40,0%'],['60','60,0%']]);
+      assert.deepEqual(d.segments.map(x=>x.key),['dossier-tone-deep_lite_fit_count','dossier-tone-deep_lite_not_fit_count','dossier-tone-deep_lite_remaining_count']);
+      assert.equal(new Set(d.segments.map(x=>x.color)).size,3);
+      d.segments.forEach((x,i)=>assert(Math.abs(x.width-d.barWidth*[.25,.15,.60][i])<=1));
+      assert.equal(d.fields.deep_lite_insufficient_count,'7');assert.equal(d.fields.deep_lite_ready_count,'12');
+      assert.equal(d.fields.deep_lite_last_intake_rejected_count,'2');assert.equal(d.fields.deep_lite_sale_unknown_count,'0');
+      assert(d.write?.includes('Последняя запись:')&&d.note?.includes('подтверждённой скидки'));
+      assert(!d.overflow&&d.paired);
+      await setStats({...liteFixture,deep_lite_fit_count:null});d=await readLite();
+      assert.deepEqual(d.segments.map(x=>x.key),['dossier-tone-deep_lite_completed_count','dossier-tone-deep_lite_remaining_count']);
+      assert.equal(d.fields.deep_lite_fit_count,'—');assert(!d.overflow);
+      await setStats({...liteFixture,deep_lite_remaining_count:61});d=await readLite();
+      assert.equal(d.segments.length,0);assert.deepEqual(d.values,[['40','—'],['61','—']]);assert(!d.overflow);
+      await setStats({...liteFixture,deep_lite_total_current_scope:0,deep_lite_completed_count:0,
+        deep_lite_fit_count:0,deep_lite_not_fit_count:0,deep_lite_insufficient_count:0,deep_lite_remaining_count:0});
+      d=await readLite();assert.equal(d.total,'0');assert.equal(d.segments.length,0);
+      assert.deepEqual(d.values,[['0','—'],['0','—']]);assert(!d.overflow);
+      await setStats({deep_lite_active:true,dossier_v3_observability:'available',dossier_v3_queue_progress:liteFixture.dossier_v3_queue_progress});
+      d=await readLite();assert.equal(d.total,'—');assert.equal(d.segments.length,0);
+      assert.deepEqual(d.values,[['—','—'],['—','—']]);assert.equal(d.write,null);assert(d.note.includes('не опубликована'));assert(!d.overflow);
+      await screenshot('statistics-lite-unavailable');
+      assert.equal(await evaluate("document.querySelector('.statistics-stage-dossier').outerHTML"),fixtureDossier);
+      console.log('DEEP_LITE_STATISTICS_LAYOUT_OK',w);
+    }
+    await evaluate("siteStatus=globalThis.__previousStatisticsStatus;delete globalThis.__previousStatisticsStatus;renderStatisticsView()");
     await evaluate("document.querySelector('.tab[data-tab=wishlist]').click();window.scrollTo({top:0,behavior:'instant'})");
     await poll(()=>evaluate("!document.getElementById('wishlistView').classList.contains('hidden')"),'wishlist view');
     await wait(350);await screenshot('wishlist');
@@ -619,7 +672,7 @@ async function browserRun(mode,w,h,port){
     await screenshot('strayed-offer-composition-'+mode);
     console.log('V3_STRAYED_BROWSER',mode,w);
     console.log(mode,w,'actual title:',identity.title,'gallery image loaded:',imageLoaded);
-    return {identity,statistics,otherStatistics,dossierWrite,newDossier,imageLoaded};
+    return {identity,statistics,otherStatistics,dossierWrite,newDossier,imageLoaded,dossierMarkup,liteMetrics,fixtureDossier};
   }finally{
     // Close the browser through CDP first, then terminate only if needed. Cleanup cannot mask a test result.
     if(ws&&ws.readyState===WebSocket.OPEN){try{ws.send(JSON.stringify({id:999999,method:'Browser.close'}))}catch{}}
@@ -657,8 +710,11 @@ async function browserRun(mode,w,h,port){
       assert.deepEqual(after.identity,expected,'Unexpected change to published identity '+w);
       assert.deepEqual(after.otherStatistics,before.otherStatistics,'Unrelated statistics changed '+w);
       assert.equal(after.dossierWrite,before.dossierWrite,'Dossier last write changed '+w);
-      // Only the deliberate old-to-new Dossier presentation is exempt.
-      if(!after.newDossier||priorProjection)assert.equal(after.statistics,before.statistics,'Statistics values changed '+w);
+      assert.deepEqual(after.liteMetrics,before.liteMetrics,'Deep Lite source values or freshness changed '+w);
+      assert.equal(after.fixtureDossier,before.fixtureDossier,'Dossier fixture markup changed '+w);
+      if(priorProjection)assert.equal(after.dossierMarkup,before.dossierMarkup,'Actual Dossier markup changed '+w);
+      // The authorized Deep Lite layout changes text ordering and adds percentages.
+      if(!after.liteMetrics&&(!after.newDossier||priorProjection))assert.equal(after.statistics,before.statistics,'Statistics values changed '+w);
       evidence.push({viewport:[w,h],title:after.identity.title,identicalProducerFields:true,identicalOtherStatistics:true,dossierProgressValidated:after.newDossier,identicalStatistics:after.statistics===before.statistics,beforeImageLoaded:before.imageLoaded,afterImageLoaded:after.imageLoaded});
     }
     fs.writeFileSync(path.join(out,'verification.json'),JSON.stringify({baselineSource:base,actualPayloadItems:payload.items.length,actualStatusAvailable:!!status,checks:evidence},null,2));
