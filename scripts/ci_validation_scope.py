@@ -254,11 +254,17 @@ def full_purchase_live(paths, *, ownership_proved=False, harness_proved=False, s
     changed = frozenset(p for p in paths if not re.fullmatch(
         r"reviews/worker_reports/(?:deep-lite|purchase-ui)-[a-z0-9-]+\.md", p
     ))
-    allowed = PURCHASE_LIVE_NONCOMMERCIAL | PURCHASE_LIVE_COMPANIONS
-    if status_readback_proved and {STATUS_READBACK_RUNTIME, *STATUS_READBACK_FILES} <= changed:
-        allowed |= STATUS_READBACK_PATHS
-    elif not changed & PURCHASE_LIVE_NONCOMMERCIAL:
+    if STATUS_READBACK_RUNTIME in changed:
+        # This specific substitution is exempt only as an isolated delta.
+        # Do not combine it with even ordinarily exempt semantic changes.
+        return not (status_readback_proved
+                    and {STATUS_READBACK_RUNTIME, *STATUS_READBACK_FILES} <= changed
+                    and changed <= STATUS_READBACK_PATHS | {
+                        "scripts/ci_validation_scope.py", "scripts/test_ci_validation_scope.py",
+                    })
+    if not changed & PURCHASE_LIVE_NONCOMMERCIAL:
         return True
+    allowed = PURCHASE_LIVE_NONCOMMERCIAL | PURCHASE_LIVE_COMPANIONS
     if ownership_proved:
         allowed |= {RESUME_OWNERSHIP}
     if harness_proved:
