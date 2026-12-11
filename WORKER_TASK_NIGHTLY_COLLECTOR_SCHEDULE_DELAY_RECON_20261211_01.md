@@ -1,0 +1,22 @@
+# ЧАТ 1 — диагностика задержек штатного ночного запуска
+Task ID: nightly-collector-schedule-delay-recon-20261211-01
+Repository: kentrap2011-hub/steam-kz-deals-2
+Base branch / source of truth: main
+Worker slot: ЧАТ 1 (НОВЫЙ физический чат)
+Mode: bounded RECON, report only.
+Работай только в указанном repo; при неправильном repo остановись.
+
+## Решение владельца
+2026-12-11 владелец: «Оставь только разобраться с задержками ночного запуска. Назначай». Из ранее предложенного scope исключены любые изменения поведения пустого сайта, 18-часового порога, stale/fallback, фильтра окончания скидок и UI. Только причина регулярной задержки ночного запуска и обоснованный вариант устранения. Не менять расписания или запускать production без отдельного согласия; это исследование, не разрешение на внедрение.
+
+## START and evidence
+Выполни CHAT_PROTOCOL START; relevant PROJECT_ROUTES/PROJECT_DECISIONS, daily_execution_contract, execution_ownership_contract; owner GitHub control plane. Read prior report-only #938 and acceptance #939 for 2026-12-10; no repeated commercial/semantic investigation. Current bounded facts: scheduled Steam KZ production shortlist last observed #48508087288 started 2026-12-10 08:48:10 UTC (12:48 Samara), completed source 08:53:54 UTC. As checked 2026-12-11 03:26 UTC (07:26 Samara) no new schedule run visible; expected local 01:00 daily preparation; don't assume that preparation clock equals actual collector cron. Earlier recent scheduled runs 48230710406 (Dec9 04:44 UTC), 48004596997 (Dec8 06:43 UTC), 47731643150 (Dec7 01:50 UTC), 47594150662 (Dec6 01:38 UTC). Latest visual 100 offers, 2 ended as of 03:26 UTC; source age over 18h, UI intentionally hides outdated available view. Latest Pages run 48623662267 successful. Do not repair UI, do not claim new cycle missing if it has since appeared.
+ 
+## Investigation
+1. Inspect actual current main collector workflow cron, timezone, recent relevant changes (bounded), active workflow status and exact trigger history. Compare intended 01:00 Europe/Samara preparation with actual cron and expected UTC schedule dates. Separate trigger creation delay/absence from runner queue, job startup, collector execution, concurrency cancel/skip, and downstream stages. Determine whether GitHub schedule service is late vs repository configuration or internal gates. Verify actual current Dec11 run if it exists. Compare recent representative days (bounded 7-14 days, not entire history) expected time, creation/start/end time and discrepancy. No broad logs without evidence.
+2. Check available official GitHub Actions schedule documentation / incident evidence when relevant; do not infer a provider incident or cause from missing API evidence. Identify any cron timezone/date mismatch, peak-minute load, disablement, branch/workflow prerequisites, concurrency or quota issue only with concrete evidence; distinguish unavailable telemetry from confirmed causes. Read-only evidence and bounded exact workflow/job refs. No testing live schedules, dispatch, token changes, source edits, retries, extra collection or automation.
+3. Recommend one minimal practical remediation only if justified; distinguish repository-fixable root cause from external schedule variability. If provider cannot guarantee timing, state that explicitly; alternatives require separate owner decision and canonical architecture preflight, no new watchdog/trigger/queue/recurring stage or control-plane transfer. Preserve all current UI, data, freshness rules, scoring, existing work reservations and workflows. No code change or production merge. 
+4. Work independent of CHAT 2 source PR #946; no overlapping files except own report. Registration #945 merged; #947 accepted. Don't alter registry, Board, other task or CURRENT_TASK on main. Report-only PR in own branch, no self-merge.
+
+## Deliverable
+reviews/worker_reports/nightly-collector-schedule-delay-recon-20261211-01.md, status complete/blocked/needs_user_decision. Exact current observations, schedule versus actual timing table (UTC and Samara), verified cause or explicit unknown, explain recurrence, report one bounded recommendation with expected effect/limitations, whether present cycle actually started, and exact links. Report-only no implementation, no additional QA, no UI change, no manual recovery/dispatch/schedule mutation. Director reviews result and asks owner separately for any new scope.

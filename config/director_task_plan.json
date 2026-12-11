@@ -2,7 +2,7 @@
   "schema_version": 1,
   "contract": "DIRECTOR-FORWARD-TASK-REGISTRY-V1",
   "source_board": "DIRECTOR_TASK_BOARD.md",
-  "last_curated_on": "2026-12-10",
+  "last_curated_on": "2026-12-11",
   "maintenance": "Director and task tooling must update this canonical forward registry together with the Board's forward sections. Publication validates current Board forward references and the Deep dependency map; historical accepted sections are not current state. Every changed item must receive its actual updated_at_utc timestamp (ISO UTC).",
   "items": [
     {
@@ -4585,7 +4585,7 @@
       "id": "purchase-v3-offer-content-explanation-ui-01",
       "title": "Понятный состав и объяснение вариантов покупки V3",
       "goal": "Показывать названия содержимого и объяснять баллы альтернатив, убрать лишнюю подпись актуальной личной оценки.",
-      "status": "active",
+      "status": "complete",
       "effort": "средняя",
       "effort_reason": "Привязка проверенных названий к offer inventory, объяснение альтернатив и UI регрессии.",
       "urgency": "высокая",
@@ -4598,9 +4598,9 @@
         "site-nightly-commercial-freshness-recovery-20261210-01"
       ],
       "blocker": "",
-      "updated_on": "2026-12-10",
-      "updated_at_utc": "2026-12-10T11:40:35Z",
-      "recent_completion": false
+      "updated_on": "2026-12-11",
+      "updated_at_utc": "2026-12-11T03:26:00Z",
+      "recent_completion": true
     },
     {
       "id": "bundle-member-priority-dossier-deep-lite-01",
@@ -4618,6 +4618,24 @@
       "blocker": "",
       "updated_on": "2026-12-10",
       "updated_at_utc": "2026-12-10T16:15:00Z",
+      "recent_completion": false
+    },
+    {
+      "id": "nightly-collector-schedule-delay-recon-20261211-01",
+      "title": "Диагностика задержек ночного запуска сборщика",
+      "goal": "Установить причину регулярных задержек штатного ночного запуска GitHub Actions и предложить минимальное решение без изменения сайта или расписаний.",
+      "status": "active",
+      "effort": "средняя",
+      "effort_reason": "Сверка расписания, времени запуска и этапов выполнения по нескольким последним штатным циклам.",
+      "urgency": "высокая",
+      "urgency_reason": "Задержки сбора приводят к превышению действующего срока актуальности коммерческих данных.",
+      "task_file": "WORKER_TASK_NIGHTLY_COLLECTOR_SCHEDULE_DELAY_RECON_20261211_01.md",
+      "worker_slot": "ЧАТ 1",
+      "order": null,
+      "depends_on": [],
+      "blocker": "",
+      "updated_on": "2026-12-11",
+      "updated_at_utc": "2026-12-11T03:26:00Z",
       "recent_completion": false
     }
   ]
