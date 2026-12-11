@@ -10,6 +10,7 @@ for attempt in 1 2 3; do
   git checkout -B main origin/main
   # The exact owner-authorized Dec 11 migration is a no-op on all other
   # snapshots/dates. It shares this existing serialized writer and FF push.
+  # The grant binds historical Taste/family inputs; live bundle evidence remains independent.
   expansion=$(python scripts/build_taste_steam_review_dossier_work.py --apply-authorized-bundle-expansion)
   printf '%s\n' "$expansion"
   if grep -Fq '"mode": "expanded_authorized_bundle_scope"' <<< "$expansion"; then
