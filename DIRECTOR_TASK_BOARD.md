@@ -5,6 +5,10 @@
 
 `DIRECTOR_HANDOFF_CURRENT.md` is the required compact entry point for the next Director chat. Do not reconstruct context by broadly scanning GitHub; read the handoff + current top Board state, then inspect only exact files needed for the user's current request.
 
+## НОВОЕ НАЗНАЧЕНИЕ — устранение конфликта расширения Dossier V3, 2026-12-11
+- **НОВЫЙ ЧАТ — ЧАТ 1**: `dossier-v3-one-time-bundle-expansion-source-drift-01` → `WORKER_TASK_DOSSIER_V3_ONE_TIME_BUNDLE_EXPANSION_SOURCE_DRIFT_01.md`. Владелец ответил «Да» на устранение ошибки Taste source и фактическое расширение с сохранением результатов. #953 merged, writer 48786463158 failed: one-time expansion cannot replace the original Taste source. 608 исходных игр, 40 принятых сегодня, 474 fresh, 589 дополнительных на проверенном срезе. RECON + bounded IMPLEMENT, без снятия защит, смены daily policy, расписаний, ручного production или новой очереди.
+- Предыдущий `site-deep-lite-statistics-dossier-layout-01` complete: #954 registration merged, #955 exact HEAD 27478fac9c79de4545592a23a0e69e77ea00a1ee, 11/11 CI success, merge c21b6f174a1cca1a4a2778454b5dbd5e0f8e6f7c. ЧАТ 1 освобождён перед назначением. #958 merged, живой результат 20 reuse/6 ready/2 out of scope, отдельная задача завершена; не менять unrelated registry entries здесь.
+
 ## НОВОЕ НАЗНАЧЕНИЕ — диагностика блокировок периода скидки Deep Lite, 2026-12-11
 - **НОВЫЙ ЧАТ — ЧАТ 2**: `deep-lite-sale-episode-unknown-recon-01` → `WORKER_TASK_DEEP_LITE_SALE_EPISODE_UNKNOWN_RECON_01.md`. Владелец ответил «Назначаем» на проверку 28 sale_episode_unknown (26 original_sale_continuity_unproved, 2 current_exact_app_sale_unproved), условий снятия и риска бессрочной блокировки. Только RECON и report-only PR; минимальная рекомендация без лишнего анализа. Никаких изменений кода, контрактов, состояния, расписаний, новых запросов или production/semantic.
 - ЧАТ 1: #954 registration accepted, #955 UI source PR открыт по последней проверке; независимый scope. #953 отдельное расширение Dossier, не пересекать.
