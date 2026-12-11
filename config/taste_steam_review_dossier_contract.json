@@ -114,7 +114,10 @@
       "prepared_for_date": "2026-12-11",
       "original_snapshot_id": "c2fc9da4c4185f3bd1107b2fe331f9437ce865262aae2a80081fb6a08f614bee",
       "original_manifest_blob_sha": "62b3d88e92354a9f2227b52dbef8f7aab9c9b56b",
-      "rule": "One additive transition from this exact unmarked snapshot only. Verify current typed bundle relevance, unchanged existing assignments and evidence bindings, no legacy progress, no inbox cleanup; preserve original RESUME pin and historical acceptance. Use existing serialized GitHub writer. All later daily snapshots retain the normal fixed-scope rule."
+      "original_input_commit": "1a9b75c3989a21d7833cd2d6155f0c972984b1d2",
+      "original_taste_queue_blob_sha": "a814830b159190234ed0415fdb0c3750457db663",
+      "original_family_graph_blob_sha": "f25f5be95e5f29b891d217b7afe441d0ef0d5919",
+      "rule": "One additive transition from this exact unmarked snapshot only. Use the exact original first-parent committed Taste queue and family graph at the pinned input commit (verify both Git blobs, original manifest blob and canonical Taste hash); independently verify current typed bundle relevance, unchanged existing assignments and evidence bindings, no legacy progress, no inbox cleanup; preserve original RESUME pin and historical acceptance. Use existing serialized GitHub writer. All later daily snapshots retain the normal fixed-scope rule."
     },
     "manual_run_now_rule": "consume_latest_prepared_daily_snapshot_without_on_demand_scope_refresh",
     "story_dlc_policy": {
