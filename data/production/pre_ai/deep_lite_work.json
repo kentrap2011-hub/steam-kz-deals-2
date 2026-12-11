@@ -1,6 +1,11 @@
 {
   "active": true,
-  "blocked": [],
+  "blocked": [
+    {
+      "appid": "2142160",
+      "reason": "immutable_existing_result_not_current_compatible"
+    }
+  ],
   "bundle_analysis_scope": {
     "appids": [
       "1004370",
@@ -1460,21 +1465,21 @@
   "contract": "DEEP-LITE-WORK-V1",
   "eligible_backfill_sha256": "09d3249613ee6f791859fe5ca4cab0d1dfc89b068cd783638b3ae0174e023431",
   "items": [],
-  "manual_manifest_id": "86cce6b935cf04eb433a80e9d22a91f328590bd70e0e0e221ac24c6b675179cc",
-  "manual_submission_path": "data/ai_inbox/deep_lite/results/batch_86cce6b935cf04eb433a80e9d22a91f328590bd70e0e0e221ac24c6b675179cc.json",
+  "manual_manifest_id": "09a628e8b84665ff25835ca69da809afbf0464edbe3298622f021363ded32168",
+  "manual_submission_path": "data/ai_inbox/deep_lite/results/batch_09a628e8b84665ff25835ca69da809afbf0464edbe3298622f021363ded32168.json",
   "mode": "production_active",
   "profile_pin": {
     "authority": "github_pre_semantic_immutable_live_profile",
     "contract": "PROGRESSIVE-PROFILE-PIN-V1",
-    "immutable_raw_url": "https://raw.githubusercontent.com/kentrap2011-hub/stopgame-ratings-data/be0504ea904fae9dcfb8d72f3b191fcce2bc8cc7/gaming_taste_live.json",
-    "pin_sha256": "2cce9bb7344c5572e1e8a33677df4aadad322d309851abf667dce086c9f15388",
+    "immutable_raw_url": "https://raw.githubusercontent.com/kentrap2011-hub/stopgame-ratings-data/2878f2113b667ad652b8924df5594548c7f3abaa/gaming_taste_live.json",
+    "pin_sha256": "8b6ef8b29cf73961d8b6a5fa8120f9bd012dba1e614ae997539d7ab8c6966b7e",
     "profile_identity": {
       "blob_sha": "6115c1462d72b381d1b671511021505f6abfee48",
       "bytes": 328711,
       "content_sha256": "09f1d1a016c1fef4e777b25f0553b197d727e9ddc2015632da4813e4fdac5cc3",
       "path": "gaming_taste_live.json",
       "repository": "kentrap2011-hub/stopgame-ratings-data",
-      "resolved_commit_sha": "be0504ea904fae9dcfb8d72f3b191fcce2bc8cc7"
+      "resolved_commit_sha": "2878f2113b667ad652b8924df5594548c7f3abaa"
     },
     "schema_version": 1
   },
@@ -6089,5 +6094,5 @@
     "taste_model_version": "taste-v3",
     "taste_semantics_sha256": "0dbcc4c167a995bf6505b4e1e361e38103c5eacb254a308b4ba6d5ae13eb2828"
   },
-  "source_work_sha256": "bfdbecb896af2f9a0424f7d699307758c3749ae4f26a76c5a52b163c0dcee80c"
+  "source_work_sha256": "288107fa465ad98046306ba0f06e797fc99e5288b90dfc4fb8b67b695f357163"
 }
