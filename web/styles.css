@@ -33,3 +33,13 @@
 .dossier-progress-summary b{font-size:26px;line-height:1.1;font-variant-numeric:tabular-nums}
 .dossier-progress-summary small{font-size:13px;font-weight:700;color:var(--muted)}
 @media(max-width:430px){.dossier-progress-row{font-size:11px}.dossier-progress-summary>div{padding:8px}}
+
+/* Deep Lite shares the Dossier progress layout; only its own outcome tones and secondary metrics are added. */
+.dossier-tone-deep_lite_fit_count,.dossier-tone-deep_lite_completed_count{background:#368457}
+.dossier-tone-deep_lite_not_fit_count{background:#75414a}
+.dossier-tone-deep_lite_remaining_count{background:#727b89}
+.statistics-stage-deep_lite .dossier-progress-row span,.statistics-stage-deep_lite .dossier-progress-summary b{overflow-wrap:anywhere}
+.deep-lite-progress-details{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:10px}
+.deep-lite-progress-detail{min-width:0;background:var(--card2);border-radius:9px;padding:8px;display:flex;flex-direction:column;gap:4px}
+.deep-lite-progress-detail span{font-size:11px;line-height:1.2;color:var(--muted);overflow-wrap:anywhere}
+.deep-lite-progress-detail b{font-size:15px;line-height:1.2;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
