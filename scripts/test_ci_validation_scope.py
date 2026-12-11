@@ -189,6 +189,30 @@ class PurchaseLiveScopeTests(unittest.TestCase):
                        "scripts/build_site_status.py", "web/progressive-personalization-ui.js"]):
             self.assertFalse(scope.full_purchase_live(paths), paths)
 
+    def test_deep_lite_statistics_layout_omits_only_live_commercial_audit(self):
+        # Actual #955 UI delta plus this bounded CI-routing correction.
+        paths = [
+            "reviews/worker_reports/site-deep-lite-statistics-dossier-layout-01.md",
+            "web/app.js", "web/index.html", "web/progressive-personalization-ui.js",
+            "web/progressive-personalization-ui.test.js",
+            "web/site-design-browser.test.js", "web/styles.css",
+        ]
+        self.assertFalse(scope.full_purchase_live(paths))
+        self.assertFalse(scope.full_purchase_live(paths + [
+            "scripts/ci_validation_scope.py", "scripts/test_ci_validation_scope.py"]))
+        self.assertFalse(scope.full_purchase_live(["web/styles.css"]))
+        self.assertTrue(scope.full_purchase_live(paths[:1]))
+        self.assertTrue(scope.full_purchase_live(["scripts/ci_validation_scope.py",
+                                                  "scripts/test_ci_validation_scope.py"]))
+        for extra in ("scripts/build_final_visual_payload.py",
+                      "scripts/purchase_v3_publication.py",
+                      "scripts/test_purchase_v3_real_response_parity.py",
+                      "config/execution_ownership_contract.json",
+                      "web/unknown.js", "reviews/worker_reports/unrelated.md",
+                      "data/production/visual/current.json"):
+            with self.subTest(extra=extra):
+                self.assertTrue(scope.full_purchase_live(paths + [extra]))
+
     def test_collector_projector_and_unknown_keep_full(self):
         for path in ("scripts/collect_commercial_snapshot_v3.py",
                      "scripts/build_pre_ai_store_snapshot.py", "scripts/build_pre_ai_fx_snapshot.py",
