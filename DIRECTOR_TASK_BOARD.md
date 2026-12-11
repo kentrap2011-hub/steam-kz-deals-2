@@ -5,6 +5,10 @@
 
 `DIRECTOR_HANDOFF_CURRENT.md` is the required compact entry point for the next Director chat. Do not reconstruct context by broadly scanning GitHub; read the handoff + current top Board state, then inspect only exact files needed for the user's current request.
 
+## НОВОЕ НАЗНАЧЕНИЕ — статистика Deep Lite в стиле Dossier V3, 2026-12-11
+- **НОВЫЙ ЧАТ — ЧАТ 1**: `site-deep-lite-statistics-dossier-layout-01` → `WORKER_TASK_SITE_DEEP_LITE_STATISTICS_DOSSIER_LAYOUT_01.md`. Владелец ответил «Да» на оформление блока Deep Lite по образцу Dossier: отдельный общий счётчик, полоса прогресса, легенда и карточки разобрано/осталось, компактные дополнительные показатели. Только UI, существующие значения/семантика/источники, без новых полей, расчётов producer, изменения публикации или расписаний.
+- Предыдущий `site-v3-deep-lite-statistics-publication-regression-01` complete: #951 и #952 merged, exact source HEAD bcbfa902625e75fb1e82adb59d740919c88729b7, 4/4 CI success, merge 5fef21f0dc264378db532fefa305a544f4945e39; владелец подтвердил появление статистики на сайте. Долговременная устойчивость ещё не измерена. ЧАТ 1 освобождён перед новым назначением. #953 отдельный scope.
+
 ## НОВОЕ НАЗНАЧЕНИЕ — повторный сбой статистики Dossier V3 и Deep Lite, 2026-12-11
 - **НОВЫЙ ЧАТ — ЧАТ 1**: `site-v3-deep-lite-statistics-publication-regression-01` → `WORKER_TASK_SITE_V3_DEEP_LITE_STATISTICS_PUBLICATION_REGRESSION_01.md`. Владелец ответил «Да» на диагностику и устранение причины исчезновения статистики (скриншот 11.12, оба раздела с прочерками). RECON + bounded IMPLEMENT только доказанного дефекта существующей цепочки status/visual/Pages; не менять расписания, оценки, semantic state, коммерческую свежесть или guards. Не запускать вручную production/deploy; новые полномочия отдельно. #549 ранее merged, не дублировать; проверять актуальный live readback и точные источники.
 - Предыдущий ЧАТ 1 сдал report-only #949 (финальная сдача освобождает номер; принятие отчёта отдельно). #946 merged; старые записи registry не являются фактом занятости. Не менять их в этом назначении.
