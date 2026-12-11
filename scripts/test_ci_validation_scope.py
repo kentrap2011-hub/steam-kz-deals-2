@@ -209,6 +209,41 @@ class PurchaseLiveScopeTests(unittest.TestCase):
         self.assertFalse(scope.full_purchase_live(paths, ownership_proved=True, harness_proved=True))
         self.assertTrue(scope.full_purchase_live([scope.PURCHASE_PARITY_HARNESS], harness_proved=True))
 
+    def test_status_readback_requires_exact_noncommercial_proof(self):
+        paths = sorted(scope.STATUS_READBACK_PATHS) + [
+            "scripts/ci_validation_scope.py", "scripts/test_ci_validation_scope.py"]
+        self.assertTrue(scope.full_purchase_live(paths))
+        self.assertFalse(scope.full_purchase_live(paths, status_readback_proved=True))
+        for path in ("scripts/purchase_v3_publication.py",
+                     "scripts/build_final_visual_payload.py",
+                     "scripts/collect_commercial_snapshot_v3.py",
+                     "scripts/build_site_status.py",
+                     "config/purchase_offer_model_v3_shadow.json", "unknown.py"):
+            self.assertTrue(scope.full_purchase_live(paths + [path], status_readback_proved=True))
+        self.assertTrue(scope.full_purchase_live([scope.STATUS_READBACK_RUNTIME],
+                                                status_readback_proved=True))
+        before = b"prefix\n" + scope.STATUS_READBACK_BEFORE + b"\nsuffix\n"
+        after = before.replace(scope.STATUS_READBACK_BEFORE, scope.STATUS_READBACK_AFTER)
+        self.assertTrue(scope.exact_status_readback_workflow(before, after))
+        self.assertFalse(scope.exact_status_readback_workflow(before, after + b"changed"))
+        self.assertFalse(scope.exact_status_readback_workflow(before, after.replace(b"prefix", b"other")))
+        def read(args, **kwargs):
+            key = args[-1]
+            if key == "HEAD^1:" + scope.STATUS_READBACK_RUNTIME:
+                return before
+            if key == "HEAD:" + scope.STATUS_READBACK_RUNTIME:
+                return after
+            return scope.STATUS_READBACK_FILES[key.split(":", 1)[1]] + "\n"
+        with patch.object(scope.subprocess, "check_output", side_effect=read):
+            self.assertTrue(scope.status_readback_proof(paths))
+            self.assertFalse(scope.status_readback_proof([scope.STATUS_READBACK_RUNTIME]))
+        def altered(args, **kwargs):
+            if args[-1] == "HEAD:" + scope.STATUS_READBACK_HELPER:
+                return "0" * 40 + "\n"
+            return read(args, **kwargs)
+        with patch.object(scope.subprocess, "check_output", side_effect=altered):
+            self.assertFalse(scope.status_readback_proof(paths))
+
     def test_missing_diff_or_proof_fails_closed(self):
         with patch.object(scope, "purchase_checked_out_paths", return_value=[]):
             self.assertTrue(scope.purchase_live_scope())
