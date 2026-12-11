@@ -195,8 +195,10 @@ def legacy_compatible(doc, expected, scope):
 
 def validate_evidence(doc, scope, sale):
     """Validate complete discovery, bundle accounting and bound owner/sale evidence."""
-    from purchase_v3_shared_collection import compact_sale_snapshot
+    from purchase_v3_shared_collection import compact_sale_snapshot, validate_member_metadata
     public,personal,metrics=doc['public'],doc['personal'],doc['metrics']
+    validate_member_metadata(public, personal, model.load(OWNER),
+        model.load(ROOT/'config/mailing_policy.json')['visible_paid_publication'])
     rows=public['public_offer_observations']
     keys=[row['id'] for row in rows]+public['missing_offer_ids']
     bundles={row['id'] for row in rows if row['id'].startswith('Bundle_')}
@@ -224,6 +226,27 @@ def validate_evidence(doc, scope, sale):
         raise ValueError('incomplete sale series')
 
 
+# Exact additive member-metadata upgrade. Old commercial bytes remain usable
+# at their original clock; they do not acquire any new type evidence.
+MEMBER_METADATA_PREDECESSORS = {
+    'scripts/purchase_v3_shared_collection.py': ('4f8fc860474de93c1257720cda5eb8704b0b6a62914ccc2806438c7d66dd63fd', '2700a5721c7d177486ebaf4d092ab4b64b492451b1baad9a283495bdb7f03787'),
+    'scripts/collect_commercial_snapshot_v3.py': ('be8ab27c4a976bf09c8e6625c8493bd89f12215ee91dd571a3876cc16069aa2d', '1c395f0dc1442baed1441abcf17f1277f82b5118efc99ea3a7715945a482a8d9'),
+}
+
+
+def member_metadata_collector_compatible(path, prior, expected):
+    return MEMBER_METADATA_PREDECESSORS.get(path) == (prior, expected)
+
+
+def member_metadata_compatible_bindings(doc, expected):
+    if 'analysis_member_metadata' in (doc.get('personal') or {}):
+        return expected
+    prior = doc.get('bindings') or {}
+    return {path: prior[path] if path in prior and
+            member_metadata_collector_compatible(path, prior[path], value) else value
+            for path, value in expected.items()}
+
+
 def usable(doc, source, now):
     """One read-only gate for reuse, full rebuild, and partial retention."""
     try:
@@ -233,14 +256,15 @@ def usable(doc, source, now):
             return False
         if doc.get('schema_version')==3:
             from collect_commercial_snapshot_v3 import validate_bound_projection, consolidated_bindings
-            if not fresh(doc,source,now,consolidated_bindings()):
+            if not fresh(doc,source,now,member_metadata_compatible_bindings(doc, consolidated_bindings())):
                 return False
             validate_bound_projection(doc,scope,now)
         elif doc.get('schema_version')==2:
             if 'projection_manifest' in doc:
                 return False
             if (doc.get('scope')!=scope or not (fresh(doc,source,now,expected)
-                    or fresh(doc,source,now,compatible_savings_collection(doc,expected)))):
+                    or fresh(doc,source,now,compatible_savings_collection(doc,expected))
+                    or fresh(doc,source,now,member_metadata_compatible_bindings(doc,expected)))):
                 return False
         elif doc.get('schema_version')==1:
             if 'projection_manifest' in doc:
@@ -752,7 +776,7 @@ def bundle_scope_predecessor_compatible(prior,expected):
             elif path==pub_path:
                 if hashlib.sha256(git_bytes('show',BUNDLE_SCOPE_PREDECESSOR+':'+path)).hexdigest()!=sha:
                     return False
-            elif expected[path]!=sha:
+            elif expected[path]!=sha and not member_metadata_collector_compatible(path,sha,expected[path]):
                 return False
         old=git_bytes('show',BUNDLE_SCOPE_PREDECESSOR+':'+pub_path).decode()
         new=Path(__file__).read_text(encoding='utf-8')
@@ -821,7 +845,8 @@ def recover_registered_legacy_view(ready,previous,now):
                             'scripts/project_purchase_model_v3_site_preview.py') and old_bindings[path]!=current_bindings[path]:
                 if not ((path == SAVINGS_COLLECTOR and old_bindings[path] == previous_savings_collector_digest())
                         or (path == BUNDLE_SCOPE_MODEL_PATH and bundle_scope_model_compatible(
-                            old_bindings[path],current_bindings[path]))):
+                            old_bindings[path],current_bindings[path]))
+                        or member_metadata_collector_compatible(path,old_bindings[path],current_bindings[path])):
                     return False
         # The shared personal extraction preserves the original exact component
         # implementations and policy. Bind the new sources on future carry.
@@ -883,6 +908,7 @@ def display_compatible_bindings(prior, expected):
     if any(prior.get(k) != v for k,v in DISPLAY_PREDECESSOR_BINDINGS.items()):
         return False
     if any(expected[k] != v and not (k==BUNDLE_SCOPE_MODEL_PATH and bundle_scope_model_compatible(v,expected[k]))
+           and not member_metadata_collector_compatible(k,v,expected[k])
            for k,v in prior.items() if k not in DISPLAY_PREDECESSOR_BINDINGS):
         return False
     if git_blob(ROOT/'scripts/project_purchase_model_v3_site_preview.py') != ARCHIVE_COMPATIBLE_PROJECTOR_BLOB:

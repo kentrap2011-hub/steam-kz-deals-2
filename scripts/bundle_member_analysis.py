@@ -12,7 +12,7 @@ import subprocess
 import purchase_offer_model_v3_shadow as model
 
 
-def typed_games(metadata, fixed):
+def typed_games(metadata, fixed, member_metadata=None):
     facts = {}
 
     def add(appid, kind, title, description=None):
@@ -40,6 +40,11 @@ def typed_games(metadata, fixed):
         for member in members:
             if member.get("source") == "IStoreBrowseService/GetItems":
                 add(str(member.get("appid")), member.get("app_type"), member.get("title"))
+
+    for aid, row in (member_metadata or {}).items():
+        if (isinstance(row, dict) and row.get('appid') == aid
+                and row.get('source') == 'IStoreBrowseService/GetItems'):
+            add(aid, row.get('app_type'), row.get('title'), row.get('short_description'))
 
     out = {}
     for appid, rows in facts.items():
@@ -103,7 +108,8 @@ def current_scope(now=None):
         metadata = model.load(pub.PRE / "content_metadata.json")
         fixed = model.load(pub.PRE / "fixed_package_options.json")
         policy = model.load(pub.ROOT / "config/mailing_policy.json")["visible_paid_publication"]
-        members = select_members(offers, typed_games(metadata, fixed), owner, policy, now)
+        members = select_members(offers, typed_games(metadata, fixed,
+            doc['personal'].get('analysis_member_metadata')), owner, policy, now)
         # One validated commercial collection, one common observation boundary.
         # Preserve offer-specific expiry. Record empty valid scope explicitly.
         for member in members.values():

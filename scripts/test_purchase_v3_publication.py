@@ -310,6 +310,57 @@ class PublicationTest(unittest.TestCase):
                 ('offer_id','score','components','route_comparison_score','content_inventory','uncertainty')},ensure_ascii=False))
         self.assertTrue(all(card['route_comparison_score']>x['route_comparison_score'] for x in actual_alts.values()))
 
+    def test_member_type_collection_exact_missing_only_and_fail_closed(self):
+        from purchase_v3_shared_collection import SharedFetch, collect_member_metadata, validate_member_metadata
+        from bundle_member_analysis import typed_games, select_members
+        from unittest.mock import Mock
+        from purchase_ownership_evidence_v3 import shadow_ownership
+        owner_doc=m.load(p.OWNER)
+        owner=shadow_ownership(owner_doc)
+        policy=m.load(p.ROOT/'config/mailing_policy.json')['visible_paid_publication']
+        public={'country_code':'KZ','status':'public_discovery_only',
+                'observed_at_utc':self.now.isoformat(),
+                'public_offer_observations':[{'id':'Sub_99999991','title':'Set',
+                    'status':'public_observation_only','pricing_mode':'fixed_sub',
+                    'membership_requires_review':False,'public_final_kzt':100,
+                    'discount_percent':90,'entitlement_ids':['99999901','99999902','99999903','99999904','99999905','99999906'],
+                    'observed_at_utc':self.now.isoformat()}],
+                'missing_offer_ids':[]}
+        personal={'country_code':'KZ','status':'current_conditional_ownership_scenario_only',
+                  'ownership_observed_date':owner['observed_date'],
+                  'observed_at_utc':self.now.isoformat(),'rows':[]}
+        responses=[{'id':99999902,'name':'Bundle game','type':0,'basic_info':{'short_description':'Game description'}},
+                   {'id':99999903,'name':'Soundtrack','type':11},
+                   {'id':99999904,'name':'DLC','type':4},
+                   {'id':99999905,'name':'Unavailable','success':2}]
+        fetch=Mock(return_value=responses)
+        cache=SharedFetch(fetch)
+        cache.cache[('appid',99999901)]={'id':99999901,'name':'Cached game'}
+        result=collect_member_metadata(public,personal,owner_doc,cache,policy)
+        fetch.assert_called_once_with([{'appid':i} for i in range(99999902,99999907)])
+        self.assertEqual(set(result),{'99999901','99999902','99999903','99999904'})
+        personal['analysis_member_metadata']=result
+        validate_member_metadata(public,personal,owner_doc,policy)
+        self.assertEqual(set(typed_games({}, {}, result)),{'99999901','99999902'})
+        offers,_,_=m.combined_current_offers(public,personal,{},self.now,owner)
+        members=select_members(offers,typed_games({}, {}, result),owner,policy,self.now)
+        self.assertEqual(set(members),{'99999901','99999902'})
+        # The exact prior omission is cached; no second lookup in this cycle.
+        self.assertEqual(collect_member_metadata(public,personal,owner_doc,cache,policy),result)
+        self.assertEqual(fetch.call_count,1)
+        self.assertEqual(cache.requests['analysis_member_metadata'],1)
+        wrong=deepcopy(personal)
+        wrong['analysis_member_metadata']['99999907']=dict(result['99999902'],appid='99999907')
+        with self.assertRaises(ValueError):
+            validate_member_metadata(public,wrong,owner_doc,policy)
+        conflict={'entries':{'App_99999902':{'key':'App_99999902','steam_id':'99999902',
+            'entity_kind':'app','metadata_source':'IStoreBrowseService/GetItems','store_name':'Bundle game','app_type':'dlc'}}}
+        self.assertNotIn('99999902',typed_games(conflict,{},result))
+        # Optional lookup failure does not alter current offers or guess types.
+        unavailable=SharedFetch(Mock(side_effect=OSError('offline')))
+        self.assertEqual(collect_member_metadata(public,personal,owner_doc,unavailable,policy),{})
+        self.assertEqual(m.combined_current_offers(public,personal,{},self.now,owner)[0],offers)
+
     def test_exact_member_display_identity_and_conflicts(self):
         from project_purchase_model_v3_site_preview import exact_member_names,display_inventory
         meta={'entries':{

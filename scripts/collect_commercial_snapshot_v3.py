@@ -167,7 +167,7 @@ def validate_bound_projection(doc, scope, now, *, paths=None, require_reusable=F
     manifest = doc['projection_manifest']
     if (doc.get('schema_version') != 3 or doc.get('scope') != scope
             or doc.get('source_mailing_updated_at_utc') != scope['source']
-            or doc.get('bindings') != consolidated_bindings()
+            or doc.get('bindings') != pub.member_metadata_compatible_bindings(doc, consolidated_bindings())
             or manifest['schema_version'] != 1 or manifest['request'] != REQUEST
             or manifest['v3_evidence_sha256'] != v3_evidence_digest(doc)
             or manifest['sha256'] != canonical_digest({k: v for k, v in manifest.items() if k != 'sha256'})
@@ -225,6 +225,12 @@ def validate_bound_projection(doc, scope, now, *, paths=None, require_reusable=F
     if any(facts['App_'+str(x)] is None for x in scope['appids']):
         raise ValueError('missing source App evidence')
     if doc['status'] == 'complete':
+        from purchase_v3_shared_collection import validate_member_metadata
+        validate_member_metadata(doc['public'], doc['personal'], pub.model.load(pub.OWNER),
+            pub.model.load(pub.ROOT/'config/mailing_policy.json')['visible_paid_publication'])
+        for aid in doc['personal'].get('analysis_member_metadata', {}):
+            if not facts.get('App_'+aid):
+                raise ValueError('unbound member metadata App')
         for row in doc['public']['public_offer_observations']:
             if not facts.get(row['id']):
                 raise ValueError('unbound returned V3 offer')
