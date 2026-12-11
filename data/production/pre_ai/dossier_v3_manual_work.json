@@ -1,19 +1,3750 @@
 {
   "schema": "DOSSIER-V3-MANUAL-WORK-V1",
   "owner": "github_control_plane",
-  "source_manifest_blob_sha": "62b3d88e92354a9f2227b52dbef8f7aab9c9b56b",
-  "snapshot_id": "c2fc9da4c4185f3bd1107b2fe331f9437ce865262aae2a80081fb6a08f614bee",
+  "source_manifest_blob_sha": "b17d2fa2e310807b203e7db468cdf3d5c90fb6fd",
+  "snapshot_id": "89aa38f3f22e0f0080f58029e893b4b53da3d2fe8c48b2932ba181d1f7cb46d4",
   "status": "work_required",
-  "source_required_count": 608,
-  "work_count": 94,
+  "source_required_count": 1197,
+  "work_count": 678,
   "counts": {
-    "accepted_current_snapshot": 40,
-    "fresh_v3": 474,
-    "missing_dossier": 81,
-    "refresh_required": 13
+    "fresh_v3": 519,
+    "missing_dossier": 657,
+    "refresh_required": 21
   },
-  "external_eligibility_sha256": "4eac19bdf7cfe2d91bad45179bfdecc3f1b3d2f18d355545c108ad82e7a9d2f9",
+  "external_eligibility_sha256": "3d3f170bc553897cece61bc272f41fb425b614ee7b84ec45f7758f2bdc4bbfa5",
   "ordered_items": [
+    {
+      "appid": "336610",
+      "title": "Outcast 1.1",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "346010",
+      "title": "Besiege",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "388410",
+      "title": "Darksiders II Deathinitive Edition",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "39500",
+      "title": "Gothic 3 Classic",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "39510",
+      "title": "Gothic II: Gold Edition",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "39680",
+      "title": "The Guild II Renaissance",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "409710",
+      "title": "BioShock: Legacy Edition",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "411300",
+      "title": "ELEX",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "438490",
+      "title": "GOD EATER 2 Rage Burst",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "443810",
+      "title": "This Is the Police",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "448510",
+      "title": "Overcooked",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "48700",
+      "title": "Mount & Blade: Warband",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "48720",
+      "title": "Mount & Blade: With Fire & Sword",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "489630",
+      "title": "Warhammer 40,000: Gladius - Relics of War",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "548090",
+      "title": "Alone in the Dark 1",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "585420",
+      "title": "Trailmakers",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "606280",
+      "title": "Darksiders III",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "610370",
+      "title": "Desperados III",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "617290",
+      "title": "Remnant: From the Ashes",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "65540",
+      "title": "Gothic 1 Classic",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "692850",
+      "title": "Bloodstained: Ritual of the Night",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "710920",
+      "title": "Darksiders Genesis",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "746580",
+      "title": "HARDCORE MECHA",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "756800",
+      "title": "Contraband Police",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "7670",
+      "title": "BioShock™ (2007)",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "785740",
+      "title": "This Is the Police 2",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "803330",
+      "title": "Destroy All Humans!",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "817540",
+      "title": "SpellForce 3 Soul Harvest",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "8850",
+      "title": "BioShock® 2",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "8870",
+      "title": "BioShock Infinite: Legacy Edition",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "899440",
+      "title": "GOD EATER 3",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "942970",
+      "title": "Unheard - Voices of Crime",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "969990",
+      "title": "SpongeBob SquarePants: Battle for Bikini Bottom - Rehydrated",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1510",
+      "title": "Uplink",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "2500",
+      "title": "Shadowgrounds",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "3170",
+      "title": "King's Bounty: Armored Princess",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "4520",
+      "title": "Full Spectrum Warrior",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "4530",
+      "title": "Full Spectrum Warrior: Ten Hammers",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "7520",
+      "title": "Two Worlds II HD",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "7530",
+      "title": "Two Worlds II Castle Defense",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "7860",
+      "title": "NecroVision",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "9710",
+      "title": "Desperados 2: Cooper's Revenge",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "9800",
+      "title": "Death to Spies",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "11040",
+      "title": "Sherlock Holmes - Nemesis",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "11140",
+      "title": "Sherlock Holmes: The Awakened (2008)",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "11150",
+      "title": "Sherlock Holmes: The Silver Earring",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "11180",
+      "title": "Sherlock Holmes: The Mystery of the Persian Carpet",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "11200",
+      "title": "Shadowgrounds Survivor",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "11250",
+      "title": "Pacific Storm",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "11260",
+      "title": "Pacific Storm Allies",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "18470",
+      "title": "Helldorado",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "23450",
+      "title": "Grand Ages: Rome",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "23455",
+      "title": "Grand Ages: Rome - Reign of Augustus",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "39520",
+      "title": "The Guild Gold Edition",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "39650",
+      "title": "The Guild II",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "39660",
+      "title": "The Guild II - Pirates of the European Seas",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "39690",
+      "title": "ArcaniA",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "40950",
+      "title": "Stronghold HD (2012)",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "40980",
+      "title": "Stronghold Legends: Steam Edition",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "46250",
+      "title": "NecroVisioN: Lost Company",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "46270",
+      "title": "Star Wolves",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "46290",
+      "title": "Theatre of War",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "46340",
+      "title": "Theatre of War 2: Africa 1943",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "46350",
+      "title": "Real Warfare 1242",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "46360",
+      "title": "Theatre of War 2: Kursk 1943",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "46370",
+      "title": "Rig'n'Roll",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "46380",
+      "title": "Reign: Conflict of Nations",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "46490",
+      "title": "Still Life 2",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "46550",
+      "title": "Post Mortem",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "57620",
+      "title": "Patrician IV",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "63910",
+      "title": "King's Bounty: Crossworlds",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "63960",
+      "title": "Theatre of War 3: Korea",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "65600",
+      "title": "Gothic 3: Forsaken Gods Enhanced Edition",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "65610",
+      "title": "ArcaniA: Fall of Setarrif",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "200960",
+      "title": "Geneforge 1",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "200980",
+      "title": "Geneforge 2",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "200990",
+      "title": "Geneforge 3",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "201000",
+      "title": "Geneforge 4: Rebellion",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "201010",
+      "title": "Geneforge 5: Overthrow",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "202750",
+      "title": "Alan Wake's American Nightmare",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "202860",
+      "title": "Real Warfare 2: Northern Crusades",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "203350",
+      "title": "King's Bounty: Warriors of the North",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "204450",
+      "title": "Call of Juarez: Gunslinger",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "205610",
+      "title": "Port Royale 3",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "221830",
+      "title": "The Book of Unwritten Tales: The Critter Chronicles",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "223470",
+      "title": "POSTAL 2",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "229890",
+      "title": "Joe Danger",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "230700",
+      "title": "La-Mulana",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "240440",
+      "title": "Quadrilateral Cowboy",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "242110",
+      "title": "Joe Danger 2: The Movie",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "250760",
+      "title": "Shovel Knight: Treasure Trove",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "259170",
+      "title": "Alone in the Dark (2008)",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "259190",
+      "title": "Alone in the Dark: The New Nightmare",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "269790",
+      "title": "DreadOut",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "275060",
+      "title": "Alone in the Dark: Illumination™",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "279940",
+      "title": "The Book of Unwritten Tales 2",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "289200",
+      "title": "Ascension to the Throne",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "289340",
+      "title": "Freight Tycoon Inc.",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "289360",
+      "title": "Konung 2",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "289380",
+      "title": "Konung 3: Ties of the Dynasty",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "289520",
+      "title": "King's Bounty: Dark Side",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "292160",
+      "title": "UFO: Aftermath",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "296710",
+      "title": "Monstrum",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "296830",
+      "title": "Lucius II",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "330580",
+      "title": "Shark Attack Deathmatch 2",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "336240",
+      "title": "Typoman",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "338320",
+      "title": "Pixel Heroes: Byte & Magic",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "346500",
+      "title": "Road Scars: Origins",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "364230",
+      "title": "Lucius Demake",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "368430",
+      "title": "Through the Woods",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "374030",
+      "title": "Virginia",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "394160",
+      "title": "ARCADE GAME SERIES: PAC-MAN",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "396480",
+      "title": "Battlevoid: Harbinger",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "400630",
+      "title": "Wuppo: Definitive Edition",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "401680",
+      "title": "POSTAL Redux",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "402040",
+      "title": "The Guest",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "403400",
+      "title": "ARCADE GAME SERIES: DIG DUG",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "403430",
+      "title": "ARCADE GAME SERIES: GALAGA",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "405640",
+      "title": "Pony Island",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "406720",
+      "title": "Alekhine's Gun",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "407130",
+      "title": "Tank Mechanic Simulator",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "408410",
+      "title": "X-Morph: Defense",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "409720",
+      "title": "BioShock 2: Legacy Edition",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "412770",
+      "title": "Boogeyman",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "416590",
+      "title": "Emily Wants To Play",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "425210",
+      "title": "Shadwen",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "457140",
+      "title": "Oxygen Not Included",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "462640",
+      "title": "Surf World Series",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "477160",
+      "title": "Human Fall Flat",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "501790",
+      "title": "Unforeseen Incidents",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "503400",
+      "title": "Four Last Things",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "503450",
+      "title": "Space Rangers: Quest",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "510420",
+      "title": "The Hex",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "513290",
+      "title": "Lucius III",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "515960",
+      "title": "Martha Is Dead",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "523650",
+      "title": "Lust for Darkness",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "546090",
+      "title": "Trip to Vinelands",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "548890",
+      "title": "Alone in the Dark 2",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "548900",
+      "title": "Alone in the Dark 3",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "553540",
+      "title": "Phantom Brigade",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "562360",
+      "title": "Planes, Bullets and Vodka",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "562620",
+      "title": "Robonauts",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "581300",
+      "title": "Black Mirror",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "606160",
+      "title": "ROUTINE",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "617480",
+      "title": "Tower of Time",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "628060",
+      "title": "Romance of the Three Kingdoms X with Power Up Kit",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "628080",
+      "title": "Romance of the Three Kingdoms XII with Power Up Kit",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "633060",
+      "title": "Orwell: Ignorance is Strength",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "636150",
+      "title": "Cyberhunt",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "658590",
+      "title": "She and the Light Bearer",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "671970",
+      "title": "Junkyard Simulator",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "682990",
+      "title": "Drug Dealer Simulator",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "684680",
+      "title": "Polygoneer",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "688740",
+      "title": "Fractured Minds",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "698640",
+      "title": "Deep Sky Derelicts",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "701470",
+      "title": "TTV2",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "707030",
+      "title": "POSTAL 4: No Regerts",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "716630",
+      "title": "Battlevoid: Sector Siege",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "730430",
+      "title": "This Is the President",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "733800",
+      "title": "Frosty Nights",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "736190",
+      "title": "Chinese Parents",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "736850",
+      "title": "We. The Revolution",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "739080",
+      "title": "9 Monkeys of Shaolin",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "740410",
+      "title": "Puzzle Chambers",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "741510",
+      "title": "The Hong Kong Massacre",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "743380",
+      "title": "Split - manipulate time, make clones and solve cyber puzzles from the future!",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "743450",
+      "title": "Monster Prom",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "747340",
+      "title": "Unforgiving - A Northern Hymn",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "753220",
+      "title": "Mhakna Gramura and Fairy Bell",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "770490",
+      "title": "Death in the Water",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "774291",
+      "title": "Last Man Sitting",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "790740",
+      "title": "Tick Tock: A Tale for Two",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "811320",
+      "title": "Jupiter Hell",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "814360",
+      "title": "Mythic Ocean",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "824270",
+      "title": "KovaaK's",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "827610",
+      "title": "Dead End Job",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "866140",
+      "title": "Arise: A Simple Story",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "878180",
+      "title": "Hyper Simon X",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "885810",
+      "title": "The Witch's House MV",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "900010",
+      "title": "Meeple Station",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "900040",
+      "title": "ELEX II",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "910830",
+      "title": "Rebel Galaxy Outlaw",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "914010",
+      "title": "Train Station Renovation",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "946030",
+      "title": "Axiom Verge 2",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "946770",
+      "title": "Scheming Through The Zombie Apocalypse Ep2: Caged",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "951430",
+      "title": "Dead Age 2: The Zombie Survival RPG",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "951620",
+      "title": "Bygone Dreams",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "952070",
+      "title": "RESIDENT EVIL RESISTANCE",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "958520",
+      "title": "33 Immortals",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "963280",
+      "title": "Talk to Strangers",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "970960",
+      "title": "Rebel Cops",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "991170",
+      "title": "Barn Finders",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "995680",
+      "title": "Truck Mechanic: Dangerous Paths",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1004370",
+      "title": "Paper Cut Mansion",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1011590",
+      "title": "Night is Coming",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1013140",
+      "title": "Outcast - A New Beginning",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1025410",
+      "title": "Metamorphosis",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1028310",
+      "title": "BOOK OF HOURS",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1032670",
+      "title": "FOCUS on YOU",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1057180",
+      "title": "Border Officer",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1057600",
+      "title": "Booze Masters: Freezing Moonshine",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1080010",
+      "title": "Witchtastic",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1083190",
+      "title": "Disc Creatures",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1094540",
+      "title": "Smelter",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1105330",
+      "title": "Dark Moon",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1113010",
+      "title": "Chornobyl Liquidators",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1116260",
+      "title": "SAMUDRA",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1120320",
+      "title": "Builder Simulator",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1136160",
+      "title": "Internet Cafe Simulator",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1139980",
+      "title": "Travellers Rest",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1143900",
+      "title": "Shapeshooter",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1146600",
+      "title": "For the People",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1151250",
+      "title": "Horror Story: Hallowseed",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1154040",
+      "title": "SpellForce 3 Fallen God",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1164050",
+      "title": "When The Past Was Around",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1172650",
+      "title": "INDUSTRIA",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1184760",
+      "title": "Shovel Knight Pocket Dungeon",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1185780",
+      "title": "Forest Ranger Simulator",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1186040",
+      "title": "Worms Rumble",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1189230",
+      "title": "Door in the Woods",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1193590",
+      "title": "Abomi Nation",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1198970",
+      "title": "I Am Jesus Christ",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1199760",
+      "title": "Light Fairytale Episode 2",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1200230",
+      "title": "Ludus",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1212020",
+      "title": "Void's Calling ep.1",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1237490",
+      "title": "Redneck Ed: Astro Monsters Show",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1251300",
+      "title": "Last Floor",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1269500",
+      "title": "Crowalt: Traces of the Lost Colony",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1281190",
+      "title": "The Shadow Government Simulator",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1282150",
+      "title": "SpongeBob SquarePants: The Cosmic Shake",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1283360",
+      "title": "Geki Yaba Runner",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1285010",
+      "title": "Cyber Protocol",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1294880",
+      "title": "Blind Fate: Edo no Yami",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1295220",
+      "title": "Super Buff HD",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1296610",
+      "title": "Peglin",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1306970",
+      "title": "Diluvian Ultra",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1307690",
+      "title": "The Darkest Tales",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1315610",
+      "title": "Source of Madness",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1317020",
+      "title": "77p egg: Eggwife",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1323900",
+      "title": "Scrapnaut",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1329540",
+      "title": "CROSSBOW: Bloodnight",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1330560",
+      "title": "Hairdresser Simulator",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1334730",
+      "title": "Dread Templar",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1335940",
+      "title": "Ball-it Hell",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1342620",
+      "title": "Werewolf: The Apocalypse — Heart of the Forest",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1345280",
+      "title": "Slide - Animal Race",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1345890",
+      "title": "Deliver Us Mars",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1347970",
+      "title": "Patch Quest",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1359980",
+      "title": "POSTAL: Brain Damaged",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1362560",
+      "title": "Fire Commander",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1373550",
+      "title": "BloodRayne 2: Terminal Cut",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1375900",
+      "title": "Swarm Grinder",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1376200",
+      "title": "KARMA: The Dark World",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1377700",
+      "title": "Empyreal",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1394960",
+      "title": "Winter Survival",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1399690",
+      "title": "Reverie Knights Tactics",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1406780",
+      "title": "Viscerafest",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1409200",
+      "title": "HYPERVIOLENT",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1413660",
+      "title": "Elderand",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1418390",
+      "title": "Antipaint",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1428100",
+      "title": "Instruments of Destruction",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1432100",
+      "title": "The Bookwalker: Thief of Tales",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1445790",
+      "title": "Make Way",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1453790",
+      "title": "The Serpent Rogue",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1465460",
+      "title": "Infection Free Zone",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1465510",
+      "title": "DUSK '82: ULTIMATE EDITION",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1480560",
+      "title": "Lawn Mowing Simulator",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1483190",
+      "title": "Memory Lost",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1491200",
+      "title": "Few Nights More",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1506620",
+      "title": "Horror Squad",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1517970",
+      "title": "Aeterna Noctis",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1521070",
+      "title": "The Pegasus Expedition",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1526870",
+      "title": "Otherwar",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1530470",
+      "title": "Daymare: 1994 Sandcastle",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1543280",
+      "title": "Espresso Tycoon",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1546060",
+      "title": "My Summer Adventure: Memories of Another Life",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1550260",
+      "title": "BloodRayne Betrayal: Fresh Bites",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1550270",
+      "title": "Togges",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1556870",
+      "title": "Golf Club Nostalgia",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1558930",
+      "title": "Little Orpheus",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1566690",
+      "title": "Outpost: Infinity Siege",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1570070",
+      "title": "Beholder 3",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1570980",
+      "title": "Love of Magic Book 2: The War",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1573090",
+      "title": "Impaler Gold",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1575810",
+      "title": "Wander Stars",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1576350",
+      "title": "Blair Witch VR",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1584680",
+      "title": "Medieval Machines Builder",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1587570",
+      "title": "Completely Stretchy",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1592110",
+      "title": "Spirit of the Island",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1596730",
+      "title": "Dynopunk",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1601330",
+      "title": "Survival Machine",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1608550",
+      "title": "Firegirl: Hack 'n Splash Rescue DX",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1608590",
+      "title": "Thyria",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1619230",
+      "title": "The Star Named EOS",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1627840",
+      "title": "Universe For Sale",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1630740",
+      "title": "Silent Night - A Christmas Delivery",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1638070",
+      "title": "Fishbowl",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1639080",
+      "title": "Sandwalkers",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1640300",
+      "title": "Project Warlock II",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1640630",
+      "title": "Heading Out",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1640820",
+      "title": "Chinese Frontiers",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1641890",
+      "title": "Lust from Beyond: M Edition",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1641960",
+      "title": "Forever Skies",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1657630",
+      "title": "Slime Rancher 2",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1659090",
+      "title": "REMEDIUM",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1663220",
+      "title": "Coffee Talk Episode 2: Hibiscus & Butterfly",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1665260",
+      "title": "Beyond Sunset",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1665280",
+      "title": "Skábma™ - Snowfall",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1671410",
+      "title": "Somerville",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1674900",
+      "title": "Train Yard Builder",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1689190",
+      "title": "RAYZE",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1693280",
+      "title": "Supplice",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1726120",
+      "title": "Cursed to Golf",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1734680",
+      "title": "INCISION",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1737340",
+      "title": "Noobs Want to Live",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1742440",
+      "title": "COP BASTARD",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1747760",
+      "title": "Momodora: Moonlit Farewell",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1754840",
+      "title": "Hacker Simulator",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1781010",
+      "title": "Pine Hearts",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1781890",
+      "title": "The Coma 2B: Catacomb",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1785300",
+      "title": "Saint Maker - Horror Visual Novel",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1789030",
+      "title": "Maid Cafe on Electric Street",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1804270",
+      "title": "Swordship",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1807090",
+      "title": "Wantless : Solace at World’s End",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1820100",
+      "title": "DREAMOUT",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1825210",
+      "title": "DESTRUCTURE: Among Debris",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1830320",
+      "title": "Lords of Ravage",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1832040",
+      "title": "Flintlock: The Siege of Dawn",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1836120",
+      "title": "QUICKERFLAK",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1842470",
+      "title": "DeathOmen",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1846170",
+      "title": "Iron Lung",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1864950",
+      "title": "Beastieball",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1894460",
+      "title": "Zombie Within",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1905980",
+      "title": "Farmer's Father: Save the Innocence",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1907720",
+      "title": "Autonauts vs Piratebots",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1909100",
+      "title": "Only Lead Can Stop Them",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1909750",
+      "title": "Last Time I Saw You",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1924480",
+      "title": "College Kings 2 - Episode 1",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1926270",
+      "title": "Bloodhound",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1932210",
+      "title": "Takara Cards",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1932910",
+      "title": "Cardopolis",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1933180",
+      "title": "Varney Lake",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1933190",
+      "title": "Bahnsen Knights",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1941410",
+      "title": "The Cub",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1942280",
+      "title": "Brotato",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1943950",
+      "title": "Escape the Backrooms",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1951780",
+      "title": "Jumping Jazz Cats",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1955340",
+      "title": "Super Raft Boat Together",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1964040",
+      "title": "Do Not Feed the Monkeys 2099",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1964820",
+      "title": "Sprout Valley",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1968180",
+      "title": "DIGGERGUN",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1992770",
+      "title": "Love of Magic Book 3: The Return",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "2010010",
+      "title": "Boomerang Jack",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "2015960",
+      "title": "Parcel Corps",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "2078450",
+      "title": "Warhammer 40,000: Speed Freeks",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "2085360",
+      "title": "Insomnia: Theater in the Head",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "2095340",
+      "title": "Road 96: Mile 0",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "2097230",
+      "title": "Turnip Boy Robs a Bank",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "2097940",
+      "title": "Theatre of War: Rearmed",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "2103090",
+      "title": "Campus Life",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "2109390",
+      "title": "Overboss",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "2113040",
+      "title": "RUNGORE",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "2117430",
+      "title": "Purrrifiers: Cleaning Chaos",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "2118540",
+      "title": "My Big Sister: Remastered",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "2129810",
+      "title": "Reignbreaker",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "2159170",
+      "title": "Light Fairytale Episode 3",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "2161050",
+      "title": "Boti: Byteland Overclocked",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "2162820",
+      "title": "Rustil: Eternal Labyrinth Castle",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "2165470",
+      "title": "Taora : Survival",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "2174560",
+      "title": "Bus Flipper: Renovator Simulator",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "2178990",
+      "title": "Sodaman",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "2182680",
+      "title": "Task Time ⏰",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "2191500",
+      "title": "Vampires: Bloodlord Rising",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "2212670",
+      "title": "MakeRoom",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "2214880",
+      "title": "Europa",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "2223840",
+      "title": "The Casting of Frank Stone™",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "2235200",
+      "title": "Neon Abyss 2",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "2237970",
+      "title": "Outpath",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "2272250",
+      "title": "Forgive Me Father 2",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "2277320",
+      "title": "Necrosmith 2",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "2278790",
+      "title": "Grapple Dogs: Cosmic Canines",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "2288600",
+      "title": "Son of a Gun",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "2291340",
+      "title": "The Baby In Yellow",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "2298690",
+      "title": "Realpolitiks 3: Earth and Beyond",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "2305840",
+      "title": "Cat Quest III",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "2308360",
+      "title": "Sun Down Survivors",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "2317640",
+      "title": "JUMP KING QUEST",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "2330380",
+      "title": "Golf VS Zombies",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "2331280",
+      "title": "Medieval Crafter: Blacksmith",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "2334730",
+      "title": "Death Must Die",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "2337460",
+      "title": "Gym Manager",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "2346410",
+      "title": "Border Pioneer",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "2350460",
+      "title": "Chickenauts",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "2351560",
+      "title": "Apocalypse Party",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "2362680",
+      "title": "Grandma, No!",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "2367610",
+      "title": "Critter Café",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "2380050",
+      "title": "Star Trucker",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "2390520",
+      "title": "Trans Neuronica",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "2397450",
+      "title": "Dust Raiders",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "2400770",
+      "title": "Dungeon Tycoon",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "2423270",
+      "title": "Pilo and the Holobook",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "2425130",
+      "title": "Hacked: The Streamer",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "2428980",
+      "title": "Bye Sweet Carole",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "2429050",
+      "title": "Fretless - The Wrath of Riffson",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "2464530",
+      "title": "VOIN",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "2467880",
+      "title": "Fading Echo",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "2473640",
+      "title": "EcoGnomix",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "2479290",
+      "title": "Computer Repair Shop",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "2479320",
+      "title": "Pesticide Not Required",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "2505090",
+      "title": "Boogeyman 3",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "2510130",
+      "title": "Auto Sale Life",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "2510970",
+      "title": "The Dream Office",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "2518630",
+      "title": "None Shall Intrude",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "2521630",
+      "title": "Mini Settlers",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "2531940",
+      "title": "Stray Path",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "2536960",
+      "title": "Shadowveil: Legend of The Five Rings",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "2543510",
+      "title": "GUNTOUCHABLES",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "2564520",
+      "title": "Lost in Random: The Eternal Die",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "2573470",
+      "title": "Dice Assassin",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "2581750",
+      "title": "W.A.N.D. Project",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "2604490",
+      "title": "I Hate This Place",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "2606550",
+      "title": "Farmer Survivors",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "2620730",
+      "title": "DEVIATOR",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "2626860",
+      "title": "Dragon Eclipse",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "2631630",
+      "title": "Eroblast: Waifu Dating Sim",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "2631880",
+      "title": "Don't Be Afraid 2",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "2642570",
+      "title": "Pinball Storm: Lokanta",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "2644100",
+      "title": "Allogloom",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "2644820",
+      "title": "Light-It Up",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "2661620",
+      "title": "Love in Login",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "2667950",
+      "title": "Gloomy Eyes",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "2680330",
+      "title": "HunterX: code name T",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "2688780",
+      "title": "Odd Town",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "2695260",
+      "title": "The Crimson Maid",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "2706450",
+      "title": "Hands of Necromancy II",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "2714620",
+      "title": "Duck Detective: The Ghost of Glamping",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "2729000",
+      "title": "Cats and Seek: Dino Park",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "2731330",
+      "title": "TROLEU",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "2737070",
+      "title": "Crime Simulator",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "2737140",
+      "title": "Slayaway Camp 2",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "2747550",
+      "title": "Bloodshed",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "2749000",
+      "title": "Inn Tycoon",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "2749770",
+      "title": "Galaxy Burger",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "2757490",
+      "title": "Petit Game Collection vol.1",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "2757600",
+      "title": "Out For Life",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "2800840",
+      "title": "Gunbot Diplomacy",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "2826400",
+      "title": "CASE RECORDS: Fear of Abduction",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "2852980",
+      "title": "Necroking",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "2853160",
+      "title": "SHOOPER NOVA",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "2863160",
+      "title": "Projekt: Passion - Season 2",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "2878420",
+      "title": "Old Market Simulator",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "2881660",
+      "title": "Holy Shoot",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "2885870",
+      "title": "Strange Antiquities",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "2891460",
+      "title": "DIG VR",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "2903710",
+      "title": "Lost Lullabies: The Orphanage Chronicles",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "2912550",
+      "title": "Dark Scrolls",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "2918090",
+      "title": "Fear The Timeloop",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "2931620",
+      "title": "My Furry Protogen 3 🐾",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "2934220",
+      "title": "Monsters are Coming!",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "2939900",
+      "title": "Chupacabra Hunt",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "2948790",
+      "title": "CROWDED. FOLLOWED.",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "2954010",
+      "title": "Burn With Me",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "2980270",
+      "title": "HackHub - Ultimate Hacker Simulator",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "2980900",
+      "title": "Haunted Lands",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "2997230",
+      "title": "Planet of Lana II",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "3002570",
+      "title": "Nymphomaniac - Sex Addict",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "3008340",
+      "title": "Day of the Shell",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "3010090",
+      "title": "Aaero2",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "3017330",
+      "title": "Verho - Curse of Faces",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "3047370",
+      "title": "Net.Attack() - Code or Die!",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "3051470",
+      "title": "Kaya's Prophecy",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "3054610",
+      "title": "Artifact Seeker: Resurrection",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "3058360",
+      "title": "Parisian Bistro Simulator",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "3073990",
+      "title": "Runeborn",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "3089130",
+      "title": "Retail Company Simulator",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "3089420",
+      "title": "Prop Sumo",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "3100370",
+      "title": "Black Jacket",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "3109280",
+      "title": "Super Loco World - Cozy Train Automation",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "3109580",
+      "title": "I Am Legion: Stand Survivors",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "3124540",
+      "title": "Far Far West",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "3126340",
+      "title": "Burden Street Station",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "3126530",
+      "title": "Jupiter Hell Classic",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "3133020",
+      "title": "Cozyrama",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "3138780",
+      "title": "Do No Harm",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "3139620",
+      "title": "Frontline Crisis",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "3146440",
+      "title": "SPORTAL",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "3161400",
+      "title": "Infinity Sweeper",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "3163790",
+      "title": "Toy Shop Simulator",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "3166200",
+      "title": "Across the Abyss: Voidborn",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "3191050",
+      "title": "BRAZILIAN DRUG DEALER 3: I OPENED A PORTAL TO HELL IN THE FAVELA TRYING TO REVIVE MIT AIA I NEED TO CLOSE IT",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "3191990",
+      "title": "Tiny House Simulator",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "3196440",
+      "title": "Vacation Cafe Simulator",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "3204250",
+      "title": "Lost But Found",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "3208110",
+      "title": "Luck & Loot",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "3211680",
+      "title": "Tobacco Shop Simulator",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "3211750",
+      "title": "Neongarten",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "3215170",
+      "title": "NEEDY STREAMER OVERLOAD: Typing of The Net",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "3232040",
+      "title": "BodyRecords",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "3232610",
+      "title": "Bendy: Lone Wolf",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "3237920",
+      "title": "Mech Havoc",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "3247030",
+      "title": "Rhell: Warped Worlds & Troubled Times",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "3255840",
+      "title": "Insanitorium - Don’t Be Afraid",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "3271280",
+      "title": "Shroom and Gloom",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "3296990",
+      "title": "Fearwoods",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "3308200",
+      "title": "Tombwater",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "3323020",
+      "title": "Dino-Ducks Dash",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "3330210",
+      "title": "Kinny and the Cosmic Cauldron",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "3333700",
+      "title": "The Royal Writ",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "3333980",
+      "title": "Slaughter Void",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "3354220",
+      "title": "Comic Book Store Simulator",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "3374460",
+      "title": "Causal Loop",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "3391510",
+      "title": "Island Market Simulator",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "3398110",
+      "title": "The Walking Trade",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "3400960",
+      "title": "Oaken Tower",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "3414580",
+      "title": "Forbidden Solitaire",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "3415060",
+      "title": "Lorain",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "3417120",
+      "title": "Lakeside Bar",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "3419290",
+      "title": "GOD FORSAKEN",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "3432480",
+      "title": "Shards of Order",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "3461890",
+      "title": "Cyber Farmer",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "3468330",
+      "title": "Fish Hunters: Most Lethal Fishing Simulator 🐟",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "3472890",
+      "title": "Joyquarium",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "3478650",
+      "title": "FreshWomen - Season 2",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "3496000",
+      "title": "Ship, Inc.",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "3500880",
+      "title": "Tavern Talk 2: Dreamwalker",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "3520330",
+      "title": "CASE RECORDS: Lost Night",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "3525060",
+      "title": "Moving Simulator",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "3541630",
+      "title": "HR: Human Remains",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "3546440",
+      "title": "Rentlord",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "3546610",
+      "title": "Wielders of the Essence",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "3584920",
+      "title": "Chinese Street Food Legend",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "3601800",
+      "title": "Meltopia",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "3606380",
+      "title": "Summer Days in the Joyful Countryside",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "3646510",
+      "title": "Aisha’s Futa Diaries",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "3649710",
+      "title": "Bluff Roulette",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "3653250",
+      "title": "Sporting Goods Shop",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "3659410",
+      "title": "Your Big, Cute Monster Farm",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "3668370",
+      "title": "Night Swarm",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "3672720",
+      "title": "Prison Escape Simulator: Dig Out",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "3681820",
+      "title": "MoonMiners",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "3684610",
+      "title": "s.p.l.i.t",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "3690760",
+      "title": "Wild West Supermarket Simulator",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "3699850",
+      "title": "The Devil's Due",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "3723750",
+      "title": "Trading Card Inspector",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "3740010",
+      "title": "Underchoice",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "3746950",
+      "title": "Life, the Universe, and Restaurants",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "3762550",
+      "title": "HELLMART",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "3772810",
+      "title": "Desktop Defender",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "3809940",
+      "title": "Drill Bird",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "3810510",
+      "title": "DERELIKT",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "3856060",
+      "title": "Red Bow: Strange Dream",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "3868310",
+      "title": "My Wife Threw Out My Card Collection (So I Bought a Dump to Find Them All) ⭐",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "3885590",
+      "title": "The Coma 3: Bloodlines",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "3891470",
+      "title": "Construction Store Simulator",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "3892270",
+      "title": "Gamble With Your Friends",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "3896300",
+      "title": "Toll Booth Simulator",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "3930150",
+      "title": "Mr Toilet",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "3937230",
+      "title": "House Cleaner Simulator",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "3939700",
+      "title": "Treasure Beach",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "3948580",
+      "title": "Plinbo: Roguelike Plinko",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "3959050",
+      "title": "Siegeturtle",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "3967130",
+      "title": "Wild West Miner Simulator",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "3975750",
+      "title": "The Gate Must Stand",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "3976500",
+      "title": "The Spotter: Dig or Die",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "3997360",
+      "title": "Pawnbroker Simulator",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "4069520",
+      "title": "Super Battle Golf",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "4071650",
+      "title": "Stream Train",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "4078230",
+      "title": "Parcel Delivery Simulator",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "4134650",
+      "title": "Bones and Coins",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "4149040",
+      "title": "Drillbound",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "4164310",
+      "title": "这是谐音梗",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "4233940",
+      "title": "Hustle Battle: Card Gamers",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "4241920",
+      "title": "BRAZILIAN DRUG DEALER BEFORE 4: DEMONS FROM THE PORTAL TO HELL I OPENED ARE STILL IN THE FAVELA AND NOW I HAVE TO SAVE MAMADAS FROM RONALDO",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "4246860",
+      "title": "Security 51",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "4262310",
+      "title": "All Hail the Orb",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "4286120",
+      "title": "Photomaly",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "4294490",
+      "title": "KOTAMON: My Sis Found A Super-Rare Card In Her Cereal Box, So I Became A Garbage Man To Find The Entire Collection And Earn $1,000,000",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "4300090",
+      "title": "Neat!",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "4317790",
+      "title": "Last Pirates: Die Together",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "4333200",
+      "title": "Lost & Found: A This Bed We Made Story",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "4338180",
+      "title": "Dearbnb",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "4353580",
+      "title": "Legend of the Master Baiter Origins: Gills Gone Wild",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "4359360",
+      "title": "Scrappy Craft",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "4374020",
+      "title": "GoGeez",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "4422430",
+      "title": "DAICE",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "4442420",
+      "title": "Black Box - Hacker Day One",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "4456110",
+      "title": "Planet No More",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "4466850",
+      "title": "Where is My Pet?",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "4514320",
+      "title": "NETBREAK",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "4573090",
+      "title": "Pibcremental",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "4589000",
+      "title": "Void Step",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "4601470",
+      "title": "Going my way?",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "4614970",
+      "title": "Plink Lab",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "4627110",
+      "title": "Fell & Sell",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "4656000",
+      "title": "BOMBANANA!",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "4668890",
+      "title": "Mall Together",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "4934370",
+      "title": "TV Archive: Tidy Up Together",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "4962010",
+      "title": "Mall: Tidy Up Together",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "5034850",
+      "title": "Jewel Reels",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "5080430",
+      "title": "TV Station Tycoon",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "5120650",
+      "title": "Paver: Tidy Up Together",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "5162770",
+      "title": "Summer for ANT",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "5219900",
+      "title": "The First Pixel",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "5282710",
+      "title": "Quiet Bloom",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "5329820",
+      "title": "Island Sort",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "5405460",
+      "title": "Beholder: The Landlord's Handbook - Digital Comic",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "5451610",
+      "title": "Tidy Mall Together",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "5484410",
+      "title": "Rocket Scrapyard",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "5581540",
+      "title": "Pixel Life",
+      "reason": "missing_dossier",
+      "last_researched_at_utc": null
+    },
+    {
+      "appid": "1053710",
+      "title": "The Red Lantern",
+      "reason": "refresh_required",
+      "last_researched_at_utc": "2026-09-12T20:51:01+00:00"
+    },
+    {
+      "appid": "1015940",
+      "title": "Welcome to Elk",
+      "reason": "refresh_required",
+      "last_researched_at_utc": "2026-09-16T13:33:00+00:00"
+    },
+    {
+      "appid": "1143810",
+      "title": "Black Skylands",
+      "reason": "refresh_required",
+      "last_researched_at_utc": "2026-09-27T12:40:48+00:00"
+    },
+    {
+      "appid": "1149620",
+      "title": "Gas Station Simulator",
+      "reason": "refresh_required",
+      "last_researched_at_utc": "2026-09-27T12:47:47+00:00"
+    },
+    {
+      "appid": "1206610",
+      "title": "Rubber Bandits",
+      "reason": "refresh_required",
+      "last_researched_at_utc": "2026-09-27T13:29:33+00:00"
+    },
+    {
+      "appid": "1227890",
+      "title": "Summer Memories",
+      "reason": "refresh_required",
+      "last_researched_at_utc": "2026-09-27T16:54:32+00:00"
+    },
+    {
+      "appid": "1155970",
+      "title": "Roadwarden",
+      "reason": "refresh_required",
+      "last_researched_at_utc": "2026-09-28T17:16:00+00:00"
+    },
+    {
+      "appid": "1282100",
+      "title": "REMNANT II®",
+      "reason": "refresh_required",
+      "last_researched_at_utc": "2026-10-04T17:15:48+00:00"
+    },
+    {
+      "appid": "1435670",
+      "title": "Song of Farca",
+      "reason": "refresh_required",
+      "last_researched_at_utc": "2026-10-05T12:00:58+00:00"
+    },
+    {
+      "appid": "1061090",
+      "title": "Jump King",
+      "reason": "refresh_required",
+      "last_researched_at_utc": "2026-10-08T14:01:42+00:00"
+    },
+    {
+      "appid": "1948280",
+      "title": "Stacklands",
+      "reason": "refresh_required",
+      "last_researched_at_utc": "2026-10-11T09:47:52.796000+00:00"
+    },
+    {
+      "appid": "1999170",
+      "title": "Insect Swarm",
+      "reason": "refresh_required",
+      "last_researched_at_utc": "2026-10-11T11:00:09.506000+00:00"
+    },
+    {
+      "appid": "361420",
+      "title": "ASTRONEER",
+      "reason": "refresh_required",
+      "last_researched_at_utc": "2026-10-11T17:29:19.741000+00:00"
+    },
     {
       "appid": "323470",
       "title": "DRAGON BALL XENOVERSE",
@@ -35,18 +3766,6 @@
     {
       "appid": "333600",
       "title": "NEKOPARA Vol. 1",
-      "reason": "missing_dossier",
-      "last_researched_at_utc": null
-    },
-    {
-      "appid": "336610",
-      "title": "Outcast 1.1",
-      "reason": "missing_dossier",
-      "last_researched_at_utc": null
-    },
-    {
-      "appid": "346010",
-      "title": "Besiege",
       "reason": "missing_dossier",
       "last_researched_at_utc": null
     },
@@ -75,38 +3794,14 @@
       "last_researched_at_utc": null
     },
     {
-      "appid": "388410",
-      "title": "Darksiders II Deathinitive Edition",
-      "reason": "missing_dossier",
-      "last_researched_at_utc": null
-    },
-    {
       "appid": "389730",
       "title": "TEKKEN 7",
       "reason": "missing_dossier",
       "last_researched_at_utc": null
     },
     {
-      "appid": "39500",
-      "title": "Gothic 3 Classic",
-      "reason": "missing_dossier",
-      "last_researched_at_utc": null
-    },
-    {
-      "appid": "39510",
-      "title": "Gothic II: Gold Edition",
-      "reason": "missing_dossier",
-      "last_researched_at_utc": null
-    },
-    {
       "appid": "39540",
       "title": "SpellForce - Platinum Edition",
-      "reason": "missing_dossier",
-      "last_researched_at_utc": null
-    },
-    {
-      "appid": "39680",
-      "title": "The Guild II Renaissance",
       "reason": "missing_dossier",
       "last_researched_at_utc": null
     },
@@ -123,18 +3818,6 @@
       "last_researched_at_utc": null
     },
     {
-      "appid": "409710",
-      "title": "BioShock: Legacy Edition",
-      "reason": "missing_dossier",
-      "last_researched_at_utc": null
-    },
-    {
-      "appid": "411300",
-      "title": "ELEX",
-      "reason": "missing_dossier",
-      "last_researched_at_utc": null
-    },
-    {
       "appid": "424840",
       "title": "Little Nightmares",
       "reason": "missing_dossier",
@@ -147,26 +3830,8 @@
       "last_researched_at_utc": null
     },
     {
-      "appid": "438490",
-      "title": "GOD EATER 2 Rage Burst",
-      "reason": "missing_dossier",
-      "last_researched_at_utc": null
-    },
-    {
-      "appid": "443810",
-      "title": "This Is the Police",
-      "reason": "missing_dossier",
-      "last_researched_at_utc": null
-    },
-    {
       "appid": "445190",
       "title": "Expeditions: Viking",
-      "reason": "missing_dossier",
-      "last_researched_at_utc": null
-    },
-    {
-      "appid": "448510",
-      "title": "Overcooked",
       "reason": "missing_dossier",
       "last_researched_at_utc": null
     },
@@ -207,24 +3872,6 @@
       "last_researched_at_utc": null
     },
     {
-      "appid": "48700",
-      "title": "Mount & Blade: Warband",
-      "reason": "missing_dossier",
-      "last_researched_at_utc": null
-    },
-    {
-      "appid": "48720",
-      "title": "Mount & Blade: With Fire & Sword",
-      "reason": "missing_dossier",
-      "last_researched_at_utc": null
-    },
-    {
-      "appid": "489630",
-      "title": "Warhammer 40,000: Gladius - Relics of War",
-      "reason": "missing_dossier",
-      "last_researched_at_utc": null
-    },
-    {
       "appid": "525480",
       "title": ".hack//G.U. Last Recode",
       "reason": "missing_dossier",
@@ -233,12 +3880,6 @@
     {
       "appid": "544750",
       "title": "SOULCALIBUR VI",
-      "reason": "missing_dossier",
-      "last_researched_at_utc": null
-    },
-    {
-      "appid": "548090",
-      "title": "Alone in the Dark 1",
       "reason": "missing_dossier",
       "last_researched_at_utc": null
     },
@@ -261,32 +3902,8 @@
       "last_researched_at_utc": null
     },
     {
-      "appid": "585420",
-      "title": "Trailmakers",
-      "reason": "missing_dossier",
-      "last_researched_at_utc": null
-    },
-    {
       "appid": "589360",
       "title": "Ni no Kuni™ II: Revenant Kingdom",
-      "reason": "missing_dossier",
-      "last_researched_at_utc": null
-    },
-    {
-      "appid": "606280",
-      "title": "Darksiders III",
-      "reason": "missing_dossier",
-      "last_researched_at_utc": null
-    },
-    {
-      "appid": "610370",
-      "title": "Desperados III",
-      "reason": "missing_dossier",
-      "last_researched_at_utc": null
-    },
-    {
-      "appid": "617290",
-      "title": "Remnant: From the Ashes",
       "reason": "missing_dossier",
       "last_researched_at_utc": null
     },
@@ -309,12 +3926,6 @@
       "last_researched_at_utc": null
     },
     {
-      "appid": "65540",
-      "title": "Gothic 1 Classic",
-      "reason": "missing_dossier",
-      "last_researched_at_utc": null
-    },
-    {
       "appid": "678950",
       "title": "DRAGON BALL FighterZ",
       "reason": "missing_dossier",
@@ -323,18 +3934,6 @@
     {
       "appid": "678960",
       "title": "CODE VEIN",
-      "reason": "missing_dossier",
-      "last_researched_at_utc": null
-    },
-    {
-      "appid": "692850",
-      "title": "Bloodstained: Ritual of the Night",
-      "reason": "missing_dossier",
-      "last_researched_at_utc": null
-    },
-    {
-      "appid": "710920",
-      "title": "Darksiders Genesis",
       "reason": "missing_dossier",
       "last_researched_at_utc": null
     },
@@ -357,26 +3956,8 @@
       "last_researched_at_utc": null
     },
     {
-      "appid": "746580",
-      "title": "HARDCORE MECHA",
-      "reason": "missing_dossier",
-      "last_researched_at_utc": null
-    },
-    {
       "appid": "755500",
       "title": "ONE PIECE World Seeker",
-      "reason": "missing_dossier",
-      "last_researched_at_utc": null
-    },
-    {
-      "appid": "756800",
-      "title": "Contraband Police",
-      "reason": "missing_dossier",
-      "last_researched_at_utc": null
-    },
-    {
-      "appid": "7670",
-      "title": "BioShock™ (2007)",
       "reason": "missing_dossier",
       "last_researched_at_utc": null
     },
@@ -393,32 +3974,14 @@
       "last_researched_at_utc": null
     },
     {
-      "appid": "785740",
-      "title": "This Is the Police 2",
-      "reason": "missing_dossier",
-      "last_researched_at_utc": null
-    },
-    {
       "appid": "798460",
       "title": "Ni no Kuni Wrath of the White Witch™ Remastered",
       "reason": "missing_dossier",
       "last_researched_at_utc": null
     },
     {
-      "appid": "803330",
-      "title": "Destroy All Humans!",
-      "reason": "missing_dossier",
-      "last_researched_at_utc": null
-    },
-    {
       "appid": "812140",
       "title": "Assassin's Creed® Odyssey",
-      "reason": "missing_dossier",
-      "last_researched_at_utc": null
-    },
-    {
-      "appid": "817540",
-      "title": "SpellForce 3 Soul Harvest",
       "reason": "missing_dossier",
       "last_researched_at_utc": null
     },
@@ -441,26 +4004,8 @@
       "last_researched_at_utc": null
     },
     {
-      "appid": "8850",
-      "title": "BioShock® 2",
-      "reason": "missing_dossier",
-      "last_researched_at_utc": null
-    },
-    {
-      "appid": "8870",
-      "title": "BioShock Infinite: Legacy Edition",
-      "reason": "missing_dossier",
-      "last_researched_at_utc": null
-    },
-    {
       "appid": "898750",
       "title": "Super Robot Wars 30",
-      "reason": "missing_dossier",
-      "last_researched_at_utc": null
-    },
-    {
-      "appid": "899440",
-      "title": "GOD EATER 3",
       "reason": "missing_dossier",
       "last_researched_at_utc": null
     },
@@ -471,20 +4016,8 @@
       "last_researched_at_utc": null
     },
     {
-      "appid": "942970",
-      "title": "Unheard - Voices of Crime",
-      "reason": "missing_dossier",
-      "last_researched_at_utc": null
-    },
-    {
       "appid": "952040",
       "title": "MUSYNX",
-      "reason": "missing_dossier",
-      "last_researched_at_utc": null
-    },
-    {
-      "appid": "969990",
-      "title": "SpongeBob SquarePants: Battle for Bikini Bottom - Rehydrated",
       "reason": "missing_dossier",
       "last_researched_at_utc": null
     },
@@ -507,18 +4040,6 @@
       "last_researched_at_utc": "2026-09-27T12:31:14+00:00"
     },
     {
-      "appid": "1149620",
-      "title": "Gas Station Simulator",
-      "reason": "refresh_required",
-      "last_researched_at_utc": "2026-09-27T12:47:47+00:00"
-    },
-    {
-      "appid": "1227890",
-      "title": "Summer Memories",
-      "reason": "refresh_required",
-      "last_researched_at_utc": "2026-09-27T16:54:32+00:00"
-    },
-    {
       "appid": "1372110",
       "title": "JoJo's Bizarre Adventure: All-Star Battle R",
       "reason": "refresh_required",
@@ -537,12 +4058,6 @@
       "last_researched_at_utc": "2026-10-01T15:35:00+00:00"
     },
     {
-      "appid": "1282100",
-      "title": "REMNANT II®",
-      "reason": "refresh_required",
-      "last_researched_at_utc": "2026-10-04T17:15:48+00:00"
-    },
-    {
       "appid": "1378040",
       "title": "Tear and the Library of Labyrinths",
       "reason": "refresh_required",
@@ -555,12 +4070,6 @@
       "last_researched_at_utc": "2026-10-08T11:53:25.190000+00:00"
     },
     {
-      "appid": "1061090",
-      "title": "Jump King",
-      "reason": "refresh_required",
-      "last_researched_at_utc": "2026-10-08T14:01:42+00:00"
-    },
-    {
       "appid": "1084160",
       "title": "Jagged Alliance 3",
       "reason": "refresh_required",
@@ -571,12 +4080,6 @@
       "title": "ONE PIECE: PIRATE WARRIORS 4",
       "reason": "refresh_required",
       "last_researched_at_utc": "2026-10-09T06:34:00+00:00"
-    },
-    {
-      "appid": "361420",
-      "title": "ASTRONEER",
-      "reason": "refresh_required",
-      "last_researched_at_utc": "2026-10-11T17:29:19.741000+00:00"
     }
   ]
 }
