@@ -5,6 +5,10 @@
 
 `DIRECTOR_HANDOFF_CURRENT.md` is the required compact entry point for the next Director chat. Do not reconstruct context by broadly scanning GitHub; read the handoff + current top Board state, then inspect only exact files needed for the user's current request.
 
+## НОВОЕ НАЗНАЧЕНИЕ — диагностика блокировок периода скидки Deep Lite, 2026-12-11
+- **НОВЫЙ ЧАТ — ЧАТ 2**: `deep-lite-sale-episode-unknown-recon-01` → `WORKER_TASK_DEEP_LITE_SALE_EPISODE_UNKNOWN_RECON_01.md`. Владелец ответил «Назначаем» на проверку 28 sale_episode_unknown (26 original_sale_continuity_unproved, 2 current_exact_app_sale_unproved), условий снятия и риска бессрочной блокировки. Только RECON и report-only PR; минимальная рекомендация без лишнего анализа. Никаких изменений кода, контрактов, состояния, расписаний, новых запросов или production/semantic.
+- ЧАТ 1: #954 registration accepted, #955 UI source PR открыт по последней проверке; независимый scope. #953 отдельное расширение Dossier, не пересекать.
+
 ## НОВОЕ НАЗНАЧЕНИЕ — статистика Deep Lite в стиле Dossier V3, 2026-12-11
 - **НОВЫЙ ЧАТ — ЧАТ 1**: `site-deep-lite-statistics-dossier-layout-01` → `WORKER_TASK_SITE_DEEP_LITE_STATISTICS_DOSSIER_LAYOUT_01.md`. Владелец ответил «Да» на оформление блока Deep Lite по образцу Dossier: отдельный общий счётчик, полоса прогресса, легенда и карточки разобрано/осталось, компактные дополнительные показатели. Только UI, существующие значения/семантика/источники, без новых полей, расчётов producer, изменения публикации или расписаний.
 - Предыдущий `site-v3-deep-lite-statistics-publication-regression-01` complete: #951 и #952 merged, exact source HEAD bcbfa902625e75fb1e82adb59d740919c88729b7, 4/4 CI success, merge 5fef21f0dc264378db532fefa305a544f4945e39; владелец подтвердил появление статистики на сайте. Долговременная устойчивость ещё не измерена. ЧАТ 1 освобождён перед новым назначением. #953 отдельный scope.
