@@ -4660,19 +4660,19 @@
       "id": "site-deep-lite-statistics-dossier-layout-01",
       "title": "Статистика Deep Lite в стиле Dossier V3",
       "goal": "Привести блок персонального разбора к удобной компактной структуре статистики досье, сохранив все действующие показатели.",
-      "status": "active",
+      "status": "complete",
       "effort": "низкая",
       "effort_reason": "Локальная вёрстка и отображение существующих показателей с проверкой адаптивности.",
       "urgency": "обычная",
       "urgency_reason": "Улучшение читаемости статистики на мобильном сайте.",
       "task_file": "WORKER_TASK_SITE_DEEP_LITE_STATISTICS_DOSSIER_LAYOUT_01.md",
-      "worker_slot": "ЧАТ 1",
+      "worker_slot": null,
       "order": null,
       "depends_on": [],
       "blocker": "",
       "updated_on": "2026-12-11",
-      "updated_at_utc": "2026-12-11T08:17:48.345Z",
-      "recent_completion": false
+      "updated_at_utc": "2026-12-11T13:00:39.731Z",
+      "recent_completion": true
     },
     {
       "id": "deep-lite-sale-episode-unknown-recon-01",
@@ -4690,6 +4690,24 @@
       "blocker": "",
       "updated_on": "2026-12-11",
       "updated_at_utc": "2026-12-11T09:53:54.287Z",
+      "recent_completion": false
+    },
+    {
+      "id": "dossier-v3-one-time-bundle-expansion-source-drift-01",
+      "title": "Расширение Dossier V3: устранение конфликта исходного Taste",
+      "goal": "Завершить разрешённое добавление игр из наборов, сохранив исходные назначения, принятые досье и доказательства.",
+      "status": "active",
+      "effort": "средняя",
+      "effort_reason": "Исправление узкого конфликта источников с проверкой реального дрейфа и исторической совместимости.",
+      "urgency": "высокая",
+      "urgency_reason": "Одноразовое расширение 11 декабря не выполнено, 589 игр вне Dossier на проверенном срезе.",
+      "task_file": "WORKER_TASK_DOSSIER_V3_ONE_TIME_BUNDLE_EXPANSION_SOURCE_DRIFT_01.md",
+      "worker_slot": "ЧАТ 1",
+      "order": null,
+      "depends_on": [],
+      "blocker": "",
+      "updated_on": "2026-12-11",
+      "updated_at_utc": "2026-12-11T13:00:39.731Z",
       "recent_completion": false
     }
   ]
