@@ -375,14 +375,18 @@
     "fit": "moderate",
     "fit_evidence_state": null,
     "fit_evidence_confidence": null,
-    "fit_evidence_state_source": null,
-    "play_role": null,
-    "play_role_confidence": null,
-    "play_role_provenance": [],
-    "relative_start_priority": null,
-    "relative_start_priority_confidence": null,
-    "relative_start_priority_provenance": [],
-    "play_priority_context_source": null,
+    "fit_evidence_state_source": "legacy_ambiguous",
+    "play_role": "unresolved",
+    "play_role_confidence": "low",
+    "play_role_provenance": [
+      "no_title_specific_role_or_start_evidence"
+    ],
+    "relative_start_priority": "unresolved",
+    "relative_start_priority_confidence": "low",
+    "relative_start_priority_provenance": [
+      "no_title_specific_role_or_start_evidence"
+    ],
+    "play_priority_context_source": "unresolved",
     "decision": "БРАТЬ СЕЙЧАС",
     "risk_level": "high",
     "risk_status": {
@@ -415,19 +419,8 @@
       "comparable_savings": 0,
       "price": 2.5011
     },
-    "personal_score_status": "historical",
-    "personal_provenance": {
-      "status": "provisional_last_accepted",
-      "refresh_pending": true,
-      "accepted_at_utc": "2026-12-02T18:55:57.128949+00:00",
-      "profile_semantic_sha256": "84f356df7b07f8ce57585909bacf79407667cf040b4e2cdb698e565da27996da",
-      "profile_pin_sha256": "65a455b4b4837c96b2ad86019dedef49b38d056759cbf4cadf5bf8af4713335d",
-      "dossier_path": "data/cache/dossier_v3/App_1286990--8064247943433ff63627ce7e8510c29048a676c373059d6d365e2c540e36c075.json",
-      "dossier_content_sha256": "c3a7fff98ded713a71f6eae6e8f2b82e4360c4954d83c7ca842f8b9521397589",
-      "item_id": "f0805d7b80fae7385886306ceabe71998cdb84ea3ab0e7e9b8ea848957d41a4c",
-      "acceptance_commit": "f5aab7fd10873e3fc2edbea58af78c7b9953cf26",
-      "fit_status": "fit"
-    },
+    "personal_score_status": "current_or_provisional_as_bound",
+    "personal_provenance": null,
     "snapshot_status": "available",
     "source_mailing_updated_at_utc": "2026-12-11T10:14:58.559234+00:00",
     "prices_historical": false,
