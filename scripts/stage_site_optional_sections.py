@@ -25,9 +25,17 @@ def sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def invoke(root: Path, *args: str) -> tuple[bool, str]:
+# Exact status verification traverses the complete accepted Dossier/Deep Lite
+# scope and may also materialize an immutable historical Git worktree.
+# The shared 90-second optional-section budget omitted valid status in Pages
+# run 48726939988. Keep all authority checks and bound only status validation
+# separately; unrelated optional checks retain the original limit.
+STATUS_VALIDATION_TIMEOUT_SECONDS = 600
+
+
+def invoke(root: Path, *args: str, timeout: int = 90) -> tuple[bool, str]:
     try:
-        proc = subprocess.run(args, cwd=root, text=True, capture_output=True, timeout=90, check=False)
+        proc = subprocess.run(args, cwd=root, text=True, capture_output=True, timeout=timeout, check=False)
         return proc.returncode == 0, (proc.stdout + "\n" + proc.stderr).strip()[-1200:]
     except (OSError, subprocess.TimeoutExpired) as exc:
         return False, type(exc).__name__ + ": " + str(exc)
@@ -119,7 +127,8 @@ def stage(root: Path, scope: str) -> dict:
     staged_status = staged_dir / "status.json"
     staged_status.unlink(missing_ok=True)
     if status_path.is_file() and status_path.stat().st_size:
-        valid, reason = invoke(root, "python", "scripts/build_site_status.py", "--validate-current", str(status_path.relative_to(root)))
+        valid, reason = invoke(root, "python", "scripts/build_site_status.py", "--validate-current", str(status_path.relative_to(root)),
+                               timeout=STATUS_VALIDATION_TIMEOUT_SECONDS)
     else:
         valid, reason = False, "missing_current_site_status"
     snapshot_valid = False
@@ -131,7 +140,8 @@ def stage(root: Path, scope: str) -> dict:
             has_snapshot = False
         if has_snapshot:
             snapshot_valid, reason = invoke(root, "python", "scripts/site_snapshot_publication.py",
-                                            "validate-published-status")
+                                            "validate-published-status",
+                                            timeout=STATUS_VALIDATION_TIMEOUT_SECONDS)
     if valid or snapshot_valid:
         staged_status.write_bytes(status_path.read_bytes())
         manifest["sections"]["status"] = {
