@@ -1065,8 +1065,10 @@ jobs:
         run: |
           set -euo pipefail
           python scripts/isolate_site_publication_defects.py data/production/visual/current.json
-          python scripts/build_site_status.py
-          python scripts/build_site_status.py --validate-current data/production/site/current_status.json
+          # The writer already independently revalidates the full canonical status.
+          # Verify the exact saved bytes and current source bindings without a third
+          # full Deep/Dossier projection in a fresh Python process.
+          python scripts/build_site_status_verified.py
 
       - name: Validate generated card explanations
         if: steps.build.outputs.built == 'true'

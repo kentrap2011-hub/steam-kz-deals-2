@@ -53,7 +53,7 @@ permissions:
   contents: read
 
 jobs:
-  exact-six-pilot:
+  current-and-pilot:
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
@@ -69,8 +69,31 @@ jobs:
 
       - name: Compile GitHub-owned Deep Lite producer and site integrations
         run: python -m py_compile scripts/deep_lite.py scripts/ingest_deep_lite.py scripts/progressive_personalization.py scripts/priority_ranking.py scripts/build_final_visual_payload.py
-      - name: Last accepted publication regressions (offline)
-        run: python scripts/test_deep_lite_last_accepted.py
+      - name: Last accepted publication regressions (offline, current and synthetic)
+        run: |
+          PYTHONPATH=scripts python - <<'PY'
+          import unittest
+          import test_deep_lite_last_accepted as history
+          frozen = {
+              'test_deep_lite_last_accepted.LastAccepted.test_frozen_repin_census',
+              'test_deep_lite_last_accepted.SaleEpisode.test_frozen_current_sale_episode_census',
+          }
+          def flatten(suite):
+              for item in suite:
+                  if isinstance(item, unittest.TestSuite):
+                      yield from flatten(item)
+                  else:
+                      yield item
+          tests = list(flatten(unittest.defaultTestLoader.loadTestsFromModule(history)))
+          ids = [test.id() for test in tests]
+          assert len(ids) == len(set(ids)) and frozen <= set(ids)
+          current = [test for test in tests if test.id() not in frozen]
+          assert current and len(current) + len(frozen) == len(tests)
+          print('LAST_ACCEPTED_PARTITION', len(current), 'current/synthetic,', len(frozen), 'frozen', flush=True)
+          result = unittest.TextTestRunner(verbosity=2).run(unittest.TestSuite(current))
+          if not result.wasSuccessful():
+              raise SystemExit(1)
+          PY
       - name: Deep Lite RESUME journal, drift, ordinal and exact transport regressions
         run: |
           python scripts/test_deep_lite_resume.py
@@ -175,3 +198,40 @@ jobs:
             reviews/deep_lite_pilot/20261201/accepted_state.json
             reviews/deep_lite_pilot/20261201/ingest_report.json
           retention-days: 30
+
+  frozen-history:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        test:
+          - LastAccepted.test_frozen_repin_census
+          - SaleEpisode.test_frozen_current_sale_episode_census
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Verify exact frozen history census
+        env:
+          FROZEN_TEST: ${{ matrix.test }}
+        run: python scripts/test_deep_lite_last_accepted.py -v "$FROZEN_TEST"
+
+  # Preserve the original required job name and fail closed on any failed,
+  # cancelled or skipped partition. No test is optional through this split.
+  exact-six-pilot:
+    needs: [current-and-pilot, frozen-history]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Require all Deep Lite validation partitions to pass
+        env:
+          CURRENT: ${{ needs.current-and-pilot.result }}
+          FROZEN: ${{ needs.frozen-history.result }}
+        run: |
+          test "$CURRENT" = success
+          test "$FROZEN" = success
