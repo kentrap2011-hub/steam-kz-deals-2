@@ -339,5 +339,98 @@ class VerifiedSiteStatusWriteTests(unittest.TestCase):
                 with self.assertRaises(FileNotFoundError):
                     verified.write_verified_current()
 
+class SingleProjectionTests(unittest.TestCase):
+    def test_combined_media_reuses_producer_index(self):
+        from unittest.mock import patch
+        import build_final_visual_payload as producer
+        import normalize_visual_media_urls as media
+        marker = {'verified': object()}
+        private = [{'id': 'game:3'}]
+        with patch.object(producer, 'main', return_value=(marker, private)), patch.object(media, 'main') as finalizer:
+            media.build_and_finalize()
+            finalizer.assert_called_once_with(state_index=marker, private_projection=private)
+
+    def test_private_bundle_binding_is_exact_and_never_standalone(self):
+        from grounded_negative_visual import private_bundle_binding_matches
+        expected = {'id': 'game:3', 'family_type': 'base_game', 'base_appids': ['3'],
+                    'bundle_only_analysis': True, 'bundle_member_offer_ids': ['Bundle_20'],
+                    'personal_score': 49, 'deep_lite': {'item_id': 'accepted'}}
+        offer = {'offer_id': 'Bundle_20', 'anchor_family_id': 'game:3',
+                 'content_inventory': [{'appid': '2', 'app_type': 'game'},
+                                       {'appid': '3', 'app_type': 'game', 'accepted_personal_score': 49}]}
+        sealed = dict(expected, purchase_v3=offer)
+        self.assertTrue(private_bundle_binding_matches(copy.deepcopy(sealed), expected, sealed))
+        self.assertFalse(private_bundle_binding_matches(sealed, None, sealed))
+        bad = copy.deepcopy(sealed)
+        bad['deep_lite']['item_id'] = 'wrong'
+        self.assertFalse(private_bundle_binding_matches(bad, expected, sealed))
+        bad = copy.deepcopy(sealed)
+        bad['purchase_v3']['offer_id'] = 'App_3'
+        self.assertFalse(private_bundle_binding_matches(bad, expected, bad))
+        bad = copy.deepcopy(sealed)
+        bad['purchase_v3']['content_inventory'] = bad['purchase_v3']['content_inventory'][1:]
+        self.assertFalse(private_bundle_binding_matches(bad, expected, bad))
+
+    def test_v3_capped_bundle_anchor_preserves_full_scope_and_offer_counts(self):
+        from unittest.mock import patch
+        import grounded_negative_visual as negative
+        import purchase_v3_publication as pub
+        import progressive_personalization as progressive
+        ordinary = [{'id': f'game:{i}', 'analysis_state': 'not_analyzed',
+                     'priority_rank': i} for i in range(1, 100)]
+        private = {'id': 'game:100', 'family_type': 'base_game',
+                   'base_appids': ['100'], 'bundle_only_analysis': True,
+                   'bundle_member_offer_ids': ['Bundle_20'], 'personal_score': 49,
+                   'deep_lite': {'item_id': 'accepted'}, 'analysis_state': 'analyzed_fit'}
+        card = dict(private, priority_rank=100, purchase_v3={
+            'offer_id': 'Bundle_20', 'anchor_family_id': 'game:100',
+            'content_inventory': [{'appid': '101', 'app_type': 'game'},
+                                  {'appid': '100', 'app_type': 'game',
+                                   'accepted_personal_score': 49}]})
+        cards = ordinary + [card]
+        counts = {'normal_visible_count': 590, 'total_current_candidates': 603,
+                  'ranked_internal_paid_offer_count': 591, 'visible_paid_offer_count': 100,
+                  'hidden_below_visible_line_count': 491}
+        doc = {'items': copy.deepcopy(cards), 'processing_status': copy.deepcopy(counts),
+               'purchase_ranking_authority': pub.RANKING_AUTHORITY,
+               'purchase_v3_status': {'status': 'available'},
+               'visible_paid_publication': {'visible_count': 100,
+                                            'internal_family_projection_count': 100}}
+        with patch.object(pub, 'verified_diagnostic_cards', return_value=cards), \
+             patch.object(progressive, 'validate_processing_status') as validate, \
+             patch.object(progressive, 'stamp_processing_status', side_effect=AssertionError('post-cap restamp')), \
+             patch.object(progressive, 'apply_progressive_order', side_effect=AssertionError('legacy rerank')):
+            stats = negative.apply_to_document(doc, contexts={}, taste_entries={},
+                projections={}, state_index={}, private_projection=[private])
+            self.assertEqual(stats['visible_item_count'], 100)
+            self.assertEqual(doc['processing_status'], counts)
+            self.assertEqual(doc['items'][-1]['purchase_v3']['offer_id'], 'Bundle_20')
+            validate.assert_called_once_with(counts)
+            # A corrupted private anchor must never survive by adjusting counts.
+            doc['items'][-1]['deep_lite']['item_id'] = 'wrong'
+            stats = negative.apply_to_document(doc, contexts={}, taste_entries={},
+                projections={}, state_index={}, private_projection=[private])
+            self.assertEqual(stats['isolated_binding_count'], 1)
+            self.assertEqual(doc['purchase_v3_status']['status'], 'unavailable')
+            self.assertEqual(doc['items'], [])
+            self.assertEqual(doc['processing_status']['visible_paid_offer_count'], 0)
+            self.assertEqual(doc['processing_status']['normal_visible_count'], 590)
+
+    def test_lite_arithmetic_rejects_bad_counts(self):
+        from unittest.mock import patch
+        import build_site_status as status
+        row = dict(deep_lite_active=True, deep_lite_total_current_scope=5,
+                   deep_lite_accepted_count=3, deep_lite_completed_count=2,
+                   deep_lite_fit_count=1, deep_lite_not_fit_count=1,
+                   deep_lite_insufficient_count=1, deep_lite_remaining_count=3,
+                   deep_lite_not_analyzed_count=2, deep_lite_queue_current=True,
+                   deep_lite_ready_count=2)
+        with patch.object(status.deep_lite, 'contract', return_value={'active': True}):
+            status.validate_lite_arithmetic(row)
+            row['deep_lite_completed_count'] = 3
+            with self.assertRaisesRegex(RuntimeError, 'arithmetic mismatch'):
+                status.validate_lite_arithmetic(row)
+
+
 if __name__ == '__main__':
     unittest.main()

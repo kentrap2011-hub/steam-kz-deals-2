@@ -538,6 +538,15 @@ class DeepLiteTest(unittest.TestCase):
                 source_work=deep_lite.load(deep_lite.SOURCE_WORK), current_state=accepted
             )
             self.assertEqual(len(index), 6)
+            selected = set(IDS[:2])
+            narrowed = deep_lite.accepted_current_index(
+                source_work=deep_lite.load(deep_lite.SOURCE_WORK), current_state=accepted,
+                _only_appids=selected)
+            self.assertEqual(narrowed, {k: v for k,v in index.items()
+                                        if str(v[1]["appid"]) in selected})
+            self.assertEqual(deep_lite.accepted_current_index(
+                source_work=deep_lite.load(deep_lite.SOURCE_WORK), current_state=accepted,
+                _only_appids=set()), {})
             state_index = build_state_index()
             for appid in IDS:
                 item = self.by_appid[appid]

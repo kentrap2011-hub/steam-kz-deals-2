@@ -54,10 +54,15 @@ def test_workflow_has_durable_commercial_boundary():
     full_job = visual.split("\n  build:", 1)[1]
     assert "needs.scope.outputs.failed_upstream_full == 'true'" not in commercial_job
     assert "needs.scope.outputs.failed_upstream_full == 'true'" in full_job
-    assert "python scripts/build_final_visual_payload.py" in full_job
+    assert "python scripts/normalize_visual_media_urls.py --build-first" in full_job
+    finalizer = (ROOT / "scripts/normalize_visual_media_urls.py").read_text(encoding="utf-8")
+    assert "result = build_final_visual_payload.main()" in finalizer
+    assert "main(state_index=state_index, private_projection=private_projection)" in finalizer
     assert "python scripts/visual_material_freshness_guard.py validate-visual" in full_job
-    assert "python scripts/test_site_publication_resilience.py" in visual
-    assert "python scripts/test_site_publication_resilience.py" in visual
+    # Code-only regressions now run in the existing read-only PR validation.
+    ci = (ROOT / ".github/workflows/validate-site-publication-resilience.yml").read_text(encoding="utf-8")
+    assert "python scripts/test_site_publication_resilience.py" in ci
+    assert "python scripts/test_site_publication_resilience.py" not in visual
 
 
 def test_real_git_persistence_survives_later_dossier_error():
