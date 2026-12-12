@@ -210,6 +210,9 @@ def continuous_bundle_relevance(appid, accepted_at, current, archive, now):
         accepted_at = model.timestamp(accepted_at)
     if accepted_at is None or accepted_at > now:
         return None
+    # Keep the canonical observation intact for same-stamp equality. Expiry
+    # filtering is a current-eligibility check, not a change to history.
+    observed_member = current.get(appid) or {}
     current = live_members(current, now).get(appid)
     if not current:
         return None
@@ -231,9 +234,15 @@ def continuous_bundle_relevance(appid, accepted_at, current, archive, now):
         else:
             snapshots[stamp] = rows
     latest = max(stamp for _, stamp, _ in facts(current) if stamp is not None)
-    if latest in snapshots and snapshots[latest] != facts(current):
+    observed_rows = facts(observed_member)
+    # current_scope emits one common observation boundary. Do not normalize
+    # malformed or mixed-stamp evidence into a seemingly valid observation.
+    if any(not model.canonical_key(key) or stamp != latest
+           for key, stamp, _ in observed_rows):
         return None
-    snapshots[latest] = facts(current)
+    if latest in snapshots and snapshots[latest] != observed_rows:
+        return None
+    snapshots[latest] = observed_rows
     ordered = sorted((stamp, rows) for stamp, rows in snapshots.items() if stamp <= latest)
     anchors = [index for index, (stamp, _) in enumerate(ordered) if stamp <= accepted_at]
     if not anchors:
@@ -306,6 +315,14 @@ def current_relevance_proof(appid, accepted_at, source, now, *, head=None):
     try:
         accepted = model.timestamp(accepted_at)
         if accepted is None or now - accepted > timedelta(days=180):
+            return None
+        # The final continuity gate requires a positively observed current
+        # offer with a known future end. An archive cannot rescue an expired,
+        # stale or unknown-end-only current member. Reject before Git I/O.
+        member = source["analysis_bundle_members"][appid]
+        current = live_members({appid: member}, now).get(appid)
+        if not current or not any(model.timestamp(row.get("end_utc"))
+                                  for row in current["offer_observations"].values()):
             return None
         root = str(Path(__file__).resolve().parents[1])
         head = head or subprocess.check_output(["git", "-C", root, "rev-parse", "HEAD"], text=True).strip()

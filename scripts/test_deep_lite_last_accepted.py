@@ -255,6 +255,7 @@ class LastAccepted(unittest.TestCase):
             finally:
                 history._accepted_receipts.cache_clear()
 
+    @deep_lite.read_only_git_snapshot
     def test_real_committed_history(self):
         original=deep_lite.state()
         if not original["entries"]:
@@ -936,6 +937,114 @@ class SaleEpisode(unittest.TestCase):
             history._archive_sale_observation.cache_clear()
 
     @deep_lite.read_only_git_snapshot
+    def test_sale_archive_date_only_has_explicit_utc_boundary(self):
+        history._sale_archive.cache_clear()
+        try:
+            with patch.object(history, "_git", return_value=b"") as git:
+                self.assertEqual(history._sale_archive("a"*40, "2026-12-08"), ())
+                git.assert_called_once_with("log", "--first-parent", "--format=%H",
+                    "--since=2026-12-08T00:00:00+00:00", "a"*40, "--",
+                    history.STORE_SNAPSHOT_PATH)
+        finally:
+            history._sale_archive.cache_clear()
+
+    @deep_lite.read_only_git_snapshot
+    def test_frozen_turlock_inflight_receipt_replay(self):
+        """Actual immutable receipt and collision; replay must not use wall clock."""
+        import os
+        import shutil
+        import subprocess
+        import sys
+        import tempfile
+        from pathlib import Path
+
+        pin = "4ce2488a53c7d63f89e80d7ed91dd68d485bc120"
+        commit = "0b69c4e551f2ca7690767c5db883e76b32e184d7"
+        key = "18cf457f720722c16a72f702990646522812f4f1c5bdce4f3bee14c9034bda0b"
+        root = deep_lite.ROOT
+        if history._git("rev-parse", "HEAD").decode().strip() != pin:
+            with tempfile.TemporaryDirectory() as tmp:
+                frozen = Path(tmp) / "frozen"
+                subprocess.run(["git", "-C", str(root), "worktree", "add",
+                                "--detach", str(frozen), pin], check=True)
+                try:
+                    for rel in ("scripts/deep_lite_last_accepted.py",
+                                "scripts/test_deep_lite_last_accepted.py",
+                                "scripts/bundle_member_analysis.py"):
+                        shutil.copyfile(root / rel, frozen / rel)
+                    subprocess.run([sys.executable, "scripts/test_deep_lite_last_accepted.py",
+                                    "SaleEpisode.test_frozen_turlock_inflight_receipt_replay"],
+                                   cwd=frozen, check=True)
+                finally:
+                    subprocess.run(["git", "-C", str(root), "worktree", "remove",
+                                    "--force", str(frozen)], check=True)
+            return
+        saved = deep_lite.state()
+        saved_copy = copy.deepcopy(saved)
+        source = deep_lite.load(deep_lite.SOURCE_WORK)
+        current = next(i for i in source["items"] if i["appid"] == "2142160")
+        prior = history.latest_definitive(saved)["2142160"]
+        self.assertEqual(prior["item_id"], key)
+        self.assertEqual(prior["fit_status"], "not_fit")
+        self.assertEqual(saved["entries"][deep_lite.item_id(current)]["fit_status"], "insufficient")
+        self.assertEqual(history._committed_json(commit, history.STATE_PATH)["entries"][key], prior)
+        self.assertNotIn(key, history._committed_json(commit+"^", history.STATE_PATH)["entries"])
+        self.assertIn({"appid": "2142160", "item_id": key, "fit_points": None},
+                      history._committed_json(commit, history.REPORT_PATH)["accepted"])
+        self.assertEqual(history._git("show", "-s", "--format=%ae", commit).decode().strip(),
+                         "steam-kz-bot@users.noreply.github.com")
+        original_work, batch = history._original_manual_work(commit, prior["source_path"])
+        original = next(i for i in original_work["items"] if i["item_id"] == key)
+        proof = prior["sale_inflight_acceptance"]
+        self.assertEqual(proof["sale_episode_id"],
+                         "f1cf4847ec38854f794189f1c2e7089cac47ddd0de75aae9578a103480eaf325")
+        when = deep_lite.utc("2026-12-12T16:36:16+00:00")
+        receipt_context = (pin, saved["entries"], {key: commit})
+        # The same frozen incident has five genuinely expired holds. Prove
+        # their actual current commercial evidence independently, not merely
+        # their presence in the serialized blocked list.
+        from bundle_member_analysis import current_relevance_proof
+        expired = {"1261040", "2890830", "232890", "40960", "40970"}
+        frozen_holds = {row["appid"]: row for row in deep_lite.load(deep_lite.WORK)["blocked"]}
+        self.assertEqual(set(frozen_holds), expired | {"2142160"})
+        latest = history.latest_definitive(saved)
+        sale_context = history.sale_episode_context(when, min(
+            deep_lite.utc(latest[appid]["accepted_at_utc"]) for appid in expired))
+        self.assertIsNotNone(sale_context)
+        for appid in sorted(expired):
+            self.assertEqual(frozen_holds[appid]["reason"], "sale_episode_unknown")
+            episode = history.classify_sale_episode(
+                appid, history.prior_episode_anchor(latest[appid], sale_context), sale_context)
+            self.assertEqual(episode["relation"], "unknown")
+            self.assertEqual(episode["reason"], "current_exact_app_sale_unproved")
+            self.assertIsNone(current_relevance_proof(
+                appid, latest[appid]["accepted_at_utc"], source, when, head=pin))
+        try:
+            for stamp in ("2026-12-11T04:05:20+00:00", "2026-12-12T16:34:12+00:00"):
+                with self.subTest(clock=stamp), patch.dict(os.environ, {
+                        "GIT_TEST_DATE_NOW": str(int(deep_lite.utc(stamp).timestamp())), "TZ": "UTC"}):
+                    history._sale_archive.cache_clear()
+                    history._historical_sale_context.cache_clear()
+                    self.assertTrue(history._verify_inflight_acceptance(
+                        commit, prior, original_work, original, current))
+                    evidence = history.compatible_current_evidence(
+                        prior, deep_lite._lite_item(current), source, receipt_context,
+                        sale_source=current)
+                    self.assertIsNotNone(evidence)
+                    self.assertEqual(evidence["accepted_item_id"], key)
+                    with patch.object(history, "current_reuse_context", return_value=receipt_context):
+                        holds = {}
+                        matches = deep_lite._accepted_matches(
+                            source, [current], saved, when, deep_lite.contract(), holds=holds)
+                    self.assertEqual(holds, {})
+                    self.assertEqual(matches[current["work_id"]][0], prior)
+                    self.assertEqual(matches[current["work_id"]][1]["current_compatibility"]
+                                     ["assessment_profile_status"], "current_for_sale")
+            self.assertEqual(saved, saved_copy)
+        finally:
+            history._sale_archive.cache_clear()
+            history._historical_sale_context.cache_clear()
+
     def test_owner_approved_28_sale_end_boundaries(self):
         pin = "f920aa48668aa39934ebb652da90e76e48e93a0b"
         snapshot = history._committed_json(pin, history.STORE_SNAPSHOT_PATH)

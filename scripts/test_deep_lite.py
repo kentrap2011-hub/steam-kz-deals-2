@@ -47,6 +47,61 @@ class DeepLiteWorkPriorityTest(unittest.TestCase):
         self.assertIsNone(continuous_bundle_relevance("3", stamp(8, 10), current,
             [(stamp(8), old)], stamp(12)))
 
+    def test_bundle_relevance_expired_alternative_does_not_break_live_route(self):
+        from datetime import datetime, timezone
+        from bundle_member_analysis import continuous_bundle_relevance
+        def stamp(day, hour=8):
+            return datetime(2026, 12, day, hour, tzinfo=timezone.utc)
+        def snapshot(day, ends):
+            return {"3": {"title": "Game 3", "offer_ids": sorted(ends),
+                "offer_observations": {key: {"observed_at_utc": stamp(day).isoformat(),
+                    "end_utc": end.isoformat() if end is not None else None}
+                    for key, end in ends.items()}}}
+        old = snapshot(8, {"Bundle_1": stamp(12)})
+        current = snapshot(9, {"Bundle_1": stamp(12), "Sub_2": stamp(9, 9)})
+        now = stamp(9, 10)
+        archive = [(stamp(8), old), (stamp(9), current)]
+        proof = continuous_bundle_relevance("3", stamp(8, 10), current, archive, now)
+        self.assertIsNotNone(proof)
+        self.assertEqual(proof["current_offer_ids"], ["Bundle_1"])
+        self.assertEqual(proof["contract"], "BUNDLE-MEMBER-RELEVANCE-V1")
+        self.assertIsNone(continuous_bundle_relevance("3", stamp(8, 10), current,
+            archive, stamp(12)))
+        # A conflicting immutable same-stamp observation must still fail closed.
+        conflict = snapshot(9, {"Bundle_1": stamp(11), "Sub_2": stamp(9, 9)})
+        self.assertIsNone(continuous_bundle_relevance("3", stamp(8, 10), current,
+            [(stamp(8), old), (stamp(9), conflict)], now))
+        unknown = snapshot(9, {"Bundle_1": None, "Sub_2": stamp(9, 9)})
+        self.assertIsNone(continuous_bundle_relevance("3", stamp(8, 10), unknown,
+            [(stamp(8), old), (stamp(9), unknown)], now))
+        self.assertIsNone(continuous_bundle_relevance("3", stamp(8, 10), current,
+            [(stamp(9), current)], now))
+
+    def test_bundle_relevance_no_live_known_end_rejects_before_history(self):
+        from datetime import datetime, timezone, timedelta
+        from unittest.mock import patch
+        from bundle_member_analysis import current_relevance_proof
+        now = datetime(2026, 12, 12, 16, 36, tzinfo=timezone.utc)
+        seen = now - timedelta(hours=6)
+        accepted = now - timedelta(days=2)
+        def scope(end, observed=seen):
+            return {"analysis_bundle_members": {"3": {
+                "offer_ids": ["Bundle_1"],
+                "offer_observations": {"Bundle_1": {
+                    "observed_at_utc": observed.isoformat(),
+                    "end_utc": end.isoformat() if end is not None else None}}}}}
+        with patch("bundle_member_analysis.committed_relevance_history",
+                   side_effect=AssertionError("impossible current proof must not read history")):
+            for source in ({}, scope(now), scope(None),
+                           scope(now + timedelta(days=1), now - timedelta(hours=19))):
+                self.assertIsNone(current_relevance_proof("3", accepted.isoformat(), source, now,
+                                                         head="a"*40))
+        # A viable current route still requires and consumes historical evidence.
+        with patch("bundle_member_analysis.committed_relevance_history", return_value=()) as archive:
+            self.assertIsNone(current_relevance_proof("3", accepted.isoformat(),
+                scope(now + timedelta(days=1)), now, head="a"*40))
+            archive.assert_called_once()
+
     def test_typed_bundle_members_include_alternatives_and_exclude_extras(self):
         from datetime import datetime, timezone
         from bundle_member_analysis import select_members, typed_games

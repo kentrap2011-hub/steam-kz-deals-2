@@ -599,6 +599,10 @@ def _archive_sale_observation(commit):
 
 @lru_cache(maxsize=2)
 def _sale_archive(head, since):
+    # Git approxidate fills a date-only --since with the machine's current
+    # time of day. A historical archive must never depend on the replay clock.
+    if re.fullmatch(r"\d{4}-\d{2}-\d{2}", since):
+        since += "T00:00:00+00:00"
     commits = _git("log", "--first-parent", "--format=%H", "--since=" + since,
                    head, "--", STORE_SNAPSHOT_PATH).decode().splitlines()
     out = []
@@ -909,8 +913,8 @@ def _acceptance_source(commit):
 
 
 @lru_cache(maxsize=32)
-def _historical_sale_context(commit, at, earliest):
-    from datetime import timedelta
+def _historical_sale_context(commit, at, earliest, *, legacy_cutoff=False):
+    from datetime import datetime, timedelta, timezone
     current = _committed_json(commit + "^", STORE_SNAPSHOT_PATH)
     observed = _sale_snapshot(current)
     if observed > at or at - observed > timedelta(hours=24):
@@ -923,6 +927,12 @@ def _historical_sale_context(commit, at, earliest):
             return None
     since = (max(observed - timedelta(days=SALE_LOOKBACK_DAYS), min(earliest, observed))
              - timedelta(days=2)).date().isoformat()
+    if legacy_cutoff:
+        # Old receipts were issued with Git's date-only cutoff on UTC runners.
+        # Reconstruct the historical acceptance clock, never today's wall clock.
+        # Only use this for replay of the exact old immutable episode ID.
+        since = datetime.combine(datetime.fromisoformat(since).date(),
+                                 at.astimezone(timezone.utc).timetz()).isoformat()
     # Full immutable snapshot already validated above; reuse that proof
     # across every game accepted in this same historical batch.
     return _ValidatedSaleContext(current, _sale_archive(commit + "^", since), at, {}, observed)
@@ -1008,8 +1018,19 @@ def _verify_inflight_acceptance(commit, entry, original_work, original, current_
     policy = _committed_json(commit + "^", "config/deep_lite_contract.json").get("sale_episode_policy", {})
     classifier = (classify_sale_episode if policy.get("boundary_rule") == "known_selected_end_v2"
                   else _classify_sale_episode_legacy)
+    def matches(episode):
+        return (episode["relation"] == "same"
+                and episode["episode_id"] == proof["sale_episode_id"]
+                and episode["current_observed_at_utc"] == proof["sale_observed_at_utc"])
     episode = classifier(entry["appid"], issued,
                          _historical_sale_context(commit, accepted, issued))
-    return (episode["relation"] == "same"
-            and episode["episode_id"] == proof["sale_episode_id"]
-            and episode["current_observed_at_utc"] == proof["sale_observed_at_utc"])
+    if matches(episode):
+        return True
+    if classifier is _classify_sale_episode_legacy:
+        # Legacy episode IDs could begin at a wall-clock-truncated history
+        # boundary. Preserve only a receipt that exactly reproduces under
+        # the historical clock; no weakening of continuity or identity gates.
+        episode = classifier(entry["appid"], issued,
+            _historical_sale_context(commit, accepted, issued, legacy_cutoff=True))
+        return matches(episode)
+    return False
