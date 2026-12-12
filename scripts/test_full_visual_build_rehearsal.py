@@ -290,7 +290,85 @@ def run(mode, out):
         if not baseline:
             assert elapsed <= 420, ("no margin for full eight-minute job", elapsed)
 
+def compare_lite_cards(before, after):
+    """Exact card equality, except a proved obsolete V2 risk banner removal.
+
+    Lite points consist only of the ordinal and wishlist. The old post-cap
+    V2 rerank recreated an unsupported banner even after the Lite cleanup.
+    Do not normalize risk fields globally or allow changes to accepted text,
+    actual practical facts, ranks, prices, evidence or score components.
+    """
+    assert len(before) == len(after), "card count changed"
+    removed = {}
+    mismatches = []
+    for old, new in zip(before, after):
+        if old == new:
+            continue
+        banner = old.get("risk_status")
+        breakdown = old.get("score_breakdown") or {}
+        rank = old.get("practical_or_personal_risk_rank")
+        if rank == 2:
+            code, label = "serious_risk", "Серьёзный риск — влияет на рейтинг"
+        elif rank == 0:
+            code, label = "no_confirmed_risk", "Подтверждённых персональных рисков не найдено"
+        else:
+            code, label = None, None
+        expected = {
+            "code": code, "label": label, "affects_early_priority": False,
+            "affects_score": rank == 2, "serious_rank": rank,
+            "risk_level": old.get("risk_level") or ("unknown" if rank == 2 else "low"),
+            "has_described_risk": False, "grounded_taste_negative_witness": False,
+            "score_penalty": 0,
+        }
+        if (old.get("analysis_semantic_source") in {"deep_lite", "deep_lite_last_accepted"}
+                and old.get("analysis_state") == "analyzed_fit"
+                and rank in (0, 2)
+                and (rank != 2 or old.get("risk_level") == "high")
+                and not old.get("risks") and not old.get("risk_codes") and not old.get("risk_provenance")
+                and (breakdown.get("precision") or {}).get("code") == "deep_lite_ordinal"
+                and [part["id"] for part in breakdown.get("personal_components", [])] == ["taste", "wishlist"]
+                and banner == expected and "risk_status" not in new
+                and {k: v for k, v in old.items() if k != "risk_status"} == new):
+            removed[code] = removed.get(code, 0) + 1
+        else:
+            mismatches.append({"id_before": old.get("id"), "id_after": new.get("id"),
+                               "fields": sorted(k for k in old.keys() | new.keys()
+                                                if k not in old or k not in new or old[k] != new[k])})
+    print("FROZEN_LITE_CARD_DELTA", json.dumps({"obsolete_banners_removed": removed,
+        "unapproved_card_differences": mismatches}, ensure_ascii=False), flush=True)
+    return not mismatches
+
+
+def test_card_comparator():
+    import copy
+    old = {"id": "game:1", "analysis_semantic_source": "deep_lite",
+           "analysis_state": "analyzed_fit", "risk_level": "high",
+           "practical_or_personal_risk_rank": 2, "cautions": ["Exact accepted negative"],
+           "score_breakdown": {"precision": {"code": "deep_lite_ordinal"},
+                               "personal_components": [{"id": "taste", "points": 44},
+                                                       {"id": "wishlist", "points": 4}]},
+           "risk_status": {"code": "serious_risk", "label": "Серьёзный риск — влияет на рейтинг",
+                           "affects_early_priority": False, "affects_score": True,
+                           "serious_rank": 2, "risk_level": "high", "has_described_risk": False,
+                           "grounded_taste_negative_witness": False, "score_penalty": 0}}
+    new = {k: copy.deepcopy(v) for k, v in old.items() if k != "risk_status"}
+    assert compare_lite_cards([old], [new])
+    assert not compare_lite_cards([old], [{**new, "cautions": ["changed"]}])
+    changed = copy.deepcopy(new)
+    changed["score_breakdown"]["personal_components"][0]["points"] += 1
+    assert not compare_lite_cards([old], [changed])
+    for key, value in (("grounded_taste_negative_witness", True), ("score_penalty", 2),
+                       ("has_described_risk", True)):
+        bound = copy.deepcopy(old)
+        bound["risk_status"][key] = value
+        assert not compare_lite_cards([bound], [new])
+    bound = {**old, "analysis_semantic_source": "progressive_pass2"}
+    assert not compare_lite_cards([bound], [{**new, "analysis_semantic_source": "progressive_pass2"}])
+    assert not compare_lite_cards([old], [{**new, "risk_status": {}}])
+
+
 def compare(root):
+    test_card_comparator()
     results = {m: read_json(root/m/"result.json") for m in
                ("incident-baseline", "incident-optimized", "current-a", "current-b")}
     a, b = results["incident-baseline"], results["incident-optimized"]
@@ -298,7 +376,10 @@ def compare(root):
     assert a["input_trees"] == b["input_trees"] and a["clock"] == b["clock"] == CLOCK
     before = read_json(root/"incident-baseline"/"comparison.json")
     after = read_json(root/"incident-optimized"/"comparison.json")
-    mismatches = [k for k in before if before[k] != after[k]]
+    assert before.keys() == after.keys()
+    mismatches = [k for k in before if k != "cards" and before[k] != after[k]]
+    if not compare_lite_cards(before["cards"], after["cards"]):
+        mismatches.append("cards")
     print("FROZEN_INCIDENT_PARITY", json.dumps({"source": INCIDENT, "mismatches": mismatches,
         "baseline_seconds": a["shell_seconds"], "optimized_seconds": b["shell_seconds"]}), flush=True)
     assert not mismatches, ("frozen paid/semantic/optional parity mismatch", mismatches)
