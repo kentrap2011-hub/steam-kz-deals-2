@@ -5,6 +5,10 @@
 
 `DIRECTOR_HANDOFF_CURRENT.md` is the required compact entry point for the next Director chat. Do not reconstruct context by broadly scanning GitHub; read the handoff + current top Board state, then inspect only exact files needed for the user's current request.
 
+## НОВОЕ НАЗНАЧЕНИЕ — диагностика и устранение дефектов блокировок игр из наборов, 2026-12-12
+- **НОВЫЙ ЧАТ — ЧАТ 2**: `deep-lite-bundle-sale-holds-recon-20261212-01` → `WORKER_TASK_DEEP_LITE_BUNDLE_SALE_HOLDS_RECON_20261212_01.md`. Владелец расширил разрешение «Разреши найти проблемы и устранить»: RECON + bounded IMPLEMENT, устранить подтверждённые дефекты в рамках уже утверждённых правил #958/#946/#964, реальная регрессия и exact-HEAD CI, сохранить обоснованные блокировки, immutable receipt/reservation и запрет самостоятельных карточек. Шесть исходных блокировок и адресный census того же механизма; без повторного анализа 28 игр, новых правил, очередей, расписаний или ручного production.
+- ЧАТ 1: #965 registration merged 038254c85f49b131e8b815aae019230da91c39aa; независимое восстановление записи очереди, не менять его назначение. Прежний read-only launcher #966 superseded, тот же ЧАТ 2 и ID, новая точная ревизия.
+
 ## НОВОЕ НАЗНАЧЕНИЕ — автоматическое восстановление записи Deep Lite после прерывания pre-AI, 2026-12-12
 - **НОВЫЙ ЧАТ — ЧАТ 1**: `deep-lite-pre-ai-timeout-persistence-recovery-20261212-01` → `WORKER_TASK_DEEP_LITE_PRE_AI_TIMEOUT_PERSISTENCE_RECOVERY_20261212_01.md`. Владелец ответил «Назначай» на системное устранение потери очереди после конкурентной записи и отмены pre-AI. #573 уже принят; новый incident 48987603567 подготовил 12, push rejected после visual publication, attempt 2 cancelled до persistence. RECON + bounded IMPLEMENT, существующий GitHub writer, точный CAS/пины/резервации, автоматическое восстановление через существующий маршрут, без новой очереди, расписания, повторного семантического анализа или ручного production.
 - #962 source merged 8c838d8748bf47160ab8d7b845329891dfac479c; полная сборка 48984103632 и точная публикация 48984718753 success. Предыдущий ЧАТ 1 финально сдал, освобождён.
