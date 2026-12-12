@@ -392,7 +392,8 @@ console.log('progressive personalization stage/statistics UI regression: ok');
 
 
 // Active Lite never borrows the archived 46/708 V2 or Fast counters.
-const liteStats={deep_lite_active:true,deep_lite_total_current_scope:679,
+const liteStats={deep_lite_active:true,deep_lite_game_statistics:{state:'available',total_current_scope:679,
+  completed_count:2,fit_count:1,not_fit_count:1,insufficient_count:1,remaining_count:677,ready_count:null,queue_current:false},deep_lite_total_current_scope:700,
   deep_lite_completed_count:2,deep_lite_fit_count:1,deep_lite_not_fit_count:1,
   deep_lite_insufficient_count:1,deep_lite_remaining_count:677,deep_lite_ready_count:null,
   deep_lite_queue_current:false,deep_lite_last_intake_stale_batch:true,
@@ -412,7 +413,11 @@ assert(!liteFallback.some(s=>s.key==='fast'||s.key==='deep'));
 
 // The producer counts insufficient inside remaining. Do not double count it or
 // overlap protected/provisional/ready/intake counters in the progress bar.
-const liteProgress=patch=>ui.statisticsSections({...liteStats,...patch}).find(s=>s.key==='deep_lite');
+const liteProgress=patch=>ui.statisticsSections({...liteStats,...patch,deep_lite_game_statistics:{
+  ...liteStats.deep_lite_game_statistics,
+  ...Object.fromEntries(Object.entries(patch).map(([k,v])=>[k.slice('deep_lite_'.length),v]))
+}}).find(s=>s.key==='deep_lite');
+assert.strictEqual(ui.statisticsSections({...liteStats,deep_lite_game_statistics:null})[1].denominator,null);
 const liteLayout=liteProgress({deep_lite_sale_protected_count:1,deep_lite_sale_unknown_count:0,
   deep_lite_provisional_fit_count:3,deep_lite_provisional_not_fit_count:4,
   deep_lite_last_intake_rejected_count:5,deep_lite_last_write_at_utc:'2026-12-11T08:00:00Z'});

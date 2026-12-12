@@ -241,8 +241,124 @@ def validate_stage_status(status):
     return status
 
 
+
+def _unique_game_scope(rows, live):
+    """Read-only identity census; never expand a representative offer AppID."""
+    from taste_steam_review_dossier_web import (
+        _resolve_queue_row_dossier_identities, classify_story_dlc_scope)
+    ordinary, direct = set(), {}
+    unresolved = excluded = 0
+    for i, (family, row) in enumerate(rows.items()):
+        story = classify_story_dlc_scope(row)
+        if story is not None and not story['eligible']:
+            excluded += 1
+            continue
+        resolved = _resolve_queue_row_dossier_identities(row, i)
+        targets = resolved.get('rows') or []
+        if resolved['status'] != 'resolved' or not targets or any(
+                t['key'] != 'App_' + t['appid'] or not t['title']
+                for t in targets):
+            unresolved += 1
+            continue
+        ordinary.update(t['appid'] for t in targets)
+        if (len(targets) == 1 and
+                row.get('taste_subject_key') == targets[0]['key']):
+            direct[family] = (targets[0]['appid'], targets[0]['title'])
+    return ordinary | set(live), direct, unresolved, excluded
+
+
+def _game_statistics(source, accepted, work, queue_current, eligible, idx, live):
+    """Project current accepted evidence onto exact AppIDs, not offer units."""
+    if not source.get('semantic_generation_id'):
+        return {'state': 'unavailable'}
+    generation, bindings, rows = progressive_pass1.current_bindings()
+    if (not deep_lite._current_projection_source(source, generation)
+            or len(bindings) != source['scope']['deep_total_current_coverage_target']):
+        return {'state': 'unavailable'}
+    scope, direct, unresolved, excluded = _unique_game_scope(rows, live)
+    result = {'state': 'available', 'total_current_scope': len(scope),
+              'unresolved_offer_count': unresolved, 'excluded_scope_count': excluded}
+
+    def exact(item):
+        appid = item.get('appid')
+        if appid not in scope or item.get('taste_subject_key') != 'App_' + appid:
+            return None
+        family = item.get('family_id')
+        semantic = item.get('semantic_input') or {}
+        title = semantic.get('title') or item.get('title')
+        if (direct.get(family) == (appid, title)
+                and item.get('work_id') == bindings[family]['work_id']):
+            return appid
+        if (appid in live and family == 'game:' + appid
+                and title == live[appid]['title']
+                and (semantic.get('semantic_condition') or {}).get('base_appids') == [appid]):
+            return appid
+        return None
+
+    outcomes, protected, timestamps = {}, set(), []
+    for entry, item in accepted.values():
+        appid = exact(item)
+        if appid is None:
+            continue
+        outcome = entry['fit_status']
+        if (entry.get('appid') != appid or outcome not in ('fit', 'not_fit', 'insufficient')
+                or (appid in outcomes and outcomes[appid] != outcome)):
+            return {**result, 'state': 'unavailable', 'reason': 'conflicting_game_acceptance'}
+        outcomes[appid] = outcome
+        timestamps.append(_normalized_timestamp(entry.get('accepted_at_utc')))
+        if (outcome != 'insufficient' and
+                (item.get('current_compatibility') or {}).get('assessment_profile_status') == 'current_for_sale'):
+            protected.add(appid)
+    counts = {kind: sum(v == kind for v in outcomes.values())
+              for kind in ('fit', 'not_fit', 'insufficient')}
+    definitive = {a for a, v in outcomes.items() if v != 'insufficient'}
+    remaining = scope - definitive
+    unanalyzed = scope - outcomes.keys()
+    ready = {a for row in work.get('items') or [] if (a := exact(row)) in unanalyzed}
+    # Blocked rows retain only AppID, not family identity. Do not assign an
+    # ambiguous offer-level block to an exact game.
+    candidates = {}
+    for item in eligible:
+        candidates.setdefault(item.get('appid'), set()).add(exact(item))
+    unknown = set()
+    unknown_proved = queue_current
+    for row in work.get('blocked') or []:
+        if row.get('reason') != 'sale_episode_unknown':
+            continue
+        appid = row.get('appid')
+        if appid not in remaining:
+            continue
+        if candidates.get(appid) != {appid}:
+            unknown_proved = False
+        else:
+            unknown.add(appid)
+    history = {}
+    history_proved = idx is not None
+    for value in (idx or {}).values():
+        prior = value.get('last_accepted_publication') or {}
+        appid, outcome = prior.get('appid'), prior.get('fit_status')
+        if appid not in remaining:
+            continue
+        if outcome not in ('fit', 'not_fit') or (appid in history and history[appid] != outcome):
+            history_proved = False
+        else:
+            history[appid] = outcome
+    return {
+        **result,
+        'accepted_count': len(outcomes), 'completed_count': len(definitive),
+        **{kind + '_count': n for kind, n in counts.items()},
+        'remaining_count': len(remaining), 'not_analyzed_count': len(unanalyzed),
+        'queue_current': queue_current, 'ready_count': len(ready) if queue_current else None,
+        'sale_protected_count': len(protected),
+        'sale_unknown_count': len(unknown) if unknown_proved else None,
+        'provisional_fit_count': sum(v == 'fit' for v in history.values()) if history_proved else None,
+        'provisional_not_fit_count': sum(v == 'not_fit' for v in history.values()) if history_proved else None,
+        'last_write_at_utc': max(timestamps, default=None),
+    }
+
+
 @read_only_git_snapshot
-def build_deep_lite_metrics(source):
+def build_deep_lite_metrics(source, at=None):
     """Project exact-current Lite acceptance, not archived PASS2 completions.
 
     A saved queue can lag a refreshed source snapshot; do not present its
@@ -258,14 +374,14 @@ def build_deep_lite_metrics(source):
         raise RuntimeError('invalid Deep Lite scope')
     # Private analysis scope is additive only for Lite metrics; ordinary
     # progressive family and commercial card totals retain their meaning.
-    if source.get('analysis_bundle_members'):
-        from bundle_member_analysis import live_members
-        from datetime import datetime, timezone
-        live = live_members(source['analysis_bundle_members'], datetime.now(timezone.utc))
+    from bundle_member_analysis import live_members
+    at = at or datetime.now(timezone.utc)
+    live = live_members(source.get('analysis_bundle_members') or {}, at)
+    if live:
         total += len((set(source.get('analysis_bundle_only_appids') or []) & set(live))
                      - set(source.get('analysis_bundle_offer_alias_appids') or []))
     state = deep_lite.state()
-    accepted = deep_lite.accepted_current_index(source, state) if state['entries'] else {}
+    accepted = deep_lite.accepted_current_index(source, state, at=at) if state['entries'] else {}
     by_family = {}
     for entry, item in accepted.values():
         family = item.get('family_id')
@@ -290,10 +406,11 @@ def build_deep_lite_metrics(source):
     )
     if queue_current and (deep_lite.contract().get('sale_episode_policy') or {}).get('contract') == 'DEEP-LITE-SALE-EPISODE-V1':
         queue_current = work.get('sale_observation_sha256') == deep_lite.sha256(deep_lite.load(ROOT / 'data/production/pre_ai/store_snapshot.json'))
+    backfill = []
     if queue_current:
         ids = {row['work_id'] for row in source.get('items') or []
                if row.get('work_mode') == 'normal_first_pass'}
-        backfill = deep_lite._current_v3_backfill(source, ids, None)
+        backfill = deep_lite._current_v3_backfill(source, ids, at)
         queue_current = work.get('eligible_backfill_sha256') == deep_lite.sha256([
             {'work_id': row['work_id'], 'dossier_sha': row['dossier_content_sha256']}
             for row in backfill
@@ -310,6 +427,7 @@ def build_deep_lite_metrics(source):
     report = deep_lite.load(ROOT / 'data/cache/deep_lite_ingest_report.json')
     rejected = report.get('rejected')
     provisional = None
+    idx = None
     if deep_lite.contract().get('publication_authority', {}).get('enabled'):
         idx = progressive_personalization.build_lite_publication_index(
             _verified_lite_source=(source, accepted))
@@ -325,6 +443,9 @@ def build_deep_lite_metrics(source):
         }
     return {
         **sale_metrics,
+        'deep_lite_game_statistics': _game_statistics(
+            source, accepted, work, queue_current,
+            list(source.get('items') or []) + backfill, idx, live),
         'deep_lite_provisional_fit_count': provisional['fit'] if provisional is not None else None,
         'deep_lite_provisional_not_fit_count': provisional['not_fit'] if provisional is not None else None,
         'deep_lite_active': True,
@@ -371,7 +492,7 @@ def build_processing_status(generated_at):
         reuse_archived_writer_receipts=True))
     print(f"SITE_STATUS_V3_CENSUS_SECONDS={perf_counter()-started:.3f}", flush=True)
     started = perf_counter()
-    status.update(build_deep_lite_metrics(pass2_work))
+    status.update(build_deep_lite_metrics(pass2_work, at=datetime.fromisoformat(generated_at.replace('Z', '+00:00'))))
     print(f"SITE_STATUS_LITE_SECONDS={perf_counter()-started:.3f}", flush=True)
 
     status.update(_copy_scope(pass2_scope, DEEP_SCOPE_FIELDS, 'Deep'))
@@ -524,7 +645,7 @@ def validate_document(doc, *, require_current_bindings=False, _locally_built=Fal
         if _locally_built:
             validate_lite_arithmetic(status)
         else:
-            lite = build_deep_lite_metrics(load_json(progressive_pass2.WORK))
+            lite = build_deep_lite_metrics(load_json(progressive_pass2.WORK), at=datetime.fromisoformat(doc['generated_at_utc'].replace('Z', '+00:00')))
             if any(key not in status or status[key] != value for key, value in lite.items()):
                 raise RuntimeError('Deep Lite statistics do not match exact current sources')
         current = source_bindings()
@@ -561,6 +682,24 @@ def validate_lite_arithmetic(status):
     if (accepted != fit + not_fit + insufficient or completed != fit + not_fit
             or remaining != total - completed or unanalyzed != total - accepted):
         raise RuntimeError('Deep Lite statistics arithmetic mismatch')
+    game = status.get('deep_lite_game_statistics')
+    if game is not None:
+        if not isinstance(game, dict) or game.get('state') not in ('available', 'unavailable'):
+            raise RuntimeError('Deep Lite game statistics state invalid')
+        if game['state'] == 'available':
+            if any(type(game.get(k)) is not int or game[k] < 0 for k in keys):
+                raise RuntimeError('Deep Lite game statistics count invalid')
+            t, a, c, f, n, i, r, u = (game[k] for k in keys)
+            if a != f+n+i or c != f+n or r != t-c or u != t-a:
+                raise RuntimeError('Deep Lite game statistics arithmetic mismatch')
+            for k, bound in (('ready_count', u), ('sale_protected_count', c),
+                             ('sale_unknown_count', r), ('provisional_fit_count', r),
+                             ('provisional_not_fit_count', r)):
+                v = game.get(k)
+                if v is not None and (type(v) is not int or not 0 <= v <= bound):
+                    raise RuntimeError('Deep Lite game subset arithmetic mismatch')
+            if not game.get('queue_current') and game.get('ready_count') is not None:
+                raise RuntimeError('Deep Lite game queue is stale')
     ready = status.get('deep_lite_ready_count')
     current = status.get('deep_lite_queue_current')
     if type(current) is not bool or (current and (type(ready) is not int or not 0 <= ready <= unanalyzed)) or (not current and ready is not None):

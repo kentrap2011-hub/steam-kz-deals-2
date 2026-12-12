@@ -432,5 +432,30 @@ class SingleProjectionTests(unittest.TestCase):
                 status.validate_lite_arithmetic(row)
 
 
+class UniqueGameStatisticsTests(unittest.TestCase):
+    def test_frozen_real_identity_census(self):
+        import json
+        import subprocess
+        from datetime import datetime
+        from build_site_status import _unique_game_scope
+        from bundle_member_analysis import live_members
+        base = '16cc134913c8eb97f940a1ed5e34b1f8dbc493e9'
+        def read(path):
+            return subprocess.check_output(['git', 'show', base + ':' + path], text=True)
+        prefix = 'data/production/pre_ai/'
+        queue = [json.loads(line) for line in read(prefix + 'chatgpt_taste_queue.jsonl').splitlines() if line]
+        work = json.loads(read(prefix + 'progressive_pass2_work.json'))
+        dossier = json.loads(read(prefix + 'taste_steam_review_dossier_work.json'))
+        live = live_members(work['analysis_bundle_members'], datetime.fromisoformat('2026-12-12T21:17:56+00:00'))
+        scope, direct, unresolved, excluded = _unique_game_scope(
+            {row['family_id']: row for row in queue}, live)
+        self.assertEqual((len(scope), len(direct), len(live), unresolved, excluded),
+                         (1149, 596, 824, 12, 0))
+        daily = set(dossier['ordered_appids'])
+        self.assertEqual(len(daily), 1175)
+        self.assertFalse(scope - daily)
+        self.assertEqual(daily - scope, set('2500 11200 40950 40980 223470 401680 425210 707030 824270 1057180 1136160 1200230 1295220 1329540 1359980 1394960 1506620 1689190 2479290 2688780 2731330 2881660 3017330 3126530 3163790 5034850'.split()))
+
+
 if __name__ == '__main__':
     unittest.main()

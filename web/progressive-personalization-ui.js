@@ -537,7 +537,7 @@
     ].map(([label,key])=>({label,key,value:valid?p[key]:null,
       percent:valid&&p.total>0?p[key]/p.total*100:0}));
     return {
-      key:'dossier',title:'Подготовка досье V3',scopeLabel:'Общее количество игр',
+      key:'dossier',title:'Подготовка досье V3',scopeLabel:'Уникальных игр в дневном списке',
       denominator:valid?p.total:null,rows,
       lastWriteAtUtc:status.dossier_v3_last_current_accept_at_utc??status.dossier_v3_last_any_accept_at_utc??null,
       showLastWrite:status.dossier_v3_observability==='available',
@@ -577,31 +577,36 @@
     status=status||{};
     if(status.deep_lite_active===true){
       const sections=statisticsSections({...status,deep_lite_active:false,deep_two_stage_site_contract:null});
-      const liteCount=key=>Number.isSafeInteger(status[key])&&status[key]>=0?status[key]:null;
+      const game=status.deep_lite_game_statistics||{};
+      const value=key=>key==='deep_lite_last_intake_rejected_count'?status[key]:
+        game.state==='available'?game[key.slice('deep_lite_'.length)]:null;
+      const liteCount=key=>Number.isSafeInteger(value(key))&&value(key)>=0?value(key):null;
       const available=liteCount('deep_lite_total_current_scope')!==null;
       const lite={
         key:'deep_lite',
         title:'Deep Lite — персональный разбор',
         showLastWrite:available,
-        lastWriteAtUtc:status.deep_lite_last_write_at_utc??null,
-        scopeLabel:'Всего игр в текущей области разбора',
-        denominator:liteCount('deep_lite_total_current_scope'),
+        lastWriteAtUtc:available?(game.last_write_at_utc??null):null,
+        scopeLabel:'Уникальных игр в актуальной области разбора',
+        denominator:Number.isSafeInteger(game.total_current_scope)?game.total_current_scope:null,
         rows:[
           ['Окончательно разобрано','deep_lite_completed_count'],
-          ...(Number.isInteger(status.deep_lite_sale_protected_count)?[['Актуальны на текущую скидку при смене профиля','deep_lite_sale_protected_count']]:[]),
-          ...(Number.isInteger(status.deep_lite_sale_unknown_count)?[['Ожидают подтверждения периода скидки','deep_lite_sale_unknown_count']]:[]),
-          ...(Number.isInteger(status.deep_lite_provisional_fit_count)?[['С прежней положительной оценкой','deep_lite_provisional_fit_count'],['С прежним отрицательным вердиктом','deep_lite_provisional_not_fit_count']]:[]),
+          ...(Number.isInteger(liteCount('deep_lite_sale_protected_count'))?[['Актуальны на текущую скидку при смене профиля','deep_lite_sale_protected_count']]:[]),
+          ...(Number.isInteger(liteCount('deep_lite_sale_unknown_count'))?[['Ожидают подтверждения периода скидки','deep_lite_sale_unknown_count']]:[]),
+          ...(Number.isInteger(liteCount('deep_lite_provisional_fit_count'))?[['С прежней положительной оценкой','deep_lite_provisional_fit_count'],['С прежним отрицательным вердиктом','deep_lite_provisional_not_fit_count']]:[]),
           ['Подходит','deep_lite_fit_count'],
           ['Не подходит','deep_lite_not_fit_count'],
           ['Недостаточно данных','deep_lite_insufficient_count'],
           ['Осталось до окончательного разбора','deep_lite_remaining_count'],
           ['Готово к ручному разбору','deep_lite_ready_count'],
-          ['Отклонений в последнем приёме','deep_lite_last_intake_rejected_count'],
+          ['Отклонённых записей в последнем приёме','deep_lite_last_intake_rejected_count'],
         ].map(([label,key])=>({label,key,value:liteCount(key)})),
-        note:!available?'Актуальная статистика Deep Lite ещё не опубликована; старые оценки не учитываются.'
+        note:!available?'Подтверждённая статистика по уникальным играм недоступна; счётчики предложений не подставляются.'
           :[
-            Number.isInteger(status.deep_lite_sale_protected_count)?'Учитываются принятые результаты с действующим досье: по текущему профилю или защищённые на период подтверждённой скидки.':'Учитываются только принятые результаты, совместимые с текущими досье и профилем.',
-            status.deep_lite_queue_current===false?'Подготовленная очередь ещё не соответствует текущему снимку; её размер не подтверждён.':'',
+            Number.isInteger(liteCount('deep_lite_sale_protected_count'))?'Учитываются принятые результаты с действующим досье: по текущему профилю или защищённые на период подтверждённой скидки.':'Учитываются только принятые результаты, совместимые с текущими досье и профилем.',
+            'Dossier V3 фиксирует дневной список, Deep Lite учитывает текущую область предложений. Повторные AppID считаются один раз.',
+            game.unresolved_offer_count?'Предложений без подтверждённых игровых AppID: '+game.unresolved_offer_count+'. В число игр не входят.':'',
+            game.queue_current===false?'Подготовленная очередь ещё не соответствует текущему снимку; её размер не подтверждён.':'',
             status.deep_lite_last_intake_stale_batch===true?'Последний пакет отклонён как устаревший или некорректный. Его оценки не попали в ленту.':'',
           ].filter(Boolean).join(' '),
       };

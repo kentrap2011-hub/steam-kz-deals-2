@@ -1,0 +1,18 @@
+# Site unique AppID Dossier / Deep Lite statistics — worker report
+
+Registration #969 at eb665be4f94a0ed1f45490d3266389295e42b2bc. Exact source base: 16cc134913c8eb97f940a1ed5e34b1f8dbc493e9. Status: BLOCKED pending execution of read-only real build and exact-head CI. This branch is not production authority.
+
+## START and architecture
+Read CHAT_PROTOCOL, CHAT_CONTEXT, task from the registration head, applicable routes/decisions and execution ownership, Deep Lite, Dossier and site publication contracts. GitHub remains sole deterministic status producer; browser only renders. No changes to queue, reservation, semantic acceptance, commercial filter, ranking, schedule, shared registry, or production artifacts. The existing operational counters remain separate from the new game-only display block.
+
+## Frozen source audit (2026-12-12 21:17:56 UTC)
+Status parent 8f10a420b158d4d3ed066440a7f8fbaebf88950e. The frozen status's source blob bindings for PASS2 work, Dossier manifest, Taste queue and progressive context match the frozen base. Queue and context each contain 624 unique family rows; 596 direct exact App identities and 28 Sub rows. Sixteen resolved Sub rows expand to already included direct games; twelve lack proved identity. Thirteen rows share a raw representative ID with a direct row, three use differing base IDs (Sub_2821, Sub_39993, Sub_692569). No story DLC in this snapshot. Resident Evil package Sub_87601 maps to 304240 and 339340. Current PASS2 scope includes 555 ordinary work items and 69 waiting for Dossier; scope must not be inferred from work items alone. Existing business filter upstream is unchanged.
+
+Dossier: 1175 = 596 ordinary + 579 private. Today 160, fresh 576, refresh 22, missing 417, ready 736, remaining 439. Deep old operational 1166 = 624 + 553 - 11. Exact live members: 824, of which 271 overlap ordinary scope, 553 additive; hence 1149 = 596 + 553. Daily minus live: 26, reverse empty. IDs: 2500 11200 40950 40980 223470 401680 425210 707030 824270 1057180 1136160 1200230 1295220 1329540 1359980 1394960 1506620 1689190 2479290 2688780 2731330 2881660 3017330 3126530 3163790 5034850. Prior route evidence expiry: 7 at 16:00 UTC, 19 at 18:00 UTC. Sub_552 representative 2500 is not proof of standalone eligibility.
+
+Old Deep fit 693, not_fit 22, insufficient 0, definitive 715, remaining 451, protected 394, unknown 10, provisional fit 10, provisional not_fit 0, ready 0. New outcome counts must come from the exact accepted index, not historic raw state or subtracting the 17 denominator difference. Not independently executed yet.
+
+## Implementation and verification
+Canonical Dossier identity resolution reused for current ordinary scope; union with live typed member AppIDs. Exact accepted index remains unchanged, output projection deduplicates AppIDs, conflicting exact outcomes fail closed. Queue readiness uses current binding and exact identity, ambiguous AppID-only blocks are unavailable. Prior accepted history remains separate from definitive current counts. The status timestamp is shared by the current census and accepted/backfill queries. Old payload without the game block renders unavailable rather than mislabeling offer counts. Dossier daily scope remains fixed.
+
+Added frozen set regression and UI compatibility test. No production writes. Local checkout unavailable (GitHub DNS failure in execution container); no local real build, actual game numerators, exact-head CI timing, #964/#968 regression execution or visual runtime budget proof claimed. Existing PR-triggered checks must establish these before merge. This is a draft handoff, not PASS_FOR_DIRECTOR_MERGE.
