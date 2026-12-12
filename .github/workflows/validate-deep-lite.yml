@@ -70,31 +70,6 @@ jobs:
 
       - name: Compile GitHub-owned Deep Lite producer and site integrations
         run: python -m py_compile scripts/deep_lite.py scripts/ingest_deep_lite.py scripts/progressive_personalization.py scripts/priority_ranking.py scripts/build_final_visual_payload.py
-      - name: Last accepted publication regressions (offline, current and synthetic)
-        run: |
-          PYTHONPATH=scripts python - <<'PY'
-          import unittest
-          import test_deep_lite_last_accepted as history
-          frozen = {
-              'test_deep_lite_last_accepted.LastAccepted.test_frozen_repin_census',
-              'test_deep_lite_last_accepted.SaleEpisode.test_frozen_current_sale_episode_census',
-          }
-          def flatten(suite):
-              for item in suite:
-                  if isinstance(item, unittest.TestSuite):
-                      yield from flatten(item)
-                  else:
-                      yield item
-          tests = list(flatten(unittest.defaultTestLoader.loadTestsFromModule(history)))
-          ids = [test.id() for test in tests]
-          assert len(ids) == len(set(ids)) and frozen <= set(ids)
-          current = [test for test in tests if test.id() not in frozen]
-          assert current and len(current) + len(frozen) == len(tests)
-          print('LAST_ACCEPTED_PARTITION', len(current), 'current/synthetic,', len(frozen), 'frozen', flush=True)
-          result = unittest.TextTestRunner(verbosity=2).run(unittest.TestSuite(current))
-          if not result.wasSuccessful():
-              raise SystemExit(1)
-          PY
       - name: Deep Lite RESUME journal, drift, ordinal and exact transport regressions
         run: |
           python scripts/test_deep_lite_resume.py
@@ -129,12 +104,6 @@ jobs:
                 len(json.dumps(compact, ensure_ascii=False)))
           print("LIVE_WORK_IDENTITY_PASS", len(work["items"]))
           PY
-      - name: Real previously accepted legacy Dossiers, shared reuse gate and current census
-        run: |
-          python scripts/test_deep_lite_legacy_compatibility.py
-          if [ "${{ steps.validation_scope.outputs.deep_lite_only }}" != true ]; then
-            python scripts/test_dossier_v3_manual_work.py
-          fi
       - name: Prepare frozen original pilot source, overlay exact CI code
         shell: bash
         run: |
@@ -200,6 +169,64 @@ jobs:
             reviews/deep_lite_pilot/20261201/ingest_report.json
           retention-days: 30
 
+  # Measured 406s current history + 140s current live build left too little
+  # time for #964's frozen member proof. Move existing checks, not their rules.
+  current-history:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Last accepted publication regressions (offline, current and synthetic)
+        run: |
+          PYTHONPATH=scripts python - <<'PY'
+          import unittest
+          import test_deep_lite_last_accepted as history
+          frozen = {
+              'test_deep_lite_last_accepted.LastAccepted.test_frozen_repin_census',
+              'test_deep_lite_last_accepted.SaleEpisode.test_frozen_current_sale_episode_census',
+          }
+          def flatten(suite):
+              for item in suite:
+                  if isinstance(item, unittest.TestSuite):
+                      yield from flatten(item)
+                  else:
+                      yield item
+          tests = list(flatten(unittest.defaultTestLoader.loadTestsFromModule(history)))
+          ids = [test.id() for test in tests]
+          assert len(ids) == len(set(ids)) and frozen <= set(ids)
+          current = [test for test in tests if test.id() not in frozen]
+          assert current and len(current) + len(frozen) == len(tests)
+          print('LAST_ACCEPTED_PARTITION', len(current), 'current/synthetic,', len(frozen), 'frozen', flush=True)
+          result = unittest.TextTestRunner(verbosity=2).run(unittest.TestSuite(current))
+          if not result.wasSuccessful():
+              raise SystemExit(1)
+          PY
+
+  legacy-compatibility:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Determine exact relevant CI scope
+        id: validation_scope
+        run: python3 scripts/deep_lite_ci_scope.py --deep-lite-only
+      - name: Real previously accepted legacy Dossiers, shared reuse gate and current census
+        run: |
+          python scripts/test_deep_lite_legacy_compatibility.py
+          if [ "${{ steps.validation_scope.outputs.deep_lite_only }}" != true ]; then
+            python scripts/test_dossier_v3_manual_work.py
+          fi
+
   frozen-history:
     runs-on: ubuntu-latest
     timeout-minutes: 12
@@ -224,7 +251,7 @@ jobs:
   # Preserve the original required job name and fail closed on any failed,
   # cancelled or skipped partition. No test is optional through this split.
   exact-six-pilot:
-    needs: [current-and-pilot, frozen-history]
+    needs: [current-and-pilot, current-history, legacy-compatibility, frozen-history]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 12
@@ -232,7 +259,11 @@ jobs:
       - name: Require all Deep Lite validation partitions to pass
         env:
           CURRENT: ${{ needs.current-and-pilot.result }}
+          HISTORY: ${{ needs.current-history.result }}
+          LEGACY: ${{ needs.legacy-compatibility.result }}
           FROZEN: ${{ needs.frozen-history.result }}
         run: |
           test "$CURRENT" = success
+          test "$HISTORY" = success
+          test "$LEGACY" = success
           test "$FROZEN" = success
