@@ -5,6 +5,11 @@
 
 `DIRECTOR_HANDOFF_CURRENT.md` is the required compact entry point for the next Director chat. Do not reconstruct context by broadly scanning GitHub; read the handoff + current top Board state, then inspect only exact files needed for the user's current request.
 
+## НОВОЕ НАЗНАЧЕНИЕ — единый подсчёт уникальных игр в Dossier V3 и Deep Lite
+- **НОВЫЙ ЧАТ — ЧАТ 1**: `site-unique-appid-dossier-deep-lite-statistics-01` → `WORKER_TASK_SITE_UNIQUE_APPID_DOSSIER_DEEP_LITE_STATISTICS_01.md`. Владелец ответил «Делаем» на унификацию игровых счётчиков по уникальным AppID с сохранением правил анализа и актуальности скидок. Реальный статус 1175 vs 1166: Dossier 596+579, Lite 624 family/offer +542 additive; 26 участников истекли, 11 aliases excluded. RECON + bounded IMPLEMENT, статистика/UI only, точные AppID sets и согласованные числители, различить daily fixed vs live current, не принуждать одинаковые итоги; без новых очередей, semantic runs, production dispatch, scoring или расписания.
+- #967 принят 5fcda6ddd99a1822d18b44a5f98248aecf2ae555; ЧАТ 1 завершён, live receiver корректно skip при отсутствии durable witness, полноценная live recovery ещё не требовалась.
+- #968 принят 4e156b4d6f91c86924185c3a7edcb309b2e25d06; ЧАТ 2 завершён, Turlock not_fit восстановлен автоматически в main, no repeated analysis. Закрыть только два указанных завершённых ID; ЧАТ 2 свободен.
+
 ## НОВОЕ НАЗНАЧЕНИЕ — диагностика и устранение дефектов блокировок игр из наборов, 2026-12-12
 - **НОВЫЙ ЧАТ — ЧАТ 2**: `deep-lite-bundle-sale-holds-recon-20261212-01` → `WORKER_TASK_DEEP_LITE_BUNDLE_SALE_HOLDS_RECON_20261212_01.md`. Владелец расширил разрешение «Разреши найти проблемы и устранить»: RECON + bounded IMPLEMENT, устранить подтверждённые дефекты в рамках уже утверждённых правил #958/#946/#964, реальная регрессия и exact-HEAD CI, сохранить обоснованные блокировки, immutable receipt/reservation и запрет самостоятельных карточек. Шесть исходных блокировок и адресный census того же механизма; без повторного анализа 28 игр, новых правил, очередей, расписаний или ручного production.
 - ЧАТ 1: #965 registration merged 038254c85f49b131e8b815aae019230da91c39aa; независимое восстановление записи очереди, не менять его назначение. Прежний read-only launcher #966 superseded, тот же ЧАТ 2 и ID, новая точная ревизия.
