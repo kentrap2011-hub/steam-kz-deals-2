@@ -2,6 +2,12 @@ name: Ingest Deep Lite one-pass item
 
 on:
   workflow_dispatch:
+  # Unlike GITHUB_TOKEN pushes, a completed workflow_run is delivered even
+  # after cancellation. Normal successful pre-AI already refreshes Lite.
+  workflow_run:
+    workflows: ["Build pre-AI deterministic payload"]
+    types: [completed]
+    branches: [main]
   push:
     branches: [main]
     paths:
@@ -23,6 +29,11 @@ concurrency:
 
 jobs:
   ingest:
+    if: >
+      github.event_name != 'workflow_run' ||
+      (github.event.workflow_run.head_branch == 'main' &&
+       github.event.workflow_run.head_repository.full_name == github.repository &&
+       contains(fromJSON('["failure","cancelled","timed_out"]'), github.event.workflow_run.conclusion))
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
@@ -36,5 +47,15 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Require committed full pre-AI publication for interrupted-run recovery
+        id: recovery
+        if: github.event_name == 'workflow_run'
+        env:
+          UPSTREAM_RUN_ID: ${{ github.event.workflow_run.id }}
+          UPSTREAM_RUN_ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+          UPSTREAM_HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: python scripts/pre_ai_deep_lite_handoff.py published
+
       - name: Recompute and persist Deep Lite from current main
+        if: github.event_name != 'workflow_run' || steps.recovery.outputs.published == 'true'
         run: bash scripts/persist_deep_lite.sh

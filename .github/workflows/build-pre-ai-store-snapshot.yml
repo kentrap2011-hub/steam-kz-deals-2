@@ -298,10 +298,10 @@ jobs:
             ready_pin="$(git rev-parse HEAD)"
             python scripts/build_dossier_v3_resume_ready.py
             git add -- data/production/pre_ai/dossier_v3_resume_ready.json
-            if ! git diff --cached --quiet; then
-              git diff --cached --check
-              git commit -m "data(v3): publish GitHub-validated RESUME assignment"
-            fi
+            # The final canonical push includes its durable run/attempt witness.
+            # A cancellation immediately after server acceptance must not erase
+            # the evidence that the full pre-AI boundary was published.
+            python scripts/pre_ai_deep_lite_handoff.py record
             if git push origin HEAD:main; then
               exit 0
             fi
@@ -311,6 +311,24 @@ jobs:
           done
           exit 1
 
-      # GitHub-token pushes do not wake on:push; refresh inside this existing job.
+  # Same existing workflow-level FIFO writer lock. The canonical producer
+  # retains its 10-minute limit; the unchanged Lite writer gets its existing
+  # standalone 12-minute budget, not the producer's remaining seconds.
+  refresh_deep_lite:
+    needs: build
+    if: needs.build.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Checkout current main, including immutable V3 receipt history
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
       - name: Refresh Deep Lite after canonical pre-AI publication
         run: bash scripts/persist_deep_lite.sh
