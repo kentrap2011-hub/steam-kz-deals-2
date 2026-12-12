@@ -28,7 +28,7 @@
     "immutable_raw_url": "https://raw.githubusercontent.com/kentrap2011-hub/stopgame-ratings-data/2878f2113b667ad652b8924df5594548c7f3abaa/gaming_taste_live.json",
     "pin_sha256": "8b6ef8b29cf73961d8b6a5fa8120f9bd012dba1e614ae997539d7ab8c6966b7e"
   },
-  "source_mailing_updated_at_utc": "2026-12-12T06:27:10.852170+00:00",
+  "source_mailing_updated_at_utc": "2026-12-12T10:35:28.403020+00:00",
   "transport": {
     "mode": "immutable_item_create_only",
     "one_result_artifact_per_item": true,
@@ -36,9 +36,9 @@
     "maximal_contiguous_prefix": false
   },
   "scope": {
-    "pass1_total_scope": 91,
+    "pass1_total_scope": 74,
     "pass1_attempted_count": 0,
-    "pass1_remaining_count": 91,
+    "pass1_remaining_count": 74,
     "compatible_cache_resolved_count": 0,
     "expired_before_pass1_count": 0,
     "fast_total_current_scope": 624,
@@ -47,8 +47,8 @@
     "fast_completed_not_fit_count": 0,
     "fast_incomplete_count": 0,
     "fast_error_count": 0,
-    "fast_skipped_due_to_authoritative_deep_count": 533,
-    "fast_remaining_count": 91
+    "fast_skipped_due_to_authoritative_deep_count": 550,
+    "fast_remaining_count": 74
   },
   "items": [
     {
@@ -211,36 +211,37 @@
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
       "profile_semantic_sha256": "737d0b32eae87b419e248aa0c61d9b91a9b01a7fdb7fb3853e736ea4e14d2061",
-      "family_id": "game:756800",
-      "taste_subject_key": "App_756800",
-      "appid": "756800",
-      "taste_fingerprint": "37555843bea3b493e2237ab3e1ac864a9b8c992a3513185c78dbd63da32b868f",
-      "candidate_context_sha256": "d7a5cc6d1fff872b91b840bb77359c7674012ffbc2682c55ede185a0ce64d65d",
+      "family_id": "game:2142160",
+      "taste_subject_key": "App_2142160",
+      "appid": "2142160",
+      "taste_fingerprint": "8e882e175ed05a23865ca3557414c5f00aa633e38b668d881054602d5a49aa5e",
+      "candidate_context_sha256": "db7b999d6693d6e3ca65dc9a21e77737c86c3b638df745410ec5f76f1c1cd600",
       "profile_pin_sha256": "8b6ef8b29cf73961d8b6a5fa8120f9bd012dba1e614ae997539d7ab8c6966b7e",
-      "work_id": "00f0efc5393a34586deaa656a5ba44c7634e29f202d6a50011005a8a9f0e4a0b",
+      "work_id": "5c51cceee30ca0abfe01ba2059962548cd0ce5502bd39b3bd075af21126ab981",
       "taste_model_version": "taste-v3",
       "taste_semantics_sha256": "0dbcc4c167a995bf6505b4e1e361e38103c5eacb254a308b4ba6d5ae13eb2828",
       "candidate_context_contract_blob_sha": "077dd7cf1f1c300f5029a34be87f056d25d01804",
       "semantic_input": {
-        "title": "Contraband Police",
-        "short_description": "Take over the duties of a border guard inspector in a communist country of the 80's. Smuggling, corruption and forgery are the order of the day here. Be vigilant and earn the respect of your superiors.",
+        "title": "Turlock Holmes",
+        "short_description": "A detective narrative puzzler without pre-set options! Raise your questions at will, and an AI-host will answer only with 'yes' or 'no.' Drive the investigation with your curiosity; the path to solving the mystery lies in questions you ask. Can you dig out the truth through your questions?",
         "bundle_members": [],
         "fit_tags": [
-          "Action",
-          "Open World",
-          "Singleplayer"
+          "Crime",
+          "Detective",
+          "Mystery",
+          "Story Rich"
         ],
-        "core_fit_count": 1,
-        "release_date": "8 Mar, 2023",
+        "core_fit_count": 4,
+        "release_date": "21 Feb, 2024",
         "semantic_condition": {
           "ai_condition": "taste_subject_include_controls_purchase_family",
           "requires_ai_base_support": false,
           "base_appids": [
-            "756800"
+            "2142160"
           ]
         }
       },
-      "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--00f0efc5393a34586deaa656a5ba44c7634e29f202d6a50011005a8a9f0e4a0b.json",
+      "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--5c51cceee30ca0abfe01ba2059962548cd0ce5502bd39b3bd075af21126ab981.json",
       "sequence": 5
     },
     {
@@ -751,40 +752,6 @@
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
       "profile_semantic_sha256": "737d0b32eae87b419e248aa0c61d9b91a9b01a7fdb7fb3853e736ea4e14d2061",
-      "family_id": "game:899440",
-      "taste_subject_key": "App_899440",
-      "appid": "899440",
-      "taste_fingerprint": "866895c418b17ca6761b74da6ea37c62df3cad925166f371b84a9da7ef31eabe",
-      "candidate_context_sha256": "8a54643bf4b82387b55231562345e3dadd56dea81875b31e6c675a7fa0422728",
-      "profile_pin_sha256": "8b6ef8b29cf73961d8b6a5fa8120f9bd012dba1e614ae997539d7ab8c6966b7e",
-      "work_id": "2049c0e86377cd0e6258cc6b40933d73e6c9eebc411d2d1a587f475148180021",
-      "taste_model_version": "taste-v3",
-      "taste_semantics_sha256": "0dbcc4c167a995bf6505b4e1e361e38103c5eacb254a308b4ba6d5ae13eb2828",
-      "candidate_context_contract_blob_sha": "077dd7cf1f1c300f5029a34be87f056d25d01804",
-      "semantic_input": {
-        "title": "GOD EATER 3",
-        "short_description": "Set in a post-apocalyptic setting, it’s up to your special team of God Eaters to take down god-like monsters devastating the world. With an epic story, unique characters, and all new God Arcs and Aragami, the latest evolution in ACTION is here!",
-        "bundle_members": [],
-        "fit_tags": [
-          "Action",
-          "Hack and Slash"
-        ],
-        "core_fit_count": 1,
-        "release_date": "7 Feb, 2019",
-        "semantic_condition": {
-          "ai_condition": "taste_subject_include_controls_purchase_family",
-          "requires_ai_base_support": false,
-          "base_appids": [
-            "899440"
-          ]
-        }
-      },
-      "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--2049c0e86377cd0e6258cc6b40933d73e6c9eebc411d2d1a587f475148180021.json",
-      "sequence": 20
-    },
-    {
-      "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
-      "profile_semantic_sha256": "737d0b32eae87b419e248aa0c61d9b91a9b01a7fdb7fb3853e736ea4e14d2061",
       "family_id": "package:Sub_1150220",
       "taste_subject_key": "Sub_1150220",
       "appid": "534380",
@@ -828,7 +795,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--7226d748bb3c2fc88cac633bbd08408968061bc1c4195c20ec7ce4aa258f6cec.json",
-      "sequence": 21
+      "sequence": 20
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -865,7 +832,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--9ca7a04f8e1e6bb4d89ba2b8393dffe085042627ffd8efb542403a6192402938.json",
-      "sequence": 22
+      "sequence": 21
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -899,7 +866,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--6634764b72eacdb52185ce6e7da386a555af28c0fcc461ad93b915aed64debf8.json",
-      "sequence": 23
+      "sequence": 22
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -937,7 +904,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--bcfba4e832435f8e5e6064e39fe2dd6c46762b1550561118f693d096a3faefd7.json",
-      "sequence": 24
+      "sequence": 23
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -970,7 +937,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--7fd9a3da52a03cb9ca28d22d629e69ebc194315ce250957b8a24d5399f779f6a.json",
-      "sequence": 25
+      "sequence": 24
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -1003,7 +970,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--4f7a742bcf4f88fe6acb27da4b0475059729f986a0e33dd089565a6077eb401e.json",
-      "sequence": 26
+      "sequence": 25
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -1037,45 +1004,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--6c2085035c6f91ca020789e8f6cdcd008fae273b516bc0ae4c919cfe327e4062.json",
-      "sequence": 27
-    },
-    {
-      "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
-      "profile_semantic_sha256": "737d0b32eae87b419e248aa0c61d9b91a9b01a7fdb7fb3853e736ea4e14d2061",
-      "family_id": "game:606280",
-      "taste_subject_key": "App_606280",
-      "appid": "606280",
-      "taste_fingerprint": "700db530b6ff3314fa6e740d590df7b61f9ee61789412bdf8f72f45953b28388",
-      "candidate_context_sha256": "fcc502e26434aa83965c6e28d47fe35e19820a6fc4b93da7d3cad2d296124951",
-      "profile_pin_sha256": "8b6ef8b29cf73961d8b6a5fa8120f9bd012dba1e614ae997539d7ab8c6966b7e",
-      "work_id": "59daef1d4958a40e774a16ccade5858b357b4e76a10d1d802f9d943d4ed184c0",
-      "taste_model_version": "taste-v3",
-      "taste_semantics_sha256": "0dbcc4c167a995bf6505b4e1e361e38103c5eacb254a308b4ba6d5ae13eb2828",
-      "candidate_context_contract_blob_sha": "077dd7cf1f1c300f5029a34be87f056d25d01804",
-      "semantic_input": {
-        "title": "Darksiders III",
-        "short_description": "Return to an apocalyptic Earth in Darksiders III, a hack-n-slash Action Adventure where players assume the role of FURY in her quest to hunt down and dispose of the Seven Deadly Sins.  The most enigmatic of the Four Horsemen, FURY must bring balance to the forces that now ravage Earth.",
-        "bundle_members": [],
-        "fit_tags": [
-          "Action",
-          "Adventure",
-          "Hack and Slash",
-          "RPG",
-          "Singleplayer",
-          "Souls-like"
-        ],
-        "core_fit_count": 2,
-        "release_date": "27 Nov, 2018",
-        "semantic_condition": {
-          "ai_condition": "taste_subject_include_controls_purchase_family",
-          "requires_ai_base_support": false,
-          "base_appids": [
-            "606280"
-          ]
-        }
-      },
-      "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--59daef1d4958a40e774a16ccade5858b357b4e76a10d1d802f9d943d4ed184c0.json",
-      "sequence": 28
+      "sequence": 26
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -1112,7 +1041,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--6cac33fe38dbf5792f316c73c9ab7830595febc9321b851bf994c7db1652c772.json",
-      "sequence": 29
+      "sequence": 27
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -1164,7 +1093,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--e7b42501e9ed5c440206fbb504b0fdfb5f06d82e4549b5ce8442a61396efeb52.json",
-      "sequence": 30
+      "sequence": 28
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -1212,7 +1141,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--ebca6e29abb2d3f7b08b65a2a94da54d17392432abac34457100bc18632776af.json",
-      "sequence": 31
+      "sequence": 29
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -1256,7 +1185,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--27505e056ae91af59fca2886d26d0e77ec14147153b8face3943c5e7c904fa0f.json",
-      "sequence": 32
+      "sequence": 30
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -1294,7 +1223,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--3fb27aee111c1ee7b3b7ba37f8c010a32b68b4311c98e60157ec7c914d318d44.json",
-      "sequence": 33
+      "sequence": 31
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -1327,7 +1256,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--6ee8f0e3285c8ae8585852911e7faebf7761af3d2f8198560386069968ef1490.json",
-      "sequence": 34
+      "sequence": 32
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -1363,7 +1292,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--8c5844e6572240b9535c0a6cce4443bff9ac8aa46c7d66ac41a977ad911923a0.json",
-      "sequence": 35
+      "sequence": 33
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -1394,78 +1323,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--ff020be53a62f8bd73ddc995b7efc03b0fc63ff1148138d8938c3b79816ce84c.json",
-      "sequence": 36
-    },
-    {
-      "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
-      "profile_semantic_sha256": "737d0b32eae87b419e248aa0c61d9b91a9b01a7fdb7fb3853e736ea4e14d2061",
-      "family_id": "game:610370",
-      "taste_subject_key": "App_610370",
-      "appid": "610370",
-      "taste_fingerprint": "65210e00d371bd7c039d9b40d252c8dcb39f0b262ca9f507eb86ab35c612cbed",
-      "candidate_context_sha256": "3ef51a5662d51e171ed43f1b7f68b5576ec95d34f4832565ff1c82c8e08699d2",
-      "profile_pin_sha256": "8b6ef8b29cf73961d8b6a5fa8120f9bd012dba1e614ae997539d7ab8c6966b7e",
-      "work_id": "0519fcf3c155c90e38b66128c627375352c320ea142a3abd51bd0963bda42924",
-      "taste_model_version": "taste-v3",
-      "taste_semantics_sha256": "0dbcc4c167a995bf6505b4e1e361e38103c5eacb254a308b4ba6d5ae13eb2828",
-      "candidate_context_contract_blob_sha": "077dd7cf1f1c300f5029a34be87f056d25d01804",
-      "semantic_input": {
-        "title": "Desperados III",
-        "short_description": "Desperados III is a story-driven, hardcore tactical stealth game, set in a ruthless Wild West scenario. Play smart if you want to succeed. A good plan can make the difference between survival and finding yourself at the business end of a pistol.",
-        "bundle_members": [],
-        "fit_tags": [
-          "Singleplayer",
-          "Stealth",
-          "Western"
-        ],
-        "core_fit_count": 2,
-        "release_date": "16 Jun, 2020",
-        "semantic_condition": {
-          "ai_condition": "taste_subject_include_controls_purchase_family",
-          "requires_ai_base_support": false,
-          "base_appids": [
-            "610370"
-          ]
-        }
-      },
-      "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--0519fcf3c155c90e38b66128c627375352c320ea142a3abd51bd0963bda42924.json",
-      "sequence": 37
-    },
-    {
-      "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
-      "profile_semantic_sha256": "737d0b32eae87b419e248aa0c61d9b91a9b01a7fdb7fb3853e736ea4e14d2061",
-      "family_id": "game:617290",
-      "taste_subject_key": "App_617290",
-      "appid": "617290",
-      "taste_fingerprint": "3402cbda25b8e5f53342c434503b47695bc35b81f09e57117921a6bb74401000",
-      "candidate_context_sha256": "3c8e83b9983ce1baafc91a4c6c641a1386a85b4d3a514b851d54b06c28ba1a3c",
-      "profile_pin_sha256": "8b6ef8b29cf73961d8b6a5fa8120f9bd012dba1e614ae997539d7ab8c6966b7e",
-      "work_id": "7740435f84de521e4edf16d5cd8f0d9b4a9a159e745bfbedc3f183542eac5196",
-      "taste_model_version": "taste-v3",
-      "taste_semantics_sha256": "0dbcc4c167a995bf6505b4e1e361e38103c5eacb254a308b4ba6d5ae13eb2828",
-      "candidate_context_contract_blob_sha": "077dd7cf1f1c300f5029a34be87f056d25d01804",
-      "semantic_input": {
-        "title": "Remnant: From the Ashes",
-        "short_description": "The world has been thrown into chaos by an ancient evil from another dimension. As one of the last remnants of humanity, you must set out alone or alongside up to two other survivors to face down hordes of deadly enemies to try to carve a foothold, rebuild, and retake what was lost.",
-        "bundle_members": [],
-        "fit_tags": [
-          "Action",
-          "Adventure",
-          "RPG",
-          "Souls-like"
-        ],
-        "core_fit_count": 1,
-        "release_date": "19 Aug, 2019",
-        "semantic_condition": {
-          "ai_condition": "taste_subject_include_controls_purchase_family",
-          "requires_ai_base_support": false,
-          "base_appids": [
-            "617290"
-          ]
-        }
-      },
-      "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--7740435f84de521e4edf16d5cd8f0d9b4a9a159e745bfbedc3f183542eac5196.json",
-      "sequence": 38
+      "sequence": 34
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -1500,77 +1358,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--625d3ac6f40b62c51700279903d46487fefe09da295887cc012c13f653ca1ed3.json",
-      "sequence": 39
-    },
-    {
-      "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
-      "profile_semantic_sha256": "737d0b32eae87b419e248aa0c61d9b91a9b01a7fdb7fb3853e736ea4e14d2061",
-      "family_id": "game:692850",
-      "taste_subject_key": "App_692850",
-      "appid": "692850",
-      "taste_fingerprint": "50d4fc9661a6bbc5e26d7f7390842617c17c0853a55c32372ae7ab14093718b0",
-      "candidate_context_sha256": "55d9a7c5ba9a3e6ff33b2c4cfb68fa164f89e370d8357c65a27bda2d5c029329",
-      "profile_pin_sha256": "8b6ef8b29cf73961d8b6a5fa8120f9bd012dba1e614ae997539d7ab8c6966b7e",
-      "work_id": "f0a9bd8039845583ed81e9b7f3b8e62077a5f21450422df7144d2e143cf26a70",
-      "taste_model_version": "taste-v3",
-      "taste_semantics_sha256": "0dbcc4c167a995bf6505b4e1e361e38103c5eacb254a308b4ba6d5ae13eb2828",
-      "candidate_context_contract_blob_sha": "077dd7cf1f1c300f5029a34be87f056d25d01804",
-      "semantic_input": {
-        "title": "Bloodstained: Ritual of the Night",
-        "short_description": "Bloodstained: Ritual of the Night is an exploration-focused, side-scroller action RPG by Koji Igarashi. Play as Miriam, an orphan scarred by an alchemist's curse that slowly crystallizes her body. Battle through a demon-infested castle and defeat its master to save yourself, and all of humanity!",
-        "bundle_members": [],
-        "fit_tags": [
-          "Action",
-          "Adventure",
-          "RPG"
-        ],
-        "core_fit_count": 0,
-        "release_date": "18 Jun, 2019",
-        "semantic_condition": {
-          "ai_condition": "taste_subject_include_controls_purchase_family",
-          "requires_ai_base_support": false,
-          "base_appids": [
-            "692850"
-          ]
-        }
-      },
-      "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--f0a9bd8039845583ed81e9b7f3b8e62077a5f21450422df7144d2e143cf26a70.json",
-      "sequence": 40
-    },
-    {
-      "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
-      "profile_semantic_sha256": "737d0b32eae87b419e248aa0c61d9b91a9b01a7fdb7fb3853e736ea4e14d2061",
-      "family_id": "game:710920",
-      "taste_subject_key": "App_710920",
-      "appid": "710920",
-      "taste_fingerprint": "c6170942532b54eacb07317eec46763de9f08c264ddd6229ef74fbcece3a4006",
-      "candidate_context_sha256": "e8f887c109fa2e117717906ad0d0daaf4be539a0be45336c70b58e7f03529aa0",
-      "profile_pin_sha256": "8b6ef8b29cf73961d8b6a5fa8120f9bd012dba1e614ae997539d7ab8c6966b7e",
-      "work_id": "50fe9e91e499b2ce7fc7bb56c91e2c489784b44031c762414af7b1e14ef25cad",
-      "taste_model_version": "taste-v3",
-      "taste_semantics_sha256": "0dbcc4c167a995bf6505b4e1e361e38103c5eacb254a308b4ba6d5ae13eb2828",
-      "candidate_context_contract_blob_sha": "077dd7cf1f1c300f5029a34be87f056d25d01804",
-      "semantic_input": {
-        "title": "Darksiders Genesis",
-        "short_description": "DARKSIDERS: GENESIS gives players their first look at the world of DARKSIDERS before the events of the original game. Furthermore, it introduces the fourth and last horseman STRIFE, as well as Co-op gameplay for the first time in the history of the franchise.",
-        "bundle_members": [],
-        "fit_tags": [
-          "Action",
-          "Adventure",
-          "Hack and Slash"
-        ],
-        "core_fit_count": 1,
-        "release_date": "5 Dec, 2019",
-        "semantic_condition": {
-          "ai_condition": "taste_subject_include_controls_purchase_family",
-          "requires_ai_base_support": false,
-          "base_appids": [
-            "710920"
-          ]
-        }
-      },
-      "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--50fe9e91e499b2ce7fc7bb56c91e2c489784b44031c762414af7b1e14ef25cad.json",
-      "sequence": 41
+      "sequence": 35
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -1607,7 +1395,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--fd001e09c3add7810984ee3168a0bf326597e4716e942f3b4f141317bbd35776.json",
-      "sequence": 42
+      "sequence": 36
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -1641,44 +1429,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--3610b9e4b558340e9893ad276c13f8619ba55bb1077d944a618886b3753ba2b1.json",
-      "sequence": 43
-    },
-    {
-      "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
-      "profile_semantic_sha256": "737d0b32eae87b419e248aa0c61d9b91a9b01a7fdb7fb3853e736ea4e14d2061",
-      "family_id": "game:803330",
-      "taste_subject_key": "App_803330",
-      "appid": "803330",
-      "taste_fingerprint": "37bc8e931eb450cd3d10c48181607944861697d06151c1eb7ef76a713c61e13b",
-      "candidate_context_sha256": "e67f6d98953064838462ee937a5da8978a77de12a1159c3a3e71ff218931179e",
-      "profile_pin_sha256": "8b6ef8b29cf73961d8b6a5fa8120f9bd012dba1e614ae997539d7ab8c6966b7e",
-      "work_id": "b4bd2c7d02f4537d4cf9aa5b93a0cfcc9df85db1c908a4efa7b9d83581ebdd3d",
-      "taste_model_version": "taste-v3",
-      "taste_semantics_sha256": "0dbcc4c167a995bf6505b4e1e361e38103c5eacb254a308b4ba6d5ae13eb2828",
-      "candidate_context_contract_blob_sha": "077dd7cf1f1c300f5029a34be87f056d25d01804",
-      "semantic_input": {
-        "title": "Destroy All Humans!",
-        "short_description": "The cult-classic returns! Terrorize the people of 1950's Earth in the role of the evil alien Crypto-137. Harvest their DNA and bring down the US government in the faithful remake of the legendary alien invasion action adventure. Annihilate puny humans using an assortment of alien weaponry and psychic abilities. Reduce their cities to rubble  with your flying Saucer! One giant step on mankind!",
-        "bundle_members": [],
-        "fit_tags": [
-          "Action",
-          "Adventure",
-          "Open World",
-          "Remake",
-          "Singleplayer"
-        ],
-        "core_fit_count": 2,
-        "release_date": "28 Jul, 2020",
-        "semantic_condition": {
-          "ai_condition": "taste_subject_include_controls_purchase_family",
-          "requires_ai_base_support": false,
-          "base_appids": [
-            "803330"
-          ]
-        }
-      },
-      "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--b4bd2c7d02f4537d4cf9aa5b93a0cfcc9df85db1c908a4efa7b9d83581ebdd3d.json",
-      "sequence": 44
+      "sequence": 37
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -1711,7 +1462,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--3788b0c626e4d2f70e84b6630c4912584937017adc08cec01667119cd5934684.json",
-      "sequence": 45
+      "sequence": 38
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -1855,7 +1606,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--7567301998766c21f13d693066d59891f3d9a457349e88fb984ad5db6004dcf5.json",
-      "sequence": 46
+      "sequence": 39
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -1899,7 +1650,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--69a34ba9ee0c0e565646c7adf6b4bec6903f118e10acaa79c0ed9f219a937e96.json",
-      "sequence": 47
+      "sequence": 40
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -1943,7 +1694,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--1e4dabf575ab5c324334c5556e11d496b09330c5666556ea529c022961047d36.json",
-      "sequence": 48
+      "sequence": 41
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -1983,42 +1734,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--672889eb867105a324b5ae848a895ce980029a12bbba6c569fa15f05bd476f25.json",
-      "sequence": 49
-    },
-    {
-      "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
-      "profile_semantic_sha256": "737d0b32eae87b419e248aa0c61d9b91a9b01a7fdb7fb3853e736ea4e14d2061",
-      "family_id": "game:969990",
-      "taste_subject_key": "App_969990",
-      "appid": "969990",
-      "taste_fingerprint": "a1690179b904bae88c4128fbf9156f9f09b8e6ccca89941eb91ab8563bbd8db4",
-      "candidate_context_sha256": "a46e6d4c39fa9e96d38c492494f833ced80f4a1c9c7810bcba011e1b1ac0ee4d",
-      "profile_pin_sha256": "8b6ef8b29cf73961d8b6a5fa8120f9bd012dba1e614ae997539d7ab8c6966b7e",
-      "work_id": "f0f7876eb8728cd5c60af14138c117455da9a69cfefca815b9fb84bae38ec76e",
-      "taste_model_version": "taste-v3",
-      "taste_semantics_sha256": "0dbcc4c167a995bf6505b4e1e361e38103c5eacb254a308b4ba6d5ae13eb2828",
-      "candidate_context_contract_blob_sha": "077dd7cf1f1c300f5029a34be87f056d25d01804",
-      "semantic_input": {
-        "title": "SpongeBob SquarePants: Battle for Bikini Bottom - Rehydrated",
-        "short_description": "Are you ready, kids? The cult classic is back, faithfully remade in spongetastic splendor! Play as SpongeBob, Patrick and Sandy and show the evil Plankton that crime pays even less than Mr. Krabs.",
-        "bundle_members": [],
-        "fit_tags": [
-          "Action",
-          "Adventure",
-          "Remake"
-        ],
-        "core_fit_count": 1,
-        "release_date": "23 Jun, 2020",
-        "semantic_condition": {
-          "ai_condition": "taste_subject_include_controls_purchase_family",
-          "requires_ai_base_support": false,
-          "base_appids": [
-            "969990"
-          ]
-        }
-      },
-      "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--f0f7876eb8728cd5c60af14138c117455da9a69cfefca815b9fb84bae38ec76e.json",
-      "sequence": 50
+      "sequence": 42
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -2074,7 +1790,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--71587c43803bb613c82b4390223f71dbe95ac9e420ba7c35299c72341bc79524.json",
-      "sequence": 51
+      "sequence": 43
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -2128,7 +1844,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--089d8582d855340bc85c0d53e380fb09efcaa550ab70ba65caf6838f1c97901f.json",
-      "sequence": 52
+      "sequence": 44
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -2192,112 +1908,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--962c1ae740b86432063617b58ffa73ea8125384408d4bb8112a722a2e3809901.json",
-      "sequence": 53
-    },
-    {
-      "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
-      "profile_semantic_sha256": "737d0b32eae87b419e248aa0c61d9b91a9b01a7fdb7fb3853e736ea4e14d2061",
-      "family_id": "game:65540",
-      "taste_subject_key": "App_65540",
-      "appid": "65540",
-      "taste_fingerprint": "89c4cdb8e55be804ad4c5a3bd07ba0226d39193f47929f4e76da5a5c5989251f",
-      "candidate_context_sha256": "0f62fdc4183d273bcc8182ba1eae9d138e13ffa75b6ac09a71b6c93f49633e98",
-      "profile_pin_sha256": "8b6ef8b29cf73961d8b6a5fa8120f9bd012dba1e614ae997539d7ab8c6966b7e",
-      "work_id": "691002d04cf1d55ebd02891c9232d238ac7e11928e3e24bd6c701b645dcd03ab",
-      "taste_model_version": "taste-v3",
-      "taste_semantics_sha256": "0dbcc4c167a995bf6505b4e1e361e38103c5eacb254a308b4ba6d5ae13eb2828",
-      "candidate_context_contract_blob_sha": "077dd7cf1f1c300f5029a34be87f056d25d01804",
-      "semantic_input": {
-        "title": "Gothic 1 Classic",
-        "short_description": "War has been waged across the kingdom of Myrtana. Orcish hordes invaded human territory and the king of the land needed a lot of ore to forge enough weapons, should his army stand against this threat. Whoever breaks the law in these darkest of times is sentenced to serve in the giant penal colony of Khorinis, mining the so much needed...",
-        "bundle_members": [],
-        "fit_tags": [
-          "Fantasy",
-          "Open World",
-          "RPG",
-          "Singleplayer"
-        ],
-        "core_fit_count": 2,
-        "release_date": "5 Nov, 2010",
-        "semantic_condition": {
-          "ai_condition": "taste_subject_include_controls_purchase_family",
-          "requires_ai_base_support": false,
-          "base_appids": [
-            "65540"
-          ]
-        }
-      },
-      "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--691002d04cf1d55ebd02891c9232d238ac7e11928e3e24bd6c701b645dcd03ab.json",
-      "sequence": 54
-    },
-    {
-      "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
-      "profile_semantic_sha256": "737d0b32eae87b419e248aa0c61d9b91a9b01a7fdb7fb3853e736ea4e14d2061",
-      "family_id": "game:746580",
-      "taste_subject_key": "App_746580",
-      "appid": "746580",
-      "taste_fingerprint": "282bc8a3f5949ab97aff4bd8f100ae453a16cc88ae27d768561a35fb05eaca07",
-      "candidate_context_sha256": "a64d5602b57024e497afe11631ad946921830303ca4c9c183e012d903e7b9169",
-      "profile_pin_sha256": "8b6ef8b29cf73961d8b6a5fa8120f9bd012dba1e614ae997539d7ab8c6966b7e",
-      "work_id": "fafeeabe4572080b36b7b93067a515aacf188499b91a6b74438bcd0470cc050c",
-      "taste_model_version": "taste-v3",
-      "taste_semantics_sha256": "0dbcc4c167a995bf6505b4e1e361e38103c5eacb254a308b4ba6d5ae13eb2828",
-      "candidate_context_contract_blob_sha": "077dd7cf1f1c300f5029a34be87f056d25d01804",
-      "semantic_input": {
-        "title": "HARDCORE MECHA",
-        "short_description": "HARDCORE MECHA is a 2D platformer action focusing on a better handling. The Campaign mode offers rich gameplay and seamless in-game cut-scenes for an immersive experience. Choose your favorite mecha, experience the fast-paced hardcore competitive battle of steel in Multiplayer!",
-        "bundle_members": [],
-        "fit_tags": [
-          "Action",
-          "Sci-fi"
-        ],
-        "core_fit_count": 1,
-        "release_date": "26 Jun, 2019",
-        "semantic_condition": {
-          "ai_condition": "taste_subject_include_controls_purchase_family",
-          "requires_ai_base_support": false,
-          "base_appids": [
-            "746580"
-          ]
-        }
-      },
-      "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--fafeeabe4572080b36b7b93067a515aacf188499b91a6b74438bcd0470cc050c.json",
-      "sequence": 55
-    },
-    {
-      "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
-      "profile_semantic_sha256": "737d0b32eae87b419e248aa0c61d9b91a9b01a7fdb7fb3853e736ea4e14d2061",
-      "family_id": "game:817540",
-      "taste_subject_key": "App_817540",
-      "appid": "817540",
-      "taste_fingerprint": "8423802eeda93e0a81b3af98140e31db91ffaddd76450693646688c6d0b44b63",
-      "candidate_context_sha256": "e5ade10b72f875dc94ff03b18d3ee83f1ac96b59d2d1d78c7643ef00ef010539",
-      "profile_pin_sha256": "8b6ef8b29cf73961d8b6a5fa8120f9bd012dba1e614ae997539d7ab8c6966b7e",
-      "work_id": "0019939f102b82c0fbec97ac89dcc46f36d7b8fa72e171bf854dd0d1f205c8a8",
-      "taste_model_version": "taste-v3",
-      "taste_semantics_sha256": "0dbcc4c167a995bf6505b4e1e361e38103c5eacb254a308b4ba6d5ae13eb2828",
-      "candidate_context_contract_blob_sha": "077dd7cf1f1c300f5029a34be87f056d25d01804",
-      "semantic_input": {
-        "title": "SpellForce 3 Soul Harvest",
-        "short_description": "Three years after the Purity Wars, Nortander is on the cusp of a new era.",
-        "bundle_members": [],
-        "fit_tags": [
-          "Fantasy",
-          "RPG",
-          "Singleplayer"
-        ],
-        "core_fit_count": 1,
-        "release_date": "28 May, 2019",
-        "semantic_condition": {
-          "ai_condition": "taste_subject_include_controls_purchase_family",
-          "requires_ai_base_support": false,
-          "base_appids": [
-            "817540"
-          ]
-        }
-      },
-      "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--0019939f102b82c0fbec97ac89dcc46f36d7b8fa72e171bf854dd0d1f205c8a8.json",
-      "sequence": 56
+      "sequence": 45
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -2337,7 +1948,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--9b63f8672d13f16b28ad9cac9cd3ff8b75e562ec35536ceec6159162e75324e0.json",
-      "sequence": 57
+      "sequence": 46
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -2375,7 +1986,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--a4bdc1ec69dd32676a583b30eef8b57ce15cf8b1c3b7c72133a4d91b3e1eb59c.json",
-      "sequence": 58
+      "sequence": 47
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -2429,7 +2040,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--1be37bd82243247898291857a4dab851527df0e755a8e9db272591e3efd54e3a.json",
-      "sequence": 59
+      "sequence": 48
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -2473,7 +2084,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--b60261f09a142bc56f9d91e4d315cd9b3cd3e1699f0139df4c2b3f300853c8fe.json",
-      "sequence": 60
+      "sequence": 49
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -2507,7 +2118,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--a6c415522c9393b28ec166fad5c1cc2c7647d14d26c9e1cc4c11545a88ee69b8.json",
-      "sequence": 61
+      "sequence": 50
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -2545,7 +2156,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--a2b0af54bd4a0b727b88aef38c8a24290cf1eea87b5672876598c4ef213e198a.json",
-      "sequence": 62
+      "sequence": 51
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -2579,7 +2190,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--38f4c1a4f5cce3aca40ae3b0d15cad978d3c0c7a9a5e7ed5be4b87cc31829563.json",
-      "sequence": 63
+      "sequence": 52
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -2612,7 +2223,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--5f81287bb6ae66bc6374724c4a399a77d852cb604a5bbbdc8992e53c4b0b86b3.json",
-      "sequence": 64
+      "sequence": 53
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -2649,7 +2260,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--bf404362530b96b9d2759c5b76ea863cd76b7e0b413f8b10fe19835a8555581f.json",
-      "sequence": 65
+      "sequence": 54
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -2689,7 +2300,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--190ca1e6967dd4e854899379c0ce5a5c73b9dbbbb3f97309bf3dea3e62a87b3a.json",
-      "sequence": 66
+      "sequence": 55
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -2722,7 +2333,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--e766e65dee60ce70a4aa970a7c44d1f7c65ecbed6754469be3b9a7e8036ec8ea.json",
-      "sequence": 67
+      "sequence": 56
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -2759,42 +2370,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--9d16ab2a1cc6988a81104ad7b58fe3133d65d01bd211750386ffc1779447dd92.json",
-      "sequence": 68
-    },
-    {
-      "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
-      "profile_semantic_sha256": "737d0b32eae87b419e248aa0c61d9b91a9b01a7fdb7fb3853e736ea4e14d2061",
-      "family_id": "game:585420",
-      "taste_subject_key": "App_585420",
-      "appid": "585420",
-      "taste_fingerprint": "b206c92347c537102b730312d9fe6cf611f33ceeae1f4833d019d988e832093c",
-      "candidate_context_sha256": "9091103a18d3d61df856a65ffa68200f4e247b7b9fdb730cbc06bc75edb71d50",
-      "profile_pin_sha256": "8b6ef8b29cf73961d8b6a5fa8120f9bd012dba1e614ae997539d7ab8c6966b7e",
-      "work_id": "2b8b8625071a81091ee92b9a1621f2dabde1e38e456c7cb9686100dce8315b10",
-      "taste_model_version": "taste-v3",
-      "taste_semantics_sha256": "0dbcc4c167a995bf6505b4e1e361e38103c5eacb254a308b4ba6d5ae13eb2828",
-      "candidate_context_contract_blob_sha": "077dd7cf1f1c300f5029a34be87f056d25d01804",
-      "semantic_input": {
-        "title": "Trailmakers",
-        "short_description": "Build the ultimate vehicle and explore a vast open world filled with challenges and adventure. Play solo or team up with friends in multiplayer to conquer the toughest obstacles. With a thrilling campaign mode and endless creative possibilities, Trailmakers is the ultimate sandbox for adventurers.",
-        "bundle_members": [],
-        "fit_tags": [
-          "Action",
-          "Action-Adventure",
-          "Adventure"
-        ],
-        "core_fit_count": 1,
-        "release_date": "18 Sep, 2019",
-        "semantic_condition": {
-          "ai_condition": "taste_subject_include_controls_purchase_family",
-          "requires_ai_base_support": false,
-          "base_appids": [
-            "585420"
-          ]
-        }
-      },
-      "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--2b8b8625071a81091ee92b9a1621f2dabde1e38e456c7cb9686100dce8315b10.json",
-      "sequence": 69
+      "sequence": 57
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -2830,7 +2406,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--090ec50942f045605e4aeebb007a82a3b919bb76cf98740bedfbbbac2d01da35.json",
-      "sequence": 70
+      "sequence": 58
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -2861,7 +2437,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--4f29fcebc081add834bc4e76c1bcdd5d6ef6b74e9af8e5456bd35c67d9172001.json",
-      "sequence": 71
+      "sequence": 59
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -2899,7 +2475,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--6cb46a26fde3f0bfe026e0eed418dadf729a09f4d97e691845dadee2605fcaf0.json",
-      "sequence": 72
+      "sequence": 60
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -2933,7 +2509,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--250dc94789af10b842b65be566b2112f0eb2ba14dfda489de0c4e5fe90a06e94.json",
-      "sequence": 73
+      "sequence": 61
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -2967,7 +2543,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--69d7a31f3e76204deca7a2adc609701e14f3d58fb5f8b5071a88ed5900b876b4.json",
-      "sequence": 74
+      "sequence": 62
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -3001,7 +2577,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--512edcc15ad25deaf1af17eaf85b9adfecb801b4837f86205f13e915c0ef0610.json",
-      "sequence": 75
+      "sequence": 63
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -3069,7 +2645,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--0577199daf2c442b3c0cee09aec82cbe1ea2be06ae71c530e69fe890925ea6f1.json",
-      "sequence": 76
+      "sequence": 64
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -3121,7 +2697,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--b7fea7fe5b78b82c520c7e208da5f274dc82451e0eee0cc7b90a94f83b8e5f77.json",
-      "sequence": 77
+      "sequence": 65
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -3158,42 +2734,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--6d7dc8d9b756b4ac6e7928e212cadb05e0b5ac2358206aab12fd824c0a426dcf.json",
-      "sequence": 78
-    },
-    {
-      "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
-      "profile_semantic_sha256": "737d0b32eae87b419e248aa0c61d9b91a9b01a7fdb7fb3853e736ea4e14d2061",
-      "family_id": "game:785740",
-      "taste_subject_key": "App_785740",
-      "appid": "785740",
-      "taste_fingerprint": "41a0c42503cc9d7243775b30b0eedd301a3bc77362ca02c4a433f92c31e7a7b2",
-      "candidate_context_sha256": "dfb7a93bb7f2b63ea6e9222e85e83cc9a20ebc6f2d41c19ff624f3232c3e7c5d",
-      "profile_pin_sha256": "8b6ef8b29cf73961d8b6a5fa8120f9bd012dba1e614ae997539d7ab8c6966b7e",
-      "work_id": "149e660fca43a9ce0906f3c50b1e851e4ef6d136e0fc543d2897d5c7b40281a4",
-      "taste_model_version": "taste-v3",
-      "taste_semantics_sha256": "0dbcc4c167a995bf6505b4e1e361e38103c5eacb254a308b4ba6d5ae13eb2828",
-      "candidate_context_contract_blob_sha": "077dd7cf1f1c300f5029a34be87f056d25d01804",
-      "semantic_input": {
-        "title": "This Is the Police 2",
-        "short_description": "Interpret the law as you see fit! Run the sheriff’s department, manage your cops, make tough decisions – and try to keep out of prison yourself – in this story-driven mixture of adventure, strategy, and turn-based tactical combat.",
-        "bundle_members": [],
-        "fit_tags": [
-          "Adventure",
-          "Singleplayer",
-          "Story Rich"
-        ],
-        "core_fit_count": 1,
-        "release_date": "31 Jul, 2018",
-        "semantic_condition": {
-          "ai_condition": "taste_subject_include_controls_purchase_family",
-          "requires_ai_base_support": false,
-          "base_appids": [
-            "785740"
-          ]
-        }
-      },
-      "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--149e660fca43a9ce0906f3c50b1e851e4ef6d136e0fc543d2897d5c7b40281a4.json",
-      "sequence": 79
+      "sequence": 66
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -3227,43 +2768,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--281a3968f577dadcdc653bb1ddf537e9012d7fa2724deb79412ce5134f391fcf.json",
-      "sequence": 80
-    },
-    {
-      "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
-      "profile_semantic_sha256": "737d0b32eae87b419e248aa0c61d9b91a9b01a7fdb7fb3853e736ea4e14d2061",
-      "family_id": "game:942970",
-      "taste_subject_key": "App_942970",
-      "appid": "942970",
-      "taste_fingerprint": "59aa0f6470762e1fb0207c560076a20da98dc4b224742b682eb1029761894834",
-      "candidate_context_sha256": "625526773940f199c3453fec4107d4a7efa22c6e50f41048cdab1c2f4b5558cb",
-      "profile_pin_sha256": "8b6ef8b29cf73961d8b6a5fa8120f9bd012dba1e614ae997539d7ab8c6966b7e",
-      "work_id": "a393a006537614e7dd7096a02c830cd283f8becb99e6b37ba42166d4119599f1",
-      "taste_model_version": "taste-v3",
-      "taste_semantics_sha256": "0dbcc4c167a995bf6505b4e1e361e38103c5eacb254a308b4ba6d5ae13eb2828",
-      "candidate_context_contract_blob_sha": "077dd7cf1f1c300f5029a34be87f056d25d01804",
-      "semantic_input": {
-        "title": "Unheard - Voices of Crime",
-        "short_description": "What if you could hear every word spoken at the scene of a crime? “Acoustic Detectives” wanted for testing our new device! Return aurally to crime scenes and use the voices you hear to identify potential suspects and solve the mysteries. What is it that’s connecting these seemingly unrelated cases?",
-        "bundle_members": [],
-        "fit_tags": [
-          "Crime",
-          "Detective",
-          "Mystery",
-          "Story Rich"
-        ],
-        "core_fit_count": 4,
-        "release_date": "28 Mar, 2019",
-        "semantic_condition": {
-          "ai_condition": "taste_subject_include_controls_purchase_family",
-          "requires_ai_base_support": false,
-          "base_appids": [
-            "942970"
-          ]
-        }
-      },
-      "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--a393a006537614e7dd7096a02c830cd283f8becb99e6b37ba42166d4119599f1.json",
-      "sequence": 81
+      "sequence": 67
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -3301,7 +2806,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--94269be7bfeddbfec4947f89807941c91ba4d9d429997ca191775de75dc25b30.json",
-      "sequence": 82
+      "sequence": 68
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -3339,7 +2844,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--e8b68fa1f58b18440736e6292edea986bf2a37474d5943f4238c53c7216a9fc5.json",
-      "sequence": 83
+      "sequence": 69
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -3373,7 +2878,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--3e51815ca73902d46b83f1d2d36ed57d6c92b9982813e7aa40b2c9930ce230c4.json",
-      "sequence": 84
+      "sequence": 70
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -3404,7 +2909,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--3a6a01b41bf3a23ff80e88b56078518ed5ffeac3a3bb3e77daa6944550c69e72.json",
-      "sequence": 85
+      "sequence": 71
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -3446,115 +2951,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--0c6966bc85371aed5c162beac5928a954e0662ef4394bb931ec4009f3738472e.json",
-      "sequence": 86
-    },
-    {
-      "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
-      "profile_semantic_sha256": "737d0b32eae87b419e248aa0c61d9b91a9b01a7fdb7fb3853e736ea4e14d2061",
-      "family_id": "game:7670",
-      "taste_subject_key": "App_7670",
-      "appid": "7670",
-      "taste_fingerprint": "2ff01a2b5cfed17b59064de593feaed2026ba9bf114eab37269296e4a4852f64",
-      "candidate_context_sha256": "748efbc0395d71034fa5f87b19e8f660605a78af0a4310e07ff92424e1607f7b",
-      "profile_pin_sha256": "8b6ef8b29cf73961d8b6a5fa8120f9bd012dba1e614ae997539d7ab8c6966b7e",
-      "work_id": "67ab7e1f9e5ec35bff45a11e8307a3d1fa5ab8c5fb68d808e01121ce4c0b5d62",
-      "taste_model_version": "taste-v3",
-      "taste_semantics_sha256": "0dbcc4c167a995bf6505b4e1e361e38103c5eacb254a308b4ba6d5ae13eb2828",
-      "candidate_context_contract_blob_sha": "077dd7cf1f1c300f5029a34be87f056d25d01804",
-      "semantic_input": {
-        "title": "BioShock™ (2007)",
-        "short_description": "BioShock is a shooter unlike any you've ever played, loaded with weapons and tactics never seen. You'll have a complete arsenal at your disposal from simple revolvers to grenade launchers and chemical throwers, but you'll also be forced to genetically modify your DNA to create an even more deadly weapon: you.",
-        "bundle_members": [],
-        "fit_tags": [
-          "Action",
-          "Horror",
-          "Singleplayer",
-          "Story Rich"
-        ],
-        "core_fit_count": 2,
-        "release_date": "15 Sep, 2016",
-        "semantic_condition": {
-          "ai_condition": "taste_subject_include_controls_purchase_family",
-          "requires_ai_base_support": false,
-          "base_appids": [
-            "7670"
-          ]
-        }
-      },
-      "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--67ab7e1f9e5ec35bff45a11e8307a3d1fa5ab8c5fb68d808e01121ce4c0b5d62.json",
-      "sequence": 87
-    },
-    {
-      "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
-      "profile_semantic_sha256": "737d0b32eae87b419e248aa0c61d9b91a9b01a7fdb7fb3853e736ea4e14d2061",
-      "family_id": "game:8850",
-      "taste_subject_key": "App_8850",
-      "appid": "8850",
-      "taste_fingerprint": "1d579fbac62cde5f1e5064419de5037db5ad90edc76ddecf0238a61b04dd9d5f",
-      "candidate_context_sha256": "1f37056fda7bfff251732ae6fd1a12d0deb6da905e2f73e730aab0c6eb13e4c0",
-      "profile_pin_sha256": "8b6ef8b29cf73961d8b6a5fa8120f9bd012dba1e614ae997539d7ab8c6966b7e",
-      "work_id": "a622a16853743503fca5619c0090f86d4b46d3d77954d419c2aa0caff51bc547",
-      "taste_model_version": "taste-v3",
-      "taste_semantics_sha256": "0dbcc4c167a995bf6505b4e1e361e38103c5eacb254a308b4ba6d5ae13eb2828",
-      "candidate_context_contract_blob_sha": "077dd7cf1f1c300f5029a34be87f056d25d01804",
-      "semantic_input": {
-        "title": "BioShock® 2",
-        "short_description": "Set approximately 10 years after the events of the original BioShock, the halls of Rapture once again echo with sins of the past. Along the Atlantic coastline, a monster has been snatching little girls and bringing them back to the undersea city of Rapture.",
-        "bundle_members": [],
-        "fit_tags": [
-          "Action",
-          "Horror",
-          "Singleplayer",
-          "Story Rich"
-        ],
-        "core_fit_count": 2,
-        "release_date": "15 Sep, 2016",
-        "semantic_condition": {
-          "ai_condition": "taste_subject_include_controls_purchase_family",
-          "requires_ai_base_support": false,
-          "base_appids": [
-            "8850"
-          ]
-        }
-      },
-      "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--a622a16853743503fca5619c0090f86d4b46d3d77954d419c2aa0caff51bc547.json",
-      "sequence": 88
-    },
-    {
-      "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
-      "profile_semantic_sha256": "737d0b32eae87b419e248aa0c61d9b91a9b01a7fdb7fb3853e736ea4e14d2061",
-      "family_id": "game:8870",
-      "taste_subject_key": "App_8870",
-      "appid": "8870",
-      "taste_fingerprint": "6632d72ea77c6338fdd2e7476a16a4e69ccdb208a0c8c8fc4a9c3be7f478c551",
-      "candidate_context_sha256": "87bb6cfdf868c0c86f8f89756ccd4589d07622beb3510c3cd302e1dd67b364c8",
-      "profile_pin_sha256": "8b6ef8b29cf73961d8b6a5fa8120f9bd012dba1e614ae997539d7ab8c6966b7e",
-      "work_id": "2faab07521a0ac0673dcaa863e4ced358c5f59e2e1a35a63ce5bbc5c827b9f9f",
-      "taste_model_version": "taste-v3",
-      "taste_semantics_sha256": "0dbcc4c167a995bf6505b4e1e361e38103c5eacb254a308b4ba6d5ae13eb2828",
-      "candidate_context_contract_blob_sha": "077dd7cf1f1c300f5029a34be87f056d25d01804",
-      "semantic_input": {
-        "title": "BioShock Infinite: Legacy Edition",
-        "short_description": "Bear witness to the beauty and horror that holds the flying city of Columbia afloat in this thrilling first-person shooter, where your desperate rescue mission will reshape reality.",
-        "bundle_members": [],
-        "fit_tags": [
-          "Action",
-          "Adventure",
-          "Singleplayer",
-          "Story Rich"
-        ],
-        "core_fit_count": 1,
-        "release_date": "26 Mar, 2013",
-        "semantic_condition": {
-          "ai_condition": "taste_subject_include_controls_purchase_family",
-          "requires_ai_base_support": false,
-          "base_appids": [
-            "8870"
-          ]
-        }
-      },
-      "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--2faab07521a0ac0673dcaa863e4ced358c5f59e2e1a35a63ce5bbc5c827b9f9f.json",
-      "sequence": 89
+      "sequence": 72
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -3587,7 +2984,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--6efafdae599e8e361a56f3130758c01db346ea346f84c6d88a6eab386ef085fa.json",
-      "sequence": 90
+      "sequence": 73
     },
     {
       "semantic_generation_id": "16bc42a55884d970ff2193af45f67a1c96b238fd8106d54be509e5795b25f0f7",
@@ -3620,7 +3017,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/16bc42a55884d970--364899b6624709973c60614af7d9355666cdab47fc732b66985ae3f1f8fb9001.json",
-      "sequence": 91
+      "sequence": 74
     }
   ]
 }
