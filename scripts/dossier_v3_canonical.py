@@ -221,7 +221,7 @@ def read_only_git_snapshot(function):
 
 
 def _immutable_manifest_history(root, commit, *args):
-    # Only the two exact-commit manifest history queries below use this helper.
+    # Only immutable commit history/metadata queries use this helper.
     # No mutable ref, candidate bytes or acceptance result is cached.
     session = (_read_session(root)
                if re.fullmatch(r"[a-f0-9]{40}", str(commit)) else None)
@@ -473,7 +473,8 @@ def historical_assignment(root, *, current_commit, prior_commit, snapshot, appid
         if original["snapshot_id"] != snapshot:
             continue
         issued = _valid_time(original.get("prepared_at_utc"))
-        committed = _valid_time(_git(root, "show", "-s", "--format=%cI", commit).decode().strip())
+        committed = _valid_time(_immutable_manifest_history(root, commit, "show",
+            "-s", "--format=%cI", commit).decode().strip())
         # Git timestamps bound issue creation, not the later replay/acceptance.
         if issued is None or committed is None or issued > when or committed > when:
             continue
@@ -749,13 +750,18 @@ def inspect_accepted(record, *, repo_root=ROOT, now=None, expected_appid=None,
             or _git_bytes(root, source_commit, candidate_path) != raw_original):
         raise ValueError("V3 original candidate source provenance mismatch")
     if "manifest_authority_commit" in receipt:
-        if not _is_ancestor(root, origin_commit, source_commit) or not _is_ancestor(root, source_commit, _git(root, "rev-parse", "HEAD").decode().strip()):
+        session = _read_session(root)
+        head = session.head if session is not None else _git(root, "rev-parse", "HEAD").decode().strip()
+        if not _is_ancestor(root, origin_commit, source_commit) or not _is_ancestor(root, source_commit, head):
             raise ValueError("V3 rebound source history mismatch")
-        if _git(root, "log", "--first-parent", source_commit, "--diff-filter=A", "-1",
-                "--format=%H", "--", str(candidate_path)).decode().strip() != origin_commit:
+        if _immutable_manifest_history(root, source_commit, "log", "--first-parent",
+                source_commit, "--diff-filter=A", "-1", "--format=%H", "--",
+                str(candidate_path)).decode().strip() != origin_commit:
             raise ValueError("V3 rebound candidate origin mismatch")
-        prior = _git(root, "rev-parse", origin_commit + "^").decode().strip()
-        when = _valid_time(_git(root, "show", "-s", "--format=%cI", origin_commit).decode().strip())
+        prior = _immutable_manifest_history(root, origin_commit, "rev-parse",
+            origin_commit + "^").decode().strip()
+        when = _valid_time(_immutable_manifest_history(root, origin_commit, "show",
+            "-s", "--format=%cI", origin_commit).decode().strip())
         if when is None:
             raise ValueError("V3 rebound candidate timestamp missing")
         manifest, manifest_sha, authority, accepted_sha = historical_assignment(

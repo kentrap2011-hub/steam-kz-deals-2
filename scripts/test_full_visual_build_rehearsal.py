@@ -30,6 +30,7 @@ RUNTIME = (
     "scripts/build_site_status_verified.py", "scripts/deep_lite.py",
     "scripts/dossier_v3_canonical.py", "scripts/grounded_negative_visual.py",
     "scripts/normalize_visual_media_urls.py", "scripts/site_v3_statistics.py",
+    "scripts/deep_lite_last_accepted.py", "scripts/bundle_member_analysis.py",
     WORKFLOW,
 )
 RECEIPT = Path("/tmp/visual-freshness-receipt.json")
