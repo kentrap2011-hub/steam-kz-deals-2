@@ -5,6 +5,9 @@
 
 `DIRECTOR_HANDOFF_CURRENT.md` is the required compact entry point for the next Director chat. Do not reconstruct context by broadly scanning GitHub; read the handoff + current top Board state, then inspect only exact files needed for the user's current request.
 
+## НОВОЕ НАЗНАЧЕНИЕ — альтернативный надёжный запуск суточного сборщика
+- **НОВЫЙ ЧАТ — ЧАТ 2**: `nightly-collector-reliable-trigger-alternatives-recon-01` → `WORKER_TASK_NIGHTLY_COLLECTOR_RELIABLE_TRIGGER_ALTERNATIVES_RECON_01.md`. Владелец ответил «Да» на поиск альтернативного надёжного механизма запуска без внедрения и изменения расписания. Report-only RECON, использовать готовую диагностику #949 (не повторять), сравнить доступные механизмы, реальные гарантии, цену, полномочия, защиту от пропуска/дублирования суточного сбора, сохранить GitHub control plane. Отдельное разрешение необходимо для внедрения, расписания и внешних настроек. ЧАТ 1 #969 не менять.
+
 ## НОВОЕ НАЗНАЧЕНИЕ — единый подсчёт уникальных игр в Dossier V3 и Deep Lite
 - **НОВЫЙ ЧАТ — ЧАТ 1**: `site-unique-appid-dossier-deep-lite-statistics-01` → `WORKER_TASK_SITE_UNIQUE_APPID_DOSSIER_DEEP_LITE_STATISTICS_01.md`. Владелец ответил «Делаем» на унификацию игровых счётчиков по уникальным AppID с сохранением правил анализа и актуальности скидок. Реальный статус 1175 vs 1166: Dossier 596+579, Lite 624 family/offer +542 additive; 26 участников истекли, 11 aliases excluded. RECON + bounded IMPLEMENT, статистика/UI only, точные AppID sets и согласованные числители, различить daily fixed vs live current, не принуждать одинаковые итоги; без новых очередей, semantic runs, production dispatch, scoring или расписания.
 - #967 принят 5fcda6ddd99a1822d18b44a5f98248aecf2ae555; ЧАТ 1 завершён, live receiver корректно skip при отсутствии durable witness, полноценная live recovery ещё не требовалась.
