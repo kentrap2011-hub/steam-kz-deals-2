@@ -390,6 +390,12 @@ def apply_to_document(ready, *, contexts, taste_entries, projections, state_inde
         progressive_personalization.stamp_processing_status(ready, state_index=history_states)
     else:
         progressive_personalization.stamp_processing_status(ready)
+    if v3_current and (ready.get('purchase_v3_status') or {}).get('status') != 'available':
+        # A failed private/historical anchor cannot leave a standalone paid
+        # family list behind after invalidating the only public ranking view.
+        from build_final_visual_payload import cap_v3_family_projection
+        cap_v3_family_projection(ready, full_ranked_scope=False)
+        ranked = ready['items']
 
     contract = ready.setdefault('production_contract', {})
     contract['grounded_negative_contract'] = 'TASTE-SEMANTIC-RESULT-V4'
