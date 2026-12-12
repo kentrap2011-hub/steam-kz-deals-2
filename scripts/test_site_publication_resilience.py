@@ -345,9 +345,31 @@ class SingleProjectionTests(unittest.TestCase):
         import build_final_visual_payload as producer
         import normalize_visual_media_urls as media
         marker = {'verified': object()}
-        with patch.object(producer, 'main', return_value=marker), patch.object(media, 'main') as finalizer:
+        private = [{'id': 'game:3'}]
+        with patch.object(producer, 'main', return_value=(marker, private)), patch.object(media, 'main') as finalizer:
             media.build_and_finalize()
-            finalizer.assert_called_once_with(state_index=marker)
+            finalizer.assert_called_once_with(state_index=marker, private_projection=private)
+
+    def test_private_bundle_binding_is_exact_and_never_standalone(self):
+        from grounded_negative_visual import private_bundle_binding_matches
+        expected = {'id': 'game:3', 'family_type': 'base_game', 'base_appids': ['3'],
+                    'bundle_only_analysis': True, 'bundle_member_offer_ids': ['Bundle_20'],
+                    'personal_score': 49, 'deep_lite': {'item_id': 'accepted'}}
+        offer = {'offer_id': 'Bundle_20', 'anchor_family_id': 'game:3',
+                 'content_inventory': [{'appid': '2', 'app_type': 'game'},
+                                       {'appid': '3', 'app_type': 'game', 'accepted_personal_score': 49}]}
+        sealed = dict(expected, purchase_v3=offer)
+        self.assertTrue(private_bundle_binding_matches(copy.deepcopy(sealed), expected, sealed))
+        self.assertFalse(private_bundle_binding_matches(sealed, None, sealed))
+        bad = copy.deepcopy(sealed)
+        bad['deep_lite']['item_id'] = 'wrong'
+        self.assertFalse(private_bundle_binding_matches(bad, expected, sealed))
+        bad = copy.deepcopy(sealed)
+        bad['purchase_v3']['offer_id'] = 'App_3'
+        self.assertFalse(private_bundle_binding_matches(bad, expected, bad))
+        bad = copy.deepcopy(sealed)
+        bad['purchase_v3']['content_inventory'] = bad['purchase_v3']['content_inventory'][1:]
+        self.assertFalse(private_bundle_binding_matches(bad, expected, bad))
 
     def test_lite_arithmetic_rejects_bad_counts(self):
         from unittest.mock import patch

@@ -199,7 +199,39 @@ def has_current_personalized_binding(game, projection, taste_entry=None):
     )
 
 
-def apply_to_document(ready, *, contexts, taste_entries, projections, state_index=None):
+PRIVATE_BINDING_FIELDS = (
+    'id', 'family_type', 'base_appids', 'title', 'bundle_only_analysis',
+    'bundle_member_offer_ids', 'analysis_state', 'analysis_tier',
+    'effective_analysis_source', 'analysis_semantic_source',
+    'analysis_semantic_generation_id', 'analysis_resolution_pass',
+    'deep_stage_state', 'deep_stage_outcome', 'pass2_attempted',
+    'deep_lite', 'deep_lite_fit_points', 'personal_score', 'fit',
+)
+
+
+def private_bundle_binding_matches(game, expected, sealed):
+    """Private App evidence can anchor only its exact sealed multi-game offer."""
+    if not expected or not sealed or expected.get('bundle_only_analysis') is not True:
+        return False
+    if any(game.get(k) != expected.get(k) or sealed.get(k) != expected.get(k)
+           for k in PRIVATE_BINDING_FIELDS):
+        return False
+    offer = game.get('purchase_v3') or {}
+    if offer != sealed.get('purchase_v3') or offer.get('anchor_family_id') != game['id']:
+        return False
+    inventory = [r for r in offer.get('content_inventory') or [] if r.get('app_type') == 'game']
+    return (
+        offer.get('offer_id') in expected['bundle_member_offer_ids']
+        and len({str(r.get('appid')) for r in inventory}) >= 2
+        and game.get('base_appids') == [game['id'].removeprefix('game:')]
+        and any(str(r.get('appid')) == game['base_appids'][0]
+                and r.get('accepted_personal_score') == expected['personal_score']
+                for r in inventory)
+    )
+
+
+def apply_to_document(ready, *, contexts, taste_entries, projections, state_index=None,
+                      private_projection=None):
     unresolved = []
     corrected = []
     negative_pending_count = 0
@@ -215,7 +247,27 @@ def apply_to_document(ready, *, contexts, taste_entries, projections, state_inde
         if any(row.get('analysis_semantic_source') == 'deep_lite_last_accepted'
                for row in ready.get('items') or []) else None
     )
+    import purchase_v3_publication as pub
+    v3_current = (ready.get('purchase_ranking_authority') == pub.RANKING_AUTHORITY
+                  and (ready.get('purchase_v3_status') or {}).get('status') == 'available')
+    private_by_id = {row['id']: row for row in private_projection or []}
+    sealed_by_id = ({row['id']: row for row in pub.verified_diagnostic_cards(ready)}
+                    if v3_current and any(g.get('bundle_only_analysis') for g in ready.get('items') or [])
+                    else {})
     for game in ready.get('items') or []:
+        if game.get('bundle_only_analysis') is True:
+            family_id = str(game.get('id') or '')
+            if private_bundle_binding_matches(game, private_by_id.get(family_id), sealed_by_id.get(family_id)):
+                for field in ('risks', 'risk_codes', 'risk_status', 'risk_provenance'):
+                    game.pop(field, None)
+                corrected.append(game)
+            else:
+                unresolved.append({'family_id': family_id, 'reason': 'private_bundle_binding_invalid'})
+                record_local_defect(ready, category='card_binding', family_id=family_id,
+                                    field='card', reason_code='private_bundle_binding_invalid',
+                                    label=game.get('title'))
+                pub.clear_view(ready, 'private_bundle_binding_invalid')
+            continue
         if game.get('analysis_state') in {'analysis_incomplete', 'not_analyzed'}:
             progressive_personalization.strip_unresolved_personalization(game)
             corrected.append(game)
@@ -321,10 +373,17 @@ def apply_to_document(ready, *, contexts, taste_entries, projections, state_inde
             continue
         corrected.append(game)
 
+    if unresolved:
+        print('GROUNDED_NEGATIVE_BINDING_DEFECTS=' + json.dumps(unresolved, ensure_ascii=False, sort_keys=True))
     ready['items'] = corrected
     ready['item_count'] = len(corrected)
-    package_options.apply_current_artifacts_to_visual(ready)
-    ranked, final_priority_order = progressive_personalization.apply_progressive_order(ready.get('items') or [])
+    if v3_current:
+        # The producer already sealed the V3 order and enriched package inputs.
+        # A legacy V2 sort must not change its ranks or personal scores.
+        ranked, final_priority_order = corrected, ['published_v3_rank']
+    else:
+        package_options.apply_current_artifacts_to_visual(ready)
+        ranked, final_priority_order = progressive_personalization.apply_progressive_order(ready.get('items') or [])
     ready['items'] = ranked
     ready['item_count'] = len(ranked)
     if history_states is not None:
@@ -356,7 +415,7 @@ def apply_to_document(ready, *, contexts, taste_entries, projections, state_inde
     }
 
 
-def apply_to_current_visual(*, state_index=None):
+def apply_to_current_visual(*, state_index=None, private_projection=None):
     if not VISUAL.exists():
         raise RuntimeError(f'missing visual payload: {VISUAL}')
     ready = load_json(VISUAL)
@@ -375,6 +434,14 @@ def apply_to_current_visual(*, state_index=None):
                      else progressive_personalization.effective_taste_entries())
     projections = (load_json(TASTE_PROJECTION).get('entries') or {}) if TASTE_PROJECTION.exists() else {}
 
+    if private_projection is None and any(g.get('bundle_only_analysis') for g in ready.get('items') or []):
+        # Standalone finalization must reconstruct the same canonical private
+        # evidence, not trust the serialized card's own claim.
+        from datetime import datetime, timezone
+        from build_final_visual_payload import bundle_only_personal_projection, SEMANTIC_PAYLOAD
+        private_projection = bundle_only_personal_projection(
+            [g for g in ready['items'] if not g.get('bundle_only_analysis')],
+            load_json(SEMANTIC_PAYLOAD), datetime.now(timezone.utc))
     before = json.dumps(ready, ensure_ascii=False, sort_keys=True, separators=(',', ':'))
     stats = apply_to_document(
         ready,
@@ -382,6 +449,7 @@ def apply_to_current_visual(*, state_index=None):
         taste_entries=taste_entries,
         projections=projections,
         state_index=state_index,
+        private_projection=private_projection,
     )
     after = json.dumps(ready, ensure_ascii=False, sort_keys=True, separators=(',', ':'))
     changed = before != after

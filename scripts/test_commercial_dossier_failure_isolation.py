@@ -56,8 +56,8 @@ def test_workflow_has_durable_commercial_boundary():
     assert "needs.scope.outputs.failed_upstream_full == 'true'" in full_job
     assert "python scripts/normalize_visual_media_urls.py --build-first" in full_job
     finalizer = (ROOT / "scripts/normalize_visual_media_urls.py").read_text(encoding="utf-8")
-    assert "state_index = build_final_visual_payload.main()" in finalizer
-    assert "main(state_index=state_index)" in finalizer
+    assert "result = build_final_visual_payload.main()" in finalizer
+    assert "main(state_index=state_index, private_projection=private_projection)" in finalizer
     assert "python scripts/visual_material_freshness_guard.py validate-visual" in full_job
     # Code-only regressions now run in the existing read-only PR validation.
     ci = (ROOT / ".github/workflows/validate-site-publication-resilience.yml").read_text(encoding="utf-8")

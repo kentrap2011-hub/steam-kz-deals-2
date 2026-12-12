@@ -93,18 +93,19 @@ def appdetails_media(appid):
         return None
 
 
-def apply_grounded_negative_if_ready(state_index=None):
+def apply_grounded_negative_if_ready(state_index=None, private_projection=None):
     source_key, _payload = readiness_builder.current_production_readiness()
     if source_key is None:
         return False, {
             'mapped_finding_count': 0,
             'visible_item_count': 0,
         }, 'source_not_ready'
-    changed, stats = grounded_negative_visual.apply_to_current_visual(state_index=state_index)
+    changed, stats = grounded_negative_visual.apply_to_current_visual(
+        state_index=state_index, private_projection=private_projection)
     return changed, stats, 'applied'
 
 
-def main(state_index=None):
+def main(state_index=None, private_projection=None):
     if not PAYLOAD.exists():
         raise SystemExit(f'missing payload: {PAYLOAD}')
 
@@ -168,7 +169,8 @@ def main(state_index=None):
     # This is the canonical finalization point already exercised by the daily visual
     # route. It deliberately fails closed before commit when any paid card lacks the
     # current bound structured Taste negative witness.
-    grounded_changed, grounded_stats, grounded_mode = apply_grounded_negative_if_ready(state_index)
+    grounded_changed, grounded_stats, grounded_mode = apply_grounded_negative_if_ready(
+        state_index, private_projection)
 
     print(
         f'VISUAL_MEDIA_ITEMS_CHANGED={changed_items} '
@@ -184,8 +186,9 @@ def main(state_index=None):
 def build_and_finalize():
     # Same checkout, no persisted cache or serialized-card authority.
     import build_final_visual_payload
-    state_index = build_final_visual_payload.main()
-    main(state_index=state_index)
+    result = build_final_visual_payload.main()
+    state_index, private_projection = result if result is not None else (None, None)
+    main(state_index=state_index, private_projection=private_projection)
 
 
 if __name__ == '__main__':
