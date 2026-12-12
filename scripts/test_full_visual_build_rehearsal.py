@@ -223,7 +223,25 @@ def run(mode, out):
         assert core_start is not None
         assert outputs["history"]["ready"] == outputs["build"]["built"] == outputs["persist"]["persisted"] == "true", outputs
         receipt = read_json(RECEIPT)
-        assert receipt["fresh_build"] is True and receipt["freshness_scope"] == "full_visual", receipt.get("reason")
+        # A full *catalogue build* is not necessarily a fully fresh semantic
+        # analysis. The canonical receipt contract deliberately distinguishes
+        # these. Accept only the explicit, exact-bound deterministic refresh
+        # when full freshness is not warranted; never allow a generic degraded
+        # receipt, material drift, failed persistence or missing snapshot.
+        assert receipt["freshness_scope"] == "full_visual", receipt
+        fresh = receipt["fresh_build"] is True
+        if fresh:
+            assert receipt["outcome"] == "fresh_build" and receipt["full_visual_freshness"] is True
+            witnessed_visual = receipt["produced_visual"]
+        else:
+            assert receipt["fresh_build"] is False
+            assert receipt["outcome"] == "degraded/no_fresh_build"
+            assert receipt["reason"] == "deterministic_refresh_preserved_semantic_history", receipt
+            assert receipt["full_visual_freshness"] is False and receipt["produced_visual"] is None
+            witnessed_visual = receipt["observed_visual"]
+        assert isinstance(witnessed_visual, dict) and witnessed_visual.get("blob_sha")
+        intent = receipt["intended_source_cycle"]
+        assert intent.get("publication_snapshot_commit_sha") and intent.get("full_visual_material")
         local_tip = git(work, "rev-parse", "HEAD", env=env)
         assert git(remote, "rev-parse", "refs/heads/main", env=env) == local_tip
         assert git(work, "rev-parse", "HEAD:"+VISUAL, env=env) == git(work, "hash-object", VISUAL, env=env)
@@ -231,9 +249,18 @@ def run(mode, out):
         # Exact staged local remote readback, not a claim of actual Pages publish.
         staged = root / "staged.json"
         staged.write_bytes(subprocess.check_output(["git", "show", "refs/heads/main:"+VISUAL], cwd=remote, env=env))
-        command(work, "python", "scripts/visual_freshness_receipt.py", "verify-receipt",
-                "--receipt", str(RECEIPT), "--expected-run-id", str(receipt["workflow_run"]["id"]),
-                "--staged-path", str(staged), env=env)
+        verification = subprocess.check_output(
+            ["python", "scripts/visual_freshness_receipt.py", "verify-receipt",
+             "--receipt", str(RECEIPT), "--expected-run-id", str(receipt["workflow_run"]["id"]),
+             "--staged-path", str(staged)], cwd=work, env=env, text=True)
+        print(verification, flush=True)
+        if fresh:
+            assert "VISUAL_FRESHNESS=fresh scope=full_visual" in verification
+        else:
+            assert "VISUAL_FRESHNESS=degraded/no_fresh_build" in verification
+            assert "material_binding=exact" in verification, verification
+        assert witnessed_visual["blob_sha"] == git(work, "rev-parse", "HEAD:"+VISUAL, env=env)
+        assert witnessed_visual["commit_sha"] == git(work, "log", "-1", "--format=%H", "--", VISUAL, env=env)
         visual = read_json(staged)
         status = read_json(work/STATUS)
         assert visual["purchase_v3_status"]["status"] == "available", visual["purchase_v3_status"]
@@ -254,7 +281,9 @@ def run(mode, out):
                   "shell_seconds": round(elapsed, 3),
                   "script_seconds": round(time.monotonic()-started, 3),
                   "steps": timings, "comparison_sha256": digest(comparison),
-                  "persisted_commit": local_tip, "fresh_build": True}
+                  "persisted_commit": local_tip, "fresh_build": fresh,
+                  "receipt_outcome": receipt["outcome"], "receipt_reason": receipt.get("reason"),
+                  "exact_material_verified": True}
         write_json(out/"result.json", result)
         print("FULL_VISUAL_REHEARSAL_RESULT", json.dumps(result, sort_keys=True), flush=True)
         if not baseline:
@@ -274,7 +303,9 @@ def compare(root):
     assert not mismatches, ("frozen paid/semantic/optional parity mismatch", mismatches)
     x, y = results["current-a"], results["current-b"]
     assert x["input"] == y["input"] and x["input_trees"] == y["input_trees"]
-    assert all(v["fresh_build"] for v in results.values())
+    assert all(v["exact_material_verified"] for v in results.values())
+    assert a["fresh_build"] == b["fresh_build"] and a["receipt_outcome"] == b["receipt_outcome"]
+    assert a["receipt_reason"] == b["receipt_reason"]
     print("FULL_VISUAL_REHEARSAL_PROOF_OK", json.dumps(results, sort_keys=True), flush=True)
 
 if __name__ == "__main__":
