@@ -1,0 +1,290 @@
+#!/usr/bin/env python3
+"""Task-scoped PR proof: run the real full-build shell blocks against LOCAL Git.
+
+The remote is a disposable bare repository sharing only object storage with the
+runner checkout. No production push, dispatch, Pages publication or credentials.
+Frozen runs use the exact incident Git inputs and clock, with mutable optional
+HTTP reads disabled identically; immutable pinned GitHub reads remain available.
+Current runs use actual clock and ordinary read-only network behavior.
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import tempfile
+import time
+
+INCIDENT = "23ae56fd7b28726de5328f9d4610543f33c51b4e"
+CLOCK = "2026-12-12T06:42:11+00:00"
+WORKFLOW = ".github/workflows/build-daily-visual-payload.yml"
+VISUAL = "data/production/visual/current.json"
+STATUS = "data/production/site/current_status.json"
+QUARANTINE = "data/production/site/publication_quarantine.json"
+RUNTIME = (
+    "scripts/build_final_visual_payload.py", "scripts/build_site_status.py",
+    "scripts/build_site_status_verified.py", "scripts/deep_lite.py",
+    "scripts/dossier_v3_canonical.py", "scripts/grounded_negative_visual.py",
+    "scripts/normalize_visual_media_urls.py", "scripts/site_v3_statistics.py",
+    WORKFLOW,
+)
+RECEIPT = Path("/tmp/visual-freshness-receipt.json")
+FROZEN_CLOCK = r'''
+import datetime as dt
+import urllib.request
+from urllib.error import URLError
+from urllib.parse import urlsplit
+import re
+
+real_datetime = dt.datetime
+clock = real_datetime.fromisoformat("2026-12-12T06:42:11+00:00")
+class ClockMeta(type):
+    def __instancecheck__(cls, obj):
+        return isinstance(obj, real_datetime)
+class FrozenDateTime(real_datetime, metaclass=ClockMeta):
+    @classmethod
+    def now(cls, tz=None):
+        value = clock.astimezone(tz) if tz is not None else clock.replace(tzinfo=None)
+        return cls.fromisoformat(value.isoformat())
+    @classmethod
+    def utcnow(cls):
+        return cls.fromisoformat(clock.replace(tzinfo=None).isoformat())
+dt.datetime = FrozenDateTime
+
+real_urlopen = urllib.request.urlopen
+def fixed_inputs(request, *args, **kwargs):
+    url = request.full_url if hasattr(request, "full_url") else str(request)
+    parsed = urlsplit(url)
+    # Pinned profile blob/commit reads are immutable. Mutable Steam media and
+    # other optional network inputs are absent in BOTH frozen comparisons.
+    method = request.get_method() if hasattr(request, "get_method") else "GET"
+    immutable = (
+        parsed.scheme == "https" and
+        (
+            (parsed.netloc == "raw.githubusercontent.com" and
+             re.match(r"^/kentrap2011-hub/stopgame-ratings-data/[0-9a-f]{40}/", parsed.path))
+            or
+            (parsed.netloc == "api.github.com" and
+             parsed.path.startswith("/repos/kentrap2011-hub/stopgame-ratings-data/") and
+             re.search(r"[0-9a-f]{40}", parsed.path + "?" + parsed.query))
+        )
+    )
+    if method == "GET" and immutable:
+        return real_urlopen(request, *args, **kwargs)
+    raise URLError("frozen rehearsal: mutable optional HTTP unavailable")
+urllib.request.urlopen = fixed_inputs
+'''
+
+def git(repo, *args, env=None):
+    return subprocess.check_output(["git", *args], cwd=repo, text=True, env=env).strip()
+
+def command(repo, *args, env=None):
+    subprocess.run(args, cwd=repo, env=env, check=True)
+
+def read_json(path):
+    return json.loads(Path(path).read_text(encoding="utf-8"))
+
+def write_json(path, value):
+    path.write_text(json.dumps(value, ensure_ascii=False, sort_keys=True, indent=2) + "\n",
+                    encoding="utf-8")
+
+def digest(value):
+    return hashlib.sha256(json.dumps(value, ensure_ascii=False, sort_keys=True,
+        separators=(",", ":"), allow_nan=False).encode()).hexdigest()
+
+def production_steps(workflow):
+    """Read the exact existing final job run blocks; fail on unknown structure."""
+    body = workflow.split("\n  build:\n", 1)[1]
+    chunks = re.split(r"(?m)^      - name: ", body)[1:]
+    steps = []
+    for chunk in chunks:
+        lines = chunk.splitlines()
+        name = lines[0]
+        if "        run: |" not in lines:
+            assert name in {"Checkout current main", "Setup Python", "Upload visual freshness receipt"}, name
+            continue
+        index = lines.index("        run: |")
+        assert all(not line or line.startswith("          ") for line in lines[index+1:]), name
+        identifiers = [line.strip().split(": ", 1)[1] for line in lines[1:index]
+                       if line.startswith("        id: ")]
+        conditions = [line.strip()[4:] for line in lines[1:index]
+                      if line.startswith("        if: ")]
+        assert len(identifiers) <= 1 and len(conditions) <= 1, name
+        steps.append((name, identifiers[0] if identifiers else None,
+                      conditions[0] if conditions else None,
+                      "\n".join(line[10:] for line in lines[index+1:]) + "\n"))
+    assert steps[-1][0] == "Create durable visual freshness receipt"
+    return steps
+
+def should_run(name, condition, outputs):
+    if condition is None or condition == "always()":
+        return True
+    if name == "Refresh missing or stale IGDB duration cache":
+        assert condition == ">"
+        assert outputs["duration_connectivity"]["status"] == "missing_credentials"
+        return False
+    if condition == "steps.history.outputs.ready == 'true'":
+        return outputs["history"]["ready"] == "true"
+    if condition == "steps.build.outputs.built == 'true'":
+        return outputs["build"]["built"] == "true"
+    if condition == "steps.build.outputs.built == 'true' || steps.duration.outputs.cache_changed == 'true'":
+        return outputs["build"]["built"] == "true" or outputs.get("duration", {}).get("cache_changed") == "true"
+    raise AssertionError(("unknown production condition", name, condition))
+
+def local_environment():
+    env = os.environ.copy()
+    # Prevent any external Git transport or global push URL substitution.
+    for key in list(env):
+        if key.startswith(("GIT_CONFIG_KEY_", "GIT_CONFIG_VALUE_")) or key in {
+            "GIT_CONFIG_COUNT", "GIT_CONFIG_PARAMETERS", "GIT_DIR", "GIT_WORK_TREE",
+            "IGDB_CLIENT_ID", "IGDB_CLIENT_SECRET", "GIVEAWAY_VISUAL_REFRESH_ONLY",
+            "COMMERCIAL_VISUAL_REFRESH_ONLY", "FORCE_VISUAL_BUILD", "PYTHONPATH",
+        }:
+            env.pop(key, None)
+    env.update(GIT_ALLOW_PROTOCOL="file", GIT_CONFIG_GLOBAL=os.devnull,
+               GIT_CONFIG_SYSTEM=os.devnull, GIT_TERMINAL_PROMPT="0")
+    return env
+
+def run(mode, out):
+    started = time.monotonic()
+    checkout = Path.cwd().resolve()
+    checkout_sha = git(checkout, "rev-parse", "HEAD")
+    frozen = mode.startswith("incident-")
+    baseline = mode == "incident-baseline"
+    source = INCIDENT if frozen else checkout_sha
+    env = local_environment()
+    out.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix="visual-rehearsal-") as directory:
+        root = Path(directory)
+        remote = root / "remote.git"
+        work = root / "work"
+        command(checkout, "git", "clone", "--bare", "--shared", str(checkout), str(remote), env=env)
+        git(remote, "update-ref", "refs/heads/main", source, env=env)
+        git(remote, "symbolic-ref", "HEAD", "refs/heads/main", env=env)
+        command(root, "git", "clone", "--shared", str(remote), str(work), env=env)
+        assert git(work, "remote", "get-url", "--push", "origin", env=env) == str(remote)
+        git(work, "config", "user.name", "isolated-rehearsal", env=env)
+        git(work, "config", "user.email", "rehearsal@example.invalid", env=env)
+        if frozen:
+            env.update(GIT_AUTHOR_DATE=CLOCK, GIT_COMMITTER_DATE=CLOCK)
+            clock_dir = root / "clock"
+            clock_dir.mkdir()
+            (clock_dir / "sitecustomize.py").write_text(FROZEN_CLOCK, encoding="utf-8")
+            env["PYTHONPATH"] = str(clock_dir)
+        if frozen and not baseline:
+            # Only the actual changed producer files, not newer main data or
+            # historical semantic receipts, are overlaid on the incident.
+            git(work, "restore", "--source=" + checkout_sha, "--", *RUNTIME, env=env)
+            git(work, "add", "--", *RUNTIME, env=env)
+            git(work, "commit", "-m", "Isolated incident source optimization overlay", env=env)
+            git(work, "push", "origin", "HEAD:main", env=env)
+        prepared = git(work, "rev-parse", "HEAD", env=env)
+        assert git(work, "rev-parse", "HEAD:data", env=env) == git(work, "rev-parse", source+":data", env=env)
+        input_trees = {p: git(work, "rev-parse", "HEAD:"+p, env=env) for p in ("data", "config")}
+        # Never reuse stale temp outputs, even within a developer's local run.
+        for p in (RECEIPT, Path("/tmp/visual-freshness-intent.json"),
+                  Path("/tmp/full-visual-material-state.json"), Path("/tmp/history-ready")):
+            p.unlink(missing_ok=True)
+        outputs = {}
+        timings = {}
+        core_start = None
+        shell_start = time.monotonic()
+        for name, identifier, condition, shell in production_steps((work/WORKFLOW).read_text()):
+            if not should_run(name, condition, outputs):
+                print("REHEARSAL_SKIPPED", name, flush=True)
+                continue
+            if name == "Build and refresh canonical visual payload once":
+                core_start = time.monotonic()
+            output = root / "step-output"
+            output.write_text("", encoding="utf-8")
+            step_env = dict(env, GITHUB_OUTPUT=str(output),
+                WORKFLOW_RUN_ID=os.environ.get("GITHUB_RUN_ID", "1"),
+                WORKFLOW_RUN_ATTEMPT=os.environ.get("GITHUB_RUN_ATTEMPT", "1"),
+                EVENT_NAME="pull_request", WORKFLOW_HEAD_SHA=checkout_sha,
+                UPSTREAM_RUN_ID="", UPSTREAM_HEAD_SHA="",
+                BUILD_REPORTED=outputs.get("build", {}).get("built", ""),
+                PERSISTED=outputs.get("persist", {}).get("persisted", ""),
+                HISTORY_READY=outputs.get("history", {}).get("ready", ""),
+                PERSIST_REASON=outputs.get("persist", {}).get("reason", ""),
+                DURATION_PRODUCTION_ENABLED=outputs.get("duration_connectivity", {}).get("production_enabled", ""),
+                DURATION_CONNECTIVITY_STATUS=outputs.get("duration_connectivity", {}).get("status", ""))
+            stamp = time.monotonic()
+            print("REHEARSAL_STEP", mode, name, flush=True)
+            command(work, "bash", "--noprofile", "--norc", "-eo", "pipefail", "-c", shell, env=step_env)
+            timings[name] = round(time.monotonic()-stamp, 3)
+            print("REHEARSAL_STEP_SECONDS", name, timings[name], flush=True)
+            if identifier:
+                outputs[identifier] = dict(line.split("=", 1) for line in output.read_text().splitlines() if "=" in line)
+        elapsed = time.monotonic()-shell_start
+        assert core_start is not None
+        assert outputs["history"]["ready"] == outputs["build"]["built"] == outputs["persist"]["persisted"] == "true", outputs
+        receipt = read_json(RECEIPT)
+        assert receipt["fresh_build"] is True and receipt["freshness_scope"] == "full_visual", receipt.get("reason")
+        local_tip = git(work, "rev-parse", "HEAD", env=env)
+        assert git(remote, "rev-parse", "refs/heads/main", env=env) == local_tip
+        assert git(work, "rev-parse", "HEAD:"+VISUAL, env=env) == git(work, "hash-object", VISUAL, env=env)
+        assert git(work, "rev-parse", "HEAD:"+STATUS, env=env) == git(work, "hash-object", STATUS, env=env)
+        # Exact staged local remote readback, not a claim of actual Pages publish.
+        staged = root / "staged.json"
+        staged.write_bytes(subprocess.check_output(["git", "show", "refs/heads/main:"+VISUAL], cwd=remote, env=env))
+        command(work, "python", "scripts/visual_freshness_receipt.py", "verify-receipt",
+                "--receipt", str(RECEIPT), "--expected-run-id", str(receipt["workflow_run"]["id"]),
+                "--staged-path", str(staged), env=env)
+        visual = read_json(staged)
+        status = read_json(work/STATUS)
+        assert visual["purchase_v3_status"]["status"] == "available", visual["purchase_v3_status"]
+        view = visual["purchase_v3_view"]
+        assert len(view["catalog_items"]) == len(view["items"]) == len(visual["items"]) == 100
+        assert not status["processing_status"].get("site_quarantine_category_counts", {}).get("card_binding")
+        # Record whole authoritative paid and optional objects; no score or
+        # semantic fields are dropped for the frozen parity comparison.
+        comparison = {"offers": view["items"], "cards": view["catalog_items"],
+                      "giveaways": visual["giveaways"], "site_processing": status["processing_status"],
+                      "site_quarantine": status["publication_quarantine"],
+                      "site_source_bindings": status["source_bindings"]}
+        write_json(out/"comparison.json", comparison)
+        write_json(out/"receipt.json", receipt)
+        result = {"mode": mode, "checkout": checkout_sha, "input": source, "prepared": prepared,
+                  "input_trees": input_trees, "clock": CLOCK if frozen else None,
+                  "mutable_http": "disabled" if frozen else "ordinary_read_only",
+                  "shell_seconds": round(elapsed, 3),
+                  "script_seconds": round(time.monotonic()-started, 3),
+                  "steps": timings, "comparison_sha256": digest(comparison),
+                  "persisted_commit": local_tip, "fresh_build": True}
+        write_json(out/"result.json", result)
+        print("FULL_VISUAL_REHEARSAL_RESULT", json.dumps(result, sort_keys=True), flush=True)
+        if not baseline:
+            assert elapsed <= 420, ("no margin for full eight-minute job", elapsed)
+
+def compare(root):
+    results = {m: read_json(root/m/"result.json") for m in
+               ("incident-baseline", "incident-optimized", "current-a", "current-b")}
+    a, b = results["incident-baseline"], results["incident-optimized"]
+    assert a["input"] == b["input"] == INCIDENT
+    assert a["input_trees"] == b["input_trees"] and a["clock"] == b["clock"] == CLOCK
+    before = read_json(root/"incident-baseline"/"comparison.json")
+    after = read_json(root/"incident-optimized"/"comparison.json")
+    mismatches = [k for k in before if before[k] != after[k]]
+    print("FROZEN_INCIDENT_PARITY", json.dumps({"source": INCIDENT, "mismatches": mismatches,
+        "baseline_seconds": a["shell_seconds"], "optimized_seconds": b["shell_seconds"]}), flush=True)
+    assert not mismatches, ("frozen paid/semantic/optional parity mismatch", mismatches)
+    x, y = results["current-a"], results["current-b"]
+    assert x["input"] == y["input"] and x["input_trees"] == y["input_trees"]
+    assert all(v["fresh_build"] for v in results.values())
+    print("FULL_VISUAL_REHEARSAL_PROOF_OK", json.dumps(results, sort_keys=True), flush=True)
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--mode", choices=("incident-baseline", "incident-optimized", "current-a", "current-b"))
+    parser.add_argument("--out", type=Path)
+    parser.add_argument("--compare", type=Path)
+    args = parser.parse_args()
+    if args.compare:
+        compare(args.compare.resolve())
+    else:
+        assert args.mode and args.out
+        run(args.mode, args.out.resolve())

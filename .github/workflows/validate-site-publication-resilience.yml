@@ -3,6 +3,7 @@ name: Validate site publication resilience
 on:
   pull_request:
     paths:
+      - "scripts/test_full_visual_build_rehearsal.py"
       - "scripts/test_commercial_refresh.py"
       - "scripts/test_fixed_package_purchase_options.py"
       - "scripts/test_visual_freshness_receipt.py"
@@ -313,3 +314,62 @@ jobs:
               assert not (row.get('publication_presentation_state') or {}).get('explanations') == 'quarantined', ('historical explanation quarantined',row['id'])
           print('CURRENT_ACCEPTED_LITE_VISUAL_OK', len(rows), 'visible of', len(ids), 'accepted fit', len(history_rows), 'visible provisional')
           PY
+
+  # One-task-only acceptance proof. Never runs on main or from a production event.
+  full-build-rehearsal:
+    if: github.event_name == 'pull_request' && github.head_ref == 'fix/site-visual-build-recurrent-timeout-20261212-01'
+    runs-on: ubuntu-latest
+    timeout-minutes: ${{ matrix.budget }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - mode: incident-baseline
+            budget: 15
+          - mode: incident-optimized
+            budget: 8
+          - mode: current-a
+            budget: 8
+          - mode: current-b
+            budget: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run actual full-build commands against a disposable local remote
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python scripts/test_full_visual_build_rehearsal.py --mode ${{ matrix.mode }} --out /tmp/visual-rehearsal-evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: visual-rehearsal-${{ matrix.mode }}
+          path: /tmp/visual-rehearsal-evidence
+          if-no-files-found: warn
+          retention-days: 7
+
+  full-build-rehearsal-parity:
+    if: github.event_name == 'pull_request' && github.head_ref == 'fix/site-visual-build-recurrent-timeout-20261212-01'
+    needs: full-build-rehearsal
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: visual-rehearsal-*
+          path: /tmp/visual-rehearsal-results
+      - name: Compare exact frozen outputs and repeated current source runs
+        run: |
+          set -euo pipefail
+          mkdir /tmp/visual-rehearsal-compare
+          for mode in incident-baseline incident-optimized current-a current-b; do
+            mv "/tmp/visual-rehearsal-results/visual-rehearsal-$mode" "/tmp/visual-rehearsal-compare/$mode"
+          done
+          python scripts/test_full_visual_build_rehearsal.py --compare /tmp/visual-rehearsal-compare
