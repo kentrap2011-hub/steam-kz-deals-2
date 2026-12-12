@@ -1,0 +1,57 @@
+{
+  "schema": "TASTE-STEAM-REVIEW-DOSSIER-WORKER-GROUP-V1",
+  "schema_version": 1,
+  "snapshot_id": "ad99d27fd44112222c7f21bcb9fd9201cb0a0d95ef317b17cafc48071fdfaf3f",
+  "prepared_required_sha256": "391c4cfc9dc6ce4946560be118bfa42bf3b30b264ce08c591b8895fba5d0e612",
+  "group_plan_sha256": "d9ccd449f0f92fe83315d84714e544cdbcde16196950dee19b01006caaf38ba5",
+  "group_count": 392,
+  "web_evidence_contract_binding": {
+    "evidence_contract_schema": "TASTE-STEAM-REVIEW-DOSSIER-WEB-EVIDENCE-CONTRACT-V2",
+    "evidence_contract_version": 2,
+    "evidence_contract_revision": "github-derived-temporal-classification-2026-09-27",
+    "evidence_contract_sha256": "81d3feabea2f84f1605e82cae3f0f7c0a0f268c40a104ab01d5163d36788faed",
+    "worker_schema": "TASTE-STEAM-REVIEW-DOSSIER-WORKER-SCHEMA-V2",
+    "worker_schema_version": 2,
+    "worker_schema_revision": "github-derived-temporal-classification-2026-09-27",
+    "worker_schema_sha256": "3bc3486627f7a5eed3ab4c00fef8ef563550a6fbd83232fdccb1ec59fa6a2986",
+    "dossier_schema": "TASTE-STEAM-REVIEW-DOSSIER-V2",
+    "dossier_schema_version": 2,
+    "worker_prompt_revision": "web-evidence-v2-github-derived-temporal-classification-v1",
+    "worker_prompt_sha256": "b30aed8bd8768c9f9b074a655f1f15e82023363803bca5a4372aa662ef8285fb"
+  },
+  "sequence": 159,
+  "start_index": 474,
+  "end_index_exclusive": 477,
+  "appids": [
+    "601840",
+    "606280",
+    "610370"
+  ],
+  "items_sha256": "8d4873232c4ab32554d59cfefdb50266b8599806cbbf4f8918eef2b4dc9d108c",
+  "scope_source": "daily_fixed_snapshot_of_full_current_canonical_taste_queue",
+  "source_queue_sha256": "bb5f75b32021ce27d01db667f605afcfa95bb4bf97103c6bef9629dc2f19e0de",
+  "items": [
+    {
+      "key": "App_601840",
+      "appid": "601840",
+      "title": "Griftlands",
+      "dossier_path": "data/cache/taste_steam_review_dossiers/App_601840.json",
+      "reason": "missing_dossier"
+    },
+    {
+      "key": "App_606280",
+      "appid": "606280",
+      "title": "Darksiders III",
+      "dossier_path": "data/cache/taste_steam_review_dossiers/App_606280.json",
+      "reason": "missing_dossier"
+    },
+    {
+      "key": "App_610370",
+      "appid": "610370",
+      "title": "Desperados III",
+      "dossier_path": "data/cache/taste_steam_review_dossiers/App_610370.json",
+      "reason": "missing_dossier"
+    }
+  ],
+  "group_sha256": "0ab5e0e38e6e16123742513a0b9b95c6209ab5c562972a01b7ce453101e48968"
+}
