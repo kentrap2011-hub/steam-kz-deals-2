@@ -123,7 +123,7 @@ class CanonicalV3Tests(unittest.TestCase):
             with v3._read_only_git_scope():
                 optimized = [self.inspect(), self.inspect()]
             after = launched.call_count
-            self.assertTrue(any("--batch" in call.args[0] for call in launched.call_args_list))
+            self.assertTrue(any("--batch-command" in call.args[0] for call in launched.call_args_list))
         self.assertEqual(optimized, baseline)
         self.assertLess(after, before)
         print("V3_GIT_BATCH_EQUIVALENCE_OK", "before", before, "after", after)
@@ -263,6 +263,14 @@ class CanonicalV3Tests(unittest.TestCase):
                         expected_appid=APPID, now=NOW+timedelta(seconds=1))
             finally:
                 receipt_path.write_bytes(before)
+        # Committed edits to the archived pair cannot reuse writer authority,
+        # even if they preserve JSON semantics. The full reader is required.
+        receipt_path.write_bytes(before+b" ")
+        git(self.root, "add", ".")
+        git(self.root, "commit", "-qm", "Later receipt rewrite")
+        with v3._read_only_git_scope():
+            self.assertIsNone(stats._archived_writer_receipt(record, self.root,
+                introductions, expected_appid=APPID, now=NOW+timedelta(seconds=1)))
 
     def test_scoped_git_reads_match_exact_normal_acceptance(self):
         self.ingest_commit()

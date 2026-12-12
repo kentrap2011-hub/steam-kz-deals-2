@@ -108,9 +108,12 @@ def _writer_introductions(root):
     Ambiguous, noncanonical or unavailable introductions use the independent
     full reader below. This is archival count evidence, not Deep eligibility.
     """
-    raw = v3._git(root, "log", "--first-parent", "--diff-filter=A", "--no-renames",
-                  "--format=%x1e%H%x1f%ae%x1f%s", "--name-only", "HEAD", "--",
-                  str(v3.STORE), str(v3.RECEIPTS)).decode("utf-8")
+    try:
+        raw = v3._git(root, "log", "--first-parent", "--diff-filter=A", "--no-renames",
+                      "--format=%x1e%H%x1f%ae%x1f%s", "--name-only", "HEAD", "--",
+                      str(v3.STORE), str(v3.RECEIPTS)).decode("utf-8")
+    except (ValueError, OSError):
+        return {}  # No shortcut if the exact introduction census is unavailable.
     introduced = {}
     for chunk in raw.split("\x1e"):
         lines = chunk.splitlines()
