@@ -248,7 +248,8 @@ def apply_to_document(ready, *, contexts, taste_entries, projections, state_inde
                for row in ready.get('items') or []) else None
     )
     import purchase_v3_publication as pub
-    v3_current = (ready.get('purchase_ranking_authority') == pub.RANKING_AUTHORITY
+    v3_authority = ready.get('purchase_ranking_authority') == pub.RANKING_AUTHORITY
+    v3_current = (v3_authority
                   and (ready.get('purchase_v3_status') or {}).get('status') == 'available')
     private_by_id = {row['id']: row for row in private_projection or []}
     sealed_by_id = ({row['id']: row for row in pub.verified_diagnostic_cards(ready)}
@@ -377,25 +378,42 @@ def apply_to_document(ready, *, contexts, taste_entries, projections, state_inde
         print('GROUNDED_NEGATIVE_BINDING_DEFECTS=' + json.dumps(unresolved, ensure_ascii=False, sort_keys=True))
     ready['items'] = corrected
     ready['item_count'] = len(corrected)
-    if v3_current:
-        # The producer already sealed the V3 order and enriched package inputs.
-        # A legacy V2 sort must not change its ranks or personal scores.
+    if v3_authority:
+        # Full producer already stamped complete ordinary semantic scope
+        # before capping, and counted the sealed paid offers after capping.
+        # The post-cap list can include private bundle anchors outside that
+        # ordinary scope. Never reclassify off-screen families as excluded,
+        # or count a private bundle member as an ordinary standalone game.
         ranked, final_priority_order = corrected, ['published_v3_rank']
+        status = ready['processing_status']
+        progressive_personalization.validate_processing_status(status)
+        if (ready.get('purchase_v3_status') or {}).get('status') == 'available':
+            cards = pub.verified_diagnostic_cards(ready)
+            if (not cards or [r['id'] for r in ranked] != [r['id'] for r in cards]
+                    or [r['priority_rank'] for r in ranked] != [r['priority_rank'] for r in cards]):
+                pub.clear_view(ready, 'v3_finalized_family_binding_mismatch')
+            else:
+                cap = ready.get('visible_paid_publication') or {}
+                if (status.get('visible_paid_offer_count') != len(cards)
+                        or cap.get('visible_count') != len(cards)
+                        or cap.get('internal_family_projection_count') != len(ranked)):
+                    raise ValueError('V3 paid offer count mismatch after presentation finalization')
+        if (ready.get('purchase_v3_status') or {}).get('status') != 'available':
+            # No current view: never leave a standalone family list behind.
+            # Preserve the previously measured full scope while setting only
+            # the visible paid-offer counters to zero.
+            from build_final_visual_payload import cap_v3_family_projection
+            cap_v3_family_projection(ready, full_ranked_scope=False)
+            ranked = ready['items']
     else:
         package_options.apply_current_artifacts_to_visual(ready)
         ranked, final_priority_order = progressive_personalization.apply_progressive_order(ready.get('items') or [])
-    ready['items'] = ranked
-    ready['item_count'] = len(ranked)
-    if history_states is not None:
-        progressive_personalization.stamp_processing_status(ready, state_index=history_states)
-    else:
-        progressive_personalization.stamp_processing_status(ready)
-    if v3_current and (ready.get('purchase_v3_status') or {}).get('status') != 'available':
-        # A failed private/historical anchor cannot leave a standalone paid
-        # family list behind after invalidating the only public ranking view.
-        from build_final_visual_payload import cap_v3_family_projection
-        cap_v3_family_projection(ready, full_ranked_scope=False)
-        ranked = ready['items']
+        ready['items'] = ranked
+        ready['item_count'] = len(ranked)
+        if history_states is not None:
+            progressive_personalization.stamp_processing_status(ready, state_index=history_states)
+        else:
+            progressive_personalization.stamp_processing_status(ready)
 
     contract = ready.setdefault('production_contract', {})
     contract['grounded_negative_contract'] = 'TASTE-SEMANTIC-RESULT-V4'
