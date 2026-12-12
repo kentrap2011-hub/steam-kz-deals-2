@@ -339,5 +339,31 @@ class VerifiedSiteStatusWriteTests(unittest.TestCase):
                 with self.assertRaises(FileNotFoundError):
                     verified.write_verified_current()
 
+class SingleProjectionTests(unittest.TestCase):
+    def test_combined_media_reuses_producer_index(self):
+        from unittest.mock import patch
+        import build_final_visual_payload as producer
+        import normalize_visual_media_urls as media
+        marker = {'verified': object()}
+        with patch.object(producer, 'main', return_value=marker), patch.object(media, 'main') as finalizer:
+            media.build_and_finalize()
+            finalizer.assert_called_once_with(state_index=marker)
+
+    def test_lite_arithmetic_rejects_bad_counts(self):
+        from unittest.mock import patch
+        import build_site_status as status
+        row = dict(deep_lite_active=True, deep_lite_total_current_scope=5,
+                   deep_lite_accepted_count=3, deep_lite_completed_count=2,
+                   deep_lite_fit_count=1, deep_lite_not_fit_count=1,
+                   deep_lite_insufficient_count=1, deep_lite_remaining_count=3,
+                   deep_lite_not_analyzed_count=2, deep_lite_queue_current=True,
+                   deep_lite_ready_count=2)
+        with patch.object(status.deep_lite, 'contract', return_value={'active': True}):
+            status.validate_lite_arithmetic(row)
+            row['deep_lite_completed_count'] = 3
+            with self.assertRaisesRegex(RuntimeError, 'arithmetic mismatch'):
+                status.validate_lite_arithmetic(row)
+
+
 if __name__ == '__main__':
     unittest.main()

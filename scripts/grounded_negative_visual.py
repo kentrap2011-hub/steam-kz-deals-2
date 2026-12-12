@@ -356,7 +356,7 @@ def apply_to_document(ready, *, contexts, taste_entries, projections, state_inde
     }
 
 
-def apply_to_current_visual():
+def apply_to_current_visual(*, state_index=None):
     if not VISUAL.exists():
         raise RuntimeError(f'missing visual payload: {VISUAL}')
     ready = load_json(VISUAL)
@@ -365,10 +365,11 @@ def apply_to_current_visual():
         for row in load_jsonl(PURCHASE_CONTEXT)
         if row.get('family_id')
     }
-    # Validate canonical state once in this separate rendering subprocess.
-    # Never derive authority from the serialized visual cards.
-    state_index = (progressive_personalization.build_state_index()
-                   if progressive_personalization.deep_lite.contract()['active'] else None)
+    # Reuse the full producer's verified in-memory index; standalone still validates.
+    if not progressive_personalization.deep_lite.contract()['active']:
+        state_index = None
+    elif state_index is None:
+        state_index = progressive_personalization.build_state_index()
     taste_entries = (progressive_personalization.lite_fit_entries_from_state_index(state_index)
                      if state_index is not None
                      else progressive_personalization.effective_taste_entries())

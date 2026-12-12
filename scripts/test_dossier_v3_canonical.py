@@ -206,6 +206,35 @@ class CanonicalV3Tests(unittest.TestCase):
             self.assertEqual(lite.accepted_current_index(source, accepted, expired, current_generation=gen), {})
             self.assertEqual(accepted, preserved)
 
+    def test_immutable_manifest_decode_reused_by_exact_bytes_only(self):
+        first = git(self.root, "rev-parse", "HEAD")
+        git(self.root, "commit", "--allow-empty", "-qm", "Same manifest bytes")
+        second = git(self.root, "rev-parse", "HEAD")
+        expected = v3._current_manifest(self.root, source_commit=first)
+        with patch.object(v3, "_decode_manifest", wraps=v3._decode_manifest) as decode:
+            with v3._read_only_git_scope():
+                self.assertEqual(v3._current_manifest(
+                    self.root, source_commit=first, _reuse_immutable=True), expected)
+                self.assertEqual(v3._current_manifest(
+                    self.root, source_commit=second, _reuse_immutable=True), expected)
+                self.assertEqual(decode.call_count, 1)
+                # Default/public calls cannot modify the shared private input.
+                public, _ = v3._current_manifest(self.root, source_commit=second)
+                public["items"].clear()
+                self.assertEqual(v3._current_manifest(
+                    self.root, source_commit=second, _reuse_immutable=True), expected)
+                self.assertEqual(decode.call_count, 2)
+                # Mutable checkout bytes must be decoded on every read.
+                for ttl in (21, 22):
+                    write_json(self.root, v3.MANIFEST,
+                               {**self.manifest, "ttl_days": ttl})
+                    self.assertEqual(v3._current_manifest(self.root)[0]["ttl_days"], ttl)
+                self.assertEqual(decode.call_count, 4)
+            with v3._read_only_git_scope():
+                self.assertEqual(v3._current_manifest(
+                    self.root, source_commit=second, _reuse_immutable=True), expected)
+                self.assertEqual(decode.call_count, 5)
+
     def test_scoped_git_reads_match_exact_normal_acceptance(self):
         self.ingest_commit()
         self._assert_scoped_git_equivalence()

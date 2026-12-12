@@ -87,6 +87,8 @@ class _GitReadSession:
         self.process = None
         self.broken = False
         self.manifests = OrderedDict()
+        # Private read-only decoded manifest inputs, not acceptance results.
+        self.decoded_manifests = OrderedDict()
         self.history = OrderedDict()
         self.ancestors = set()
 
@@ -304,11 +306,7 @@ def require(stage, *, repo_root=ROOT, offline_fixture=False):
     return policy
 
 
-def _current_manifest(root, *, source_commit=None):
-    if source_commit is None:
-        raw = _secure_file(root, MANIFEST).read_bytes()
-    else:
-        raw = _git_bytes(root, source_commit, MANIFEST)
+def _decode_manifest(raw):
     doc = json.loads(raw.decode("utf-8"))
     if (doc.get("schema") != "TASTE-STEAM-REVIEW-DOSSIER-WORK-V2"
             or doc.get("schema_version") != 2
@@ -319,6 +317,28 @@ def _current_manifest(root, *, source_commit=None):
             or not 1 <= doc["ttl_days"] <= 365):
         raise ValueError("V3 requires current GitHub-issued exact Dossier manifest")
     return doc, _bytes_sha(raw)
+
+
+def _current_manifest(root, *, source_commit=None, _reuse_immutable=False):
+    if source_commit is None:
+        return _decode_manifest(_secure_file(root, MANIFEST).read_bytes())
+    raw = _git_bytes(root, source_commit, MANIFEST)
+    # Only the internal inspect_accepted path opts in. Its manifest consumers
+    # never mutate or return these documents. Public callers and working
+    # files retain independent decoding. Exact bytes (not a snapshot label,
+    # path or mutable ref) identify an already validated immutable input.
+    session = (_read_session(root) if _reuse_immutable
+               and re.fullmatch(r"[a-f0-9]{40}", str(source_commit)) else None)
+    if session is None or len(raw) > 4 * 1024 * 1024:
+        return _decode_manifest(raw)
+    cache = session.decoded_manifests
+    if raw not in cache:
+        cache[raw] = _decode_manifest(raw)
+        if len(cache) > 4:
+            cache.popitem(last=False)
+    else:
+        cache.move_to_end(raw)
+    return cache[raw]
 
 
 def _assignment(manifest, appid, title):
@@ -403,7 +423,7 @@ def _same_assignment(original, current, appid, title):
 
 
 def historical_assignment(root, *, current_commit, prior_commit, snapshot, appid,
-                          title, when):
+                          title, when, _reuse_immutable=False):
     """Find exact historical first-parent GitHub work and prove current eligibility.
 
     prior_commit is the current GitHub head before issue publication, or the
@@ -412,7 +432,8 @@ def historical_assignment(root, *, current_commit, prior_commit, snapshot, appid
     """
     if not SNAPSHOT.fullmatch(snapshot) or not APPID.fullmatch(appid):
         raise IncompatibleSnapshot("V3 incompatible snapshot: malformed identity")
-    current, current_sha = _current_manifest(root, source_commit=current_commit)
+    current, current_sha = _current_manifest(
+        root, source_commit=current_commit, _reuse_immutable=_reuse_immutable)
     if not _is_ancestor(root, prior_commit, current_commit):
         raise ValueError("V3 historical authority is not in source history")
     commits = _immutable_manifest_history(
@@ -420,7 +441,8 @@ def historical_assignment(root, *, current_commit, prior_commit, snapshot, appid
         prior_commit, "--", str(MANIFEST)).decode().splitlines()
     for commit in commits:
         try:
-            original, original_sha = _current_manifest(root, source_commit=commit)
+            original, original_sha = _current_manifest(
+                root, source_commit=commit, _reuse_immutable=_reuse_immutable)
         except (ValueError, KeyError, TypeError):
             continue
         if original["snapshot_id"] != snapshot:
@@ -705,8 +727,10 @@ def inspect_accepted(record, *, repo_root=ROOT, now=None, expected_appid=None,
             raise ValueError("V3 rebound candidate timestamp missing")
         manifest, manifest_sha, authority, accepted_sha = historical_assignment(
             root, current_commit=source_commit, prior_commit=prior,
-            snapshot=stored_snapshot, appid=appid, title=doc["title"], when=when)
-        accepted_manifest, _ = _current_manifest(root, source_commit=source_commit)
+            snapshot=stored_snapshot, appid=appid, title=doc["title"], when=when,
+            _reuse_immutable=True)
+        accepted_manifest, _ = _current_manifest(
+            root, source_commit=source_commit, _reuse_immutable=True)
         generated = _valid_time(doc.get("generated_at_utc"))
         issued = _valid_time(manifest.get("prepared_at_utc"))
         if (authority != receipt["manifest_authority_commit"]
@@ -720,7 +744,8 @@ def inspect_accepted(record, *, repo_root=ROOT, now=None, expected_appid=None,
     else:
         if any(key in receipt for key in ("acceptance_manifest_sha256", "acceptance_snapshot_id")):
             raise ValueError("V3 incomplete rebound receipt")
-        manifest, manifest_sha = _current_manifest(root, source_commit=source_commit)
+        manifest, manifest_sha = _current_manifest(
+            root, source_commit=source_commit, _reuse_immutable=True)
         owner_commit = _immutable_manifest_history(
             root, source_commit, "log", source_commit, "-1", "--format=%H",
             "--", str(MANIFEST)).decode().strip()

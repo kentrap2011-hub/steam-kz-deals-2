@@ -1462,6 +1462,7 @@ def main():
         f'giveaways={ready.get("giveaways", {}).get("state")} '
         f'force={os.environ.get("FORCE_VISUAL_BUILD") == "1"}'
     )
+    return state_index
 
 
 if __name__ == '__main__':
