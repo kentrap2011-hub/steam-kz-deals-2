@@ -97,7 +97,6 @@ def read_manual_progress(root, *, snapshot, required_count, accepted_count, acce
                            accepted_today=accepted_today)
 
 
-@v3.read_only_git_snapshot
 WRITER_EMAIL = "41898282+github-actions[bot]@users.noreply.github.com"
 WRITER_SUBJECT = "data(v3): accept exact committed one-table candidates"
 
