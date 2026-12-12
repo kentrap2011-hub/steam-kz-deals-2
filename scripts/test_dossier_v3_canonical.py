@@ -218,6 +218,7 @@ class CanonicalV3Tests(unittest.TestCase):
                 self.assertEqual(v3._current_manifest(
                     self.root, source_commit=second, _reuse_immutable=True), expected)
                 self.assertEqual(decode.call_count, 1)
+                self.assertEqual(len(v3._read_session(self.root).manifest_objects), 1)
                 # Default/public calls cannot modify the shared private input.
                 public, _ = v3._current_manifest(self.root, source_commit=second)
                 public["items"].clear()
@@ -234,6 +235,34 @@ class CanonicalV3Tests(unittest.TestCase):
                 self.assertEqual(v3._current_manifest(
                     self.root, source_commit=second, _reuse_immutable=True), expected)
                 self.assertEqual(decode.call_count, 5)
+
+    def test_archived_count_reuses_only_exact_unchanged_writer_pair(self):
+        import site_v3_statistics as stats
+        self.ingest_commit()
+        record = self.committed_record()
+        # Real temporary Git writer commit has fixture author; explicitly bind
+        # that identity only in this test, then compare the census witness.
+        with patch.object(stats, "WRITER_EMAIL", "fixture@example.com"), \
+             patch.object(stats, "WRITER_SUBJECT", git(self.root, "log", "-1", "--format=%s")):
+            introductions = stats._writer_introductions(self.root)
+        with v3._read_only_git_scope():
+            reused = stats._archived_writer_receipt(record, self.root, introductions,
+                expected_appid=APPID, now=NOW+timedelta(seconds=1))
+            self.assertEqual(reused["receipt"], self.inspect()["receipt"])
+            self.assertIsNone(stats._archived_writer_receipt(record, self.root, {},
+                expected_appid=APPID, now=NOW+timedelta(seconds=1)))
+            with self.assertRaisesRegex(ValueError, "expired"):
+                stats._archived_writer_receipt(record, self.root, introductions,
+                    expected_appid=APPID, now=NOW+timedelta(days=21))
+            receipt_path = self.root / v3.RECEIPTS / Path(record["path"]).name
+            before = receipt_path.read_bytes()
+            receipt_path.write_bytes(before+b" ")
+            try:
+                with self.assertRaisesRegex(ValueError, "not exactly Git-committed"):
+                    stats._archived_writer_receipt(record, self.root, introductions,
+                        expected_appid=APPID, now=NOW+timedelta(seconds=1))
+            finally:
+                receipt_path.write_bytes(before)
 
     def test_scoped_git_reads_match_exact_normal_acceptance(self):
         self.ingest_commit()

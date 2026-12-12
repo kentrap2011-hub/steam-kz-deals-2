@@ -87,6 +87,7 @@ class _GitReadSession:
         self.process = None
         self.broken = False
         self.manifests = OrderedDict()
+        self.manifest_objects = OrderedDict()
         # Private read-only decoded manifest inputs, not acceptance results.
         self.decoded_manifests = OrderedDict()
         self.history = OrderedDict()
@@ -103,13 +104,30 @@ class _GitReadSession:
             return self.manifests[key]
         if self.process is None:
             self.process = subprocess.Popen(
-                ["git", "-C", str(self.root), "cat-file", "--batch"],
+                ["git", "-C", str(self.root), "cat-file", "--batch-command"],
                 stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                 stderr=subprocess.DEVNULL,
             )
         p = self.process
         try:
-            p.stdin.write((commit + ":" + str(path) + "\n").encode("utf-8"))
+            spec = commit + ":" + str(path)
+            is_manifest = str(path) == str(MANIFEST)
+            if is_manifest:
+                p.stdin.write(("info " + spec + "\n").encode("utf-8"))
+                p.stdin.flush()
+                info = p.stdout.readline().rstrip(b"\n").split(b" ")
+                if len(info) == 2 and info[1] == b"missing":
+                    raise ValueError("V3 Git authority failed: show " + commit)
+                if (len(info) != 3 or not re.fullmatch(rb"[a-f0-9]{40}", info[0])
+                        or info[1] != b"blob" or not info[2].isdigit()):
+                    self.broken = True
+                    raise ValueError("V3 Git manifest object identity invalid")
+                oid = info[0]
+                if oid in self.manifest_objects:
+                    self.manifest_objects.move_to_end(oid)
+                    return self.manifest_objects[oid]
+                spec = oid.decode("ascii")
+            p.stdin.write(("contents " + spec + "\n").encode("utf-8"))
             p.stdin.flush()
             header = p.stdout.readline()
             if header.endswith(b" missing\n"):
@@ -128,6 +146,13 @@ class _GitReadSession:
                 raise ValueError("V3 Git batch object truncated")
             if parts[1] != b"blob":
                 raise ValueError("V3 Git authority requires committed file bytes")
+            if is_manifest and (parts[0] != oid or size != int(info[2])):
+                self.broken = True
+                raise ValueError("V3 Git manifest identity changed")
+            if is_manifest and size <= 4 * 1024 * 1024:
+                self.manifest_objects[oid] = raw
+                if len(self.manifest_objects) > 24:
+                    self.manifest_objects.popitem(last=False)
         except OSError as exc:
             self.broken = True
             raise ValueError("V3 Git batch reader failed") from exc
@@ -334,7 +359,7 @@ def _current_manifest(root, *, source_commit=None, _reuse_immutable=False):
     cache = session.decoded_manifests
     if raw not in cache:
         cache[raw] = _decode_manifest(raw)
-        if len(cache) > 4:
+        if len(cache) > 24:
             cache.popitem(last=False)
     else:
         cache.move_to_end(raw)
@@ -658,11 +683,9 @@ def _valid_time(value):
         return None
 
 
-def inspect_accepted(record, *, repo_root=ROOT, now=None, expected_appid=None,
-                     expected_title=None, stage="deep", offline_fixture=False):
-    """Check committed owner manifest/candidate/receipt/store; never schema label alone."""
-    root = Path(repo_root).resolve()
-    require(stage, repo_root=root, offline_fixture=offline_fixture)
+def _committed_record_pair(record, root, expected_appid=None, expected_title=None):
+    """Exact local/HEAD identity and canonical writer receipt checks."""
+
     if not isinstance(record, dict):
         raise ValueError("V3 record missing")
     doc = record.get("doc")
@@ -699,6 +722,16 @@ def inspect_accepted(record, *, repo_root=ROOT, now=None, expected_appid=None,
             or receipt.get("expires_at_utc") != doc.get("expires_at_utc")
             or receipt.get("snapshot_id") != stored_snapshot):
         raise ValueError("V3 canonical owner receipt mismatch")
+    return doc, appid, stored_snapshot, store_path, receipt_path, raw, raw_receipt, receipt
+
+
+def inspect_accepted(record, *, repo_root=ROOT, now=None, expected_appid=None,
+                     expected_title=None, stage="deep", offline_fixture=False):
+    """Check committed owner manifest/candidate/receipt/store; never schema label alone."""
+    root = Path(repo_root).resolve()
+    require(stage, repo_root=root, offline_fixture=offline_fixture)
+    doc, appid, stored_snapshot, store_path, receipt_path, raw, raw_receipt, receipt = (
+        _committed_record_pair(record, root, expected_appid, expected_title))
     source_commit = receipt.get("source_commit")
     origin_commit = receipt.get("candidate_origin_commit")
     candidate_path = Path(str(receipt.get("candidate_path") or ""))

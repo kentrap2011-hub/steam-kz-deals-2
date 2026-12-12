@@ -98,7 +98,64 @@ def read_manual_progress(root, *, snapshot, required_count, accepted_count, acce
 
 
 @v3.read_only_git_snapshot
-def build(repo_root=v3.ROOT, *, now=None):
+WRITER_EMAIL = "41898282+github-actions[bot]@users.noreply.github.com"
+WRITER_SUBJECT = "data(v3): accept exact committed one-table candidates"
+
+
+def _writer_introductions(root):
+    """One first-parent add-only inventory scan; use only paired writer additions.
+
+    Ambiguous, noncanonical or unavailable introductions use the independent
+    full reader below. This is archival count evidence, not Deep eligibility.
+    """
+    raw = v3._git(root, "log", "--first-parent", "--diff-filter=A", "--no-renames",
+                  "--format=%x1e%H%x1f%ae%x1f%s", "--name-only", "HEAD", "--",
+                  str(v3.STORE), str(v3.RECEIPTS)).decode("utf-8")
+    introduced = {}
+    for chunk in raw.split("\x1e"):
+        lines = chunk.splitlines()
+        if not lines:
+            continue
+        header = lines[0].split("\x1f", 2)
+        if len(header) != 3:
+            continue
+        sha, email, subject = header
+        for path in lines[1:]:
+            path = path.strip()
+            if not (path.startswith(str(v3.STORE) + "/") or
+                    path.startswith(str(v3.RECEIPTS) + "/")):
+                continue
+            # Reintroduced paths are not append-only and cannot use this route.
+            if path in introduced:
+                introduced[path] = None
+            else:
+                introduced[path] = (sha if email == WRITER_EMAIL and subject == WRITER_SUBJECT else None)
+    return introduced
+
+
+def _archived_writer_receipt(record, root, introductions, *, expected_appid, now):
+    """Recount an unchanged, already accepted archival pair; never grant Deep authority."""
+    path = Path(record["path"])
+    receipt_path = v3.RECEIPTS / path.name
+    origin = introductions.get(path.as_posix())
+    if not origin or introductions.get(receipt_path.as_posix()) != origin:
+        return None
+    doc, appid, snapshot, store, receipt_path, raw, raw_receipt, receipt = (
+        v3._committed_record_pair(record, root, expected_appid))
+    if (raw != v3._git_bytes(root, origin, store)
+            or raw_receipt != v3._git_bytes(root, origin, receipt_path)):
+        return None  # changed after writer: run full provenance, not a count shortcut
+    generated = _utc(doc.get("generated_at_utc"))
+    expires = _utc(doc.get("expires_at_utc"))
+    ttl = receipt.get("ttl_days")
+    if (type(ttl) is not int or not 1 <= ttl <= 365
+            or generated > now or expires <= now or expires - generated != timedelta(days=ttl)):
+        raise ValueError("V3 archival writer evidence expired or invalid")
+    return {"receipt": receipt}
+
+
+@v3.read_only_git_snapshot
+def build(repo_root=v3.ROOT, *, now=None, reuse_archived_writer_receipts=False):
     root = Path(repo_root).resolve()
     if not v3.enabled("reader"):
         return {"dossier_v3_observability": "disabled"}
@@ -127,7 +184,11 @@ def build(repo_root=v3.ROOT, *, now=None):
     latest_accepted = None
     seen_current = set()
     now = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
-    for name in sorted(stored):
+    introductions = (_writer_introductions(root) if reuse_archived_writer_receipts else {})
+    reused_archived = 0
+    # Group immutable manifest snapshots so a long historical census does not
+    # constantly evict the same manifest from the scoped reader.
+    for name in sorted(stored, key=lambda n: (n.rsplit("--", 1)[-1], n)):
         match = v3.CANDIDATE.fullmatch(name)
         if not match:
             raise ValueError("V3 accepted file name is not canonical")
@@ -138,16 +199,20 @@ def build(repo_root=v3.ROOT, *, now=None):
         # Historical accepted work may have expired. Verify it at publication
         # time for historical accounting, never as current active evidence.
         check_at = now if record_snapshot == snapshot else generated + timedelta(seconds=1)
-        validated = v3.inspect_accepted(
-            {
-                "path": str(v3.STORE / name),
-                "doc": doc,
-                "content_sha256": hashlib.sha256(raw).hexdigest(),
-            },
-            repo_root=root, now=check_at, stage="reader",
-            expected_appid=appid,
-            expected_title=issued.get(appid) if record_snapshot == snapshot else None,
-        )
+        record = {"path": str(v3.STORE / name), "doc": doc,
+                  "content_sha256": hashlib.sha256(raw).hexdigest()}
+        validated = None
+        if record_snapshot != snapshot and introductions:
+            validated = _archived_writer_receipt(
+                record, root, introductions, expected_appid=appid, now=check_at)
+            if validated is not None:
+                reused_archived += 1
+        if validated is None:
+            validated = v3.inspect_accepted(
+                record, repo_root=root, now=check_at, stage="reader",
+                expected_appid=appid,
+                expected_title=issued.get(appid) if record_snapshot == snapshot else None,
+            )
         accepted_at = validated["receipt"]["generated_at_utc"]
         if latest_accepted is None or accepted_at > latest_accepted:
             latest_accepted = accepted_at
@@ -163,6 +228,7 @@ def build(repo_root=v3.ROOT, *, now=None):
         else:
             historical_count += 1
 
+    print(f"V3_STATISTICS_ARCHIVE_REUSED={reused_archived} full_verified={len(stored)-reused_archived}")
     # Legacy V2 progress is intentionally NOT rewritten by this projection.
     # It remains available for V2 fallback and the independent Deep pipeline.
     return {

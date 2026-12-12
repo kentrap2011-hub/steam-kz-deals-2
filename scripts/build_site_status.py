@@ -363,8 +363,15 @@ def build_processing_status(generated_at):
     status.update(dossier)
     # V3 is a distinct, immutable, snapshot-bound accepted store. Do not mix
     # its completions into the legacy V2 group-progress counter or Deep claims.
-    status.update(site_v3_statistics.build(ROOT.resolve(), now=datetime.fromisoformat(generated_at.replace('Z', '+00:00'))))
+    from time import perf_counter
+    started = perf_counter()
+    status.update(site_v3_statistics.build(
+        ROOT.resolve(), now=datetime.fromisoformat(generated_at.replace('Z', '+00:00')),
+        reuse_archived_writer_receipts=True))
+    print(f"SITE_STATUS_V3_CENSUS_SECONDS={perf_counter()-started:.3f}", flush=True)
+    started = perf_counter()
     status.update(build_deep_lite_metrics(pass2_work))
+    print(f"SITE_STATUS_LITE_SECONDS={perf_counter()-started:.3f}", flush=True)
 
     status.update(_copy_scope(pass2_scope, DEEP_SCOPE_FIELDS, 'Deep'))
     # The current Deep history scope is already projected by the canonical
