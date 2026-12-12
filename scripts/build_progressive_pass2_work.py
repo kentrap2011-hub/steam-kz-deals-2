@@ -360,7 +360,8 @@ def build_work_document(now=None):
     members, bundle_clock = (current_scope(now)
         if projection_status == 'current_github_owned_fast_dossier_deep_v1_projection' else ({}, None))
     ordinary_ids = {str(b['appid']) for b in current_bindings.values()}
-    known_ids = {row['work_id'] for row in items if row['work_mode'] == 'normal_first_pass'}
+    known_ids = {row['work_id'] for row in items
+                 if row.get('work_mode') == 'normal_first_pass' and row.get('work_id')}
     private = analysis_only_queue_rows(
         members, member_bound_appids(members, current_bindings, current_queue, known_ids))
     # These private App identities replace offer-representative placeholders

@@ -234,7 +234,7 @@ for a in six:
 # accepted Lite matching and Dossier validation remain the real source code.
 source["analysis_bundle_only_appids"]=[r["appid"] for r in private]
 source["analysis_bundle_offer_alias_appids"]=sorted(new_private & ordinary)
-ratings=[r for r in old["reference_anchors"] if r["source"]=="historical_owner_rating"]
+ratings=[r for r in old["items"][0]["reference_anchors"] if r["source"]=="historical_owner_rating"]
 with patch.object(deep_lite,"_baseline_anchors",return_value=ratings):
     work=deep_lite.build_work(source,deep_lite.state(),at=at)
 after_ids={r["appid"] for r in work["items"]}
