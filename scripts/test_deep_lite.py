@@ -77,6 +77,31 @@ class DeepLiteWorkPriorityTest(unittest.TestCase):
         self.assertIsNone(continuous_bundle_relevance("3", stamp(8, 10), current,
             [(stamp(9), current)], now))
 
+    def test_bundle_relevance_no_live_known_end_rejects_before_history(self):
+        from datetime import datetime, timezone, timedelta
+        from unittest.mock import patch
+        from bundle_member_analysis import current_relevance_proof
+        now = datetime(2026, 12, 12, 16, 36, tzinfo=timezone.utc)
+        seen = now - timedelta(hours=6)
+        accepted = now - timedelta(days=2)
+        def scope(end, observed=seen):
+            return {"analysis_bundle_members": {"3": {
+                "offer_ids": ["Bundle_1"],
+                "offer_observations": {"Bundle_1": {
+                    "observed_at_utc": observed.isoformat(),
+                    "end_utc": end.isoformat() if end is not None else None}}}}}
+        with patch("bundle_member_analysis.committed_relevance_history",
+                   side_effect=AssertionError("impossible current proof must not read history")):
+            for source in ({}, scope(now), scope(None),
+                           scope(now + timedelta(days=1), now - timedelta(hours=19))):
+                self.assertIsNone(current_relevance_proof("3", accepted.isoformat(), source, now,
+                                                         head="a"*40))
+        # A viable current route still requires and consumes historical evidence.
+        with patch("bundle_member_analysis.committed_relevance_history", return_value=()) as archive:
+            self.assertIsNone(current_relevance_proof("3", accepted.isoformat(),
+                scope(now + timedelta(days=1)), now, head="a"*40))
+            archive.assert_called_once()
+
     def test_typed_bundle_members_include_alternatives_and_exclude_extras(self):
         from datetime import datetime, timezone
         from bundle_member_analysis import select_members, typed_games

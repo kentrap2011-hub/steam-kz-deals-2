@@ -255,6 +255,7 @@ class LastAccepted(unittest.TestCase):
             finally:
                 history._accepted_receipts.cache_clear()
 
+    @deep_lite.read_only_git_snapshot
     def test_real_committed_history(self):
         original=deep_lite.state()
         if not original["entries"]:
@@ -968,7 +969,8 @@ class SaleEpisode(unittest.TestCase):
                                 "--detach", str(frozen), pin], check=True)
                 try:
                     for rel in ("scripts/deep_lite_last_accepted.py",
-                                "scripts/test_deep_lite_last_accepted.py"):
+                                "scripts/test_deep_lite_last_accepted.py",
+                                "scripts/bundle_member_analysis.py"):
                         shutil.copyfile(root / rel, frozen / rel)
                     subprocess.run([sys.executable, "scripts/test_deep_lite_last_accepted.py",
                                     "SaleEpisode.test_frozen_turlock_inflight_receipt_replay"],
@@ -998,6 +1000,25 @@ class SaleEpisode(unittest.TestCase):
                          "f1cf4847ec38854f794189f1c2e7089cac47ddd0de75aae9578a103480eaf325")
         when = deep_lite.utc("2026-12-12T16:36:16+00:00")
         receipt_context = (pin, saved["entries"], {key: commit})
+        # The same frozen incident has five genuinely expired holds. Prove
+        # their actual current commercial evidence independently, not merely
+        # their presence in the serialized blocked list.
+        from bundle_member_analysis import current_relevance_proof
+        expired = {"1261040", "2890830", "232890", "40960", "40970"}
+        frozen_holds = {row["appid"]: row for row in deep_lite.load(deep_lite.WORK)["blocked"]}
+        self.assertEqual(set(frozen_holds), expired | {"2142160"})
+        latest = history.latest_definitive(saved)
+        sale_context = history.sale_episode_context(when, min(
+            deep_lite.utc(latest[appid]["accepted_at_utc"]) for appid in expired))
+        self.assertIsNotNone(sale_context)
+        for appid in sorted(expired):
+            self.assertEqual(frozen_holds[appid]["reason"], "sale_episode_unknown")
+            episode = history.classify_sale_episode(
+                appid, history.prior_episode_anchor(latest[appid], sale_context), sale_context)
+            self.assertEqual(episode["relation"], "unknown")
+            self.assertEqual(episode["reason"], "current_exact_app_sale_unproved")
+            self.assertIsNone(current_relevance_proof(
+                appid, latest[appid]["accepted_at_utc"], source, when, head=pin))
         try:
             for stamp in ("2026-12-11T04:05:20+00:00", "2026-12-12T16:34:12+00:00"):
                 with self.subTest(clock=stamp), patch.dict(os.environ, {

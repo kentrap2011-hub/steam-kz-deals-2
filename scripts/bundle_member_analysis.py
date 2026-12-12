@@ -316,6 +316,14 @@ def current_relevance_proof(appid, accepted_at, source, now, *, head=None):
         accepted = model.timestamp(accepted_at)
         if accepted is None or now - accepted > timedelta(days=180):
             return None
+        # The final continuity gate requires a positively observed current
+        # offer with a known future end. An archive cannot rescue an expired,
+        # stale or unknown-end-only current member. Reject before Git I/O.
+        member = source["analysis_bundle_members"][appid]
+        current = live_members({appid: member}, now).get(appid)
+        if not current or not any(model.timestamp(row.get("end_utc"))
+                                  for row in current["offer_observations"].values()):
+            return None
         root = str(Path(__file__).resolve().parents[1])
         head = head or subprocess.check_output(["git", "-C", root, "rev-parse", "HEAD"], text=True).strip()
         history = committed_relevance_history(root, head, (accepted - timedelta(days=2)).date().isoformat())
