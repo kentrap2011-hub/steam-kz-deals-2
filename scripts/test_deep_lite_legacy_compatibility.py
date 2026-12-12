@@ -143,6 +143,134 @@ class LegacyCompatibilityTests(unittest.TestCase):
         print("REAL_LEGACY_BACKFILL_PASS", sorted(REAL))
         print("PUBLICATION_FIXED_CLOCK_SCOPE_EQUIVALENCE_OK full_reads=2 matched_reads=1 absent_reads=0")
 
+
+    def test_typed_offer_representative_does_not_hide_exact_member(self):
+        from bundle_member_analysis import member_bound_appids, analysis_only_queue_rows
+        members = {str(i): {"appid":str(i), "title":"Game "+str(i)} for i in range(1,8)}
+        def binding(family, subject, appid, title):
+            return (family, {"appid":appid, "taste_subject_key":subject, "work_id":"w-"+family},
+                    {"title":title})
+        rows = [binding("package:Sub_10","Sub_10","1","Pack One"),
+                binding("bundle:Bundle_11","Bundle_11","2","Pack Two"),
+                binding("game:2","App_2","2","Wrong App Edition"),
+                binding("package:Sub_12","Sub_12","3","Game 3"),
+                binding("package:Sub_13","Sub_13","4","Pack Four"),
+                binding("game:5","App_5","5","Game 5"),
+                binding("unknown:6","Unknown_6","6","Other")]
+        bindings = {f:b for f,b,q in rows}
+        queue = {f:q for f,b,q in rows}
+        bound = member_bound_appids(members, bindings, queue, {"w-package:Sub_13"})
+        self.assertEqual(bound, {"2","3","4","5","6"})
+        private = analysis_only_queue_rows(members, bound)
+        self.assertEqual([r["appid"] for r in private], ["1","7"])
+        self.assertEqual(private[0]["taste_subject_key"], "App_1")
+        self.assertEqual(private[0]["family_id"], "game:1")
+        self.assertEqual(private[0]["title"], "Game 1")
+        self.assertEqual(private[0]["bundle_members"], [])
+
+    def test_frozen_dec12_member_handoff_and_reservations(self):
+        # Actual incident data, actual receipts and Git ancestry. Freeze the
+        # original 32-game reserve, not a reconstruction from synthetic rows.
+        import shutil
+        pin = "01c0b2cd91ad082b90203f0aa6598c56814036df"
+        with tempfile.TemporaryDirectory() as temp:
+            checkout = Path(temp) / "incident"
+            subprocess.run(["git","-C",str(ROOT),"worktree","add","--detach",str(checkout),pin],
+                           check=True, stdout=subprocess.DEVNULL)
+            try:
+                for name in ("deep_lite.py","bundle_member_analysis.py"):
+                    shutil.copyfile(ROOT/"scripts"/name, checkout/"scripts"/name)
+                program = r'''
+import json
+from datetime import datetime, timezone
+from pathlib import Path
+import tempfile
+import shutil
+from unittest.mock import patch
+import deep_lite
+import progressive_pass1 as p1
+import progressive_pass2 as p2
+from bundle_member_analysis import member_bound_appids, analysis_only_queue_rows, live_members
+from deep_lite_reserved_batches import issue_ready_batches
+at = datetime.fromisoformat("2026-12-12T07:03:52+00:00")
+source = deep_lite.load(deep_lite.SOURCE_WORK)
+old = deep_lite.expand_work(deep_lite.load(deep_lite.WORK))
+six = {"2500","3170","4520","7520","9800","23455"}
+waiting = {"46290","200960","205610","221830","229890","394160"}
+expired = {"11250","11260"}
+context = p1.load_jsonl(p1.PROGRESSIVE_CONTEXT)
+projection = p2.load_json(p1.TASTE_PROJECTION)
+queue = p1.load_jsonl(p1.TASTE_QUEUE)
+_, bindings, rows = p1.current_bindings(context,projection,queue)
+members = live_members(source["analysis_bundle_members"],at)
+known = {r["work_id"] for r in source["items"] if r["work_mode"] == "normal_first_pass"}
+private = analysis_only_queue_rows(members,member_bound_appids(members,bindings,rows,known))
+old_private = set(source["analysis_bundle_only_appids"])
+new_private = {r["appid"] for r in private}
+assert new_private - old_private == six | waiting, (new_private-old_private)
+assert old_private <= new_private
+ordinary = {str(b["appid"]) for b in bindings.values()}
+assert new_private & ordinary == six | waiting
+assert not expired & (ordinary | set(members))
+# Receipt presence and exact frozen accepted-40 set, including historical-only
+# expired members. The actual producer performs receipt/provenance checks.
+snap = "89aa38f3f22e0f0080f58029e893b4b53da3d2fe8c48b2932ba181d1f7cb46d4"
+receipts = {p.name.split("--")[0][4:] for p in Path("data/control/dossier_v3/accepted").glob("App_*--"+snap+".json")}
+before_ids = {r["appid"] for r in old["items"]}
+assert len(before_ids) == 32
+# The exact snapshot may also contain earlier receipts; check the 40 added
+# by the real acceptance commit rather than counting a shared snapshot.
+import subprocess
+changed = subprocess.check_output(["git","diff-tree","--no-commit-id","--name-only","-r",
+    "cd0bd1b673f0b2874a3b9de92ad1f149a4540e37"],text=True).splitlines()
+batch = {Path(p).name.split("--")[0][4:] for p in changed if p.startswith("data/control/dossier_v3/accepted/App_")}
+assert batch == before_ids | six | expired and len(batch)==40
+assert batch <= receipts
+for a in six:
+    rec=p2.canonical_dossier_loader(a)
+    assert rec["doc"]["title"]==members[a]["title"]
+    assert rec["doc"]["appid"]==a
+# Reuse the already pinned historical user rating anchors only. All current
+# accepted Lite matching and Dossier validation remain the real source code.
+source["analysis_bundle_only_appids"]=[r["appid"] for r in private]
+source["analysis_bundle_offer_alias_appids"]=sorted(new_private & ordinary)
+ratings=[r for r in old["items"][0]["reference_anchors"] if r["source"]=="historical_owner_rating"]
+with patch.object(deep_lite,"_baseline_anchors",return_value=ratings):
+    work=deep_lite.build_work(source,deep_lite.state(),at=at)
+after_ids={r["appid"] for r in work["items"]}
+assert len(work["items"])==len(after_ids)
+assert after_ids-before_ids==six, (after_ids-before_ids,before_ids-after_ids)
+assert before_ids<=after_ids
+assert work["blocked"]==old["blocked"]
+assert [r for r in work["items"] if r["appid"] in before_ids]==old["items"]
+for r in work["items"]:
+    if r["appid"] in six:
+        assert r["family_id"]=="game:"+r["appid"]
+        assert r["taste_subject_key"]=="App_"+r["appid"]
+        assert r["title"]==members[r["appid"]]["title"]
+        assert not r["semantic_input"]["bundle_members"]
+assert six <= set(work["bundle_analysis_scope"]["private_appids"])
+assert not waiting & after_ids
+assert not expired & after_ids
+ready=Path("data/ai_inbox/deep_lite/results/ready_000000000001_1bbce35e1e3254883bdf6cf5d869d2923c75b747f1756b5127fba37a41128307.work")
+with tempfile.TemporaryDirectory() as tmp:
+    path=Path(tmp)/ready.name
+    shutil.copyfile(ready,path)
+    raw=path.read_bytes()
+    issued=issue_ready_batches(work,"01c0b2cd91ad082b90203f0aa6598c56814036df",Path(tmp))
+    assert path.read_bytes()==raw
+    files=list(Path(tmp).glob("ready_*.work"))
+    assert len(files)==2
+    new=next(p for p in files if p!=path)
+    assert {r["appid"] for r in deep_lite.load(new)["items"]}==six
+print("DEC12_FROZEN_BUNDLE_HANDOFF",json.dumps({"accepted":len(batch),"ready_before":len(before_ids),"ready_after":len(after_ids),"recovered":sorted(six),"waiting_dossier":sorted(waiting),"expired":sorted(expired),"blocked":work["blocked"],"private_before":len(old_private),"private_after":len(new_private),"retained_reservation":len(before_ids),"new_reservation":len(six)},sort_keys=True),flush=True)
+'''
+                subprocess.run(["python","-c",program],cwd=checkout,check=True,
+                               env={**__import__("os").environ,"PYTHONPATH":"scripts"})
+            finally:
+                subprocess.run(["git","-C",str(ROOT),"worktree","remove","--force",str(checkout)],
+                               check=True,stdout=subprocess.DEVNULL)
+
     def test_uncommitted_copy_is_not_accepted_evidence(self):
         appid = "208650"
         rec = record(appid)

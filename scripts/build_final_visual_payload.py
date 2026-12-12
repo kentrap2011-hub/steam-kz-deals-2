@@ -533,7 +533,12 @@ def bundle_only_personal_projection(items, payload, now):
     prepared = live_members(source.get('analysis_bundle_members') or {}, now)
     if not observed or observed != source.get('analysis_bundle_observed_at_utc'):
         return []
-    existing = {str(aid) for game in items for aid in game.get('base_appids') or []}
+    # A collection's representative or entitlement list is not an ordinary
+    # independent App assessment. Only a genuine singleton game row wins.
+    existing = {str(aid) for game in items for aid in game.get('base_appids') or []
+                if len(game.get('base_appids') or []) == 1
+                and (game.get('family_type') == 'base_game'
+                     or game.get('id') == 'game:' + str(aid))}
     private &= set(current) & set(prepared) - existing
     if not private:
         return []

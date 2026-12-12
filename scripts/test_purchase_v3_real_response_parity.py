@@ -134,6 +134,9 @@ def freeze_personal_input(source, clock):
         private = items[len(ordinary):]
         assert all(row.get('bundle_only_analysis') is True
                    and row.get('bundle_member_offer_ids') and not row.get('offers')
+                   and len(row.get('base_appids') or []) == 1
+                   and row['id'] == 'game:' + row['base_appids'][0]
+                   and 'current_price_rub' not in row
                    for row in private), 'invalid private bundle-only input'
         ids=[row['id'] for row in items]
         assert len(ids)==len(set(ids)) and len(ids)>100, 'expected full pre-cap scope'

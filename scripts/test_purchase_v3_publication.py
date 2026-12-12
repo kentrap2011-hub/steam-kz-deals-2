@@ -445,6 +445,11 @@ class PublicationTest(unittest.TestCase):
             self.assertEqual(validate_item(row),[])
             self.assertEqual(final.bundle_only_personal_projection(
                 [{'id':'game:3','base_appids':['3']}],payload,self.now),[])
+            # A package title/entitlement cannot shadow exact App evidence.
+            package = {'id':'package:Sub_20','family_type':'package','base_appids':['3','4']}
+            self.assertEqual(final.bundle_only_personal_projection(
+                [package],payload,self.now),private)
+            self.assertNotIn('current_price_rub',private[0])
             self.assertEqual(final.bundle_only_personal_projection([],payload,
                 self.now+timedelta(days=3)),[])
         offer={'offer_id':'Bundle_20','anchor_family_id':'game:3','rank':1,'score':70,

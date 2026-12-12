@@ -289,19 +289,23 @@ def _current_v3_backfill(source, known_work_ids, at, *, publication_work_ids=Non
     )
     if generation.get("semantic_generation_id") != source.get("semantic_generation_id"):
         raise ValueError("Deep Lite current-generation backfill differs from canonical work")
-    # Extend only private analysis bindings. Do not construct a public family
-    # or modify the canonical Taste queue. Existing exact App bindings win.
+    # A package's representative AppID must not hide an exact game member.
+    # Preserve ordinary eligible work, exact App bindings and existing proof.
     private_rows = []
+    private_families = set()
+    ordinary_eligible_appids = {str(b["appid"]) for b in bindings.values()
+                               if b["work_id"] in known_work_ids}
     if source.get("analysis_bundle_members"):
-        from bundle_member_analysis import analysis_only_queue_rows, live_members
+        from bundle_member_analysis import analysis_only_queue_rows, live_members, member_bound_appids
         current_members = live_members(source["analysis_bundle_members"], at or datetime.now(timezone.utc))
         private_rows = analysis_only_queue_rows(
-            current_members, {str(binding["appid"]) for binding in bindings.values()},
+            current_members, member_bound_appids(current_members, bindings, queue_by_family, known_work_ids),
         )
     if private_rows:
         _, private_bindings, private_queue = progressive_pass1.current_bindings(
             private_rows, projection, private_rows
         )
+        private_families = set(private_bindings)
         bindings.update(private_bindings)
         queue_by_family.update(private_queue)
     last_deep = progressive_pass2.load_state().get("entries") or {}
@@ -309,6 +313,8 @@ def _current_v3_backfill(source, known_work_ids, at, *, publication_work_ids=Non
     for family_id, binding in bindings.items():
         appid = str(binding.get("appid") or "")
         if appid not in accepted_appids or binding.get("work_id") in known_work_ids:
+            continue
+        if family_id in private_families and appid in ordinary_eligible_appids:
             continue
         if (publication_work_ids is not None and binding.get("work_id") not in publication_work_ids
                 and appid not in publication_appids):
@@ -363,6 +369,8 @@ def _current_v3_backfill(source, known_work_ids, at, *, publication_work_ids=Non
                 continue
         if item is None:
             continue
+        if family_id not in private_families:
+            ordinary_eligible_appids.add(appid)
         prior = last_deep.get(family_id) or {}
         attempted = bool(prior.get("normal_first_pass_attempted"))
         accepted_at = str(prior.get("accepted_at_utc") or "")
@@ -642,11 +650,18 @@ def build_work(source=None, current_state=None, at=None, *, verified_inflight=No
     if source.get("analysis_bundle_observed_at_utc"):
         from bundle_member_analysis import live_members
         live = live_members(source.get("analysis_bundle_members") or {}, at or datetime.now(timezone.utc))
+        private = set(source.get("analysis_bundle_only_appids") or []) & set(live)
+        # A compatible ordinary backfill still wins. Never label that offer's
+        # result as an issued private App for retired-reservation acceptance.
+        aliases = set(source.get("analysis_bundle_offer_alias_appids") or [])
+        private -= {str(row["appid"]) for row in eligible
+                    if str(row["appid"]) in aliases
+                    and row["taste_subject_key"] != "App_" + str(row["appid"])}
         manifest["bundle_analysis_scope"] = {
             "contract": "BUNDLE-MEMBER-ANALYSIS-SCOPE-V1",
             "observed_at_utc": source["analysis_bundle_observed_at_utc"],
             "appids": sorted(live),
-            "private_appids": sorted(set(source.get("analysis_bundle_only_appids") or []) & set(live)),
+            "private_appids": sorted(private),
         }
     manifest_id = sha256(manifest)
     manifest["manual_manifest_id"] = manifest_id
