@@ -124,6 +124,31 @@ def current_members(now=None):
     return current_scope(now)[0]
 
 
+def member_bound_appids(members, bindings, queue_by_family, known_work_ids=()):
+    """A typed commercial subject is not its representative game AppID.
+
+    Only recover a verified member shadowed by a differently titled, exact
+    typed offer. Exact App bindings (including genuine title mismatches),
+    unknown identities and already eligible ordinary work retain precedence.
+    """
+    bound = set()
+    for family, binding in bindings.items():
+        appid = str(binding["appid"])
+        subject = binding.get("taste_subject_key")
+        title = (queue_by_family.get(family) or {}).get("title")
+        typed_offer = (
+            isinstance(subject, str) and model.canonical_key(subject)
+            and ((subject.startswith("Sub_") and family == "package:" + subject)
+                 or (subject.startswith("Bundle_") and family == "bundle:" + subject))
+        )
+        if (appid in members and typed_offer and isinstance(title, str) and title
+                and title != members[appid]["title"]
+                and binding.get("work_id") not in known_work_ids):
+            continue
+        bound.add(appid)
+    return bound
+
+
 def analysis_only_queue_rows(members, existing_appids):
     """Exact private per-game semantic identity; no public family is generated."""
     from progressive_pass1 import canonical_sha256

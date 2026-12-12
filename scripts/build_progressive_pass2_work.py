@@ -336,7 +336,7 @@ def build_work_document(now=None):
         projection_status = 'current_github_owned_fast_dossier_deep_v1_projection'
 
     counts = dict(recomputed['counts'])
-    _, current_bindings, _ = progressive_pass1.current_bindings(contexts, projection, queue_rows)
+    _, current_bindings, current_queue = progressive_pass1.current_bindings(contexts, projection, queue_rows)
     current_authoritative = {
         fid for fid, current in current_bindings.items()
         if progressive_pass2.authoritative_completion_entry(current, pass2_state) is not None
@@ -356,15 +356,22 @@ def build_work_document(now=None):
 
     # Commercial relevance is separate from the existing per-game semantic
     # and public family inputs. Only the normal GitHub-owned work is extended.
-    from bundle_member_analysis import current_scope, analysis_only_queue_rows
+    from bundle_member_analysis import current_scope, analysis_only_queue_rows, member_bound_appids
     members, bundle_clock = (current_scope(now)
         if projection_status == 'current_github_owned_fast_dossier_deep_v1_projection' else ({}, None))
-    private = analysis_only_queue_rows(members, {str(b['appid']) for b in current_bindings.values()})
+    ordinary_ids = {str(b['appid']) for b in current_bindings.values()}
+    known_ids = {row['work_id'] for row in items if row['work_mode'] == 'normal_first_pass'}
+    private = analysis_only_queue_rows(
+        members, member_bound_appids(members, current_bindings, current_queue, known_ids))
+    # These private App identities replace offer-representative placeholders
+    # already counted in the ordinary scope; do not inflate site totals.
+    alias_appids = sorted({row['appid'] for row in private} & ordinary_ids)
     return {
         'schema_version': 2,
         'contract': 'PROGRESSIVE-PASS2-WORK-V1',
         **({'analysis_bundle_members': members,
             'analysis_bundle_only_appids': [row['appid'] for row in private],
+            **({'analysis_bundle_offer_alias_appids': alias_appids} if alias_appids else {}),
             'analysis_bundle_observed_at_utc': bundle_clock} if bundle_clock else {}),
         'phase': 'phase_c_pass2',
         'implemented': True,

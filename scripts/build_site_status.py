@@ -262,7 +262,8 @@ def build_deep_lite_metrics(source):
         from bundle_member_analysis import live_members
         from datetime import datetime, timezone
         live = live_members(source['analysis_bundle_members'], datetime.now(timezone.utc))
-        total += len(set(source.get('analysis_bundle_only_appids') or []) & set(live))
+        total += len((set(source.get('analysis_bundle_only_appids') or []) & set(live))
+                     - set(source.get('analysis_bundle_offer_alias_appids') or []))
     state = deep_lite.state()
     accepted = deep_lite.accepted_current_index(source, state) if state['entries'] else {}
     by_family = {}
