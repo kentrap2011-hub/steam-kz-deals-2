@@ -1,12 +1,10 @@
 #!/usr/bin/env python3
-"""Full-visual status writer: reuse the existing independent canonical check.
+"""Full-visual status writer: verify a single source-bound calculation.
 
-write_current() builds the projection and independently validates all current
-sources before writing. A second CLI process previously recomputed Deep Lite
-metrics yet again. Within this immutable checkout, read back the exact
-validated serialization and independently check all source bindings and HEAD.
-Do not cache a validation verdict or skip any checks inside write_current().
-The standalone --validate-current command remains unchanged for other callers.
+write_current() builds the projection once and validates arithmetic and
+current source identities before writing. Read back the exact validated
+serialization and independently check all source bindings and HEAD.
+Standalone --validate-current still independently recomputes current metrics.
 """
 import json
 import subprocess

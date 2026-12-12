@@ -128,11 +128,17 @@ def freeze_personal_input(source, clock):
     def capture(ready,items,payload,now):
         assert now==clock and payload==canonical_payload
         assert ready['source_mailing_updated_at_utc']==source
-        assert ready['items']==items
+        ordinary = ready['items']
+        assert items[:len(ordinary)] == ordinary, 'ordinary pre-cap projection differs'
+        assert not any(row.get('bundle_only_analysis') for row in ordinary)
+        private = items[len(ordinary):]
+        assert all(row.get('bundle_only_analysis') is True
+                   and row.get('bundle_member_offer_ids') and not row.get('offers')
+                   for row in private), 'invalid private bundle-only input'
         ids=[row['id'] for row in items]
         assert len(ids)==len(set(ids)) and len(ids)>100, 'expected full pre-cap scope'
-        captured.append({'items':copy.deepcopy(items),'payload':copy.deepcopy(payload),
-                         'previous':previous})
+        captured.append({'items':copy.deepcopy(items),'ordinary_count':len(ordinary),
+                         'payload':copy.deepcopy(payload),'previous':previous})
         raise Captured()
 
     with tempfile.TemporaryDirectory(prefix='v3-personal-replay-') as td, ExitStack() as stack:
@@ -208,7 +214,7 @@ def compare_full_view(results,clock):
             deal_entries=deals['entries'],kzt_per_rub=frozen_fx['kzt_per_rub'],
             purchase_equivalence=equivalence,source_stamp=row['doc']['scope']['source'])
         items=copy.deepcopy(inputs['items'])
-        ready={'items':items}
+        ready={'items':items[:inputs['ordinary_count']]}
         with ExitStack() as isolated:
             for module,values in ((pub,{'SIDE':row['side'],'SALE':row['sale'],'PRE':paths['store'].parent}),
                                   (store,{'STORE_OUT':paths['store'],'METADATA_OUT':paths['content']}),
