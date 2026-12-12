@@ -1,13 +1,13 @@
 # ЧАТ 1 — site-visual-build-recurrent-timeout-20261212-01
 
-**Status: BLOCKED_VALIDATION — partial implementation, NOT ready for Director merge.**
+**Status: READY_FOR_DIRECTOR_REVIEW — technical implementation and frozen/current-size rehearsal passed on code HEAD e75ba0931e8f0579e65f1f734d4e631ad6902aae. Production publication remains a post-merge Director gate. See final acceptance evidence below. Earlier pending/blocked statements document intermediate iterations and are superseded by this final section.**
 Task registration #961 was open at exact HEAD 4d51626b560a2daae985724bde2b5e3cee5a632d. Source base: a22b2ccdfcfa94b81ba207e6614a4f07b25f5a26. No merge, production dispatch, forced rerun, schedule, timeout, permission, semantic-state, Board or shared handoff changes. GitHub remains sole authority; source-only PR. START: CHAT_PROTOCOL, CHAT_CONTEXT, task at registered pin; PROJECT_ROUTES (publication route), PROJECT_DECISIONS (8-minute decision), relevant pitfalls, daily/execution ownership and site resilience/purchase publication contracts and previous #950/#952/#955 were reviewed. Existing 420 s core and 480 s build budget are unchanged.
 
 ## Confirmed incident and critical path (UTC)
 
 [Dec 12 run 48942511210](https://github.com/kentrap2011-hub/steam-kz-deals-2/actions/runs/48942511210/job/150530721883), job 150530721883, immutable checkout 23ae56fd7b28726de5328f9d4610543f33c51b4e. Actual log timestamps:
 
-| Phase | Before: incident | After patch |
+| Phase | Before: incident | At initial partial implementation (historical; see final evidence below) |
 |---|---:|---|
 | Runner start / checkout / material capture | 06:37:37–06:38:07 (~30 s; checkout ~19 s) | Not measured |
 | Full producer | 06:38:07.105–06:42:11.347 (244.242 s) | Not measured |
@@ -80,3 +80,58 @@ Rehearsal run 48974473986: incident optimized full shell 212.378s, exact local p
 
 ## Frozen parity investigation (4ed6ae65e5867c2e99f0f9aba8791fff125a97b5)
 Run 48975686933: 10/11 workflows green, every actual rehearsal passed its time and exact persistence/receipt gate, but final parity job 150639200147 failed on cards. Current a/b shell 273.137/327.460s; same incident baseline/optimized 521.700/206.679s (60.38% reduction), current core 256s. Downloaded exact artifacts 16618045876 and 16617172269 and compared recursively: all 100 card IDs/order equal, offers/giveaways/site processing/quarantine/source bindings equal; only root risk_status absent on 97 current Deep Lite fit cards. 75 former serious_risk labels had rank=2, high, affects_score=true but score_penalty=0, no described risk or grounded witness; 22 former no_confirmed_risk labels had rank=0 (13 low, 9 medium), zero penalty and no witness. Each of the 97 cards is otherwise byte-equivalent as a JSON object; accepted cautions, actual practical facts, risk level/rank, personal score and breakdown (taste+wishlist), commercial score, prices, and all evidence preserved. The old post-cap legacy ordering restamped priority_ranking.stamp_personal_projection risk banners after grounded_negative_visual deliberately removed V2 risk presentation for Lite. Existing build_personal_breakdown explicitly excludes any risk component for deep_lite_ordinal: the old serious_risk text falsely claims a ranking penalty. Preserve the existing correction, not the erroneous banner. Parity comparator now requires exact equality of every other field and permits only removal of the exact old zero-penalty/no-witness banner on an analyzed-fit Lite ordinal card with exactly taste/wishlist components and matching legacy rank/level; no global risk exclusion. Added negative self-tests for changed caution/score, witness, described risk, nonzero penalty, non-Lite card, and replacement banner. No runtime or ranking change in this follow-up. New exact-head CI pending; actual Pages remains post-merge authority.
+
+## Final worker handoff — 2026-12-12
+
+**READY_FOR_DIRECTOR_REVIEW; no self-merge.** Source PR [#962](https://github.com/kentrap2011-hub/steam-kz-deals-2/pull/962). Exact tested code HEAD `e75ba0931e8f0579e65f1f734d4e631ad6902aae`, CI checkout `9be396f558308743542817ec1817165d81c4ca90`. Registration #961. All 11 workflows at that HEAD succeeded, including all six jobs of [site publication resilience run 48977061523](https://github.com/kentrap2011-hub/steam-kz-deals-2/actions/runs/48977061523), attempt 1. This report-only follow-up will move PR HEAD; the Director must check CI on the resulting HEAD as required by the task, not mistake prior code-HEAD evidence for new-HEAD checks.
+
+| Cold isolated rehearsal | Full production shell (s) | Entire CI job incl. checkout, receipt, readback, artifact, cleanup (s) | Job / artifact | Outcome |
+|---|---:|---:|---|---|
+| Original incident baseline | 725.236 | 761 | 150640886775 / 16617759962 | Completed using diagnostic 15-min CI allowance only; exceeds production 480 s |
+| Optimized same incident | 297.939 | 329 | 150640886717 / 16618097635 | PASS |
+| Current A | 329.290 | 356 | 150640886771 / 16618038183 | PASS |
+| Current B | 319.747 | 347 | 150640886700 / 16618102749 | PASS |
+
+Same-input shell reduction 58.9%; entire historical CI job 56.8%. Worst optimized entire job 356s, 124s (2m04s) under 480s; shell worst 329.290s, 150.710s under 480s and 90.710s under 420s reserve threshold. Independent real core test job 150640886450: 254s/420s; 100 visible cards, 592 accepted fit, 0 visible provisional. Baseline/optimized full production blocks run on the identical incident Git data tree 87f2378d36e18c4a86b52ba58134b1bbe2982960 and config tree 0c7b800fbd3249cd78bc616622cf4e42bdfdde08, with fixed UTC clock 2026-12-12T06:42:11+00:00 and identical disabled mutable optional HTTP. Current A/B share exact checkout and data tree 4d3b7755cad55a0c3f82a331707e2ec097d7fede, config tree 95c817c769217744363a45d1b4667aaeffb3c402, ordinary read-only HTTP and actual clock. Runner variability is visible in timings; no guarantee for arbitrary future data sizes or network conditions.
+
+**Parity:** job [150644690096](https://github.com/kentrap2011-hub/steam-kz-deals-2/actions/runs/48977061523/job/150644690096) reports FROZEN_INCIDENT_PARITY mismatches=[], FULL_VISUAL_REHEARSAL_PROOF_OK. All 100 offers, scores/ranks, exact semantic fields, giveaways, processing stats, quarantine and source bindings match. Explicit presentation correction only: 75 unsupported serious_risk labels and 22 unsupported no_confirmed_risk labels removed after eliminating obsolete V2 restamping; risk penalty zero, no grounded witness, no described risk, accepted cautions and practical facts unchanged. Negative self-tests reject changed score/caution, witness, nonzero penalty, non-Lite or replacement risk banner. All four saved local commits, canonical material and staged blob were independently verified with the production receipt verifier (material_binding=exact). All four receipts preserve deterministic_refresh_preserved_semantic_history, fresh_build=false; this proves full catalogue build and exact persistence, not complete semantic analysis. No production dispatch or real Pages claim.
+
+**Changed paths:**
+- `.github/workflows/build-daily-visual-payload.yml`
+- `.github/workflows/build-site-current-status.yml`
+- `.github/workflows/validate-dossier-v3-canonical.yml`
+- `.github/workflows/validate-site-publication-resilience.yml`
+- `reviews/worker_reports/site-visual-build-recurrent-timeout-20261212-01.md`
+- `scripts/build_final_visual_payload.py`
+- `scripts/build_site_status.py`
+- `scripts/build_site_status_verified.py`
+- `scripts/bundle_member_analysis.py`
+- `scripts/deep_lite.py`
+- `scripts/deep_lite_last_accepted.py`
+- `scripts/dossier_v3_canonical.py`
+- `scripts/grounded_negative_visual.py`
+- `scripts/normalize_visual_media_urls.py`
+- `scripts/site_v3_statistics.py`
+- `scripts/test_commercial_dossier_failure_isolation.py`
+- `scripts/test_deep_legacy_full_reanalysis.py`
+- `scripts/test_deep_lite.py`
+- `scripts/test_deep_lite_last_accepted.py`
+- `scripts/test_dossier_v3_canonical.py`
+- `scripts/test_full_visual_build_rehearsal.py`
+- `scripts/test_purchase_v3_real_response_parity.py`
+- `scripts/test_site_publication_resilience.py`
+
+**Current production observation (read-only):** main at 4d5aaf5ca3de87ba1028a96a20f4ea331eec0412, visual still generated 2026-12-11T13:14:35.142001+00:00, source mailing 2026-12-11T10:14:58.559234+00:00, 100 items; status generated 2026-12-12T13:13:28+00:00. Status refresh is not proof of a new paid visual. Actual production current-cycle full build, durable receipt, deploy and exact Pages readback are still required after Director acceptance through the ordinary authorized route. No schedule/production budget/permission/semantic-state/registry edits; no dispatch/retry/self-merge. Transfer of validation-only work from producer to existing CI and the task-branch-only isolated rehearsal are documented above. Potential cross-task pitfall for Director: distinguish full catalogue persistence from semantic freshness, and distinguish shell/core time from complete job duration including overhead; report must identify both. No shared documentation changes authorized here.
+
+**CI evidence at tested code HEAD**
+- Validate Deep Lite one-pass pilot: success — https://github.com/kentrap2011-hub/steam-kz-deals-2/actions/runs/48977061429
+- Validate giveaway identity: success — https://github.com/kentrap2011-hub/steam-kz-deals-2/actions/runs/48977061480
+- Validate backlog dispositions: success — https://github.com/kentrap2011-hub/steam-kz-deals-2/actions/runs/48977061406
+- Validate execution ownership: success — https://github.com/kentrap2011-hub/steam-kz-deals-2/actions/runs/48977061418
+- Validate site task registry and page: success — https://github.com/kentrap2011-hub/steam-kz-deals-2/actions/runs/48977061449
+- Steam KZ production shortlist: success — https://github.com/kentrap2011-hub/steam-kz-deals-2/actions/runs/48977061424
+- Validate authorized Dossier V3 canonical intake and Deep adapter: success — https://github.com/kentrap2011-hub/steam-kz-deals-2/actions/runs/48977061409
+- Validate site deploy isolation (PR only): success — https://github.com/kentrap2011-hub/steam-kz-deals-2/actions/runs/48977061403
+- Validate package purchase value: success — https://github.com/kentrap2011-hub/steam-kz-deals-2/actions/runs/48977061473
+- Validate Progressive PASS 2 core: success — https://github.com/kentrap2011-hub/steam-kz-deals-2/actions/runs/48977061445
+- Validate site publication resilience: success — https://github.com/kentrap2011-hub/steam-kz-deals-2/actions/runs/48977061523
