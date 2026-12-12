@@ -2,7 +2,7 @@
   "schema_version": 1,
   "contract": "DIRECTOR-FORWARD-TASK-REGISTRY-V1",
   "source_board": "DIRECTOR_TASK_BOARD.md",
-  "last_curated_on": "2026-12-11",
+  "last_curated_on": "2026-12-12",
   "maintenance": "Director and task tooling must update this canonical forward registry together with the Board's forward sections. Publication validates current Board forward references and the Deep dependency map; historical accepted sections are not current state. Every changed item must receive its actual updated_at_utc timestamp (ISO UTC).",
   "items": [
     {
@@ -4696,18 +4696,36 @@
       "id": "dossier-v3-one-time-bundle-expansion-source-drift-01",
       "title": "Расширение Dossier V3: устранение конфликта исходного Taste",
       "goal": "Завершить разрешённое добавление игр из наборов, сохранив исходные назначения, принятые досье и доказательства.",
-      "status": "active",
+      "status": "complete",
       "effort": "средняя",
       "effort_reason": "Исправление узкого конфликта источников с проверкой реального дрейфа и исторической совместимости.",
       "urgency": "высокая",
       "urgency_reason": "Одноразовое расширение 11 декабря не выполнено, 589 игр вне Dossier на проверенном срезе.",
       "task_file": "WORKER_TASK_DOSSIER_V3_ONE_TIME_BUNDLE_EXPANSION_SOURCE_DRIFT_01.md",
+      "worker_slot": null,
+      "order": null,
+      "depends_on": [],
+      "blocker": "",
+      "updated_on": "2026-12-12",
+      "updated_at_utc": "2026-12-12T07:00:38.853Z",
+      "recent_completion": true
+    },
+    {
+      "id": "site-visual-build-recurrent-timeout-20261212-01",
+      "title": "Сборка сайта: повторные превышения лимита времени",
+      "goal": "Устранить систематический timeout полной сборки сайта с сохранением проверок и точных публикационных гарантий.",
+      "status": "active",
+      "effort": "высокая",
+      "effort_reason": "Реальный полный критический путь, измерения, проверка сохранения семантики и публикации.",
+      "urgency": "высокая",
+      "urgency_reason": "Свежие скидки уже собраны, но сайт не обновился из-за отмены полной сборки; повторяющийся сбой.",
+      "task_file": "WORKER_TASK_SITE_VISUAL_BUILD_RECURRENT_TIMEOUT_20261212_01.md",
       "worker_slot": "ЧАТ 1",
       "order": null,
       "depends_on": [],
       "blocker": "",
-      "updated_on": "2026-12-11",
-      "updated_at_utc": "2026-12-11T13:00:39.731Z",
+      "updated_on": "2026-12-12",
+      "updated_at_utc": "2026-12-12T07:00:38.853Z",
       "recent_completion": false
     }
   ]
