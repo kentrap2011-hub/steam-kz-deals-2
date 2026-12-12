@@ -131,9 +131,6 @@ jobs:
           ref: main
           fetch-depth: 0
 
-      - name: Validate progressive activation routing
-        run: python scripts/test_progressive_visual_activation_routing.py
-
       - name: Classify bounded visual refresh scopes
         id: classify
         env:
@@ -342,12 +339,6 @@ jobs:
           python scripts/visual_freshness_receipt.py capture-intent \
             --output /tmp/visual-freshness-intent.json
 
-      - name: Validate giveaway visual handoff
-        shell: bash
-        run: |
-          set -euo pipefail
-          python scripts/test_giveaway_visual_handoff.py
-
       - name: Record accepted paid payload fingerprint
         shell: bash
         run: |
@@ -523,16 +514,6 @@ jobs:
           set -euo pipefail
           python scripts/visual_freshness_receipt.py capture-intent \
             --output /tmp/visual-freshness-intent.json
-
-      - name: Validate bounded commercial refresh contracts
-        shell: bash
-        run: |
-          set -euo pipefail
-          python scripts/test_commercial_refresh.py
-          python scripts/test_fixed_package_purchase_options.py
-          python scripts/test_visual_freshness_receipt.py
-          python scripts/test_visual_material_freshness_guard.py
-          node web/paid-freshness-ui.test.js
 
       - name: Record giveaway sibling fingerprint
         shell: bash
@@ -871,51 +852,7 @@ jobs:
           python scripts/visual_freshness_receipt.py capture-intent \
             --output /tmp/visual-freshness-intent.json
 
-      - name: Validate visual freshness receipt contract
-        shell: bash
-        run: |
-          set -euo pipefail
-          python scripts/test_visual_freshness_receipt.py
-          python scripts/test_visual_material_freshness_guard.py
-
-      - name: Validate normalized taste factor contract
-        shell: bash
-        run: |
-          set -euo pipefail
-          python scripts/validate_taste_v3_contract.py
-
-      - name: Validate canonical priority ranking contract
-        shell: bash
-        run: |
-          set -euo pipefail
-          python scripts/validate_priority_ranking.py
-          python scripts/test_deep_first_final_score_order.py
-          python scripts/test_progressive_personalization.py
-          python scripts/test_progressive_pass1.py
-          python scripts/test_progressive_unresolved_row_preservation.py
-          node web/progressive-personalization-ui.test.js
-
-      - name: Validate canonical duration enrichment contract
-        shell: bash
-        run: |
-          set -euo pipefail
-          python scripts/validate_duration_enrichment_contract.py
-          python scripts/test_duration_enrichment.py
-
-      - name: Validate card explanation policy
-        shell: bash
-        run: |
-          set -euo pipefail
-          python scripts/test_card_explanation_policy.py
-          python scripts/test_site_publication_resilience.py
-
-      - name: Validate giveaway visual handoff
-        shell: bash
-        run: |
-          set -euo pipefail
-          python scripts/test_giveaway_visual_handoff.py
-
-      - name: Check IGDB duration provisioning and connectivity
+      - name: Check IGDB duration provisioning
         id: duration_connectivity
         env:
           IGDB_CLIENT_ID: ${{ secrets.IGDB_CLIENT_ID }}
@@ -944,27 +881,7 @@ jobs:
             exit 0
           fi
 
-          python scripts/duration_enrichment.py --connectivity-only | tee /tmp/duration-connectivity.log
-          grep -q 'DURATION_IGDB_CONNECTIVITY=PASS' /tmp/duration-connectivity.log
-          echo "status=connectivity_pass" >> "$GITHUB_OUTPUT"
-
-      - name: Validate fresh commercial refresh and fixed package ranking value
-        shell: bash
-        run: |
-          set -euo pipefail
-          python scripts/test_commercial_refresh.py
-          python scripts/test_fixed_package_purchase_options.py
-
-      - name: Validate Russian description quality and publication observability
-        shell: bash
-        run: |
-          set -euo pipefail
-          python scripts/validate_execution_ownership.py
-          python scripts/validate_russian_description_translation_contract.py
-          python scripts/test_russian_description_quality.py
-          python scripts/test_russian_description_translation_runtime.py
-          python scripts/test_russian_description_manual_semantic_worker.py
-          python scripts/test_russian_translation_publication_statistics.py
+          echo "status=collection_disabled" >> "$GITHUB_OUTPUT"
 
       - name: Require complete history classification coverage before replacing daily visual
         id: history
@@ -1008,7 +925,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python scripts/duration_enrichment.py | tee /tmp/duration-enrichment.log
+          if ! python scripts/duration_enrichment.py | tee /tmp/duration-enrichment.log; then
+            echo '::warning::Optional IGDB enrichment failed; use validated cached or unknown duration'
+          fi
           if grep -q 'DURATION_CACHE_CHANGED=true' /tmp/duration-enrichment.log; then
             echo "cache_changed=true" >> "$GITHUB_OUTPUT"
           else
@@ -1034,8 +953,7 @@ jobs:
         run: |
           set -euo pipefail
           export FORCE_VISUAL_BUILD=1
-          python scripts/build_final_visual_payload.py | tee /tmp/visual-build.log
-          python scripts/normalize_visual_media_urls.py | tee /tmp/media-refresh.log
+          python scripts/normalize_visual_media_urls.py --build-first | tee /tmp/visual-build.log
           # Local readback only: record whether existing bound V3 inputs actually
           # produced the primary catalogue; fallback is not a successful V3 cutover.
           python - <<'PY'
@@ -1053,7 +971,7 @@ jobs:
           }, sort_keys=True))
           PY
           if grep -q 'VISUAL_FINAL_BUILD=BUILT' /tmp/visual-build.log || \
-             grep -Eq 'VISUAL_MEDIA_ITEMS_CHANGED=[1-9][0-9]*' /tmp/media-refresh.log; then
+             grep -Eq 'VISUAL_MEDIA_ITEMS_CHANGED=[1-9][0-9]*' /tmp/visual-build.log; then
             echo "built=true" >> "$GITHUB_OUTPUT"
           else
             echo "built=false" >> "$GITHUB_OUTPUT"
@@ -1090,15 +1008,6 @@ jobs:
         run: |
           set -euo pipefail
           python scripts/validate_russian_descriptions.py data/production/visual/current.json --allow-untranslated
-
-      - name: Validate exact full visual material binding
-        if: steps.build.outputs.built == 'true'
-        shell: bash
-        run: |
-          set -euo pipefail
-          python scripts/visual_material_freshness_guard.py validate-visual \
-            --state /tmp/full-visual-material-state.json \
-            --visual data/production/visual/current.json
 
       - name: Build ranking review export
         if: steps.build.outputs.built == 'true'

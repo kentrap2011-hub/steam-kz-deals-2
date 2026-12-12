@@ -914,6 +914,27 @@ class SaleEpisode(unittest.TestCase):
 
 
 
+    def test_immutable_sale_observation_projection_is_lossless_for_classifiers(self):
+        raw = self.observation(1)
+        stamp = history._sale_snapshot(raw)
+        commits = ("a"*40, "b"*40)
+        history._archive_sale_observation.cache_clear()
+        try:
+            with patch.object(history, "_committed_json", return_value=raw) as read:
+                for commit in (*commits, *commits):
+                    when, doc = history._archive_sale_observation(commit)
+                    self.assertEqual(when, stamp)
+                    appids = {key[4:] for section in ("entries", "inactive_entries")
+                              for key in raw[section]} | {"999999999"}
+                    for appid in appids:
+                        self.assertEqual(history._sale_fact(doc, appid, observed=when),
+                                         history._sale_fact(raw, appid, observed=stamp))
+                self.assertEqual(read.call_count, 2)
+                with self.assertRaisesRegex(ValueError, "immutable"):
+                    history._archive_sale_observation("HEAD")
+        finally:
+            history._archive_sale_observation.cache_clear()
+
     @deep_lite.read_only_git_snapshot
     def test_owner_approved_28_sale_end_boundaries(self):
         pin = "f920aa48668aa39934ebb652da90e76e48e93a0b"

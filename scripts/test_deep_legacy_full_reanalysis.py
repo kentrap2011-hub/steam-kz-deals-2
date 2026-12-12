@@ -24,13 +24,15 @@ def at_commit_json(commit, path):
     return json.loads(raw.decode('utf-8')), hashlib.sha256(raw).hexdigest()
 
 
-def migration_work_authorities(items):
-    """One exact Git history traversal for the two frozen migration fixtures."""
+def migration_work_authorities(items, authority):
+    """Search forward from the exact frozen migration authority, not today's large work files."""
     remaining = {item['authorization_id']: item for item in items}
     found = {}
     commits = subprocess.check_output(
-        ['git', 'log', '--format=%H', '--', str(WORK_PATH)], text=True
+        ['git', 'log', '--reverse', '--ancestry-path', '--format=%H',
+         authority + '..HEAD', '--', str(WORK_PATH)], text=True
     ).splitlines()
+    commits.insert(0, authority)
     for commit in commits:
         try:
             doc, _digest = at_commit_json(commit, WORK_PATH)
@@ -268,7 +270,7 @@ def run():
     work_authorities = migration_work_authorities([
         progressive_pass2.make_legacy_reanalysis_work_item(manifest, target)
         for target in (jedi_target, not_fit_target)
-    ])
+    ], authority)
     jedi_item, jedi_dossier = prepared_item(manifest, jedi_target, work_authorities)
     receipt = {
         'status': 'confirmed',
@@ -518,6 +520,24 @@ def run():
     projection = progressive_pass2.load_json(progressive_pass1.TASTE_PROJECTION)
     queue_rows = progressive_pass1.load_jsonl(progressive_pass1.TASTE_QUEUE)
     pass1_state = progressive_pass1.load_state()
+    # Only JEDI_FAMILY changes between these two states; all other per-family
+    # inputs and entries are exactly equal. The actual full current work
+    # projection has already been checked above. Test the affected family's
+    # contribution to every accounting counter without replaying unrelated V3
+    # Dossiers twice. Global generation is independent of context filtering.
+    old_entries, new_entries = frozen_state['entries'], migrated_state['entries']
+    assert {k:v for k,v in old_entries.items() if k != JEDI_FAMILY} == {
+        k:v for k,v in new_entries.items() if k != JEDI_FAMILY}
+    contexts = [row for row in contexts if row.get('family_id') == JEDI_FAMILY]
+    if not contexts:
+        # The game may be outside the current sale scope. Exercise its real
+        # frozen context instead of passing a vacuous empty accounting test.
+        raw = progressive_work_authority.file_bytes_at_commit(authority, str(progressive_pass1.PROGRESSIVE_CONTEXT))
+        contexts = [row for row in map(json.loads, raw.decode().splitlines()) if row.get('family_id') == JEDI_FAMILY]
+        raw = progressive_work_authority.file_bytes_at_commit(authority, str(progressive_pass1.TASTE_QUEUE))
+        queue_rows = [json.loads(line) for line in raw.decode().splitlines() if line.strip()]
+        projection, _ = at_commit_json(authority, progressive_pass1.TASTE_PROJECTION)
+    assert len(contexts) == 1, 'frozen affected family missing'
     before = progressive_pass2.recompute_eligibility(
         context_rows=contexts,
         projection_doc=projection,

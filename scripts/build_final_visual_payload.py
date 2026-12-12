@@ -19,6 +19,7 @@ import refine_visual_ranking as refiner
 import refresh_visual_commercial_fields as commercial_refresh
 import purchase_v3_publication
 from semantic_runtime_completion import apply_visual_semantic_status
+from dossier_v3_canonical import read_only_git_snapshot
 
 ROOT = Path('.')
 OUT = ROOT / 'data/production/visual/current.json'
@@ -547,7 +548,7 @@ def bundle_only_personal_projection(items, payload, now):
         wish_context.get('observed_at_utc') == observed and wishlist.get('blob_sha')
         and wishlist.get('is_context_only_not_taste_proof') is True) else set()
     wishlist_ids = set(wish_context.get('wishlist_appids') or []) & wishlist_known
-    matches = deep_lite.accepted_current_index(source, at=now)
+    matches = deep_lite.accepted_current_index(source, at=now, _only_appids=private)
     policy = priority_ranking.load_final_policy()
     result = []
     used = set()
@@ -1155,6 +1156,7 @@ def refresh_existing_media():
     return True, touched, len(media), package_stats
 
 
+@read_only_git_snapshot
 def main():
     if os.environ.get('GIVEAWAY_VISUAL_REFRESH_ONLY') == '1':
         changed, state, offer_count = refresh_existing_giveaways_only()
@@ -1210,7 +1212,11 @@ def main():
     previous_visual = base_builder.load_json(OUT) if OUT.exists() else None
     OUT.parent.mkdir(parents=True, exist_ok=True)
     base_builder.visual_builder.OUT = OUT
+    from time import perf_counter
+    started = perf_counter()
     state_index = base_builder.visual_builder.main()
+    print(f"VISUAL_BASE_PROJECTION_SECONDS={perf_counter()-started:.3f}", flush=True)
+    started = perf_counter()
 
     ready = base_builder.load_json(OUT)
     apply_visual_semantic_status(ready, payload)
@@ -1314,7 +1320,11 @@ def main():
     rank_clock = datetime.now(timezone.utc)
     refined = progressive_personalization.prepare_personal_projection(refined, rank_clock)
     ready['items'] = refined
+    print(f"VISUAL_REFINEMENT_SECONDS={perf_counter()-started:.3f}", flush=True)
+    started = perf_counter()
     private_projection = bundle_only_personal_projection(refined, payload, rank_clock)
+    print(f"VISUAL_PRIVATE_PROJECTION_SECONDS={perf_counter()-started:.3f}", flush=True)
+    started = perf_counter()
     rank_inputs = list(refined) + private_projection
     purchase_v3_publication.attach_view(ready, rank_inputs, payload, rank_clock)
     ready['purchase_ranking_authority'] = purchase_v3_publication.RANKING_AUTHORITY
@@ -1467,6 +1477,8 @@ def main():
         f'giveaways={ready.get("giveaways", {}).get("state")} '
         f'force={os.environ.get("FORCE_VISUAL_BUILD") == "1"}'
     )
+    print(f"VISUAL_V3_FINAL_PROJECTION_SECONDS={perf_counter()-started:.3f}", flush=True)
+    return state_index, private_projection
 
 
 if __name__ == '__main__':

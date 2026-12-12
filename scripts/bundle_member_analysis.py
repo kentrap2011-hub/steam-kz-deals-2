@@ -6,6 +6,7 @@ Unknown or contradictory App metadata stays unknown.
 from datetime import datetime, timedelta, timezone
 from functools import lru_cache
 import json
+import re
 from pathlib import Path
 import subprocess
 
@@ -262,6 +263,18 @@ def continuous_bundle_relevance(appid, accepted_at, current, archive, now):
 @lru_cache(maxsize=4)
 def committed_relevance_history(root, head, since):
     """Only existing canonical GitHub work writer commits, no new ledger."""
+    # Cache only exact immutable commit histories, never a moving ref.
+    # Historical callers may supply a first-parent expression; resolve it.
+    if not re.fullmatch(r"[a-f0-9]{40}", head):
+        head = subprocess.check_output(
+            ["git", "-C", root, "rev-parse", head], text=True).strip()
+    if not re.fullmatch(r"[a-f0-9]{40}", head):
+        raise ValueError("bundle relevance requires immutable history")
+    return _committed_relevance_history(root, head, since)
+
+
+@lru_cache(maxsize=32)
+def _committed_relevance_history(root, head, since):
     path = "data/production/pre_ai/progressive_pass2_work.json"
     def git(*args):
         return subprocess.check_output(["git", "-C", root, *args], text=True)

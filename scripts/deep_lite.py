@@ -1013,7 +1013,8 @@ def _current_projection_source(source_work, generation):
 
 
 @read_only_git_snapshot
-def accepted_current_index(source_work=None, current_state=None, at=None, *, current_generation=None):
+def accepted_current_index(source_work=None, current_state=None, at=None, *, current_generation=None,
+                           _only_appids=None):
     """Select exact current or proved already-accepted semantic equivalents.
 
     This is a read-only consumer, not a work producer or an ingest authority.
@@ -1068,10 +1069,22 @@ def accepted_current_index(source_work=None, current_state=None, at=None, *, cur
             # requires independent continuity and original non-profile proof.
             publication_appids.update(set(drift) & set(source_work.get("analysis_bundle_members") or {}))
             sale_projection = (inputs, relations)
+    # For the private V3 projection, only these exact AppIDs can be used.
+    # Keep the original full generation/sale context and known work IDs;
+    # reject unrelated candidates before Dossier reads, not after scoring.
+    only = None if _only_appids is None else {str(a) for a in _only_appids}
+    if only is not None:
+        publication_work_ids = {
+            entry["work_id"] for entry in (current_state.get("entries") or {}).values()
+            if isinstance(entry, dict) and isinstance(entry.get("work_id"), str)
+            and str(entry.get("appid")) in only}
+        publication_appids &= only
     kwargs = {"publication_work_ids": publication_work_ids}
     if publication_appids:
         kwargs["publication_appids"] = publication_appids
     items.extend(_current_v3_backfill(source_work, known_ids, at, **kwargs))
+    if only is not None:
+        items = [item for item in items if str(item.get("appid")) in only]
     return _accepted_matches(source_work, items, current_state, at, cfg, sale_projection=sale_projection)
 
 

@@ -123,7 +123,7 @@ class CanonicalV3Tests(unittest.TestCase):
             with v3._read_only_git_scope():
                 optimized = [self.inspect(), self.inspect()]
             after = launched.call_count
-            self.assertTrue(any("--batch" in call.args[0] for call in launched.call_args_list))
+            self.assertTrue(any("--batch-command" in call.args[0] for call in launched.call_args_list))
         self.assertEqual(optimized, baseline)
         self.assertLess(after, before)
         print("V3_GIT_BATCH_EQUIVALENCE_OK", "before", before, "after", after)
@@ -205,6 +205,72 @@ class CanonicalV3Tests(unittest.TestCase):
             self.assertEqual(lite.build_work(source, accepted, expired)["items"], [])
             self.assertEqual(lite.accepted_current_index(source, accepted, expired, current_generation=gen), {})
             self.assertEqual(accepted, preserved)
+
+    def test_immutable_manifest_decode_reused_by_exact_bytes_only(self):
+        first = git(self.root, "rev-parse", "HEAD")
+        git(self.root, "commit", "--allow-empty", "-qm", "Same manifest bytes")
+        second = git(self.root, "rev-parse", "HEAD")
+        expected = v3._current_manifest(self.root, source_commit=first)
+        with patch.object(v3, "_decode_manifest", wraps=v3._decode_manifest) as decode:
+            with v3._read_only_git_scope():
+                self.assertEqual(v3._current_manifest(
+                    self.root, source_commit=first, _reuse_immutable=True), expected)
+                self.assertEqual(v3._current_manifest(
+                    self.root, source_commit=second, _reuse_immutable=True), expected)
+                self.assertEqual(decode.call_count, 1)
+                self.assertEqual(len(v3._read_session(self.root).manifest_objects), 1)
+                # Default/public calls cannot modify the shared private input.
+                public, _ = v3._current_manifest(self.root, source_commit=second)
+                public["items"].clear()
+                self.assertEqual(v3._current_manifest(
+                    self.root, source_commit=second, _reuse_immutable=True), expected)
+                self.assertEqual(decode.call_count, 2)
+                # Mutable checkout bytes must be decoded on every read.
+                for ttl in (21, 22):
+                    write_json(self.root, v3.MANIFEST,
+                               {**self.manifest, "ttl_days": ttl})
+                    self.assertEqual(v3._current_manifest(self.root)[0]["ttl_days"], ttl)
+                self.assertEqual(decode.call_count, 4)
+            with v3._read_only_git_scope():
+                self.assertEqual(v3._current_manifest(
+                    self.root, source_commit=second, _reuse_immutable=True), expected)
+                self.assertEqual(decode.call_count, 5)
+
+    def test_archived_count_reuses_only_exact_unchanged_writer_pair(self):
+        import site_v3_statistics as stats
+        self.ingest_commit()
+        record = self.committed_record()
+        # Real temporary Git writer commit has fixture author; explicitly bind
+        # that identity only in this test, then compare the census witness.
+        with patch.object(stats, "WRITER_EMAIL", "fixture@example.com"), \
+             patch.object(stats, "WRITER_SUBJECT", git(self.root, "log", "-1", "--format=%s")):
+            introductions = stats._writer_introductions(self.root)
+        with v3._read_only_git_scope():
+            reused = stats._archived_writer_receipt(record, self.root, introductions,
+                expected_appid=APPID, now=NOW+timedelta(seconds=1))
+            self.assertEqual(reused["receipt"], self.inspect()["receipt"])
+            self.assertIsNone(stats._archived_writer_receipt(record, self.root, {},
+                expected_appid=APPID, now=NOW+timedelta(seconds=1)))
+            with self.assertRaisesRegex(ValueError, "expired"):
+                stats._archived_writer_receipt(record, self.root, introductions,
+                    expected_appid=APPID, now=NOW+timedelta(days=21))
+            receipt_path = self.root / v3.RECEIPTS / Path(record["path"]).name
+            before = receipt_path.read_bytes()
+            receipt_path.write_bytes(before+b" ")
+            try:
+                with self.assertRaisesRegex(ValueError, "not exactly Git-committed"):
+                    stats._archived_writer_receipt(record, self.root, introductions,
+                        expected_appid=APPID, now=NOW+timedelta(seconds=1))
+            finally:
+                receipt_path.write_bytes(before)
+        # Committed edits to the archived pair cannot reuse writer authority,
+        # even if they preserve JSON semantics. The full reader is required.
+        receipt_path.write_bytes(before+b" ")
+        git(self.root, "add", ".")
+        git(self.root, "commit", "-qm", "Later receipt rewrite")
+        with v3._read_only_git_scope():
+            self.assertIsNone(stats._archived_writer_receipt(record, self.root,
+                introductions, expected_appid=APPID, now=NOW+timedelta(seconds=1)))
 
     def test_scoped_git_reads_match_exact_normal_acceptance(self):
         self.ingest_commit()

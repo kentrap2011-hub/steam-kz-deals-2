@@ -262,7 +262,7 @@ def publication_entry(index, *, appid, title, current_entry=None):
 
 # Current reconciliation is separate from provisional publication. Cache only
 # immutable Git inputs by exact acceptance commit/batch, never mutable verdicts.
-@lru_cache(maxsize=32)
+@lru_cache(maxsize=96)
 def _acceptance_work(commit):
     work = deep_lite.expand_work(_committed_json(commit + "^", "data/production/pre_ai/deep_lite_work.json"))
     manifest = work.get("manual_manifest_id")
@@ -347,7 +347,7 @@ def _nearby_original_manual_work(commit, path, batch):
     return None
 
 
-@lru_cache(maxsize=32)
+@lru_cache(maxsize=96)
 def _original_manual_work(commit, path):
     from ingest_deep_lite import committed_manual_work
     if not SOURCE.fullmatch(path) or not Path(path).name.startswith("batch_"):
@@ -577,6 +577,26 @@ def _sale_fact(doc, appid, *, observed=None):
     return ("unknown", observed, None)
 
 
+@lru_cache(maxsize=96)
+def _archive_sale_observation(commit):
+    # The log yields exact immutable commits. Fully validate each observation
+    # once, then retain only fields read by _sale_fact. Overlapping historical
+    # receipt replays otherwise decode the same large Store snapshots many times.
+    if not re.fullmatch(r"[a-f0-9]{40}", commit):
+        raise ValueError("sale archive requires immutable commit")
+    doc = _committed_json(commit, STORE_SNAPSHOT_PATH)
+    stamp = _sale_snapshot(doc)
+    fields = ("key", "appid", "discount_percent", "final_kzt", "discount_end_utc",
+              "reason", "observed_discount_percent", "observed_final_kzt")
+    projected = {
+        section: {key: ({k: row[k] for k in fields if k in row}
+                        if isinstance(row, dict) else row)
+                  for key, row in doc[section].items()}
+        for section in ("entries", "inactive_entries")
+    }
+    return stamp, projected
+
+
 @lru_cache(maxsize=2)
 def _sale_archive(head, since):
     commits = _git("log", "--first-parent", "--format=%H", "--since=" + since,
@@ -584,9 +604,7 @@ def _sale_archive(head, since):
     out = []
     for commit in commits:
         try:
-            doc = _committed_json(commit, STORE_SNAPSHOT_PATH)
-            stamp = _sale_snapshot(doc)
-            out.append((stamp, doc))
+            out.append(_archive_sale_observation(commit))
         except (ValueError, KeyError, TypeError, OSError, subprocess.CalledProcessError):
             continue
     return tuple(out)

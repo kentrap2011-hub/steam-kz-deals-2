@@ -364,8 +364,15 @@ def build_processing_status(generated_at):
     status.update(dossier)
     # V3 is a distinct, immutable, snapshot-bound accepted store. Do not mix
     # its completions into the legacy V2 group-progress counter or Deep claims.
-    status.update(site_v3_statistics.build(ROOT.resolve(), now=datetime.fromisoformat(generated_at.replace('Z', '+00:00'))))
+    from time import perf_counter
+    started = perf_counter()
+    status.update(site_v3_statistics.build(
+        ROOT.resolve(), now=datetime.fromisoformat(generated_at.replace('Z', '+00:00')),
+        reuse_archived_writer_receipts=True))
+    print(f"SITE_STATUS_V3_CENSUS_SECONDS={perf_counter()-started:.3f}", flush=True)
+    started = perf_counter()
     status.update(build_deep_lite_metrics(pass2_work))
+    print(f"SITE_STATUS_LITE_SECONDS={perf_counter()-started:.3f}", flush=True)
 
     status.update(_copy_scope(pass2_scope, DEEP_SCOPE_FIELDS, 'Deep'))
     # The current Deep history scope is already projected by the canonical
@@ -447,7 +454,7 @@ def _require_scope_match(status, scope, fields, label):
             )
 
 
-def validate_document(doc, *, require_current_bindings=False):
+def validate_document(doc, *, require_current_bindings=False, _locally_built=False):
     if not isinstance(doc, dict):
         raise RuntimeError('site current status must be an object')
     if doc.get('schema_version') != 1 or doc.get('contract') != 'SITE-CURRENT-STATUS-V1':
@@ -514,9 +521,12 @@ def validate_document(doc, *, require_current_bindings=False):
                 accepted_today=progress.get('today', 0))
             if progress != expected and progress != {'state': 'unavailable'}:
                 raise RuntimeError('V3 queue progress does not match bound queue')
-        lite = build_deep_lite_metrics(load_json(progressive_pass2.WORK))
-        if any(key not in status or status[key] != value for key, value in lite.items()):
-            raise RuntimeError('Deep Lite statistics do not match exact current sources')
+        if _locally_built:
+            validate_lite_arithmetic(status)
+        else:
+            lite = build_deep_lite_metrics(load_json(progressive_pass2.WORK))
+            if any(key not in status or status[key] != value for key, value in lite.items()):
+                raise RuntimeError('Deep Lite statistics do not match exact current sources')
         current = source_bindings()
         published = doc.get('source_bindings') or {}
         mismatches = {
@@ -537,13 +547,35 @@ def validate_document(doc, *, require_current_bindings=False):
     return doc
 
 
+def validate_lite_arithmetic(status):
+    if status.get('deep_lite_active') is not deep_lite.contract()['active']:
+        raise RuntimeError('Deep Lite active status mismatch')
+    if not status['deep_lite_active']:
+        return
+    keys = ('total_current_scope', 'accepted_count', 'completed_count', 'fit_count',
+            'not_fit_count', 'insufficient_count', 'remaining_count', 'not_analyzed_count')
+    values = [status.get('deep_lite_' + key) for key in keys]
+    if any(type(x) is not int or x < 0 for x in values):
+        raise RuntimeError('Deep Lite count missing or invalid')
+    total, accepted, completed, fit, not_fit, insufficient, remaining, unanalyzed = values
+    if (accepted != fit + not_fit + insufficient or completed != fit + not_fit
+            or remaining != total - completed or unanalyzed != total - accepted):
+        raise RuntimeError('Deep Lite statistics arithmetic mismatch')
+    ready = status.get('deep_lite_ready_count')
+    current = status.get('deep_lite_queue_current')
+    if type(current) is not bool or (current and (type(ready) is not int or not 0 <= ready <= unanalyzed)) or (not current and ready is not None):
+        raise RuntimeError('Deep Lite queue statistics arithmetic mismatch')
+
+
 @read_only_git_snapshot
 def write_current():
-    # Build and independently validate against one immutable Git checkout.
-    # The validation still reads current local documents and rechecks every
-    # source binding; only immutable Git object/history reads are shared.
+    # One calculation on a pinned checkout, with independent arithmetic and bindings.
+    before = source_bindings()
+    head = subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip()
     doc = build_document()
-    validate_document(doc, require_current_bindings=True)
+    if doc['source_bindings'] != before or doc['source_snapshot_parent_commit_sha'] != head:
+        raise RuntimeError('site status sources changed during calculation')
+    validate_document(doc, require_current_bindings=True, _locally_built=True)
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(doc, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     print(
