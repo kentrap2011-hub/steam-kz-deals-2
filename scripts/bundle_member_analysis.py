@@ -210,6 +210,9 @@ def continuous_bundle_relevance(appid, accepted_at, current, archive, now):
         accepted_at = model.timestamp(accepted_at)
     if accepted_at is None or accepted_at > now:
         return None
+    # Keep the canonical observation intact for same-stamp equality. Expiry
+    # filtering is a current-eligibility check, not a change to history.
+    observed_member = current.get(appid) or {}
     current = live_members(current, now).get(appid)
     if not current:
         return None
@@ -231,9 +234,15 @@ def continuous_bundle_relevance(appid, accepted_at, current, archive, now):
         else:
             snapshots[stamp] = rows
     latest = max(stamp for _, stamp, _ in facts(current) if stamp is not None)
-    if latest in snapshots and snapshots[latest] != facts(current):
+    observed_rows = facts(observed_member)
+    # current_scope emits one common observation boundary. Do not normalize
+    # malformed or mixed-stamp evidence into a seemingly valid observation.
+    if any(not model.canonical_key(key) or stamp != latest
+           for key, stamp, _ in observed_rows):
         return None
-    snapshots[latest] = facts(current)
+    if latest in snapshots and snapshots[latest] != observed_rows:
+        return None
+    snapshots[latest] = observed_rows
     ordered = sorted((stamp, rows) for stamp, rows in snapshots.items() if stamp <= latest)
     anchors = [index for index, (stamp, _) in enumerate(ordered) if stamp <= accepted_at]
     if not anchors:
