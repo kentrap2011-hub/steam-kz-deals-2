@@ -1,0 +1,28 @@
+name: Validate Deep Lite pre-AI interruption recovery
+
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/build-pre-ai-store-snapshot.yml"
+      - ".github/workflows/ingest-deep-lite.yml"
+      - ".github/workflows/validate-deep-lite-pre-ai-recovery.yml"
+      - "scripts/pre_ai_deep_lite_handoff.py"
+      - "scripts/persist_deep_lite.sh"
+      - "scripts/test_deep_lite_pre_ai_recovery.py"
+
+permissions:
+  contents: read
+
+jobs:
+  frozen-dec12-recovery:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Replay exact Dec12 history, real visual conflict, interrupted writer and cold recovery
+        run: python scripts/test_deep_lite_pre_ai_recovery.py

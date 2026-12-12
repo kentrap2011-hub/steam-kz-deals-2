@@ -7,10 +7,13 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import shutil
+import sys
 import tempfile
 import unittest
 
 WRITER = Path(__file__).with_name("persist_deep_lite.sh").resolve()
+HANDOFF = Path(__file__).with_name("pre_ai_deep_lite_handoff.py").resolve()
 FIXTURE = '''import json, sys
 from pathlib import Path
 
@@ -114,8 +117,8 @@ class PersistenceTest(unittest.TestCase):
         )
         script.chmod(0o755)
 
-    def invoke(self, *, check=True):
-        return self.run_cmd(self.worker, "bash", str(WRITER), check=check)
+    def invoke(self, *, check=True, env=None):
+        return self.run_cmd(self.worker, "bash", str(WRITER), check=check, env=env)
 
     def remote(self, path):
         return json.loads(self.git(self.origin, "show", f"main:{path}"))
@@ -159,6 +162,52 @@ class PersistenceTest(unittest.TestCase):
         self.assertIn("without a concurrent main update", result.stdout)
         self.assertEqual(self.counter.read_text(), "1")
         self.assertEqual(self.remote("data/ai_inbox/deep_lite/results/batch.json"), 1)
+
+    def test_published_witness_survives_cancel_and_duplicate_completion(self):
+        base = self.git(self.worker, "rev-parse", "HEAD")
+        self.git(self.worker, "config", "user.email", "steam-kz-bot@users.noreply.github.com")
+        env = dict(os.environ, GITHUB_RUN_ID="12345", GITHUB_RUN_ATTEMPT="2",
+                   UPSTREAM_RUN_ID="12345", UPSTREAM_RUN_ATTEMPT="2", UPSTREAM_HEAD_SHA=base)
+        env.pop("GITHUB_OUTPUT", None)
+        self.put(self.worker, "source.json", "[1,2,9,12]")
+        self.git(self.worker, "add", "source.json")
+        self.git(self.worker, "commit", "-m", "atomic input")
+        self.run_cmd(self.worker, sys.executable, str(HANDOFF), "record", env=env)
+        # A local witness is not durable delivery: verify from a separate clone.
+        self.assertIn("published=false", self.run_cmd(
+            self.other, sys.executable, str(HANDOFF), "published", env=env).stdout)
+        self.git(self.worker, "push", "origin", "HEAD:main")
+        self.git(self.other, "pull", "--ff-only")
+        self.assertIn("published=true", self.run_cmd(
+            self.other, sys.executable, str(HANDOFF), "published", env=env).stdout)
+        wrong = dict(env, UPSTREAM_RUN_ATTEMPT="1")
+        self.assertIn("published=false", self.run_cmd(
+            self.other, sys.executable, str(HANDOFF), "published", env=wrong).stdout)
+        # No inline refresh: independent completion route runs existing writer.
+        self.run_cmd(self.other, "bash", str(WRITER))
+        self.assertEqual(self.remote("data/production/pre_ai/deep_lite_work.json"), [2,9,12])
+        self.assertEqual(self.remote("data/cache/deep_lite_state.json"), [1])
+        before = self.git(self.origin, "rev-parse", "main")
+        self.run_cmd(self.other, "bash", str(WRITER))
+        self.assertEqual(self.git(self.origin, "rev-parse", "main"), before)
+
+    def test_transport_error_after_server_acceptance_does_not_repeat(self):
+        real_git = shutil.which("git")
+        wrapper = self.root / "git"
+        wrapper.write_text(
+            "#!/usr/bin/env python3\n"
+            "import subprocess, sys\n"
+            f"p = subprocess.run([{real_git!r}, *sys.argv[1:]])\n"
+            "if p.returncode == 0 and sys.argv[-3:] == ['push','origin','HEAD:refs/heads/main']:\n"
+            "    raise SystemExit(1)\n"
+            "raise SystemExit(p.returncode)\n"
+        )
+        wrapper.chmod(0o755)
+        result = self.invoke(env=dict(os.environ, PATH=str(self.root) + os.pathsep + os.environ["PATH"]))
+        self.assertIn("transaction confirmed on remote", result.stdout)
+        self.assertEqual(self.remote("data/cache/deep_lite_state.json"), [1])
+        self.assertEqual(self.remote("data/cache/deep_lite_ingest_report.json"),
+                         {"accepted": [1], "duplicate": []})
 
 
 if __name__ == "__main__":
