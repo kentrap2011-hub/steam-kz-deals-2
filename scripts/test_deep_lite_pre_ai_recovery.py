@@ -42,7 +42,7 @@ def ids(doc):
 
 
 def run():
-    assert git(ROOT, "rev-parse", VISUAL + "^1") == BASE
+    subprocess.run(["git", "-C", str(ROOT), "merge-base", "--is-ancestor", BASE, VISUAL], check=True)
     assert git(ROOT, "diff", "--name-only", BASE, VISUAL).splitlines() == [
         "data/production/visual/current.json"]
     original = json.loads(git(ROOT, "show", RECOVERED + ":" + WORK))
@@ -74,9 +74,14 @@ def run():
         hook = first / ".git/hooks/pre-push"
         hook.write_text(
             "#!/bin/sh\nset -eu\n"
-            f"git -C {shlex.quote(str(origin))} update-ref refs/heads/main {VISUAL} {BASE}\n",
+            # A linked worktree's hook inherits GIT_DIR; clear local Git variables.
+            "unset $(git rev-parse --local-env-vars)\n"
+            f"git -C {shlex.quote(str(origin))} update-ref refs/heads/main {VISUAL} {BASE}\n"
+            f'test "$(git -C {shlex.quote(str(origin))} rev-parse main)" = {VISUAL}\n'
+            "echo FROZEN_VISUAL_COMMIT_ADVANCED >&2\n",
             encoding="utf-8")
         hook.chmod(0o755)
+        git(first, "config", "core.hooksPath", str(hook.parent))
         # Kill the original job at the observed retry boundary after its real
         # first candidate and exact non-fast-forward visual-only race.
         start = time.monotonic()
@@ -99,6 +104,7 @@ def run():
                 os.killpg(p.pid, signal.SIGKILL)
                 p.wait()
         assert cancelled and rc != 0
+        assert any("FROZEN_VISUAL_COMMIT_ADVANCED" in line for line in lines), lines[-20:]
         assert any('"prepared": 12' in line for line in lines), lines[-20:]
         assert git(origin, "rev-parse", "main") == VISUAL
         print("FROZEN_CANCELLED_FIRST_ATTEMPT_SECONDS", round(time.monotonic() - start, 2), flush=True)
