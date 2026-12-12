@@ -1,9 +1,9 @@
-# ЧАТ 1 — восстановление передачи игр из наборов Dossier → Deep Lite
+# ЧАТ 2 — восстановление передачи игр из наборов Dossier → Deep Lite
 
 Task ID: deep-lite-bundle-member-identity-handoff-fix-01
 Repository: kentrap2011-hub/steam-kz-deals-2
 Base branch / source of truth: main
-Assigned worker: НОВЫЙ физический ЧАТ 1.
+Assigned worker: НОВЫЙ физический ЧАТ 2.
 Mode: bounded RECON + IMPLEMENT; one source PR.
 Owner approval: 2026-12-12 «Назначаем» directly responding to the Director's single proposal to diagnose and fix missing bundle-member handoff, check the entire affected scope and restore eligible games without repeating Dossier. Ordinary conditional source acceptance by Director is authorized; no live production or semantic/recovery authorization.
 
