@@ -720,6 +720,7 @@ def _accepted_matches(source, items, current_state, at, cfg, *, holds=None, veri
             continue
         relation = None
         binding = None
+        ordinary_baseline = False
         if not is_private:
             inputs = sale_inputs()
             anchor = prior_episode_anchor(prior, inputs)
@@ -730,6 +731,7 @@ def _accepted_matches(source, items, current_state, at, cfg, *, holds=None, veri
                 # Private history alone cannot establish an original ordinary
                 # App episode. A later genuine ordinary binding can do so.
                 relation = {"relation": "unknown", "reason": "original_private_app_sale_unproved"}
+                ordinary_baseline = True
             if repeat_required(private=False, profile_changed=changed, relation=relation["relation"]):
                 # Never fall back to an older assessment on profile reversion.
                 out.pop(work_id, None)
@@ -758,7 +760,8 @@ def _accepted_matches(source, items, current_state, at, cfg, *, holds=None, veri
             if (old_match and old_match[0] == prior and relation["relation"] == "same"
                     and not proof.get("original_private_bundle") and not prior.get("reserved_history_acceptance")):
                 continue
-            binding = bind_current_episode(prior, inputs, relation, exact_profile=not changed)
+            binding = bind_current_episode(prior, inputs, relation, exact_profile=not changed,
+                                           **({"ordinary_baseline": True} if ordinary_baseline else {}))
         try:
             if item.get("historical_dossier_evidence"):
                 exact_dossier(item, at=at, historical=True)
