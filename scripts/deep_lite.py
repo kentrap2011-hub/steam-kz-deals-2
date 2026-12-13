@@ -681,7 +681,15 @@ def _accepted_matches(source, items, current_state, at, cfg, *, holds=None, veri
         # The existing exact or positively protected latest result is already
         # proved. Keep its original anchor treatment and receipt unchanged.
         if old_match and old_match[0] == prior and not prior.get("reserved_history_acceptance"):
-            continue
+            if is_private:
+                # Private analysis does not pin an ordinary App sale.
+                out[work_id] = (prior, {k: v for k, v in old_match[1].items()
+                                       if k != "sale_episode_binding"})
+                continue
+            if not changed:
+                continue
+            # Reprove historical origin before interpreting a changed-profile
+            # result as an ordinary sale assessment after role transition.
         if not history_loaded:
             context = current_reuse_context()
             history_loaded = True
@@ -700,12 +708,15 @@ def _accepted_matches(source, items, current_state, at, cfg, *, holds=None, veri
                      "current_authorization_id": current["authorization_id"],
                      "dossier_content_sha256": prior["dossier_content_sha256"],
                      "original_dossier_path": prior["dossier_path"],
+                     "original_semantic_generation_id": marker["original_semantic_generation_id"],
                      "original_private_bundle": marker["original_private_bundle"],
                      "accepted_at_utc": prior["accepted_at_utc"]}
         else:
             proof = compatible_current_evidence(prior, current, source, context,
                                                 sale_source=item, historical_reuse=True)
         if proof is None:
+            if old_match and (old_match[0] != prior or prior.get("reserved_history_acceptance")):
+                out.pop(work_id, None)
             continue
         relation = None
         binding = None
@@ -744,7 +755,8 @@ def _accepted_matches(source, items, current_state, at, cfg, *, holds=None, veri
                     if refreshes is not None:
                         refreshes[work_id] = prior["item_id"]
                 continue
-            if old_match and old_match[0] == prior:
+            if (old_match and old_match[0] == prior and relation["relation"] == "same"
+                    and not proof.get("original_private_bundle") and not prior.get("reserved_history_acceptance")):
                 continue
             binding = bind_current_episode(prior, inputs, relation, exact_profile=not changed)
         try:
