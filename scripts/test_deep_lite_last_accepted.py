@@ -981,7 +981,9 @@ class SaleEpisode(unittest.TestCase):
                 subprocess.run(["git", "-C", str(root), "worktree", "add",
                                 "--detach", str(frozen), pin], check=True)
                 try:
-                    for rel in ("scripts/deep_lite_last_accepted.py",
+                    # The receipt reader calls helpers introduced in deep_lite;
+                    # keep the frozen policy and original receipt bytes intact.
+                    for rel in ("scripts/deep_lite.py", "scripts/deep_lite_last_accepted.py",
                                 "scripts/test_deep_lite_last_accepted.py",
                                 "scripts/bundle_member_analysis.py"):
                         shutil.copyfile(root / rel, frozen / rel)
