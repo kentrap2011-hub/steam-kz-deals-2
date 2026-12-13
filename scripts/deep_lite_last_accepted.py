@@ -1188,9 +1188,26 @@ def _verify_inflight_acceptance(commit, entry, original_work, original, current_
         if len(historical_items) != 1 or not profile_only_input(
                 original, candidate, original_work, old_source, historical_items[0]):
             return False
-    elif not profile_only_input(original, candidate, original_work, old_source,
-                                current_source, verify_current_source=False):
-        return False
+    else:
+        # Backfill-only work was absent from the parent primary queue. The
+        # exact historical Dossier receipt can reproduce both authorizations
+        # without borrowing a compatibility binding from today's Dossier.
+        try:
+            import progressive_pass2
+            parent = _git("rev-parse", commit + "^").decode().strip()
+            binding = _original_dossier_binding(
+                parent, original["dossier_path"], original["dossier_content_sha256"],
+                original["appid"], original["title"], accepted.isoformat(),
+                historical=deep_lite.historical_dossier_authorized(original_work, original),
+                historical_ref=parent)
+            historical_source = {"work_mode": "normal_first_pass",
+                                 "dossier_compatibility_binding": binding,
+                                 "score_evidence_contract": progressive_pass2.SCORE_EVIDENCE_CONTRACT}
+        except (ValueError, KeyError, TypeError, OSError, subprocess.CalledProcessError):
+            historical_source = current_source
+        if not profile_only_input(original, candidate, original_work, old_source,
+                                  historical_source, verify_current_source=False):
+            return False
     if bundle:
         # Positive bundle continuity is independently re-proved at the actual
         # acceptance parent, never interpreted as an App sale observation.
