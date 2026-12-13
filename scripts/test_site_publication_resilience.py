@@ -432,5 +432,91 @@ class SingleProjectionTests(unittest.TestCase):
                 status.validate_lite_arithmetic(row)
 
 
+class UniqueGameStatisticsTests(unittest.TestCase):
+    def test_frozen_real_identity_census(self):
+        import json
+        import subprocess
+        from datetime import datetime
+        from build_site_status import _unique_game_scope
+        from bundle_member_analysis import live_members
+        base = '16cc134913c8eb97f940a1ed5e34b1f8dbc493e9'
+        def read(path):
+            return subprocess.check_output(['git', 'show', base + ':' + path], text=True)
+        prefix = 'data/production/pre_ai/'
+        queue = [json.loads(line) for line in read(prefix + 'chatgpt_taste_queue.jsonl').splitlines() if line]
+        work = json.loads(read(prefix + 'progressive_pass2_work.json'))
+        dossier = json.loads(read(prefix + 'taste_steam_review_dossier_work.json'))
+        live = live_members(work['analysis_bundle_members'], datetime.fromisoformat('2026-12-12T21:17:56+00:00'))
+        scope, direct, unresolved, excluded = _unique_game_scope(
+            {row['family_id']: row for row in queue}, live)
+        self.assertEqual((len(scope), len(direct), len(live), unresolved, excluded),
+                         (1149, 596, 824, 12, 0))
+        daily = set(dossier['ordered_appids'])
+        self.assertEqual(len(daily), 1175)
+        self.assertFalse(scope - daily)
+        self.assertEqual(daily - scope, set('2500 11200 40950 40980 223470 401680 425210 707030 824270 1057180 1136160 1200230 1295220 1329540 1359980 1394960 1506620 1689190 2479290 2688780 2731330 2881660 3017330 3126530 3163790 5034850'.split()))
+        # Same actual frozen producer observation, later read clock. All
+        # 1516 routes have the same timestamp; the existing 18h freshness
+        # policy, not a new exclusion, removes private work at this point.
+        observations = [route['observed_at_utc'] for member in work['analysis_bundle_members'].values()
+                        for route in member['offer_observations'].values()]
+        self.assertEqual(len(observations), 1516)
+        self.assertEqual(set(observations), {'2026-12-12T10:37:05.194067+00:00'})
+        stale_live = live_members(work['analysis_bundle_members'], datetime.fromisoformat('2026-12-13T05:56:21+00:00'))
+        self.assertEqual(stale_live, {})
+        self.assertEqual(_unique_game_scope({r['family_id']: r for r in queue}, stale_live)[0],
+                         scope - (set(live) - {t[0] for t in direct.values()}))
+        self.assertEqual(len(_unique_game_scope({r['family_id']: r for r in queue}, stale_live)[0]), 596)
+
+        # Always replay the exact source parent recorded by the historical
+        # status. The PR checkout may contain generated or refreshed files,
+        # or a different history head. Never skip the numerator regression
+        # on that account. Overlay only the candidate status projection;
+        # everything else (including original receipt history) stays pinned.
+        import os
+        import shutil
+        import build_site_status as status
+        frozen_status = json.loads(read('data/production/site/current_status.json'))
+        expected = frozen_status['source_bindings']
+        pin = frozen_status['source_snapshot_parent_commit_sha']
+        self.assertEqual(pin, '8f10a420b158d4d3ed066440a7f8fbaebf88950e')
+        program = r'''
+import json
+import subprocess
+import sys
+from datetime import datetime
+import build_site_status as status
+
+expected = json.load(sys.stdin)
+before = status.source_bindings()
+keys = [k for k in expected if k.startswith(('deep_lite_', 'dossier_v3_', 'progressive_pass2_'))]
+differences = {k: (expected[k], before.get(k)) for k in keys if before.get(k) != expected[k]}
+assert not differences, ('frozen input binding mismatch', differences)
+subprocess.run(['git', 'diff', '--exit-code', 'HEAD', '--', 'data'], check=True)
+work = status.load_json(status.progressive_pass2.WORK)
+metrics = status.build_deep_lite_metrics(work, at=datetime.fromisoformat('2026-12-12T21:17:56+00:00'))
+status.validate_lite_arithmetic(metrics)
+game = metrics['deep_lite_game_statistics']
+assert game['state'] == 'available', game
+assert game['total_current_scope'] == 1149, game
+assert game['unresolved_offer_count'] == 12, game
+legacy_keys = ('total_current_scope', 'fit_count', 'not_fit_count', 'completed_count', 'remaining_count')
+legacy = tuple(metrics['deep_lite_'+k] for k in legacy_keys)
+assert legacy == (1166, 693, 22, 715, 451), (legacy, game)
+assert before == status.source_bindings(), 'projection changed source bindings'
+subprocess.run(['git', 'diff', '--exit-code', 'HEAD', '--', 'data'], check=True)
+print('FROZEN_UNIQUE_GAME_STATISTICS=' + json.dumps(game, sort_keys=True), flush=True)
+'''
+        with tempfile.TemporaryDirectory() as tmp:
+            checkout = Path(tmp) / 'frozen'
+            subprocess.run(['git', 'worktree', 'add', '--detach', str(checkout), pin], check=True)
+            try:
+                shutil.copyfile(Path(status.__file__), checkout / 'scripts/build_site_status.py')
+                subprocess.run(['python', '-c', program], cwd=checkout, input=json.dumps(expected),
+                               text=True, check=True, env={**os.environ, 'PYTHONPATH': 'scripts'})
+            finally:
+                subprocess.run(['git', 'worktree', 'remove', '--force', str(checkout)], check=True)
+
+
 if __name__ == '__main__':
     unittest.main()

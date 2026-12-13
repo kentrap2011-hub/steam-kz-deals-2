@@ -323,6 +323,17 @@ async function browserRun(mode,w,h,port){
       deep_lite_ready_count:12,deep_lite_last_intake_rejected_count:2,deep_lite_sale_protected_count:3,
       deep_lite_sale_unknown_count:0,deep_lite_provisional_fit_count:4,deep_lite_provisional_not_fit_count:1,
       deep_lite_last_write_at_utc:'2026-12-11T08:00:00Z',deep_lite_queue_current:true};
+    // The baseline consumes offer-level fields; the candidate consumes exact
+    // AppID fields. Keep both representations to compare layouts, but make
+    // candidate legacy values intentionally different to prove no fallback.
+    liteFixture.deep_lite_game_statistics={state:'available',total_current_scope:100,
+      accepted_count:47,completed_count:40,fit_count:25,not_fit_count:15,
+      insufficient_count:7,remaining_count:60,not_analyzed_count:53,
+      ready_count:12,sale_protected_count:3,sale_unknown_count:0,
+      provisional_fit_count:4,provisional_not_fit_count:1,
+      last_write_at_utc:'2026-12-11T08:00:00Z',queue_current:true,unresolved_offer_count:2};
+    if(mode==='after')liteFixture.deep_lite_total_current_scope=103;
+    const patchGame=patch=>({...liteFixture,deep_lite_game_statistics:{...liteFixture.deep_lite_game_statistics,...patch}});
     const setStats=async value=>evaluate("siteStatus={processing_status:"+JSON.stringify(value)+"};renderStatisticsView()");
     await evaluate("globalThis.__previousStatisticsStatus=siteStatus");
     await setStats(liteFixture);
@@ -348,18 +359,22 @@ async function browserRun(mode,w,h,port){
       assert.equal(d.fields.deep_lite_last_intake_rejected_count,'2');assert.equal(d.fields.deep_lite_sale_unknown_count,'0');
       assert(d.write?.includes('Последняя запись:')&&d.note?.includes('подтверждённой скидки'));
       assert(!d.overflow&&d.paired);
-      await setStats({...liteFixture,deep_lite_fit_count:null});d=await readLite();
+      await setStats(patchGame({fit_count:null}));d=await readLite();
       assert.deepEqual(d.segments.map(x=>x.key),['dossier-tone-deep_lite_completed_count','dossier-tone-deep_lite_remaining_count']);
       assert.equal(d.fields.deep_lite_fit_count,'—');assert(!d.overflow);
-      await setStats({...liteFixture,deep_lite_remaining_count:61});d=await readLite();
+      await setStats(patchGame({remaining_count:61}));d=await readLite();
       assert.equal(d.segments.length,0);assert.deepEqual(d.values,[['40','—'],['61','—']]);assert(!d.overflow);
-      await setStats({...liteFixture,deep_lite_total_current_scope:0,deep_lite_completed_count:0,
-        deep_lite_fit_count:0,deep_lite_not_fit_count:0,deep_lite_insufficient_count:0,deep_lite_remaining_count:0});
+      await setStats(patchGame({total_current_scope:0,accepted_count:0,completed_count:0,
+        fit_count:0,not_fit_count:0,insufficient_count:0,remaining_count:0,not_analyzed_count:0,
+        ready_count:0,sale_protected_count:0,sale_unknown_count:0,provisional_fit_count:0,provisional_not_fit_count:0}));
       d=await readLite();assert.equal(d.total,'0');assert.equal(d.segments.length,0);
       assert.deepEqual(d.values,[['0','—'],['0','—']]);assert(!d.overflow);
-      await setStats({deep_lite_active:true,dossier_v3_observability:'available',dossier_v3_queue_progress:liteFixture.dossier_v3_queue_progress});
+      await setStats(patchGame({state:'unavailable',reason:'conflicting_game_acceptance'}));
       d=await readLite();assert.equal(d.total,'—');assert.equal(d.segments.length,0);
-      assert.deepEqual(d.values,[['—','—'],['—','—']]);assert.equal(d.write,null);assert(d.note.includes('не опубликована'));assert(!d.overflow);
+      assert.deepEqual(d.values,[['—','—'],['—','—']]);assert.equal(d.write,null);
+      await setStats({...liteFixture,deep_lite_game_statistics:null});
+      d=await readLite();assert.equal(d.total,'—');assert.equal(d.segments.length,0);
+      assert.deepEqual(d.values,[['—','—'],['—','—']]);assert.equal(d.write,null);assert(d.note.includes('недоступна'));assert(!d.overflow);
       await screenshot('statistics-lite-unavailable');
       assert.equal(await evaluate("document.querySelector('.statistics-stage-dossier').outerHTML"),fixtureDossier);
       console.log('DEEP_LITE_STATISTICS_LAYOUT_OK',w);
@@ -710,12 +725,56 @@ async function browserRun(mode,w,h,port){
       assert.deepEqual(after.identity,expected,'Unexpected change to published identity '+w);
       assert.deepEqual(after.otherStatistics,before.otherStatistics,'Unrelated statistics changed '+w);
       assert.equal(after.dossierWrite,before.dossierWrite,'Dossier last write changed '+w);
-      assert.deepEqual(after.liteMetrics,before.liteMetrics,'Deep Lite source values or freshness changed '+w);
-      assert.equal(after.fixtureDossier,before.fixtureDossier,'Dossier fixture markup changed '+w);
-      if(priorProjection)assert.equal(after.dossierMarkup,before.dossierMarkup,'Actual Dossier markup changed '+w);
+      // This task intentionally changes the unit, not the producer bytes.
+      // Independently verify the old offer projection and the exact AppID
+      // projection against their respective source fields. An old snapshot
+      // must be shown as unavailable, never as a game count.
+      if(frozen?.deep_lite_active===true){
+        const number=n=>Number.isSafeInteger(n)&&n>=0?n.toLocaleString('ru-RU'):'—';
+        const game=frozen.deep_lite_game_statistics;
+        const available=game?.state==='available'&&Number.isSafeInteger(game.total_current_scope)&&game.total_current_scope>=0;
+        assert(before.liteMetrics&&after.liteMetrics,'Deep Lite stage missing '+w);
+        assert.equal(before.liteMetrics.total,number(frozen.deep_lite_total_current_scope));
+        const required=['completed_count','fit_count','not_fit_count','insufficient_count','remaining_count','ready_count'];
+        for(const key of required){
+          assert.equal(before.liteMetrics.rows['deep_lite_'+key],number(frozen['deep_lite_'+key]),'Baseline '+key);
+          assert.equal(after.liteMetrics.rows['deep_lite_'+key],number(available?game[key]:null),'Exact game '+key);
+        }
+        assert.equal(after.liteMetrics.total,number(available?game.total_current_scope:null));
+        for(const [key,value] of Object.entries(after.liteMetrics.rows)){
+          if(key==='deep_lite_last_intake_rejected_count')assert.equal(value,number(frozen[key]));
+          else assert.equal(value,number(available?game[key.slice('deep_lite_'.length)]:null),'Exact game row '+key);
+        }
+        assert.equal(after.liteMetrics.rows.deep_lite_last_intake_rejected_count,number(frozen.deep_lite_last_intake_rejected_count));
+        if(available){
+          assert.equal(after.liteMetrics.write,'Последняя запись: '+ui.formatLastWriteAt(game.last_write_at_utc));
+          assert(after.liteMetrics.note?.includes('Повторные AppID считаются один раз.'));
+          for(const key of ['sale_protected_count','sale_unknown_count','provisional_fit_count','provisional_not_fit_count']){
+            if(Number.isSafeInteger(game[key]))assert.equal(after.liteMetrics.rows['deep_lite_'+key],number(game[key]));
+          }
+        }else{
+          assert.equal(after.liteMetrics.write,null);
+          assert(after.liteMetrics.note?.includes('недоступна'));
+        }
+      }else assert.deepEqual(after.liteMetrics,before.liteMetrics,'Unexpected Deep Lite stage change '+w);
+      // Only the registered daily-cohort label may change. Compare all
+      // remaining markup byte for byte, including counts, widths, percentages
+      // and last-write metadata; also require the new label explicitly.
+      const oldLabel='<span>Общее количество игр</span>';
+      const newLabel='<span>Уникальных игр в дневном списке</span>';
+      const expectedDossier=markup=>markup?.replace(oldLabel,newLabel)??null;
+      assert(after.fixtureDossier.includes(newLabel),'Daily unique-game label missing '+w);
+      assert.equal(after.fixtureDossier,expectedDossier(before.fixtureDossier),'Dossier fixture markup changed '+w);
+      if(priorProjection){
+        assert(after.dossierMarkup.includes(newLabel),'Actual daily unique-game label missing '+w);
+        assert.equal(after.dossierMarkup,expectedDossier(before.dossierMarkup),'Actual Dossier markup changed '+w);
+      }
       // The authorized Deep Lite layout changes text ordering and adds percentages.
-      if(!after.liteMetrics&&(!after.newDossier||priorProjection))assert.equal(after.statistics,before.statistics,'Statistics values changed '+w);
-      evidence.push({viewport:[w,h],title:after.identity.title,identicalProducerFields:true,identicalOtherStatistics:true,dossierProgressValidated:after.newDossier,identicalStatistics:after.statistics===before.statistics,beforeImageLoaded:before.imageLoaded,afterImageLoaded:after.imageLoaded});
+      if(!after.liteMetrics&&(!after.newDossier||priorProjection)){
+        const expectedText=after.newDossier?before.statistics.replace('Общее количество игр','Уникальных игр в дневном списке'):before.statistics;
+        assert.equal(after.statistics,expectedText,'Statistics values changed '+w);
+      }
+      evidence.push({viewport:[w,h],title:after.identity.title,identicalProducerFields:true,identicalOtherStatistics:true,deepLiteUnitProjectionValidated:true,dossierProgressValidated:after.newDossier,identicalStatistics:after.statistics===before.statistics,beforeImageLoaded:before.imageLoaded,afterImageLoaded:after.imageLoaded});
     }
     fs.writeFileSync(path.join(out,'verification.json'),JSON.stringify({baselineSource:base,actualPayloadItems:payload.items.length,actualStatusAvailable:!!status,checks:evidence},null,2));
     console.log('PASS actual Chromium mobile and desktop, same canonical snapshot, navigation, actions, statistics, wishlist');
