@@ -248,8 +248,10 @@ async function browserRun(mode,w,h,port){
     }else{
       await evaluate("document.querySelector('.tab[data-tab=feed]')?.click()");
     }
-    await poll(()=>evaluate("!!document.querySelector('#gameCard:not(.hidden)')&&!!document.getElementById('title').textContent"),mode+' real feed '+w);
-    const identity=await evaluate("Object.fromEntries(['title','price','oldPrice','discount','histPrice','position','decision','summary','whyFit','risks','cautions'].map(id=>[id,document.getElementById(id).textContent]))");
+    // Observe the complete rendered identity atomically. During asynchronous
+    // startup the title can become visible before all price decorators settle.
+    // Missing price remains a failure (bounded poll and original assertion).
+    const identity=await poll(()=>evaluate("(()=>{if(!document.querySelector('#gameCard:not(.hidden)'))return null;const identity=Object.fromEntries(['title','price','oldPrice','discount','histPrice','position','decision','summary','whyFit','risks','cautions'].map(id=>[id,document.getElementById(id).textContent]));return identity.title.trim()&&identity.price.trim()?identity:null})()"),mode+' real feed title and price '+w);
     assert(identity.title&&identity.price);
     await poll(()=>evaluate("!document.getElementById('shot').getAttribute('src')||document.getElementById('shot').complete"),'gallery load',10000).catch(()=>{});
     const imageLoaded=await evaluate("document.getElementById('shot').naturalWidth>0");
