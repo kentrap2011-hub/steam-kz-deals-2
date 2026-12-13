@@ -184,10 +184,10 @@
       "contract": "DEEP-LITE-CURRENT-EQUIVALENCE-V1",
       "authorization": "WORKER_TASK_DEEP_LITE_COMPATIBLE_ACCEPTED_REUSE_01.md",
       "supersedes": "strict_exact_profile_dossier_work_and_receipt_unchanged_for_current_read_only_selection_only",
-      "semantic_identity": "exact product/context/fingerprint/Dossier/authorization and original immutable profile; exact current profile or separately proved profile-only derived-ID drift during the same observed sale",
-      "provenance": "original committed writer acceptance, original committed batch and manifest, acceptance-time work and original calibration, original row and current valid Dossier",
+      "semantic_identity": "exact product and compatible model/semantic context; verify original immutable profile, Dossier and authorization; current read-only retention governed by refresh_policy, not current input hash equality",
+      "provenance": "original committed writer acceptance, original committed batch and manifest, acceptance-time work and original calibration, original row and original accepted Dossier proof",
       "reuse": "definitive only; original points, acceptance, order, identity and receipts immutable; current proof projected separately",
-      "selection": "shared GitHub-owned work exclusion, current anchors and publication; invalid same-item collision blocked, no reissue",
+      "selection": "shared GitHub-owned work exclusion, current anchors and publication; invalid same-item collision blocked; genuine required ordinary repeat with an occupied legacy item ID derives a new immutable ID from the last accepted predecessor",
       "transport": "exact new-submission and original receipt validation; limited separately proved same-sale original-pin intake under sale_episode_policy",
       "invalidation": "incompatible model/semantic contract or absent/invalid/ambiguous original acceptance proof remains non-current; profile, Dossier and derived work drift follow refresh_policy for read-only selection, never modify original intake identity",
       "no_new_state_scheduler_attempt_or_scoring": true
@@ -207,7 +207,7 @@
     "owner": "github_control_plane",
     "scope": "exact typed current eligible multi-game V3 offer members, including alternatives; analysis-only App identity when absent from ordinary scope",
     "ordering": "bundle-member group first; preserve existing order within group and immutable reserved assignments",
-    "freshness": "Owner approved relevance while at least one proven qualifying current offer remains. Separate positive continuity from committed validated bundle-scope snapshots, preserving exact non-profile proof; absence, unknown expiry or observation gaps do not prove an App sale or new episode. Retired exact reserved private work may be retained historically after original receipt/profile/Dossier verification. In-flight original private work with profile-only drift may be accepted using separate positive bundle relevance from issuance through acceptance, with exact original authorization and no synthetic App sale. Source implementation pending full acceptance validation.",
+    "freshness": "Owner approved relevance while at least one proven qualifying current offer remains. Separate positive continuity from committed validated bundle-scope snapshots, preserving exact non-profile proof; absence, unknown expiry or observation gaps do not prove an App sale or new episode. Retired exact reserved private work may be retained historically after original receipt/profile/Dossier verification. In-flight original private work with profile-only drift may be accepted using separate positive bundle relevance from issuance through acceptance, with exact original authorization and no synthetic App sale. For already accepted bundle-only history, refresh_policy supersedes prior continuity requirements: no sale continuity, current profile or current Dossier freshness requirement; exact original receipt and compatible identity remain mandatory. Original transport gates are not relaxed by read-only retention. Source implementation pending full acceptance validation.",
     "standalone": "Never generate independent commercial card/price/rank from private analysis work"
   },
   "refresh_policy": {
@@ -228,7 +228,7 @@
     "commercial_evidence": "existing exact typed App Store snapshots and immutable Git history; selected exact App discount end is the operational episode boundary, not a claim of whole-App absence; bundle relevance remains separate; no additional requests",
     "same_sale": "retain current accepted assessment through profile changes while the latest known selected App discount end has not been reached; a new end observed before the prior end replaces it; missing days and rows do not break continuity",
     "new_sale": "an exact positive App discount with a known future end observed at or after the previous known end opens a new episode even on the same calendar day; no zero-discount observation or minimum gap required; refresh only when profile changed",
-    "unknown": "missing intermediate days or rows are not a boundary; fail closed for absent, stale, conflicting or expired current evidence, missing original end, or an expired known end without a new verified active end; no inference from absence",
+    "unknown": "missing intermediate days or rows are not a boundary; fail closed for NEW sale proof when evidence is absent, stale, conflicting or expired, original end is missing, or a known end expires without a new verified active end; no inference from absence and no invalidation of genuine accepted history on that basis",
     "non_profile": "all original acceptance, exact product, model, semantic contract and original Dossier/authorization checks remain mandatory; current Dossier freshness is not a historical-result invalidator; new ordinary work remains strict",
     "publication": "shared eligibility controls current work, calibration and site current status; identify protected original profile separately from latest profile",
     "transport": "2026-12-10: old-profile partial closure only for pre-reservation legacy recovery. Reserved batches complete under original committed manifest; same-sale eligibility and non-profile gates unchanged; no worker rebinding.",
