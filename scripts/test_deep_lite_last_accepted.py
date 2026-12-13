@@ -1411,6 +1411,54 @@ class SaleEpisode(unittest.TestCase):
                 forged["reserved_history_acceptance"]["issued_at_utc"] = when
                 self.assertFalse(history._verify_reserved_history(commit, forged, work, work["items"][0]))
 
+    def test_private_history_transition_establishes_observed_ordinary_baseline(self):
+        a, b = self.source("a"), self.source("b")
+        work = self.manual(a, "1")
+        path, batch = self.result(work)
+        saved, report = deep_lite.ingest_manual_batch(work, path, batch, starting_state=state(),
+            accepted_at="2026-12-01T01:00:00+00:00")
+        self.assertEqual(len(report["accepted"]), 1)
+        prior = history.latest_definitive(saved)["123"]
+        before = copy.deepcopy(saved)
+        cfg = deep_lite.contract()
+        cfg["refresh_policy"] = {"contract": "DEEP-LITE-REFRESH-POLICY-V1"}
+        first = self.observation(3, end="2026-12-03T12:00:00+00:00")
+        second = self.observation(4, end="2026-12-10T12:00:00+00:00")
+        def proof(e, item, source, context, *, sale_source=None, historical_reuse=False):
+            return {"original_private_bundle": True, "accepted_item_id": e["item_id"]} if historical_reuse else None
+        with patch.object(deep_lite, "contract", return_value=cfg), \
+             patch.object(deep_lite, "exact_dossier", return_value={}), \
+             patch.object(history, "current_reuse_context", return_value=object()), \
+             patch.object(history, "compatible_current_evidence", side_effect=proof), \
+             patch.object(deep_lite, "private_scope_appids", return_value={"123"}) as private:
+            ctx = self.ctx(first)
+            holds = {}
+            matches = deep_lite._accepted_matches(b, b["items"], saved, ctx[2], cfg,
+                holds=holds, sale_projection=(ctx, {}))
+            selected = matches[b["items"][0]["work_id"]][1]
+            self.assertNotIn("sale_episode_binding", selected)
+            self.assertFalse(holds)
+            private.return_value = set()
+            matches = deep_lite._accepted_matches(b, b["items"], saved, ctx[2], cfg,
+                holds=holds, sale_projection=(ctx, {}))
+            selected = matches[b["items"][0]["work_id"]][1]
+            binding = selected["sale_episode_binding"]
+            self.assertTrue(binding["ordinary_baseline_from_observation"])
+            self.assertEqual(binding["protected_since_observed_at_utc"], first["observed_at_utc"])
+            self.assertEqual(binding["accepted_profile_semantic_sha256"], prior["profile_semantic_sha256"])
+            self.assertEqual(selected["current_compatibility"]["sale_episode"]["relation"], "unknown")
+            ctx = self.ctx(first, second, bindings={prior["item_id"]: binding})
+            self.assertEqual(history.classify_sale_episode("123", history.prior_episode_anchor(prior, ctx), ctx)["relation"], "new")
+            self.assertEqual(deep_lite._accepted_matches(b, b["items"], saved, ctx[2], cfg,
+                holds=holds, sale_projection=(ctx, {})), {})
+            # Reentry as private retains original irrespective of the new App episode.
+            private.return_value = {"123"}
+            matches = deep_lite._accepted_matches(b, b["items"], saved, ctx[2], cfg,
+                holds=holds, sale_projection=(ctx, {}))
+            self.assertEqual(matches[b["items"][0]["work_id"]][0], prior)
+            self.assertNotIn("sale_episode_binding", matches[b["items"][0]["work_id"]][1])
+            self.assertEqual(saved, before)
+
     def test_return_to_profile_on_new_sale_uses_distinct_immutable_id(self):
         a, b = self.source("a"), self.source("b")
         saved = state()
