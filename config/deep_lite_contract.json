@@ -126,7 +126,7 @@
       "ordinal scoring",
       "canonical persistence"
     ],
-    "inflight_manifest_policy": "recover pre-submission committed work and validate original anchors; byte-identical profile repins remain valid; profile-content drift requires independently proved original authorization, same sale and unchanged non-profile inputs; preserve original profile and manifest",
+    "inflight_manifest_policy": "recover pre-submission committed work and validate original anchors; byte-identical profile repins remain valid; pre-reservation profile-content drift retains original same-sale/non-profile rules; definitive exact-game reserved history may be accepted under refresh_policy only with original immutable GitHub issuance, original Dossier authorization at issuance, original comparative order and no newer accepted assignment or collision; preserve original profile and manifest",
     "pilot_results_never_seed_production": true,
     "work_serialization": {
       "format": "DEEP-LITE-WORK-V1-shared-reference-anchors",
@@ -188,7 +188,7 @@
       "provenance": "original committed writer acceptance, original committed batch and manifest, acceptance-time work and original calibration, original row and original accepted Dossier proof",
       "reuse": "definitive only; original points, acceptance, order, identity and receipts immutable; current proof projected separately",
       "selection": "shared GitHub-owned work exclusion, current anchors and publication; invalid same-item collision blocked; genuine required ordinary repeat with an occupied legacy item ID derives a new immutable ID from the last accepted predecessor",
-      "transport": "exact new-submission and original receipt validation; limited separately proved same-sale original-pin intake under sale_episode_policy",
+      "transport": "exact new-submission and original receipt validation; limited separately proved same-sale original-pin intake under sale_episode_policy; definitive immutable reserved history under refresh_policy",
       "invalidation": "incompatible model/semantic contract or absent/invalid/ambiguous original acceptance proof remains non-current; profile, Dossier and derived work drift follow refresh_policy for read-only selection, never modify original intake identity",
       "no_new_state_scheduler_attempt_or_scoring": true
     },
@@ -207,7 +207,7 @@
     "owner": "github_control_plane",
     "scope": "exact typed current eligible multi-game V3 offer members, including alternatives; analysis-only App identity when absent from ordinary scope",
     "ordering": "bundle-member group first; preserve existing order within group and immutable reserved assignments",
-    "freshness": "Owner approved relevance while at least one proven qualifying current offer remains. Separate positive continuity from committed validated bundle-scope snapshots, preserving exact non-profile proof; absence, unknown expiry or observation gaps do not prove an App sale or new episode. Retired exact reserved private work may be retained historically after original receipt/profile/Dossier verification. In-flight original private work with profile-only drift may be accepted using separate positive bundle relevance from issuance through acceptance, with exact original authorization and no synthetic App sale. For already accepted bundle-only history, refresh_policy supersedes prior continuity requirements: no sale continuity, current profile or current Dossier freshness requirement; exact original receipt and compatible identity remain mandatory. Original transport gates are not relaxed by read-only retention. Source implementation pending full acceptance validation.",
+    "freshness": "Owner approved relevance while at least one proven qualifying current offer remains. Separate positive continuity from committed validated bundle-scope snapshots, preserving exact non-profile proof; absence, unknown expiry or observation gaps do not prove an App sale or new episode. Retired exact reserved private work may be retained historically after original receipt/profile/Dossier verification. In-flight original private work with profile-only drift may be accepted using separate positive bundle relevance from issuance through acceptance, with exact original authorization and no synthetic App sale. For already accepted bundle-only history, refresh_policy supersedes prior continuity requirements: no sale continuity, current profile or current Dossier freshness requirement; exact original receipt and compatible identity remain mandatory. Original transport and current commercial gates are not relaxed by read-only retention. For exact issued reserved history, refresh_policy replaces the continuity prerequisite only after original assignment, Dossier and authorization are independently re-proved.",
     "standalone": "Never generate independent commercial card/price/rank from private analysis work"
   },
   "refresh_policy": {
@@ -216,6 +216,8 @@
     "ordinary_repeat": "confirmed new distinct App sale AND changed profile semantic content relative to last accepted definitive assessment",
     "bundle_only_repeat": "never when latest genuine definitive exact App assessment exists; no sale continuity requirement",
     "historical_provenance": "original immutable receipt, work, profile, Dossier and ordinal score; no current commercial claims; newly retained changed-profile rows do not seed anchors",
+    "reserved_late_intake": "exact original canonical issuance and create-only submission; validate original exact Dossier and authorization at issuance, even after replacement of mutable OLD/Lean file, preserve ordinal; reject superseded definitive assignment, collisions and unproved origin; no new analyst work or commercial scope",
+    "historical_legacy_dossier": "exact immutable original committed legacy blob and original Lean receipt/assembly chain when mutable current file was replaced/deleted; no fallback to arbitrary historical revisions or missing/corrupt immutable V3 evidence",
     "scope": "existing GitHub-owned current eligible exact game projection; no new analyst duties, scheduler or queue"
   },
   "sale_episode_policy": {
@@ -231,7 +233,7 @@
     "unknown": "missing intermediate days or rows are not a boundary; fail closed for NEW sale proof when evidence is absent, stale, conflicting or expired, original end is missing, or a known end expires without a new verified active end; no inference from absence and no invalidation of genuine accepted history on that basis",
     "non_profile": "all original acceptance, exact product, model, semantic contract and original Dossier/authorization checks remain mandatory; current Dossier freshness is not a historical-result invalidator; new ordinary work remains strict",
     "publication": "shared eligibility controls current work, calibration and site current status; identify protected original profile separately from latest profile",
-    "transport": "2026-12-10: old-profile partial closure only for pre-reservation legacy recovery. Reserved batches complete under original committed manifest; same-sale eligibility and non-profile gates unchanged; no worker rebinding.",
+    "transport": "2026-12-10: old-profile partial closure only for pre-reservation legacy recovery. Reserved batches complete under original committed manifest; exact definitive reserved historical intake is governed by refresh_policy, without claiming current sale continuity; original non-profile and authorization gates unchanged; no worker rebinding.",
     "no_new_queue_scheduler_writer_requests_or_score_formula": true,
     "current_for_sale_seeds_anchors_and_completion": true
   }
