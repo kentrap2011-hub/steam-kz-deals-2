@@ -187,41 +187,76 @@ def _accepted_receipts(head, state_digest):
 
 
 @lru_cache(maxsize=1024)
-def _original_dossier_valid(head, path, digest, appid, title, accepted_at, *, historical=False):
-    """Validate original evidence at its acceptance time, not today's TTL.
+def _original_dossier_binding(head, path, digest, appid, title, accepted_at, *, historical=False, historical_ref=None):
+    """Original accepted evidence, evaluated at the original authorized clock.
 
-    An expired but unchanged, accepted Dossier may age normally. Missing or
-    mutated immutable evidence is not aging and must fail closed. For legacy
-    mutable paths this deliberately does not guess whether replacement is valid.
+    Immutable V3 paths still require today's exact file and receipt. Only the
+    mutable legacy canonical store may use the explicitly proved original pin.
     """
-    try:
-        relative = Path(path)
-        root = ROOT.resolve()
-        local = (root / relative).resolve()
-        if relative.is_absolute() or root not in local.parents or not local.is_file():
-            return False
+    relative = Path(path)
+    root = ROOT.resolve()
+    local = (root / relative).resolve()
+    if relative.is_absolute() or ".." in relative.parts:
+        raise ValueError("unsafe original Dossier path")
+    legacy = relative.as_posix() == f"data/cache/taste_steam_review_dossiers/App_{appid}.json"
+    historical_ref = historical_ref if legacy else None
+    if historical_ref is not None:
+        from taste_steam_review_dossier_strict import historical_legacy_blob
+        _git("merge-base", "--is-ancestor", historical_ref, head)
+        raw = historical_legacy_blob(root, historical_ref, relative)
+    else:
+        if root not in local.parents or not local.is_file() or (root / relative).is_symlink():
+            raise ValueError("original Dossier missing/unsafe")
         raw = local.read_bytes()
         from dossier_v3_canonical import _git_bytes
-        if hashlib.sha256(raw).hexdigest() != digest or _git_bytes(ROOT, head, path) != raw:
-            return False
-        doc = json.loads(raw)
-        if str(doc.get("appid")) != appid or doc.get("title") != title:
-            return False
-        record = {"path": path, "content_sha256": digest, "doc": doc}
-        when = deep_lite.utc(accepted_at)
-        if historical:
-            when = deep_lite.dossier_validation_time(doc, when, historical=True)
-        if doc.get("schema") == "DOSSIER-V3-CANONICAL-V1":
-            from dossier_v3_canonical import inspect_accepted
-            inspect_accepted(record, repo_root=root, now=when,
-                             expected_appid=appid, expected_title=title, stage="deep")
-        else:
-            from taste_steam_review_dossier_strict import inspect_accepted_legacy
-            inspect_accepted_legacy(record, repo_root=root, now=when,
-                                    expected_appid=appid, expected_title=title)
+        if _git_bytes(ROOT, head, path) != raw:
+            raise ValueError("original Dossier not exact committed bytes")
+    if hashlib.sha256(raw).hexdigest() != digest:
+        raise ValueError("original Dossier digest mismatch")
+    doc = json.loads(raw)
+    if str(doc.get("appid")) != appid or doc.get("title") != title:
+        raise ValueError("original Dossier identity mismatch")
+    record = {"path": path, "content_sha256": digest, "doc": doc}
+    when = deep_lite.utc(accepted_at)
+    if historical:
+        when = deep_lite.dossier_validation_time(doc, when, historical=True)
+    if doc.get("schema") == "DOSSIER-V3-CANONICAL-V1":
+        from dossier_v3_canonical import inspect_accepted
+        return inspect_accepted(record, repo_root=root, now=when,
+                                expected_appid=appid, expected_title=title, stage="deep")["binding"]
+    from taste_steam_review_dossier_strict import inspect_accepted_legacy
+    return inspect_accepted_legacy(record, repo_root=root, now=when,
+                                    expected_appid=appid, expected_title=title,
+                                    **({"historical_ref": historical_ref} if historical_ref is not None else {}))
+
+
+def _original_dossier_valid(*args, **kwargs):
+    try:
+        _original_dossier_binding(*args, **kwargs)
         return True
     except (ValueError, KeyError, TypeError, OSError, subprocess.CalledProcessError):
         return False
+
+
+def _original_dossier_pin(receipt, original_work):
+    """The already verified original reservation, or canonical acceptance parent."""
+    if original_work.get("reserved_batch"):
+        return original_work["reserved_batch"]["source_pin"]
+    return _git("rev-parse", receipt + "^").decode().strip()
+
+
+def _accepted_dossier_valid(head, receipt, entry, original_work, original):
+    historical = deep_lite.historical_dossier_authorized(original_work, original)
+    marker = entry.get("reserved_history_acceptance") or {}
+    when = marker.get("issued_at_utc", entry["accepted_at_utc"])
+    args = (head, entry["dossier_path"], entry["dossier_content_sha256"],
+            entry["appid"], entry["title"], when)
+    if _original_dossier_valid(*args, historical=historical):
+        return True
+    if entry["dossier_path"] != f"data/cache/taste_steam_review_dossiers/App_{entry['appid']}.json":
+        return False
+    return _original_dossier_valid(*args, historical=historical,
+                                   historical_ref=_original_dossier_pin(receipt, original_work))
 
 
 @deep_lite.read_only_git_snapshot
@@ -246,13 +281,17 @@ def accepted_publication_index(current_state=None, *, appids=None):
             continue
         args = (head, entry["dossier_path"], entry["dossier_content_sha256"],
                 appid, entry["title"], entry["accepted_at_utc"])
-        valid = _original_dossier_valid(*args)
+        valid = not entry.get("reserved_history_acceptance") and _original_dossier_valid(*args)
         if not valid:
             try:
                 work, _ = _original_manual_work(receipt, entry["source_path"])
                 candidates = [i for i in work["items"] if i.get("item_id") == entry["item_id"]]
-                if (len(candidates) == 1 and deep_lite.historical_dossier_authorized(work, candidates[0])):
-                    valid = _original_dossier_valid(*args, historical=True)
+                if len(candidates) == 1:
+                    candidate = candidates[0]
+                    if entry.get("reserved_history_acceptance") and not _verify_reserved_history(
+                            receipt, entry, work, candidate):
+                        continue
+                    valid = _accepted_dossier_valid(head, receipt, entry, work, candidate)
             except (ValueError, KeyError, TypeError, OSError, subprocess.CalledProcessError):
                 pass
         if valid:
@@ -426,7 +465,11 @@ def compatible_current_evidence(entry, current_item, current_work, context, *, s
         if len(original_items) != 1:
             return None
         original = original_items[0]
-        if entry.get("sale_inflight_acceptance") or entry.get("bundle_inflight_acceptance"):
+        if entry.get("reserved_history_acceptance"):
+            if not _verify_reserved_history(commit, entry, original_work, original):
+                return None
+            old_work, old = original_work, original
+        elif entry.get("sale_inflight_acceptance") or entry.get("bundle_inflight_acceptance"):
             if sale_source is None or not _verify_inflight_acceptance(
                     commit, entry, original_work, original, sale_source):
                 return None
@@ -521,12 +564,7 @@ def compatible_current_evidence(entry, current_item, current_work, context, *, s
             lo = 0.0 if span[1] is None else levels[span[1]]
             if not lo < entry["fit_points"] < hi:
                 return None
-        dossier_args = (head, entry["dossier_path"], entry["dossier_content_sha256"],
-                        entry["appid"], entry["title"], entry["accepted_at_utc"])
-        if deep_lite.historical_dossier_authorized(original_work, original):
-            if not _original_dossier_valid(*dossier_args, historical=True):
-                return None
-        elif not _original_dossier_valid(*dossier_args):
+        if not _accepted_dossier_valid(head, commit, entry, original_work, original):
             return None
         return {
             "contract": ("DEEP-LITE-SALE-EPISODE-V1" if changed
