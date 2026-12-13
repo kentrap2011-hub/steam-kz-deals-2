@@ -187,7 +187,7 @@ def _accepted_receipts(head, state_digest):
 
 
 @lru_cache(maxsize=1024)
-def _original_dossier_valid(head, path, digest, appid, title, accepted_at):
+def _original_dossier_valid(head, path, digest, appid, title, accepted_at, *, historical=False):
     """Validate original evidence at its acceptance time, not today's TTL.
 
     An expired but unchanged, accepted Dossier may age normally. Missing or
@@ -209,6 +209,8 @@ def _original_dossier_valid(head, path, digest, appid, title, accepted_at):
             return False
         record = {"path": path, "content_sha256": digest, "doc": doc}
         when = deep_lite.utc(accepted_at)
+        if historical:
+            when = deep_lite.dossier_validation_time(doc, when, historical=True)
         if doc.get("schema") == "DOSSIER-V3-CANONICAL-V1":
             from dossier_v3_canonical import inspect_accepted
             inspect_accepted(record, repo_root=root, now=when,
@@ -240,10 +242,20 @@ def accepted_publication_index(current_state=None, *, appids=None):
     result = {}
     for appid, entry in selected.items():
         receipt = receipts.get(entry["item_id"])
-        if receipt and _original_dossier_valid(
-            head, entry["dossier_path"], entry["dossier_content_sha256"],
-            appid, entry["title"], entry["accepted_at_utc"]
-        ):
+        if not receipt:
+            continue
+        args = (head, entry["dossier_path"], entry["dossier_content_sha256"],
+                appid, entry["title"], entry["accepted_at_utc"])
+        valid = _original_dossier_valid(*args)
+        if not valid:
+            try:
+                work, _ = _original_manual_work(receipt, entry["source_path"])
+                candidates = [i for i in work["items"] if i.get("item_id") == entry["item_id"]]
+                if (len(candidates) == 1 and deep_lite.historical_dossier_authorized(work, candidates[0])):
+                    valid = _original_dossier_valid(*args, historical=True)
+            except (ValueError, KeyError, TypeError, OSError, subprocess.CalledProcessError):
+                pass
+        if valid:
             result[appid] = {**entry, "acceptance_commit": receipt}
     return result
 
@@ -509,8 +521,12 @@ def compatible_current_evidence(entry, current_item, current_work, context, *, s
             lo = 0.0 if span[1] is None else levels[span[1]]
             if not lo < entry["fit_points"] < hi:
                 return None
-        if not _original_dossier_valid(head, entry["dossier_path"], entry["dossier_content_sha256"],
-                                       entry["appid"], entry["title"], entry["accepted_at_utc"]):
+        dossier_args = (head, entry["dossier_path"], entry["dossier_content_sha256"],
+                        entry["appid"], entry["title"], entry["accepted_at_utc"])
+        if deep_lite.historical_dossier_authorized(original_work, original):
+            if not _original_dossier_valid(*dossier_args, historical=True):
+                return None
+        elif not _original_dossier_valid(*dossier_args):
             return None
         return {
             "contract": ("DEEP-LITE-SALE-EPISODE-V1" if changed

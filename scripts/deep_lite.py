@@ -130,7 +130,31 @@ def utc(value):
     return parsed.astimezone(timezone.utc)
 
 
-def exact_dossier(item, at=None, *, original_lite=False):
+def dossier_validation_time(doc, at, *, historical=False):
+    """Check original validity without pretending an aged Dossier is fresh."""
+    at = at or datetime.now(timezone.utc)
+    generated = utc(doc.get("generated_at_utc"))
+    expires = utc(doc.get("expires_at_utc"))
+    if generated > at or expires <= generated:
+        raise ValueError("Dossier invalid original validity interval")
+    if expires <= at:
+        if not historical:
+            raise ValueError("Dossier expired at acceptance boundary")
+        return generated
+    return at
+
+
+def historical_dossier_authorized(work, item):
+    """Only exact private scope in a verified GitHub-issued manifest authorizes aged input."""
+    marker = (work.get("historical_dossier_bindings") or {}).get(item.get("item_id"))
+    scope = work.get("bundle_analysis_scope") or {}
+    return (scope.get("contract") == "BUNDLE-MEMBER-ANALYSIS-SCOPE-V1"
+            and item.get("appid") in scope.get("private_appids", [])
+            and item.get("appid") in scope.get("appids", [])
+            and marker == {k: item[k] for k in ("appid", "dossier_path", "dossier_content_sha256")})
+
+
+def exact_dossier(item, at=None, *, original_lite=False, historical=False):
     """Use the accepted version in exact GitHub work, never a raw inbox candidate."""
     at = at or datetime.now(timezone.utc)
     path = ROOT / item.get("dossier_path", "")
@@ -143,8 +167,7 @@ def exact_dossier(item, at=None, *, original_lite=False):
         raise ValueError("Dossier work-title/edition mismatch")
     if hashlib.sha256(path.read_bytes()).hexdigest() != item.get("dossier_content_sha256"):
         raise ValueError("Dossier exact content mismatch")
-    if utc(doc.get("expires_at_utc")) <= at:
-        raise ValueError("Dossier expired at acceptance boundary")
+    at = dossier_validation_time(doc, at, historical=historical)
     if doc.get("schema") == "DOSSIER-V3-CANONICAL-V1":
         from dossier_v3_canonical import inspect_accepted
         rec = {"path": item["dossier_path"], "content_sha256": item["dossier_content_sha256"], "doc": doc}
@@ -269,7 +292,9 @@ def _current_v3_backfill(source, known_work_ids, at, *, publication_work_ids=Non
     import progressive_pass2
     from taste_steam_review_dossier_strict import inspect_accepted_legacy
 
-    cache_key = (sha256(source), tuple(sorted(known_work_ids)), str(at or "current"))
+    cfg = contract()
+    allow_history = refresh_policy_enabled(cfg)
+    cache_key = (sha256(source), tuple(sorted(known_work_ids)), str(at or "current"), allow_history)
     if publication_work_ids is None and cache_key in _BACKFILL_CACHE:
         return list(_BACKFILL_CACHE[cache_key])
 
@@ -344,26 +369,34 @@ def _current_v3_backfill(source, known_work_ids, at, *, publication_work_ids=Non
             if not isinstance(record, dict) or not isinstance(record.get("doc"), dict):
                 continue
             try:
+                as_of = at or datetime.now(timezone.utc)
+                historical = (allow_history and family_id == "game:" + appid
+                              and binding.get("taste_subject_key") == "App_" + appid
+                              and (semantic_input.get("semantic_condition") or {}).get("base_appids") == [appid]
+                              and utc(record["doc"].get("expires_at_utc")) <= as_of)
+                checked_at = dossier_validation_time(record["doc"], as_of, historical=historical)
                 if record["doc"].get("schema") == "DOSSIER-V3-CANONICAL-V1":
                     compatible, _ = progressive_pass2._resolve_v3_dossier_binding(
                         binding=binding, semantic_input=semantic_input,
-                        dossier_record=record, now=at, v3_repo_root=ROOT,
+                        dossier_record=record, now=checked_at, v3_repo_root=ROOT,
                     )
                     eligible = compatible is not None
                 else:
                     compatible = inspect_accepted_legacy(
-                        record, repo_root=ROOT, now=at, expected_appid=appid,
+                        record, repo_root=ROOT, now=checked_at, expected_appid=appid,
                         expected_title=title,
                     )
                     eligible, _ = progressive_pass2.dossier_is_eligible(
                         binding=binding, semantic_input=semantic_input,
-                        dossier_record=record, current_binding=compatible, now=at,
+                        dossier_record=record, current_binding=compatible, now=checked_at,
                     )
                 if eligible:
                     item = progressive_pass2.make_work_item(
                         binding, queue_row, record, compatible,
                         work_mode="normal_first_pass"
                     )
+                    if historical:
+                        item["historical_dossier_evidence"] = True
                     break
             except (ValueError, KeyError, TypeError, OSError):
                 continue
@@ -558,6 +591,16 @@ def refresh_policy_enabled(cfg):
     return (cfg.get("refresh_policy") or {}).get("contract") == "DEEP-LITE-REFRESH-POLICY-V1"
 
 
+def private_scope_appids(source, items, now):
+    from bundle_member_analysis import live_members
+    live = live_members(source.get("analysis_bundle_members") or {}, now)
+    private = set(source.get("analysis_bundle_only_appids") or []) & set(live)
+    aliases = set(source.get("analysis_bundle_offer_alias_appids") or [])
+    private -= {str(row["appid"]) for row in items if str(row["appid"]) in aliases
+                and row["taste_subject_key"] != "App_" + str(row["appid"])}
+    return private
+
+
 def repeat_required(*, private, profile_changed, relation):
     """A positive boundary is required; unknown is not a new episode."""
     return not private and profile_changed and relation == "new"
@@ -572,15 +615,9 @@ def _accepted_matches(source, items, current_state, at, cfg, *, holds=None, veri
     from deep_lite_last_accepted import (compatible_current_evidence, current_reuse_context,
         latest_definitive, sale_episode_context, classify_sale_episode, prior_episode_anchor,
         bind_current_episode, exact_game_item)
-    from bundle_member_analysis import live_members
-
     now = at or datetime.now(timezone.utc)
     latest = latest_definitive(current_state)
-    live = live_members(source.get("analysis_bundle_members") or {}, now)
-    private = set(source.get("analysis_bundle_only_appids") or []) & set(live)
-    aliases = set(source.get("analysis_bundle_offer_alias_appids") or [])
-    private -= {str(row["appid"]) for row in items if str(row["appid"]) in aliases
-                and row["taste_subject_key"] != "App_" + str(row["appid"])}
+    private = private_scope_appids(source, items, now)
     profile = source.get("profile_pin") or {}
     semantic = (source.get("semantic_bindings") or {}).get("profile_semantic_sha256")
     context = None
@@ -611,7 +648,7 @@ def _accepted_matches(source, items, current_state, at, cfg, *, holds=None, veri
         changed = prior["profile_semantic_sha256"] != semantic
         # The existing exact or positively protected latest result is already
         # proved. Keep its original anchor treatment and receipt unchanged.
-        if old_match and old_match[0] == prior and (is_private or not changed):
+        if old_match and old_match[0] == prior:
             continue
         if not history_loaded:
             context = current_reuse_context()
@@ -642,7 +679,10 @@ def _accepted_matches(source, items, current_state, at, cfg, *, holds=None, veri
                 continue
             binding = bind_current_episode(prior, inputs, relation, exact_profile=not changed)
         try:
-            exact_dossier(item, at=at)
+            if item.get("historical_dossier_evidence"):
+                exact_dossier(item, at=at, historical=True)
+            else:
+                exact_dossier(item, at=at)
         except (ValueError, KeyError, TypeError, OSError):
             continue
         proof = {**proof, "contract": "DEEP-LITE-REFRESH-POLICY-V1",
@@ -689,6 +729,8 @@ def build_work(source=None, current_state=None, at=None, *, verified_inflight=No
         if cfg["active"] else []
     )
     eligible = primary + backfill
+    private = private_scope_appids(source, eligible, at or datetime.now(timezone.utc))
+    historical_dossier_bindings = {}
     holds = {}
     matches = _accepted_matches(source, eligible, current_state, at, cfg, holds=holds, verified_inflight=verified_inflight)
     baseline = anchors(cfg, {**profile, "semantic_bindings": source.get("semantic_bindings")},
@@ -722,11 +764,20 @@ def build_work(source=None, current_state=None, at=None, *, verified_inflight=No
                             "reason": "immutable_existing_result_not_current_compatible"})
             continue
         try:
-            exact_dossier(src, at=at)
+            historical = (refresh_policy_enabled(cfg) and src.get("historical_dossier_evidence") is True
+                          and src["appid"] in private)
+            if historical:
+                exact_dossier(src, at=at, historical=True)
+            else:
+                exact_dossier(src, at=at)
         except (ValueError, KeyError, TypeError, OSError) as exc:
             blocked.append({"appid": src.get("appid"), "reason": str(exc)})
             continue
-        out.append(_lite_item(src, baseline))
+        lite_item = _lite_item(src, baseline)
+        if historical:
+            historical_dossier_bindings[lite_item["item_id"]] = {
+                k: lite_item[k] for k in ("appid", "dossier_path", "dossier_content_sha256")}
+        out.append(lite_item)
     # Historical analysis is per AppID, not the current profile/Dossier key.
     # Partition the entire eligible queue (primary and backfill) stably, so
     # re-analysis cannot preempt a game with no accepted Deep Lite history.
@@ -771,6 +822,8 @@ def build_work(source=None, current_state=None, at=None, *, verified_inflight=No
             "appids": sorted(live),
             "private_appids": sorted(private),
         }
+    if historical_dossier_bindings:
+        manifest["historical_dossier_bindings"] = historical_dossier_bindings
     manifest_id = sha256(manifest)
     manifest["manual_manifest_id"] = manifest_id
     manifest["manual_submission_path"] = f"data/ai_inbox/deep_lite/results/batch_{manifest_id}.json"
@@ -924,8 +977,12 @@ def _retired_bundle_assignment(original_work, current_work, original, origin, at
         if committed != original_work:
             return False
         _verified_profile(original_work)
-        # Exact Dossier receipt and TTL are still mandatory at acceptance.
-        exact_dossier(original, at=at, original_lite=True)
+        # The original private assignment alone can authorize an aged
+        # Dossier; ordinary and earlier unmarked reservations stay strict.
+        if historical_dossier_authorized(original_work, original):
+            exact_dossier(original, at=at, original_lite=True, historical=True)
+        else:
+            exact_dossier(original, at=at, original_lite=True)
         return True
     except (ValueError, KeyError, TypeError, OSError, subprocess.CalledProcessError):
         return False
@@ -969,6 +1026,10 @@ def ingest_manual_batch(work, path, batch, starting_state=None, accepted_at=None
             if counts[appid] != 1 or appid not in by_appid:
                 raise ValueError("duplicate or unassigned game")
             item = by_appid[appid]
+            if item["item_id"] in (work.get("historical_dossier_bindings") or {}):
+                if not historical_dossier_authorized(work, item):
+                    raise ValueError("unproved original private historical Dossier authorization")
+                exact_dossier(item, at=utc(accepted_at), original_lite=True, historical=True)
             result = {
                 "contract": CONTRACT, "schema_version": 1,
                 **{key: item[key] for key in IDENTITY_FIELDS},

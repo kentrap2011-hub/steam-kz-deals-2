@@ -41,6 +41,7 @@ def legacy_repin_policy(fn):
     def run(*args, **kwargs):
         cfg = copy.deepcopy(deep_lite.contract())
         cfg.pop("sale_episode_policy", None)
+        cfg.pop("refresh_policy", None)
         with patch.object(deep_lite, "contract", return_value=cfg):
             return fn(*args, **kwargs)
     return run
@@ -690,6 +691,13 @@ class SaleEpisode(unittest.TestCase):
         return path,batch
 
     def test_sale_projection_scaling_and_rejection_only_gate(self):
+        # The old policy deliberately pruned unknown-sale evidence. The new
+        # policy instead verifies it for reuse; preserve this historical test.
+        cfg = deep_lite.contract()
+        cfg.pop("refresh_policy", None)
+        guard = patch.object(deep_lite, "contract", return_value=cfg)
+        guard.start()
+        self.addCleanup(guard.stop)
         # The whole-Store classification is linear in catalogue size. The
         # producer validates it once per immutable input, not once per AppID.
         # Compare actual temporal outcomes at 1x/2x/5x/10x catalogue sizes.
@@ -1191,6 +1199,27 @@ class SaleEpisode(unittest.TestCase):
             "current_completion":current_count,"published_top100_projection":counts,"site_metrics":metrics
         },sort_keys=True))
 
+
+    def test_expired_dossier_clock_and_private_authority(self):
+        doc = {"generated_at_utc": "2026-10-01T00:00:00Z",
+               "expires_at_utc": "2026-10-21T00:00:00Z"}
+        now = deep_lite.utc("2026-12-13T00:00:00Z")
+        with self.assertRaises(ValueError):
+            deep_lite.dossier_validation_time(doc, now)
+        self.assertEqual(deep_lite.dossier_validation_time(doc, now, historical=True),
+                         deep_lite.utc(doc["generated_at_utc"]))
+        with self.assertRaises(ValueError):
+            deep_lite.dossier_validation_time(doc, deep_lite.utc("2026-09-01T00:00:00Z"), historical=True)
+        item = {"appid": "123", "item_id": "id", "dossier_path": "old",
+                "dossier_content_sha256": "digest"}
+        work = {"bundle_analysis_scope": {"contract": "BUNDLE-MEMBER-ANALYSIS-SCOPE-V1",
+                "private_appids": ["123"], "appids": ["123"]},
+                "historical_dossier_bindings": {"id": {k: item[k] for k in
+                    ("appid", "dossier_path", "dossier_content_sha256")}}}
+        self.assertTrue(deep_lite.historical_dossier_authorized(work, item))
+        self.assertFalse(deep_lite.historical_dossier_authorized(work, {**item, "dossier_path": "other"}))
+        work["bundle_analysis_scope"]["private_appids"] = []
+        self.assertFalse(deep_lite.historical_dossier_authorized(work, item))
 
     def test_refresh_requires_both_conditions_for_ordinary_only(self):
         for private in (False, True):

@@ -734,10 +734,12 @@ async function browserRun(mode,w,h,port){
         const game=frozen.deep_lite_game_statistics;
         const available=game?.state==='available'&&Number.isSafeInteger(game.total_current_scope)&&game.total_current_scope>=0;
         assert(before.liteMetrics&&after.liteMetrics,'Deep Lite stage missing '+w);
-        assert.equal(before.liteMetrics.total,number(frozen.deep_lite_total_current_scope));
+        // #971 is already merged in the baseline. Both builds must use
+        // exact game fields, not the obsolete offer-family denominator.
+        assert.equal(before.liteMetrics.total,number(available?game.total_current_scope:null));
         const required=['completed_count','fit_count','not_fit_count','insufficient_count','remaining_count','ready_count'];
         for(const key of required){
-          assert.equal(before.liteMetrics.rows['deep_lite_'+key],number(frozen['deep_lite_'+key]),'Baseline '+key);
+          assert.equal(before.liteMetrics.rows['deep_lite_'+key],number(available?game[key]:null),'Baseline '+key);
           assert.equal(after.liteMetrics.rows['deep_lite_'+key],number(available?game[key]:null),'Exact game '+key);
         }
         assert.equal(after.liteMetrics.total,number(available?game.total_current_scope:null));
