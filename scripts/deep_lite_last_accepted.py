@@ -256,7 +256,8 @@ def _accepted_dossier_valid(head, receipt, entry, original_work, original):
     if entry["dossier_path"] != f"data/cache/taste_steam_review_dossiers/App_{entry['appid']}.json":
         return False
     return _original_dossier_valid(*args, historical=historical,
-                                   historical_ref=_original_dossier_pin(receipt, original_work))
+                                   historical_ref=(marker.get("original_work_commit") or
+                                                   _original_dossier_pin(receipt, original_work)))
 
 
 @deep_lite.read_only_git_snapshot
@@ -954,6 +955,9 @@ def prior_episode_anchor(entry, context):
                     return stamp
             except (ValueError, KeyError, TypeError):
                 pass
+    marker = entry.get("reserved_history_acceptance") or {}
+    if marker.get("contract") == "DEEP-LITE-RESERVED-HISTORY-V1" and not marker.get("original_private_bundle"):
+        return deep_lite.utc(marker["issued_at_utc"])
     return deep_lite.utc(entry["accepted_at_utc"])
 
 
@@ -1042,6 +1046,91 @@ def _inflight_origin_proof(commit, origin, source_path, manifest, work_path):
     verified = _historical_manual_candidate(pinned, manifest, source_path)
     issued = deep_lite.utc(_git("show", "-s", "--format=%cI", origin).decode().strip())
     return verified, issued
+
+
+@lru_cache(maxsize=32)
+def _reserved_history_origin(head, origin, source_path, manifest):
+    """Same create-only submission and canonical reservation proof as intake."""
+    from deep_lite_reserved_batches import committed_reserved_work
+    if not isinstance(origin, str) or not re.fullmatch(r"[a-f0-9]{40}", origin):
+        return None, None
+    submission = _git("log", "--first-parent", "--diff-filter=A", "-1",
+                      "--format=%H", head, "--", source_path).decode().strip()
+    if not submission:
+        return None, None
+    _git("merge-base", "--is-ancestor", origin, submission + "^")
+    if _committed_json(submission, source_path) != _committed_json(head, source_path):
+        return None, None
+    proved = committed_reserved_work(lambda *args: _git(*args).decode(),
+                                     submission, manifest, source_path)
+    if not proved or proved[1] != origin:
+        return None, None
+    work = proved[0]
+    _verified_profile(work)
+    return work, deep_lite.utc(_git("show", "-s", "--format=%cI", origin).decode().strip())
+
+
+def reserved_history_proof(work, item, origin, source_path, accepted_at, *, head=None):
+    """Reprove original assignment and original Dossier, not current inputs.
+
+    This grants historical acceptance only. It never asserts current price,
+    current profile, or sale continuity. The original ordinal is retained.
+    """
+    import progressive_pass2
+    from dossier_v3_canonical import _git_bytes
+    try:
+        if not work.get("reserved_batch") or not exact_game_item(item):
+            return None
+        head = head or _git("rev-parse", "HEAD").decode().strip()
+        verified, issued = _reserved_history_origin(head, origin, source_path,
+                                                    work["manual_manifest_id"])
+        if verified != work or issued is None or issued > deep_lite.utc(accepted_at):
+            return None
+        if [i for i in work["items"] if i.get("appid") == item["appid"]] != [item]:
+            return None
+        if (item["profile_pin_sha256"] != work["profile_pin"]["pin_sha256"]
+                or item["profile_semantic_sha256"] != work["semantic_bindings"]["profile_semantic_sha256"]
+                or item["semantic_generation_id"] != deep_lite.sha256(work["semantic_bindings"])
+                or item["item_id"] != deep_lite.item_id(item)):
+            return None
+        material = {k: item[k] for k in ("semantic_generation_id", "profile_semantic_sha256",
+                    "family_id", "taste_subject_key", "appid", "taste_fingerprint",
+                    "candidate_context_sha256")}
+        if deep_lite.sha256(material) != item["work_id"]:
+            return None
+        historical = deep_lite.historical_dossier_authorized(work, item)
+        if item["item_id"] in (work.get("historical_dossier_bindings") or {}) and not historical:
+            return None
+        # The exact Dossier blob must already exist in the writer's issuance
+        # commit; a later-created blob is not evidence for original work.
+        if hashlib.sha256(_git_bytes(ROOT, origin, item["dossier_path"])).hexdigest() != item["dossier_content_sha256"]:
+            return None
+        binding = _original_dossier_binding(
+            head, item["dossier_path"], item["dossier_content_sha256"], item["appid"],
+            item["title"], issued.isoformat(), historical=historical, historical_ref=origin)
+        auth = progressive_pass2.authorization_id(
+            item, item["dossier_content_sha256"], binding, work_mode="normal_first_pass",
+            score_evidence_contract_value=progressive_pass2.SCORE_EVIDENCE_CONTRACT)
+        if auth != item["authorization_id"]:
+            return None
+        scope = work.get("bundle_analysis_scope") or {}
+        return {"contract": "DEEP-LITE-RESERVED-HISTORY-V1",
+                "original_work_commit": origin,
+                "original_manifest_id": work["manual_manifest_id"],
+                "issued_at_utc": issued.isoformat(),
+                "original_private_bundle": item["appid"] in scope.get("private_appids", [])}
+    except (ValueError, KeyError, TypeError, OSError, subprocess.CalledProcessError):
+        return None
+
+
+def _verify_reserved_history(commit, entry, work, item):
+    marker = entry.get("reserved_history_acceptance")
+    if not isinstance(marker, dict) or not marker:
+        return False
+    proof = reserved_history_proof(work, item, marker.get("original_work_commit"),
+                                  entry["source_path"], entry["accepted_at_utc"],
+                                  head=commit + "^")
+    return proof is not None and proof == marker
 
 
 def _verify_inflight_acceptance(commit, entry, original_work, original, current_source):
