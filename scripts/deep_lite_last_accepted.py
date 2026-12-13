@@ -792,8 +792,7 @@ def _classify_sale_episode_legacy(appid, accepted_at, context):
                 "episode_id": deep_lite.sha256({"app": "App_" + appid, "first_observed": start.isoformat()}),
                 "first_observed_at_utc": start.isoformat(),
                 "original_observed_at_utc": anchor[1].isoformat(),
-                "current_observed_at_utc": observed.isoformat(),
-                **({"ordinary_baseline_from_observation": True} if ordinary_baseline else {})}
+                "current_observed_at_utc": observed.isoformat()}
     except (ValueError, KeyError, TypeError, OSError):
         return {"relation": "unknown", "reason": "invalid_sale_evidence"}
 
@@ -1003,7 +1002,8 @@ def bind_current_episode(entry, context, relation=None, *, exact_profile=False, 
                 "accepted_profile_semantic_sha256": entry["profile_semantic_sha256"],
                 "protected_since_observed_at_utc": stamp,
                 "episode_id": _binding_key(entry["appid"], stamp),
-                "current_observed_at_utc": observed.isoformat()}
+                "current_observed_at_utc": observed.isoformat(),
+                **({"ordinary_baseline_from_observation": True} if ordinary_baseline else {})}
     except (ValueError, KeyError, TypeError, OSError):
         return None
 
