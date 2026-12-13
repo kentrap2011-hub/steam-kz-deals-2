@@ -792,7 +792,8 @@ def _classify_sale_episode_legacy(appid, accepted_at, context):
                 "episode_id": deep_lite.sha256({"app": "App_" + appid, "first_observed": start.isoformat()}),
                 "first_observed_at_utc": start.isoformat(),
                 "original_observed_at_utc": anchor[1].isoformat(),
-                "current_observed_at_utc": observed.isoformat()}
+                "current_observed_at_utc": observed.isoformat(),
+                **({"ordinary_baseline_from_observation": True} if ordinary_baseline else {})}
     except (ValueError, KeyError, TypeError, OSError):
         return {"relation": "unknown", "reason": "invalid_sale_evidence"}
 
@@ -972,11 +973,14 @@ def prior_episode_anchor(entry, context):
     return deep_lite.utc(entry["accepted_at_utc"])
 
 
-def bind_current_episode(entry, context, relation=None, *, exact_profile=False):
+def bind_current_episode(entry, context, relation=None, *, exact_profile=False, ordinary_baseline=False):
     """Pin an accepted result to an observed current sale without changing it.
 
     An exact-profile result may be reused at the start of a new observed sale.
-    A different-profile result can be bound only to proved continuity.
+    A different-profile ordinary result can be bound to proved continuity.
+    On entry from private analysis, a positive current App observation can
+    establish a new ordinary baseline without claiming the original result
+    came from an App sale or was analyzed under the current profile.
     """
     if context is None:
         return None
@@ -990,7 +994,7 @@ def bind_current_episode(entry, context, relation=None, *, exact_profile=False):
         relation = relation or classify_sale_episode(entry["appid"], anchor, context)
         if relation["relation"] == "same":
             stamp = relation["original_observed_at_utc"]
-        elif exact_profile:
+        elif exact_profile or ordinary_baseline:
             stamp = observed.isoformat()
         else:
             return None
