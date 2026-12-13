@@ -680,13 +680,31 @@ def _accepted_matches(source, items, current_state, at, cfg, *, holds=None, veri
                     continue
         # The existing exact or positively protected latest result is already
         # proved. Keep its original anchor treatment and receipt unchanged.
-        if old_match and old_match[0] == prior:
+        if old_match and old_match[0] == prior and not prior.get("reserved_history_acceptance"):
             continue
         if not history_loaded:
             context = current_reuse_context()
             history_loaded = True
-        proof = compatible_current_evidence(prior, current, source, context,
-                                            sale_source=item, historical_reuse=True)
+        transient = (verified_inflight or {}).get(prior["item_id"])
+        marker = prior.get("reserved_history_acceptance")
+        if (marker and transient == marker and marker.get("contract") == "DEEP-LITE-RESERVED-HISTORY-V1"):
+            # Transaction-local proof is supplied only by the canonical writer
+            # after exact original reservation validation. Persisted rows must
+            # independently reproduce the receipt in committed history.
+            proof = {"accepted_item_id": prior["item_id"],
+                     "original_manifest_id": marker["original_manifest_id"],
+                     "accepted_profile_pin_sha256": prior["profile_pin_sha256"],
+                     "current_profile_pin_sha256": current["profile_pin_sha256"],
+                     "profile_semantic_sha256": prior["profile_semantic_sha256"],
+                     "current_work_id": current["work_id"],
+                     "current_authorization_id": current["authorization_id"],
+                     "dossier_content_sha256": prior["dossier_content_sha256"],
+                     "original_dossier_path": prior["dossier_path"],
+                     "original_private_bundle": marker["original_private_bundle"],
+                     "accepted_at_utc": prior["accepted_at_utc"]}
+        else:
+            proof = compatible_current_evidence(prior, current, source, context,
+                                                sale_source=item, historical_reuse=True)
         if proof is None:
             continue
         relation = None
@@ -1077,6 +1095,19 @@ def ingest_manual_batch(work, path, batch, starting_state=None, accepted_at=None
     inflight_proofs = {}
     bundle_inflight_proofs = {}
     historical_proofs = {}
+    reserved_history_proofs = {}
+    # Only the canonical transport resolver supplies a proved original origin.
+    # Cache per-item proof here, so original aged-input validation and later
+    # historical acceptance do not independently re-read the same reservation.
+    def original_reservation(item):
+        if not (retired_origin and work.get("reserved_batch") and refresh_policy_enabled(contract())):
+            return None
+        from deep_lite_last_accepted import reserved_history_proof
+        key = item["item_id"]
+        if key not in reserved_history_proofs:
+            reserved_history_proofs[key] = reserved_history_proof(
+                work, item, retired_origin, str(path), accepted_at)
+        return reserved_history_proofs[key]
     previous_interval = None
     required = {"appid", *SECTIONS, "placement_reason", "fit_status", "higher_anchor_id", "lower_anchor_id"}
     for index, row in enumerate(rows):
@@ -1090,7 +1121,8 @@ def ingest_manual_batch(work, path, batch, starting_state=None, accepted_at=None
             if item["item_id"] in (work.get("historical_dossier_bindings") or {}):
                 if not historical_dossier_authorized(work, item):
                     raise ValueError("unproved original private historical Dossier authorization")
-                exact_dossier(item, at=utc(accepted_at), original_lite=True, historical=True)
+                if not original_reservation(item):
+                    exact_dossier(item, at=utc(accepted_at), original_lite=True, historical=True)
             result = {
                 "contract": CONTRACT, "schema_version": 1,
                 **{key: item[key] for key in IDENTITY_FIELDS},
@@ -1183,9 +1215,21 @@ def ingest_manual_batch(work, path, batch, starting_state=None, accepted_at=None
                                     "sale_observed_at_utc": episode["current_observed_at_utc"],
                                     "sale_episode_id": episode["episode_id"]}
                             continue
-                # Retired bundle-only work remains valid historical research
-                # only when its original GitHub reservation is proved by the
-                # canonical caller. It cannot grant current commercial scope.
+                # New policy: definitive original reserved work remains valid
+                # historical research after profile/Dossier/route drift. Do
+                # not let a late result supersede an already accepted newer
+                # assignment or an immutable collision. Keep original scores.
+                proof = original_reservation(original) if result["fit_status"] in {"fit", "not_fit"} else None
+                if (proof and id_ not in current["entries"]
+                        and not any(e.get("appid") == result["appid"]
+                                    and e.get("fit_status") in {"fit", "not_fit"}
+                                    and utc(e["accepted_at_utc"]) >= utc(proof["issued_at_utc"])
+                                    for e in current["entries"].values())):
+                    rebound_items[id_] = original
+                    selected.append((p, result))
+                    continue
+                # Legacy retired-bundle path remains for old contracts and
+                # their exact transport regression. It cannot grant scope.
                 if (retired_origin and not possible and id_ not in current["entries"]
                         and result["fit_status"] in {"fit", "not_fit"}
                         and _retired_bundle_assignment(work, current_work, original, retired_origin, at=utc(accepted_at))):
@@ -1217,6 +1261,10 @@ def ingest_manual_batch(work, path, batch, starting_state=None, accepted_at=None
                 entry["bundle_inflight_acceptance"] = bundle_inflight_proofs[accepted["item_id"]]
             if accepted["item_id"] in historical_proofs:
                 entry["bundle_historical_acceptance"] = historical_proofs[accepted["item_id"]]
+            elif (accepted["item_id"] not in inflight_proofs
+                  and accepted["item_id"] not in bundle_inflight_proofs
+                  and reserved_history_proofs.get(accepted["item_id"])):
+                entry["reserved_history_acceptance"] = reserved_history_proofs[accepted["item_id"]]
     report["rejected"] = rejected + report["rejected"]
     return current, report
 
