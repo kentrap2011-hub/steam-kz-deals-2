@@ -1231,6 +1231,54 @@ class SaleEpisode(unittest.TestCase):
                         profile_changed=changed, relation=relation),
                         not private and changed and relation == "new")
 
+    def test_return_to_profile_on_new_sale_uses_distinct_immutable_id(self):
+        a, b = self.source("a"), self.source("b")
+        saved = state()
+        for source, tag, when in ((a, "1", "2026-12-01T01:00:00+00:00"),
+                                  (b, "2", "2026-12-03T01:00:00+00:00")):
+            work = self.manual(source, tag)
+            path, batch = self.result(work)
+            saved, report = deep_lite.ingest_manual_batch(work, path, batch, starting_state=saved, accepted_at=when)
+            self.assertEqual(len(report["accepted"]), 1)
+        before = copy.deepcopy(saved)
+        first = deep_lite.item_id(a["items"][0])
+        last = history.latest_definitive(saved)["123"]["item_id"]
+        cfg = deep_lite.contract()
+        cfg["refresh_policy"] = {"contract": "DEEP-LITE-REFRESH-POLICY-V1"}
+        now = deep_lite.utc("2026-12-05T01:00:00+00:00")
+        def proof(e, item, source, context, *, sale_source=None, historical_reuse=False):
+            return {"original_private_bundle": False, "accepted_item_id": e["item_id"]} if historical_reuse else None
+        with patch.object(deep_lite, "contract", return_value=cfg), \
+             patch.object(deep_lite, "_current_v3_backfill", return_value=[]), \
+             patch.object(deep_lite, "_baseline_anchors", return_value=self.anchors()), \
+             patch.object(deep_lite, "exact_dossier", return_value={}), \
+             patch.object(history, "current_reuse_context", return_value=object()), \
+             patch.object(history, "compatible_current_evidence", side_effect=proof), \
+             patch.object(history, "sale_episode_context", return_value=None), \
+             patch.object(history, "prior_episode_anchor", side_effect=lambda e, c: e["accepted_at_utc"]), \
+             patch.object(history, "bind_current_episode", return_value=None), \
+             patch.object(history, "classify_sale_episode", return_value={"relation": "same"}) as sale:
+            same = deep_lite.build_work(a, saved, now)
+            self.assertEqual(same["items"], [])
+            sale.return_value = {"relation": "unknown"}
+            self.assertEqual(deep_lite.build_work(a, saved, now)["items"], [])
+            sale.return_value = {"relation": "new"}
+            work = deep_lite.build_work(a, saved, now)
+            self.assertEqual(len(work["items"]), 1)
+            item = work["items"][0]
+            self.assertEqual(item["refresh_after_item_id"], last)
+            self.assertNotIn(item["item_id"], {first, last})
+            self.assertEqual(item["item_id"], deep_lite.item_id(item))
+            self.assertEqual(deep_lite.build_work(a, saved, now)["items"], work["items"])
+            self.assertEqual(saved, before)
+            path, batch = self.result(work)
+            after, report = deep_lite.ingest_manual_batch(work, path, batch, starting_state=copy.deepcopy(saved),
+                                                         accepted_at=now.isoformat())
+            self.assertEqual(len(report["accepted"]), 1)
+            self.assertEqual({k: after["entries"][k] for k in before["entries"]}, before["entries"])
+            self.assertEqual(history.latest_definitive(after)["123"]["item_id"], item["item_id"])
+            self.assertEqual(deep_lite.build_work(a, after, now)["items"], [])
+
     def test_frozen_bundle_refresh_policy_original_receipts(self):
         """Read-only baseline for #974: original authority, not new-policy success."""
         import shutil
