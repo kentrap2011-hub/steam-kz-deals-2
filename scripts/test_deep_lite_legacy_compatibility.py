@@ -48,6 +48,18 @@ class LegacyCompatibilityTests(unittest.TestCase):
                 binding = inspect_accepted_legacy(rec, repo_root=ROOT, now=as_of,
                     expected_appid=appid, expected_title=doc["title"])
                 self.assertEqual(binding, doc["web_evidence_contract_binding"])
+                # Full strict validation at the exact original committed pin
+                # is independent of the current mutable cache file.
+                from taste_steam_review_dossier_strict import historical_legacy_blob
+                self.assertEqual(historical_legacy_blob(ROOT, commit, rec["path"]),
+                                 git("show", commit + ":" + rec["path"]))
+                self.assertEqual(inspect_accepted_legacy(
+                    rec, repo_root=ROOT, now=as_of, expected_appid=appid,
+                    expected_title=doc["title"], historical_ref=commit), binding)
+                with self.assertRaises(ValueError):
+                    inspect_accepted_legacy({**rec, "content_sha256": "0"*64},
+                        repo_root=ROOT, now=as_of, expected_appid=appid,
+                        expected_title=doc["title"], historical_ref=commit)
                 item = {"appid": appid, "dossier_path": rec["path"],
                         "dossier_content_sha256": rec["content_sha256"],
                         "dossier_compatibility_binding": binding,
