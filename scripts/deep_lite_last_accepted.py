@@ -1044,8 +1044,19 @@ def _verify_inflight_acceptance(commit, entry, original_work, original, current_
             or candidate["profile_pin_sha256"] != proof["accepted_against_profile_pin_sha256"]
             or not HASH.fullmatch(proof["accepted_against_manifest_id"])):
         return False
-    if not profile_only_input(original, candidate, original_work, old_source,
-                              current_source, verify_current_source=False):
+    # A previous in-flight acceptance is an original receipt, not a
+    # judgement about today's Dossier. Prefer the actual acceptance-parent
+    # source item, including its original Dossier compatibility binding.
+    # Older backfill-only assignments did not appear in that primary list;
+    # retain their existing non-profile proof without inventing a source.
+    historical_items = [i for i in old_source.get("items") or []
+                        if i.get("work_id") == candidate["work_id"]]
+    if historical_items:
+        if len(historical_items) != 1 or not profile_only_input(
+                original, candidate, original_work, old_source, historical_items[0]):
+            return False
+    elif not profile_only_input(original, candidate, original_work, old_source,
+                                current_source, verify_current_source=False):
         return False
     if bundle:
         # Positive bundle continuity is independently re-proved at the actual
