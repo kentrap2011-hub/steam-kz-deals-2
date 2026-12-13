@@ -319,7 +319,8 @@ class LastAccepted(unittest.TestCase):
                 subprocess.run(["git", "-C", str(root), "worktree", "add",
                                 "--detach", str(frozen), pin], check=True)
                 try:
-                    for rel in ("scripts/deep_lite.py", "scripts/deep_lite_last_accepted.py", "scripts/bundle_member_analysis.py",
+                    for rel in ("scripts/deep_lite.py", "scripts/deep_lite_last_accepted.py",
+                                "scripts/taste_steam_review_dossier_strict.py", "scripts/dossier_lean_canonical_dual.py", "scripts/bundle_member_analysis.py",
                                 "scripts/deep_lite_reserved_batches.py", "scripts/ingest_deep_lite.py",
                                 "scripts/progressive_personalization.py",
                                 "scripts/build_visual_feed_v2.py", "scripts/build_final_visual_payload.py",
@@ -984,6 +985,7 @@ class SaleEpisode(unittest.TestCase):
                     # The receipt reader calls helpers introduced in deep_lite;
                     # keep the frozen policy and original receipt bytes intact.
                     for rel in ("scripts/deep_lite.py", "scripts/deep_lite_last_accepted.py",
+                                "scripts/taste_steam_review_dossier_strict.py", "scripts/dossier_lean_canonical_dual.py",
                                 "scripts/test_deep_lite_last_accepted.py",
                                 "scripts/bundle_member_analysis.py"):
                         shutil.copyfile(root / rel, frozen / rel)
@@ -1109,7 +1111,8 @@ class SaleEpisode(unittest.TestCase):
                 frozen = Path(tmp) / "frozen"
                 subprocess.run(["git","-C",str(root),"worktree","add","--detach",str(frozen),pin],check=True)
                 try:
-                    for rel in ("scripts/deep_lite.py","scripts/deep_lite_last_accepted.py","scripts/bundle_member_analysis.py",
+                    for rel in ("scripts/deep_lite.py", "scripts/deep_lite_last_accepted.py",
+                                "scripts/taste_steam_review_dossier_strict.py", "scripts/dossier_lean_canonical_dual.py","scripts/bundle_member_analysis.py",
                                 "scripts/deep_lite_reserved_batches.py",
                                 "scripts/ingest_deep_lite.py","scripts/build_site_status.py",
                                 "scripts/test_deep_lite_last_accepted.py","config/deep_lite_contract.json"):
@@ -1553,6 +1556,7 @@ class SaleEpisode(unittest.TestCase):
                                 "--detach", str(frozen), pin], check=True)
                 try:
                     for rel in ("scripts/deep_lite.py", "scripts/deep_lite_last_accepted.py",
+                                "scripts/taste_steam_review_dossier_strict.py", "scripts/dossier_lean_canonical_dual.py",
                                 "scripts/build_dossier_v3_manual_work.py", "scripts/site_v3_statistics.py",
                                 "scripts/test_deep_lite_last_accepted.py", "config/deep_lite_contract.json",
                                 "config/dossier_v3_canonical_contract.json"):
