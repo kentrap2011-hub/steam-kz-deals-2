@@ -1272,5 +1272,114 @@ class SaleEpisode(unittest.TestCase):
         print("FROZEN_44_ORIGINAL_RECEIPTS_OK", len(proven), flush=True)
 
 
+
+    def test_frozen_refresh_policy_census(self):
+        """Actual current status-bound snapshot, not an estimated queue reduction."""
+        import json
+        import shutil
+        import subprocess
+        import sys
+        import tempfile
+        from pathlib import Path
+        import progressive_pass1
+        import build_site_status
+        from build_dossier_v3_manual_work import build_projection, MANIFEST
+        from bundle_member_analysis import live_members
+
+        pin = "3197cff4a8fd27e6061e4f25fe1cd5206e34ec88"
+        root = deep_lite.ROOT
+        actual = subprocess.check_output(
+            ["git", "-C", str(root), "rev-parse", "HEAD"], text=True).strip()
+        if actual != pin:
+            with tempfile.TemporaryDirectory() as tmp:
+                frozen = Path(tmp) / "frozen"
+                subprocess.run(["git", "-C", str(root), "worktree", "add",
+                                "--detach", str(frozen), pin], check=True)
+                try:
+                    for rel in ("scripts/deep_lite.py", "scripts/deep_lite_last_accepted.py",
+                                "scripts/build_dossier_v3_manual_work.py", "scripts/site_v3_statistics.py",
+                                "scripts/test_deep_lite_last_accepted.py", "config/deep_lite_contract.json",
+                                "config/dossier_v3_canonical_contract.json"):
+                        shutil.copyfile(root / rel, frozen / rel)
+                    subprocess.run([sys.executable, "scripts/test_deep_lite_last_accepted.py",
+                                    "SaleEpisode.test_frozen_refresh_policy_census"],
+                                   cwd=frozen, check=True)
+                finally:
+                    subprocess.run(["git", "-C", str(root), "worktree", "remove",
+                                    "--force", str(frozen)], check=True)
+            return
+        status = deep_lite.load(root / "data/production/site/current_status.json")
+        when = deep_lite.utc(status["generated_at_utc"])
+        self.assertEqual(when.isoformat(), "2026-12-13T13:11:48+00:00")
+        saved = deep_lite.state()
+        saved_copy = copy.deepcopy(saved)
+        source = deep_lite.load(deep_lite.SOURCE_WORK)
+        old_work = deep_lite.expand_work(deep_lite.load(deep_lite.WORK))
+        old_dossier = deep_lite.load(root / "data/production/pre_ai/dossier_v3_manual_work.json")
+        old_metrics = status["processing_status"]["deep_lite_game_statistics"]
+        old_holds = {x["appid"] for x in old_work["blocked"]}
+        self.assertEqual((len(old_holds), len(old_work["items"]), old_dossier["work_count"]), (44, 0, 351))
+        self.assertEqual((old_metrics["total_current_scope"], old_metrics["completed_count"],
+                          old_metrics["remaining_count"], old_metrics["sale_unknown_count"]),
+                         (1138, 743, 395, 44))
+
+        # Verify the exact original profile's existing owner rating anchors
+        # without an external profile request; only semantic comparison is
+        # mocked, all original evidence and receipt checks remain real.
+        previous = deep_lite.expand_work(history._committed_json(
+            "31030cb5a0d4e4da0dbed834cfce32d33fbd1be7",
+            "data/production/pre_ai/deep_lite_work.json"))
+        self.assertEqual(previous["semantic_bindings"], source["semantic_bindings"])
+        baseline = [a for a in previous["items"][0]["reference_anchors"]
+                    if a["source"] == "historical_owner_rating"]
+        self.assertTrue(baseline)
+        with patch.object(deep_lite, "_baseline_anchors", return_value=baseline):
+            new_work = deep_lite.build_work(source, saved, when)
+        new_holds = {x["appid"] for x in new_work["blocked"]
+                     if x["reason"] == "sale_episode_unknown"}
+        new_ready = {x["appid"] for x in new_work["items"]}
+        self.assertFalse(old_holds & (new_holds | new_ready))
+        generation = progressive_pass1.semantic_generation()
+        matches = deep_lite.accepted_current_index(source, saved, when,
+                                                    current_generation=generation)
+        latest = history.latest_definitive(saved)
+        selected = {i["appid"]: (e, i) for e, i in matches.values()
+                    if i["appid"] in old_holds and history.exact_game_item(deep_lite._lite_item(i))}
+        self.assertEqual(set(selected), old_holds)
+        for appid, (entry, item) in selected.items():
+            self.assertEqual(entry, latest[appid])
+            self.assertEqual(entry, saved_copy["entries"][entry["item_id"]])
+            self.assertEqual(item["current_compatibility"]["assessment_profile_status"], "retained_bundle_history")
+            self.assertNotIn("sale_episode_binding", item)
+        self.assertEqual(saved, saved_copy)
+
+        eligible = [i for i in source["items"] if i["work_mode"] == "normal_first_pass"]
+        extra = deep_lite._current_v3_backfill(source, {i["work_id"] for i in eligible}, when)
+        live = live_members(source["analysis_bundle_members"], when)
+        game = build_site_status._game_statistics(source, matches, new_work, True,
+                                                  eligible + extra, None, live)
+        self.assertEqual(game["total_current_scope"], old_metrics["total_current_scope"])
+        self.assertEqual(game["completed_count"] + game["remaining_count"], game["total_current_scope"])
+
+        dossier = build_projection(root, now=when)
+        old_ids = {i["appid"] for i in old_dossier["ordered_items"]}
+        new_ids = {i["appid"] for i in dossier["ordered_items"]}
+        removed = old_ids - new_ids
+        private = set(json.loads((root / MANIFEST).read_text())["bundle_only_analysis_appids"])
+        self.assertTrue(removed <= private)
+        self.assertFalse(new_ids - old_ids)
+        self.assertEqual(len(removed), dossier["counts"].get("historical_bundle_reuse", 0))
+        print("REFRESH_POLICY_ACTUAL_CENSUS", json.dumps({
+            "pin": pin, "clock": when.isoformat(),
+            "old_dossier_ready": len(old_ids), "new_dossier_ready": len(new_ids),
+            "dossier_removed_appids": sorted(removed),
+            "old_deep_remaining": old_metrics["remaining_count"],
+            "new_deep_remaining": game["remaining_count"],
+            "new_deep_completed": game["completed_count"],
+            "old_deep_holds": len(old_holds), "new_deep_holds": len(new_holds),
+            "new_deep_ready": len(new_ready), "reused_old_holds": len(selected),
+        }, sort_keys=True), flush=True)
+
+
 if __name__=="__main__":
     unittest.main()

@@ -190,6 +190,7 @@ jobs:
               'test_deep_lite_last_accepted.LastAccepted.test_frozen_repin_census',
               'test_deep_lite_last_accepted.SaleEpisode.test_frozen_current_sale_episode_census',
               'test_deep_lite_last_accepted.SaleEpisode.test_frozen_bundle_refresh_policy_original_receipts',
+              'test_deep_lite_last_accepted.SaleEpisode.test_frozen_refresh_policy_census',
           }
           def flatten(suite):
               for item in suite:
@@ -238,6 +239,7 @@ jobs:
           - LastAccepted.test_frozen_repin_census
           - SaleEpisode.test_frozen_current_sale_episode_census
           - SaleEpisode.test_frozen_bundle_refresh_policy_original_receipts
+          - SaleEpisode.test_frozen_refresh_policy_census
     steps:
       - uses: actions/checkout@v4
         with:
