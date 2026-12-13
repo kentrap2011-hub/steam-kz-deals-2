@@ -1231,6 +1231,45 @@ class SaleEpisode(unittest.TestCase):
                         profile_changed=changed, relation=relation),
                         not private and changed and relation == "new")
 
+    def test_inflight_original_primary_proof_survives_later_dossier_change(self):
+        a, b = self.source("a"), self.source("b")
+        original, candidate_work = self.manual(a, "1"), self.manual(b, "2")
+        item = original["items"][0]
+        candidate = {k: v for k, v in candidate_work["items"][0].items() if k != "reference_anchors"}
+        issued = deep_lite.utc("2026-12-01T01:00:00+00:00")
+        accepted = deep_lite.utc("2026-12-02T01:00:00+00:00")
+        episode = {"relation": "same", "episode_id": "d"*64,
+                   "current_observed_at_utc": "2026-12-02T00:00:00+00:00"}
+        proof = {"contract": "DEEP-LITE-SALE-INFLIGHT-V1",
+                 "original_work_commit": "a"*40, "issued_at_utc": issued.isoformat(),
+                 "accepted_against_item": candidate,
+                 "accepted_against_item_id": candidate["item_id"],
+                 "accepted_against_work_id": candidate["work_id"],
+                 "accepted_against_profile_pin_sha256": candidate["profile_pin_sha256"],
+                 "accepted_against_source_work_sha256": deep_lite.sha256(b),
+                 "accepted_against_manifest_id": "2"*64,
+                 "sale_episode_id": episode["episode_id"],
+                 "sale_observed_at_utc": episode["current_observed_at_utc"]}
+        e = {"appid": "123", "accepted_at_utc": accepted.isoformat(),
+             "source_path": "data/ai_inbox/deep_lite/results/batch_"+"1"*64+".json",
+             "sale_inflight_acceptance": proof}
+        later = {**b["items"][0], "dossier_content_sha256": "9"*64,
+                 "dossier_compatibility_binding": {"contract": "changed"}}
+        with patch.object(history, "_inflight_origin_proof", return_value=(original, issued)), \
+             patch.object(history, "_acceptance_source", return_value=b), \
+             patch.object(history, "_acceptance_source_digest", return_value=deep_lite.sha256(b)), \
+             patch.object(history, "_committed_json", return_value={"sale_episode_policy": {"boundary_rule": "known_selected_end_v2"}}), \
+             patch.object(history, "_historical_sale_context", return_value=None), \
+             patch.object(history, "classify_sale_episode", return_value=episode):
+            self.assertTrue(history._verify_inflight_acceptance("b"*40, e, original, item, later))
+            bad = copy.deepcopy(b)
+            bad["items"][0]["dossier_compatibility_binding"] = {"contract": "wrong"}
+            with patch.object(history, "_acceptance_source", return_value=bad), \
+                 patch.object(history, "_acceptance_source_digest", return_value=deep_lite.sha256(bad)):
+                forged = copy.deepcopy(e)
+                forged["sale_inflight_acceptance"]["accepted_against_source_work_sha256"] = deep_lite.sha256(bad)
+                self.assertFalse(history._verify_inflight_acceptance("b"*40, forged, original, item, later))
+
     def test_return_to_profile_on_new_sale_uses_distinct_immutable_id(self):
         a, b = self.source("a"), self.source("b")
         saved = state()
