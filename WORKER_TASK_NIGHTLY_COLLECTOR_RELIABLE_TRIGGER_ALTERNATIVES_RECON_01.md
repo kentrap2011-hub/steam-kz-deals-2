@@ -1,0 +1,18 @@
+# ЧАТ 2 — надёжный автоматический запуск сборщика скидок
+Task ID: nightly-collector-reliable-trigger-alternatives-recon-01
+Repository: kentrap2011-hub/steam-kz-deals-2
+Base branch / source of truth: main
+Executor: НОВЫЙ физический ЧАТ 2.
+Mode: bounded RECON, report only.
+
+## Authorization and boundaries
+Owner replied «Да» to the Director's explicit proposal to assign a new CHAT 2 to find an alternative reliable collector trigger mechanism, without implementation or schedule changes. Work only in this exact repository; stop if repository differs. No source/workflow/contract/schedule/automation changes, production dispatch, retries, secrets, account setup, paid subscriptions, external service configuration, semantic work, UI/freshness changes or independent QA. Do not repeat the already completed cause diagnosis.
+
+## START and fixed evidence
+Follow CHAT_PROTOCOL START, CHAT_CONTEXT, relevant PROJECT_ROUTES/PROJECT_DECISIONS. Read config/daily_execution_contract.json and config/execution_ownership_contract.json. Existing collector steam-test.yml is active, cron 10 20 * * * (00:10 Samara); one daily commercial snapshot. Report-only PR #949 for task nightly-collector-schedule-delay-recon-20261211-01 established multi-hour delay before scheduled run creation, 2–4s creation-to-job start, 5–7min collection; provider internal cause unknown. Use its existing report as evidence, not repeat diagnosis. Dec12 run 48963443635 began 10:29:51 UTC (14:29 Samara); as of 13 Dec 02:24 Samara the next scheduled run was not visible. Refresh only the exact current run status if useful; do not infer new absence from stale observations. No changes to CHAT 1 task registered by #969.
+
+## Required outcome
+Compare the smallest practical alternatives to the existing GitHub schedule: native cron options and their documented timing limitations, supported external trigger paths (only as candidate designs, no setup), and provider support route as baseline. Use current official documentation for actual availability, timing guarantees and caveats, authentication/least privilege, pricing/free-tier limits, operational dependencies, time-zone handling, and whether a single daily run can be reliably ensured. Distinguish a trigger service from a new production orchestrator; GitHub remains sole control-plane owner. Evaluate risk of duplicate runs or missed day, late native scheduled run, existing concurrency/idempotency and single commercial refresh constraints; do not assume concurrency alone prevents duplicate sequential collections. Assess exact current ownership and relevant contracts before proposing any changed responsibilities. No new queue, backlog manager, semantic stage or worker duty. Do not assume a service has hard SLA if none is documented. If no alternative can satisfy the requirements, explicitly say so. Prefer minimal cost and low maintenance; give one recommended bounded next step, its limitations and the exact separate owner approvals required for implementation, schedule change or external setup. No implementation even if an obvious solution is found.
+
+## Deliverable
+One report-only PR on separate branch, add only reviews/worker_reports/nightly-collector-reliable-trigger-alternatives-recon-01.md. Include concise comparison with primary source links, exact existing constraints, realistic reliability/cost/tradeoffs, recommended approach and bounded subsequent implementation acceptance checks. Final status COMPLETE / NEEDS_OWNER_DECISION / BLOCKED. No shared Board/registry/CURRENT_TASK changes, no self-merge.
