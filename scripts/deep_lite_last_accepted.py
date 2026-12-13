@@ -957,7 +957,12 @@ def prior_episode_anchor(entry, context):
                 pass
     marker = entry.get("reserved_history_acceptance") or {}
     if marker.get("contract") == "DEEP-LITE-RESERVED-HISTORY-V1" and not marker.get("original_private_bundle"):
-        return deep_lite.utc(marker["issued_at_utc"])
+        try:
+            issued = deep_lite.utc(marker["issued_at_utc"])
+            if issued <= deep_lite.utc(entry["accepted_at_utc"]):
+                return issued
+        except (ValueError, KeyError, TypeError):
+            pass
     return deep_lite.utc(entry["accepted_at_utc"])
 
 
@@ -1118,6 +1123,7 @@ def reserved_history_proof(work, item, origin, source_path, accepted_at, *, head
                 "original_work_commit": origin,
                 "original_manifest_id": work["manual_manifest_id"],
                 "issued_at_utc": issued.isoformat(),
+                "original_semantic_generation_id": item["semantic_generation_id"],
                 "original_private_bundle": item["appid"] in scope.get("private_appids", [])}
     except (ValueError, KeyError, TypeError, OSError, subprocess.CalledProcessError):
         return None
