@@ -725,12 +725,43 @@ async function browserRun(mode,w,h,port){
       assert.deepEqual(after.identity,expected,'Unexpected change to published identity '+w);
       assert.deepEqual(after.otherStatistics,before.otherStatistics,'Unrelated statistics changed '+w);
       assert.equal(after.dossierWrite,before.dossierWrite,'Dossier last write changed '+w);
-      assert.deepEqual(after.liteMetrics,before.liteMetrics,'Deep Lite source values or freshness changed '+w);
+      // This task intentionally changes the unit, not the producer bytes.
+      // Independently verify the old offer projection and the exact AppID
+      // projection against their respective source fields. An old snapshot
+      // must be shown as unavailable, never as a game count.
+      if(frozen?.deep_lite_active===true){
+        const number=n=>Number.isSafeInteger(n)&&n>=0?n.toLocaleString('ru-RU'):'—';
+        const game=frozen.deep_lite_game_statistics;
+        const available=game?.state==='available'&&Number.isSafeInteger(game.total_current_scope)&&game.total_current_scope>=0;
+        assert(before.liteMetrics&&after.liteMetrics,'Deep Lite stage missing '+w);
+        assert.equal(before.liteMetrics.total,number(frozen.deep_lite_total_current_scope));
+        const required=['completed_count','fit_count','not_fit_count','insufficient_count','remaining_count','ready_count'];
+        for(const key of required){
+          assert.equal(before.liteMetrics.rows['deep_lite_'+key],number(frozen['deep_lite_'+key]),'Baseline '+key);
+          assert.equal(after.liteMetrics.rows['deep_lite_'+key],number(available?game[key]:null),'Exact game '+key);
+        }
+        assert.equal(after.liteMetrics.total,number(available?game.total_current_scope:null));
+        for(const [key,value] of Object.entries(after.liteMetrics.rows)){
+          if(key==='deep_lite_last_intake_rejected_count')assert.equal(value,number(frozen[key]));
+          else assert.equal(value,number(available?game[key.slice('deep_lite_'.length)]:null),'Exact game row '+key);
+        }
+        assert.equal(after.liteMetrics.rows.deep_lite_last_intake_rejected_count,number(frozen.deep_lite_last_intake_rejected_count));
+        if(available){
+          assert.equal(after.liteMetrics.write,'Последняя запись: '+ui.formatLastWriteAt(game.last_write_at_utc));
+          assert(after.liteMetrics.note?.includes('Повторные AppID считаются один раз.'));
+          for(const key of ['sale_protected_count','sale_unknown_count','provisional_fit_count','provisional_not_fit_count']){
+            if(Number.isSafeInteger(game[key]))assert.equal(after.liteMetrics.rows['deep_lite_'+key],number(game[key]));
+          }
+        }else{
+          assert.equal(after.liteMetrics.write,null);
+          assert(after.liteMetrics.note?.includes('недоступна'));
+        }
+      }else assert.deepEqual(after.liteMetrics,before.liteMetrics,'Unexpected Deep Lite stage change '+w);
       assert.equal(after.fixtureDossier,before.fixtureDossier,'Dossier fixture markup changed '+w);
       if(priorProjection)assert.equal(after.dossierMarkup,before.dossierMarkup,'Actual Dossier markup changed '+w);
       // The authorized Deep Lite layout changes text ordering and adds percentages.
       if(!after.liteMetrics&&(!after.newDossier||priorProjection))assert.equal(after.statistics,before.statistics,'Statistics values changed '+w);
-      evidence.push({viewport:[w,h],title:after.identity.title,identicalProducerFields:true,identicalOtherStatistics:true,dossierProgressValidated:after.newDossier,identicalStatistics:after.statistics===before.statistics,beforeImageLoaded:before.imageLoaded,afterImageLoaded:after.imageLoaded});
+      evidence.push({viewport:[w,h],title:after.identity.title,identicalProducerFields:true,identicalOtherStatistics:true,deepLiteUnitProjectionValidated:true,dossierProgressValidated:after.newDossier,identicalStatistics:after.statistics===before.statistics,beforeImageLoaded:before.imageLoaded,afterImageLoaded:after.imageLoaded});
     }
     fs.writeFileSync(path.join(out,'verification.json'),JSON.stringify({baselineSource:base,actualPayloadItems:payload.items.length,actualStatusAvailable:!!status,checks:evidence},null,2));
     console.log('PASS actual Chromium mobile and desktop, same canonical snapshot, navigation, actions, statistics, wishlist');

@@ -455,6 +455,42 @@ class UniqueGameStatisticsTests(unittest.TestCase):
         self.assertEqual(len(daily), 1175)
         self.assertFalse(scope - daily)
         self.assertEqual(daily - scope, set('2500 11200 40950 40980 223470 401680 425210 707030 824270 1057180 1136160 1200230 1295220 1329540 1359980 1394960 1506620 1689190 2479290 2688780 2731330 2881660 3017330 3126530 3163790 5034850'.split()))
+        # Same actual frozen producer observation, later read clock. All
+        # 1516 routes have the same timestamp; the existing 18h freshness
+        # policy, not a new exclusion, removes private work at this point.
+        observations = [route['observed_at_utc'] for member in work['analysis_bundle_members'].values()
+                        for route in member['offer_observations'].values()]
+        self.assertEqual(len(observations), 1516)
+        self.assertEqual(set(observations), {'2026-12-12T10:37:05.194067+00:00'})
+        stale_live = live_members(work['analysis_bundle_members'], datetime.fromisoformat('2026-12-13T05:56:21+00:00'))
+        self.assertEqual(stale_live, {})
+        self.assertEqual(_unique_game_scope({r['family_id']: r for r in queue}, stale_live)[0],
+                         scope - (set(live) - {t[0] for t in direct.values()}))
+        self.assertEqual(len(_unique_game_scope({r['family_id']: r for r in queue}, stale_live)[0]), 596)
+
+        # The task PR retains the exact frozen inputs. Recompute the real
+        # accepted projection at the status clock rather than using today's
+        # TTL. Later PRs with refreshed inputs still execute the frozen set
+        # census above, and their existing real visual build at current time.
+        import build_site_status as status
+        frozen_status = json.loads(read('data/production/site/current_status.json'))
+        expected = frozen_status['source_bindings']
+        current = status.source_bindings()
+        keys = [k for k in expected if k.startswith(('deep_lite_', 'dossier_v3_', 'progressive_pass2_'))]
+        if all(current.get(k) == expected[k] for k in keys):
+            before = subprocess.check_output(['git', 'status', '--porcelain', '--untracked-files=no', '--', 'data'], text=True)
+            metrics = status.build_deep_lite_metrics(work, at=datetime.fromisoformat('2026-12-12T21:17:56+00:00'))
+            status.validate_lite_arithmetic(metrics)
+            game = metrics['deep_lite_game_statistics']
+            self.assertEqual(game['state'], 'available', game)
+            self.assertEqual(game['total_current_scope'], 1149)
+            self.assertEqual(game['unresolved_offer_count'], 12)
+            self.assertEqual(tuple(metrics['deep_lite_'+k] for k in ('total_current_scope','fit_count','not_fit_count','completed_count','remaining_count')), (1166,693,22,715,451))
+            self.assertEqual(current, status.source_bindings())
+            self.assertEqual(before, subprocess.check_output(['git', 'status', '--porcelain', '--untracked-files=no', '--', 'data'], text=True))
+            print('FROZEN_UNIQUE_GAME_STATISTICS=' + json.dumps(game, sort_keys=True), flush=True)
+        else:
+            print('FROZEN_NUMERATOR_REPLAY_NOT_APPLICABLE: current source bindings differ', flush=True)
 
 
 if __name__ == '__main__':

@@ -701,8 +701,13 @@ def validate_lite_arithmetic(status):
                 v = game.get(k)
                 if v is not None and (type(v) is not int or not 0 <= v <= bound):
                     raise RuntimeError('Deep Lite game subset arithmetic mismatch')
-            if not game.get('queue_current') and game.get('ready_count') is not None:
+            game_queue = game.get('queue_current')
+            game_ready = game.get('ready_count')
+            if type(game_queue) is not bool or (game_queue and type(game_ready) is not int) or (not game_queue and game_ready is not None):
                 raise RuntimeError('Deep Lite game queue is stale')
+            pfit, pnot = game.get('provisional_fit_count'), game.get('provisional_not_fit_count')
+            if (pfit is None) != (pnot is None) or (pfit is not None and pfit+pnot > r):
+                raise RuntimeError('Deep Lite game provisional arithmetic mismatch')
     ready = status.get('deep_lite_ready_count')
     current = status.get('deep_lite_queue_current')
     if type(current) is not bool or (current and (type(ready) is not int or not 0 <= ready <= unanalyzed)) or (not current and ready is not None):

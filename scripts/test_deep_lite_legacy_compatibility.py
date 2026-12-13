@@ -235,14 +235,35 @@ for a in six:
 source["analysis_bundle_only_appids"]=[r["appid"] for r in private]
 source["analysis_bundle_offer_alias_appids"]=sorted(new_private & ordinary)
 ratings=[r for r in old["items"][0]["reference_anchors"] if r["source"]=="historical_owner_rating"]
-with patch.object(deep_lite,"_baseline_anchors",return_value=ratings):
+# The historical helper at this pin predates the explicit-midnight Git
+# archive repair. Git approxidate otherwise fills date-only --since from
+# the *runner's* time of day. Reproduce the original producer's UTC clock
+# for legacy date-only arguments, without changing history, matching, or
+# any exact reservation assertion. Current explicit timestamps are untouched.
+import re
+real_check_output = subprocess.check_output
+def frozen_git_clock(args, *pos, **kwargs):
+    if isinstance(args, (list, tuple)) and args and args[0] == "git":
+        args = [arg + at.strftime("T%H:%M:%S+00:00")
+                if isinstance(arg, str) and re.fullmatch(r"--since=\d{4}-\d{2}-\d{2}", arg)
+                else arg for arg in args]
+    return real_check_output(args, *pos, **kwargs)
+with patch.object(subprocess,"check_output",side_effect=frozen_git_clock), \
+        patch.object(deep_lite,"_baseline_anchors",return_value=ratings):
     work=deep_lite.build_work(source,deep_lite.state(),at=at)
 after_ids={r["appid"] for r in work["items"]}
 assert len(work["items"])==len(after_ids)
 assert after_ids-before_ids==six, (after_ids-before_ids,before_ids-after_ids)
 assert before_ids<=after_ids
 assert work["blocked"]==old["blocked"]
-assert [r for r in work["items"] if r["appid"] in before_ids]==old["items"]
+retained = [r for r in work["items"] if r["appid"] in before_ids]
+old_by_app = {r["appid"]: r for r in old["items"]}
+differences = {r["appid"]: sorted(k for k in set(r)|set(old_by_app[r["appid"]])
+              if r.get(k) != old_by_app[r["appid"]].get(k)) for r in retained}
+differences = {a: keys for a, keys in differences.items() if keys}
+assert retained==old["items"], {"changed_fields": differences,
+    "old_order": [r["appid"] for r in old["items"]],
+    "new_order": [r["appid"] for r in retained]}
 for r in work["items"]:
     if r["appid"] in six:
         assert r["family_id"]=="game:"+r["appid"]
