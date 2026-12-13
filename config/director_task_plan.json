@@ -2,7 +2,7 @@
   "schema_version": 1,
   "contract": "DIRECTOR-FORWARD-TASK-REGISTRY-V1",
   "source_board": "DIRECTOR_TASK_BOARD.md",
-  "last_curated_on": "2026-12-12",
+  "last_curated_on": "2026-12-13",
   "maintenance": "Director and task tooling must update this canonical forward registry together with the Board's forward sections. Publication validates current Board forward references and the Deep dependency map; historical accepted sections are not current state. Every changed item must receive its actual updated_at_utc timestamp (ISO UTC).",
   "items": [
     {
@@ -4786,19 +4786,19 @@
       "id": "site-unique-appid-dossier-deep-lite-statistics-01",
       "title": "Единый подсчёт уникальных игр в статистике Dossier V3 и Deep Lite",
       "goal": "Привести игровые счётчики к уникальным точным AppID, объяснить различие фиксированной дневной и актуальной областей, сохранить правила отбора, анализа и публикации.",
-      "status": "active",
+      "status": "complete",
       "effort": "средняя",
       "effort_reason": "Сверка реальных областей, typed App и offer identity, всех числителей и знаменателей; адресное исправление статистики и UI с регрессиями.",
       "urgency": "обычная",
       "urgency_reason": "На сайте два счётчика называются количеством игр, но используют разные единицы и временные области.",
       "task_file": "WORKER_TASK_SITE_UNIQUE_APPID_DOSSIER_DEEP_LITE_STATISTICS_01.md",
-      "worker_slot": "ЧАТ 1",
+      "worker_slot": null,
       "order": null,
       "depends_on": [],
       "blocker": "",
-      "updated_on": "2026-12-12",
-      "updated_at_utc": "2026-12-12T22:18:58.212Z",
-      "recent_completion": false
+      "updated_on": "2026-12-13",
+      "updated_at_utc": "2026-12-13T12:27:24.218Z",
+      "recent_completion": true
     },
     {
       "id": "nightly-collector-reliable-trigger-alternatives-recon-01",
@@ -4816,6 +4816,24 @@
       "blocker": "",
       "updated_on": "2026-12-12",
       "updated_at_utc": "2026-12-12T22:29:06.191Z",
+      "recent_completion": false
+    },
+    {
+      "id": "deep-lite-sale-holds-growth-44-recon-20261213-01",
+      "title": "Deep Lite: рост блокировок периода скидки до 44 игр",
+      "goal": "Установить причины увеличения числа игр с неподтверждённым периодом скидки и риск бессрочного ожидания; предложить адресное решение.",
+      "status": "active",
+      "effort": "средняя",
+      "effort_reason": "Сверка двух фактических снимков, точных AppID, оснований блокировки и уже исправленных механизмов.",
+      "urgency": "высокая",
+      "urgency_reason": "Число блокировок выросло с 10 до 44, готовая очередь пуста; возможна задержка актуального анализа.",
+      "task_file": "WORKER_TASK_DEEP_LITE_SALE_HOLDS_GROWTH_44_RECON_20261213_01.md",
+      "worker_slot": "ЧАТ 1",
+      "order": null,
+      "depends_on": [],
+      "blocker": "",
+      "updated_on": "2026-12-13",
+      "updated_at_utc": "2026-12-13T12:27:24.218Z",
       "recent_completion": false
     }
   ]

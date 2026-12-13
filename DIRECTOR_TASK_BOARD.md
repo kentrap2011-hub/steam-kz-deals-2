@@ -5,6 +5,10 @@
 
 `DIRECTOR_HANDOFF_CURRENT.md` is the required compact entry point for the next Director chat. Do not reconstruct context by broadly scanning GitHub; read the handoff + current top Board state, then inspect only exact files needed for the user's current request.
 
+## НОВОЕ НАЗНАЧЕНИЕ — рост блокировок Deep Lite до 44 игр, 2026-12-13
+- **НОВЫЙ ЧАТ — ЧАТ 1**: `deep-lite-sale-holds-growth-44-recon-20261213-01` → `WORKER_TASK_DEEP_LITE_SALE_HOLDS_GROWTH_44_RECON_20261213_01.md`. Владелец ответил «Назначь чат» на диагностику роста с 10 до 44 и риска бессрочного ожидания. Report-only RECON, точные AppID sets, реальные причины и условия снятия, учитывать #957/#958/#964/#968, без повторного анализа или внедрения.
+- `site-unique-appid-dossier-deep-lite-statistics-01` завершён: #971 merged bb50b89d99919312395537f8d11a89cbf53cabef, 9/9 exact HEAD, владелец подтвердил live UI и совпадение 1138 уникальных игр. Старый ЧАТ 1 достиг лимита, освобождён. Закрыть только этот завершённый ID. ЧАТ 2 #970 не менять.
+
 ## НОВОЕ НАЗНАЧЕНИЕ — альтернативный надёжный запуск суточного сборщика
 - **НОВЫЙ ЧАТ — ЧАТ 2**: `nightly-collector-reliable-trigger-alternatives-recon-01` → `WORKER_TASK_NIGHTLY_COLLECTOR_RELIABLE_TRIGGER_ALTERNATIVES_RECON_01.md`. Владелец ответил «Да» на поиск альтернативного надёжного механизма запуска без внедрения и изменения расписания. Report-only RECON, использовать готовую диагностику #949 (не повторять), сравнить доступные механизмы, реальные гарантии, цену, полномочия, защиту от пропуска/дублирования суточного сбора, сохранить GitHub control plane. Отдельное разрешение необходимо для внедрения, расписания и внешних настроек. ЧАТ 1 #969 не менять.
 
