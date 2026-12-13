@@ -255,9 +255,15 @@ def _accepted_dossier_valid(head, receipt, entry, original_work, original):
         return True
     if entry["dossier_path"] != f"data/cache/taste_steam_review_dossiers/App_{entry['appid']}.json":
         return False
-    return _original_dossier_valid(*args, historical=historical,
-                                   historical_ref=(marker.get("original_work_commit") or
-                                                   _original_dossier_pin(receipt, original_work)))
+    if marker:
+        pins = [marker["original_work_commit"]]
+    else:
+        # Legacy work may have been produced together with the original
+        # reservation; the acceptance parent is exact original evidence too.
+        pins = [_git("rev-parse", receipt + "^").decode().strip(),
+                _original_dossier_pin(receipt, original_work)]
+    return any(_original_dossier_valid(*args, historical=historical, historical_ref=pin)
+               for pin in dict.fromkeys(pins))
 
 
 @deep_lite.read_only_git_snapshot
