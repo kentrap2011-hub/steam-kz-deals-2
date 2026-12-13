@@ -494,6 +494,9 @@ def build_processing_status(generated_at):
     started = perf_counter()
     status.update(build_deep_lite_metrics(pass2_work, at=datetime.fromisoformat(generated_at.replace('Z', '+00:00'))))
     print(f"SITE_STATUS_LITE_SECONDS={perf_counter()-started:.3f}", flush=True)
+    if status.get('deep_lite_active'):
+        print('SITE_STATUS_UNIQUE_GAME_STATISTICS=' + json.dumps(
+            status.get('deep_lite_game_statistics'), sort_keys=True), flush=True)
 
     status.update(_copy_scope(pass2_scope, DEEP_SCOPE_FIELDS, 'Deep'))
     # The current Deep history scope is already projected by the canonical

@@ -588,7 +588,7 @@
         showLastWrite:available,
         lastWriteAtUtc:available?(game.last_write_at_utc??null):null,
         scopeLabel:'Уникальных игр в актуальной области разбора',
-        denominator:Number.isSafeInteger(game.total_current_scope)?game.total_current_scope:null,
+        denominator:liteCount('deep_lite_total_current_scope'),
         rows:[
           ['Окончательно разобрано','deep_lite_completed_count'],
           ...(Number.isInteger(liteCount('deep_lite_sale_protected_count'))?[['Актуальны на текущую скидку при смене профиля','deep_lite_sale_protected_count']]:[]),

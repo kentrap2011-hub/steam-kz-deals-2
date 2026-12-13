@@ -323,6 +323,17 @@ async function browserRun(mode,w,h,port){
       deep_lite_ready_count:12,deep_lite_last_intake_rejected_count:2,deep_lite_sale_protected_count:3,
       deep_lite_sale_unknown_count:0,deep_lite_provisional_fit_count:4,deep_lite_provisional_not_fit_count:1,
       deep_lite_last_write_at_utc:'2026-12-11T08:00:00Z',deep_lite_queue_current:true};
+    // The baseline consumes offer-level fields; the candidate consumes exact
+    // AppID fields. Keep both representations to compare layouts, but make
+    // candidate legacy values intentionally different to prove no fallback.
+    liteFixture.deep_lite_game_statistics={state:'available',total_current_scope:100,
+      accepted_count:47,completed_count:40,fit_count:25,not_fit_count:15,
+      insufficient_count:7,remaining_count:60,not_analyzed_count:53,
+      ready_count:12,sale_protected_count:3,sale_unknown_count:0,
+      provisional_fit_count:4,provisional_not_fit_count:1,
+      last_write_at_utc:'2026-12-11T08:00:00Z',queue_current:true,unresolved_offer_count:2};
+    if(mode==='after')liteFixture.deep_lite_total_current_scope=103;
+    const patchGame=patch=>({...liteFixture,deep_lite_game_statistics:{...liteFixture.deep_lite_game_statistics,...patch}});
     const setStats=async value=>evaluate("siteStatus={processing_status:"+JSON.stringify(value)+"};renderStatisticsView()");
     await evaluate("globalThis.__previousStatisticsStatus=siteStatus");
     await setStats(liteFixture);
@@ -348,18 +359,22 @@ async function browserRun(mode,w,h,port){
       assert.equal(d.fields.deep_lite_last_intake_rejected_count,'2');assert.equal(d.fields.deep_lite_sale_unknown_count,'0');
       assert(d.write?.includes('Последняя запись:')&&d.note?.includes('подтверждённой скидки'));
       assert(!d.overflow&&d.paired);
-      await setStats({...liteFixture,deep_lite_fit_count:null});d=await readLite();
+      await setStats(patchGame({fit_count:null}));d=await readLite();
       assert.deepEqual(d.segments.map(x=>x.key),['dossier-tone-deep_lite_completed_count','dossier-tone-deep_lite_remaining_count']);
       assert.equal(d.fields.deep_lite_fit_count,'—');assert(!d.overflow);
-      await setStats({...liteFixture,deep_lite_remaining_count:61});d=await readLite();
+      await setStats(patchGame({remaining_count:61}));d=await readLite();
       assert.equal(d.segments.length,0);assert.deepEqual(d.values,[['40','—'],['61','—']]);assert(!d.overflow);
-      await setStats({...liteFixture,deep_lite_total_current_scope:0,deep_lite_completed_count:0,
-        deep_lite_fit_count:0,deep_lite_not_fit_count:0,deep_lite_insufficient_count:0,deep_lite_remaining_count:0});
+      await setStats(patchGame({total_current_scope:0,accepted_count:0,completed_count:0,
+        fit_count:0,not_fit_count:0,insufficient_count:0,remaining_count:0,not_analyzed_count:0,
+        ready_count:0,sale_protected_count:0,sale_unknown_count:0,provisional_fit_count:0,provisional_not_fit_count:0}));
       d=await readLite();assert.equal(d.total,'0');assert.equal(d.segments.length,0);
       assert.deepEqual(d.values,[['0','—'],['0','—']]);assert(!d.overflow);
-      await setStats({deep_lite_active:true,dossier_v3_observability:'available',dossier_v3_queue_progress:liteFixture.dossier_v3_queue_progress});
+      await setStats(patchGame({state:'unavailable',reason:'conflicting_game_acceptance'}));
       d=await readLite();assert.equal(d.total,'—');assert.equal(d.segments.length,0);
-      assert.deepEqual(d.values,[['—','—'],['—','—']]);assert.equal(d.write,null);assert(d.note.includes('не опубликована'));assert(!d.overflow);
+      assert.deepEqual(d.values,[['—','—'],['—','—']]);assert.equal(d.write,null);
+      await setStats({...liteFixture,deep_lite_game_statistics:null});
+      d=await readLite();assert.equal(d.total,'—');assert.equal(d.segments.length,0);
+      assert.deepEqual(d.values,[['—','—'],['—','—']]);assert.equal(d.write,null);assert(d.note.includes('недоступна'));assert(!d.overflow);
       await screenshot('statistics-lite-unavailable');
       assert.equal(await evaluate("document.querySelector('.statistics-stage-dossier').outerHTML"),fixtureDossier);
       console.log('DEEP_LITE_STATISTICS_LAYOUT_OK',w);

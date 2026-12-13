@@ -418,6 +418,10 @@ const liteProgress=patch=>ui.statisticsSections({...liteStats,...patch,deep_lite
   ...Object.fromEntries(Object.entries(patch).map(([k,v])=>[k.slice('deep_lite_'.length),v]))
 }}).find(s=>s.key==='deep_lite');
 assert.strictEqual(ui.statisticsSections({...liteStats,deep_lite_game_statistics:null})[1].denominator,null);
+const unavailableGame=ui.statisticsSections({...liteStats,deep_lite_game_statistics:{...liteStats.deep_lite_game_statistics,state:'unavailable'}})[1];
+assert.strictEqual(unavailableGame.denominator,null);
+assert(unavailableGame.totals.every(row=>row.value===null));
+assert.strictEqual(unavailableGame.lastWriteAtUtc,null);
 const liteLayout=liteProgress({deep_lite_sale_protected_count:1,deep_lite_sale_unknown_count:0,
   deep_lite_provisional_fit_count:3,deep_lite_provisional_not_fit_count:4,
   deep_lite_last_intake_rejected_count:5,deep_lite_last_write_at_utc:'2026-12-11T08:00:00Z'});
