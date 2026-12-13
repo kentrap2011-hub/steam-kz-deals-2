@@ -390,7 +390,7 @@ def _verified_profile(work):
     return identity
 
 
-def compatible_current_evidence(entry, current_item, current_work, context, *, sale_source=None):
+def compatible_current_evidence(entry, current_item, current_work, context, *, sale_source=None, historical_reuse=False):
     """Prove a provenance-only repin of an already accepted definitive result.
 
     Original acceptance, batch, work, context, Dossier and ordinal score are
@@ -401,12 +401,12 @@ def compatible_current_evidence(entry, current_item, current_work, context, *, s
         return None
     try:
         head, committed, receipts = context
-        key = entry["item_id"] if sale_source is not None else current_item["item_id"]
+        key = entry["item_id"] if sale_source is not None or historical_reuse else current_item["item_id"]
         commit = receipts.get(key)
         if (not commit or committed.get(key) != entry or not _valid_shape(key, entry)
                 or entry["fit_status"] not in DEFINITIVE):
             return None
-        if sale_source is None and any(entry.get(k) != current_item.get(k)
+        if not historical_reuse and sale_source is None and any(entry.get(k) != current_item.get(k)
                for k in deep_lite.IDENTITY_FIELDS if k != "profile_pin_sha256"):
             return None
         original_work, batch = _original_manual_work(commit, entry["source_path"])
@@ -441,14 +441,32 @@ def compatible_current_evidence(entry, current_item, current_work, context, *, s
             if len(old_items) != 1:
                 return None
             old = old_items[0]
-        if sale_source is None and _verified_profile(old_work) != _verified_profile(current_work):
+        if not historical_reuse and sale_source is None and _verified_profile(old_work) != _verified_profile(current_work):
             return None
         if (any(entry.get(k) != old.get(k) for k in deep_lite.IDENTITY_FIELDS)
                 or entry["title"] != old["title"]
                 or not deep_lite._same_manual_input(original, old, original_work, old_work)):
             return None
         changed = _verified_profile(old_work) != _verified_profile(current_work)
-        if sale_source is None or not changed:
+        if historical_reuse:
+            # This is read-only historical selection, not a new submission.
+            # Prove both exact game identities and retain original work/score
+            # provenance. A refreshed Dossier or derived IDs are not evidence
+            # that the accepted original row changed.
+            if (not exact_game_item(original) or not exact_game_item(current_item)
+                    or original["appid"] != current_item["appid"]
+                    or original["title"] != current_item["title"]
+                    or sale_source is None
+                    or deep_lite._lite_item(sale_source) != current_item):
+                return None
+            # An incompatible model/semantic contract is not an ordinary
+            # profile edit or Dossier refresh. Preserve this genuine guard.
+            for field in ("taste_model_version", "taste_semantics_sha256",
+                          "candidate_context_contract_blob_sha"):
+                if old_work["semantic_bindings"].get(field) != current_work["semantic_bindings"].get(field):
+                    return None
+            same_input = True
+        elif sale_source is None or not changed:
             same_input = deep_lite._same_manual_input(old, current_item, old_work, current_work)
         else:
             same_input = profile_only_input(old, current_item, old_work, current_work, sale_source)
@@ -506,6 +524,11 @@ def compatible_current_evidence(entry, current_item, current_work, context, *, s
             "current_work_id": current_item["work_id"],
             "current_authorization_id": current_item["authorization_id"],
             "dossier_content_sha256": entry["dossier_content_sha256"],
+            **({"original_dossier_path": entry["dossier_path"],
+                "original_semantic_generation_id": original["semantic_generation_id"],
+                "original_private_bundle": entry["appid"] in
+                    (original_work.get("bundle_analysis_scope") or {}).get("private_appids", []),
+                "accepted_at_utc": entry["accepted_at_utc"]} if historical_reuse else {}),
         }
     except (ValueError, KeyError, TypeError, OSError, subprocess.CalledProcessError):
         return None

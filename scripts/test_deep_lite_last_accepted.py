@@ -863,6 +863,11 @@ class SaleEpisode(unittest.TestCase):
             self.assertEqual(len(report["rejected"]), 1)
 
     def test_shared_queue_protection_unknown_new_sale_and_reuse(self):
+        cfg = deep_lite.contract()
+        cfg.pop("refresh_policy", None)
+        guard = patch.object(deep_lite, "contract", return_value=cfg)
+        guard.start()
+        self.addCleanup(guard.stop)
         a,b,c = self.source("a"),self.source("b",("123","456")),self.source("c",("123","456"))
         old=self.manual(a,"1")
         path,batch=self.result(old)
@@ -1066,6 +1071,12 @@ class SaleEpisode(unittest.TestCase):
     @deep_lite.read_only_git_snapshot
     @patch.object(history, "classify_sale_episode", history._classify_sale_episode_legacy)
     def test_frozen_current_sale_episode_census(self):
+        # This is the exact pre-refresh-policy historical regression.
+        cfg = deep_lite.contract()
+        cfg.pop("refresh_policy", None)
+        guard = patch.object(deep_lite, "contract", return_value=cfg)
+        guard.start()
+        self.addCleanup(guard.stop)
         import json
         import shutil
         import subprocess
@@ -1180,6 +1191,14 @@ class SaleEpisode(unittest.TestCase):
             "current_completion":current_count,"published_top100_projection":counts,"site_metrics":metrics
         },sort_keys=True))
 
+
+    def test_refresh_requires_both_conditions_for_ordinary_only(self):
+        for private in (False, True):
+            for changed in (False, True):
+                for relation in ("same", "unknown", "new"):
+                    self.assertEqual(deep_lite.repeat_required(private=private,
+                        profile_changed=changed, relation=relation),
+                        not private and changed and relation == "new")
 
     def test_frozen_bundle_refresh_policy_original_receipts(self):
         """Read-only baseline for #974: original authority, not new-policy success."""

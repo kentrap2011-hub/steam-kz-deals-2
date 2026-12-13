@@ -405,7 +405,7 @@ def _lite_item(src, baseline=None):
     return row
 
 
-def _accepted_matches(source, items, current_state, at, cfg, *, holds=None, verified_inflight=None, sale_projection=None):
+def _legacy_accepted_matches(source, items, current_state, at, cfg, *, holds=None, verified_inflight=None, sale_projection=None):
     """Single read-only selection for queue exclusion, anchors and publication.
 
     Exact current acceptance retains its existing authority (including new
@@ -551,6 +551,114 @@ def _accepted_matches(source, items, current_state, at, cfg, *, holds=None, veri
         if work_id in out and out[work_id] != (entry, item):
             raise ValueError("ambiguous current Deep Lite work")
         out[work_id] = (entry, item)
+    return out
+
+
+def refresh_policy_enabled(cfg):
+    return (cfg.get("refresh_policy") or {}).get("contract") == "DEEP-LITE-REFRESH-POLICY-V1"
+
+
+def repeat_required(*, private, profile_changed, relation):
+    """A positive boundary is required; unknown is not a new episode."""
+    return not private and profile_changed and relation == "new"
+
+
+def _accepted_matches(source, items, current_state, at, cfg, *, holds=None, verified_inflight=None, sale_projection=None):
+    """One current selection, with original historical proof separate from refresh."""
+    out = _legacy_accepted_matches(source, items, current_state, at, cfg, holds=holds,
+                                  verified_inflight=verified_inflight, sale_projection=sale_projection)
+    if not refresh_policy_enabled(cfg):
+        return out
+    from deep_lite_last_accepted import (compatible_current_evidence, current_reuse_context,
+        latest_definitive, sale_episode_context, classify_sale_episode, prior_episode_anchor,
+        bind_current_episode, exact_game_item)
+    from bundle_member_analysis import live_members
+
+    now = at or datetime.now(timezone.utc)
+    latest = latest_definitive(current_state)
+    live = live_members(source.get("analysis_bundle_members") or {}, now)
+    private = set(source.get("analysis_bundle_only_appids") or []) & set(live)
+    aliases = set(source.get("analysis_bundle_offer_alias_appids") or [])
+    private -= {str(row["appid"]) for row in items if str(row["appid"]) in aliases
+                and row["taste_subject_key"] != "App_" + str(row["appid"])}
+    profile = source.get("profile_pin") or {}
+    semantic = (source.get("semantic_bindings") or {}).get("profile_semantic_sha256")
+    context = None
+    history_loaded = False
+    sale_context = sale_projection[0] if sale_projection is not None else None
+    sale_loaded = sale_projection is not None
+    relations = sale_projection[1] if sale_projection is not None else {}
+    def sale_inputs():
+        nonlocal sale_context, sale_loaded
+        if not sale_loaded:
+            earliest = min((utc(e["accepted_at_utc"]) for e in latest.values()), default=None)
+            sale_context = sale_episode_context(now, earliest)
+            sale_loaded = True
+        return sale_context
+
+    for item in items:
+        if (item.get("work_mode") != "normal_first_pass"
+                or item.get("profile_pin_sha256") != profile.get("pin_sha256")
+                or item.get("profile_semantic_sha256") != semantic):
+            continue
+        current = _lite_item(item)
+        prior = latest.get(item.get("appid"))
+        if not prior or not exact_game_item(current) or prior["title"] != current["title"]:
+            continue
+        work_id = item["work_id"]
+        old_match = out.get(work_id)
+        is_private = item["appid"] in private
+        changed = prior["profile_semantic_sha256"] != semantic
+        # The existing exact or positively protected latest result is already
+        # proved. Keep its original anchor treatment and receipt unchanged.
+        if old_match and old_match[0] == prior and (is_private or not changed):
+            continue
+        if not history_loaded:
+            context = current_reuse_context()
+            history_loaded = True
+        proof = compatible_current_evidence(prior, current, source, context,
+                                            sale_source=item, historical_reuse=True)
+        if proof is None:
+            continue
+        relation = None
+        binding = None
+        if not is_private:
+            inputs = sale_inputs()
+            anchor = prior_episode_anchor(prior, inputs)
+            relation = relations.get(prior["item_id"])
+            if relation is None:
+                relation = classify_sale_episode(prior["appid"], anchor, inputs)
+            if proof.get("original_private_bundle") and utc(anchor) == utc(prior["accepted_at_utc"]):
+                # Private history alone cannot establish an original ordinary
+                # App episode. A later genuine ordinary binding can do so.
+                relation = {"relation": "unknown", "reason": "original_private_app_sale_unproved"}
+            if repeat_required(private=False, profile_changed=changed, relation=relation["relation"]):
+                # Never fall back to an older assessment on profile reversion.
+                out.pop(work_id, None)
+                if holds is not None:
+                    holds.pop(work_id, None)
+                continue
+            if old_match and old_match[0] == prior:
+                continue
+            binding = bind_current_episode(prior, inputs, relation, exact_profile=not changed)
+        try:
+            exact_dossier(item, at=at)
+        except (ValueError, KeyError, TypeError, OSError):
+            continue
+        proof = {**proof, "contract": "DEEP-LITE-REFRESH-POLICY-V1",
+                 "assessment_profile_status": ("retained_bundle_history" if is_private
+                                               else "retained_ordinary_history"),
+                 "current_profile_semantic_sha256": semantic,
+                 "refresh_pending": False,
+                 **({"sale_episode": relation} if relation is not None else {})}
+        # Only the existing same-sale selection may seed changed-profile
+        # anchors. Newly retained historical rows are coverage, not new ratings.
+        selected = {**item, "current_compatibility": proof}
+        if binding:
+            selected["sale_episode_binding"] = binding
+        out[work_id] = (prior, selected)
+        if holds is not None:
+            holds.pop(work_id, None)
     return out
 
 
@@ -1069,6 +1177,11 @@ def accepted_current_index(source_work=None, current_state=None, at=None, *, cur
             # requires independent continuity and original non-profile proof.
             publication_appids.update(set(drift) & set(source_work.get("analysis_bundle_members") or {}))
             sale_projection = (inputs, relations)
+    # The new retention policy can reuse a previous result even when the
+    # current profile/Dossier-derived work ID changed or sale is unknown.
+    if refresh_policy_enabled(cfg):
+        from deep_lite_last_accepted import latest_definitive
+        publication_appids.update(latest_definitive(current_state))
     # For the private V3 projection, only these exact AppIDs can be used.
     # Keep the original full generation/sale context and known work IDs;
     # reject unrelated candidates before Dossier reads, not after scoring.
@@ -1116,7 +1229,7 @@ def semantic_taste_entry(entry, item):
         "evaluated_at_utc": entry["accepted_at_utc"],
         "semantic_source": "deep_lite",
         "semantic_generation_id": item["semantic_generation_id"],
-        "dossier_content_sha256": item["dossier_content_sha256"],
+        "dossier_content_sha256": entry["dossier_content_sha256"],
     }
 
 
