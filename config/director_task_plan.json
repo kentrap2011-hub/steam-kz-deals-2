@@ -4822,18 +4822,38 @@
       "id": "deep-lite-sale-holds-growth-44-recon-20261213-01",
       "title": "Deep Lite: рост блокировок периода скидки до 44 игр",
       "goal": "Установить причины увеличения числа игр с неподтверждённым периодом скидки и риск бессрочного ожидания; предложить адресное решение.",
-      "status": "active",
+      "status": "complete",
       "effort": "средняя",
       "effort_reason": "Сверка двух фактических снимков, точных AppID, оснований блокировки и уже исправленных механизмов.",
       "urgency": "высокая",
       "urgency_reason": "Число блокировок выросло с 10 до 44, готовая очередь пуста; возможна задержка актуального анализа.",
       "task_file": "WORKER_TASK_DEEP_LITE_SALE_HOLDS_GROWTH_44_RECON_20261213_01.md",
-      "worker_slot": "ЧАТ 1",
+      "worker_slot": null,
       "order": null,
       "depends_on": [],
       "blocker": "",
       "updated_on": "2026-12-13",
-      "updated_at_utc": "2026-12-13T12:27:24.218Z",
+      "updated_at_utc": "2026-12-13T16:24:39.424Z",
+      "recent_completion": true
+    },
+    {
+      "id": "dossier-deep-lite-refresh-policy-bundle-reuse-01",
+      "title": "Dossier и Deep Lite: единые правила повторного анализа и использования истории наборов",
+      "goal": "Реализовать утверждённые правила: Dossier обычных игр по сроку, Deep только при новой скидке и изменённом профиле, для игр только из наборов использовать последний принятый разбор без повторов.",
+      "status": "active",
+      "effort": "высокая",
+      "effort_reason": "Согласованная замена политики в нескольких существующих проекциях, проверка истории, очередей, статистики и совместимости неизменных назначений.",
+      "urgency": "высокая",
+      "urgency_reason": "Неподтверждённая непрерывность и обновление досье необоснованно исключают принятые результаты или вызывают повторный анализ.",
+      "task_file": "WORKER_TASK_DOSSIER_DEEP_LITE_REFRESH_POLICY_BUNDLE_REUSE_01.md",
+      "worker_slot": "ЧАТ 1",
+      "order": null,
+      "depends_on": [
+        "deep-lite-sale-holds-growth-44-recon-20261213-01"
+      ],
+      "blocker": "",
+      "updated_on": "2026-12-13",
+      "updated_at_utc": "2026-12-13T16:24:39.424Z",
       "recent_completion": false
     }
   ]

@@ -5,6 +5,10 @@
 
 `DIRECTOR_HANDOFF_CURRENT.md` is the required compact entry point for the next Director chat. Do not reconstruct context by broadly scanning GitHub; read the handoff + current top Board state, then inspect only exact files needed for the user's current request.
 
+## НОВОЕ НАЗНАЧЕНИЕ — правила обновления Dossier и Deep Lite без лишнего анализа
+- **НОВЫЙ ЧАТ — ЧАТ 1**: `dossier-deep-lite-refresh-policy-bundle-reuse-01` → `WORKER_TASK_DOSSIER_DEEP_LITE_REFRESH_POLICY_BUNDLE_REUSE_01.md`. Владелец ответил «Назначаем» на системное закрепление правил: профиль сам по себе не обнуляет разбор; обычный Dossier по TTL 20 дней, Deep повторно только новая скидка + изменённый профиль относительно последнего разбора; обновление Dossier не триггер Deep; игры только из наборов — последний действительный принятый Dossier и Deep независимо от возраста, первый разбор только при отсутствии. CONTRACT + bounded IMPLEMENT, сохранить точную идентичность, доказательства, цены/актуальность коммерческих данных, неизменные результаты и резервации, GitHub ownership, без новых очередей, расписаний, ручного production или обязанностей аналитика. Проверить переход между областями и реальный случай 44.
+- `deep-lite-sale-holds-growth-44-recon-20261213-01` завершён, report #974 NEEDS_OWNER_DECISION, 36/7/1, решение владельца получено. Закрыть только этот ID. ЧАТ 2 #970 не менять.
+
 ## НОВОЕ НАЗНАЧЕНИЕ — рост блокировок Deep Lite до 44 игр, 2026-12-13
 - **НОВЫЙ ЧАТ — ЧАТ 1**: `deep-lite-sale-holds-growth-44-recon-20261213-01` → `WORKER_TASK_DEEP_LITE_SALE_HOLDS_GROWTH_44_RECON_20261213_01.md`. Владелец ответил «Назначь чат» на диагностику роста с 10 до 44 и риска бессрочного ожидания. Report-only RECON, точные AppID sets, реальные причины и условия снятия, учитывать #957/#958/#964/#968, без повторного анализа или внедрения.
 - `site-unique-appid-dossier-deep-lite-statistics-01` завершён: #971 merged bb50b89d99919312395537f8d11a89cbf53cabef, 9/9 exact HEAD, владелец подтвердил live UI и совпадение 1138 уникальных игр. Старый ЧАТ 1 достиг лимита, освобождён. Закрыть только этот завершённый ID. ЧАТ 2 #970 не менять.
