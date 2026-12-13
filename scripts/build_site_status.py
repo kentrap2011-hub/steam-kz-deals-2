@@ -295,7 +295,7 @@ def _game_statistics(source, accepted, work, queue_current, eligible, idx, live)
             return appid
         return None
 
-    outcomes, protected, timestamps = {}, set(), []
+    outcomes, protected, retained, timestamps = {}, set(), set(), []
     for entry, item in accepted.values():
         appid = exact(item)
         if appid is None:
@@ -306,9 +306,11 @@ def _game_statistics(source, accepted, work, queue_current, eligible, idx, live)
             return {**result, 'state': 'unavailable', 'reason': 'conflicting_game_acceptance'}
         outcomes[appid] = outcome
         timestamps.append(_normalized_timestamp(entry.get('accepted_at_utc')))
-        if (outcome != 'insufficient' and
-                (item.get('current_compatibility') or {}).get('assessment_profile_status') == 'current_for_sale'):
+        profile_status = (item.get('current_compatibility') or {}).get('assessment_profile_status')
+        if outcome != 'insufficient' and profile_status == 'current_for_sale':
             protected.add(appid)
+        if outcome != 'insufficient' and profile_status in ('retained_bundle_history', 'retained_ordinary_history'):
+            retained.add(appid)
     counts = {kind: sum(v == kind for v in outcomes.values())
               for kind in ('fit', 'not_fit', 'insufficient')}
     definitive = {a for a, v in outcomes.items() if v != 'insufficient'}
@@ -350,6 +352,7 @@ def _game_statistics(source, accepted, work, queue_current, eligible, idx, live)
         'remaining_count': len(remaining), 'not_analyzed_count': len(unanalyzed),
         'queue_current': queue_current, 'ready_count': len(ready) if queue_current else None,
         'sale_protected_count': len(protected),
+        **({'retained_history_count': len(retained)} if retained else {}),
         'sale_unknown_count': len(unknown) if unknown_proved else None,
         'provisional_fit_count': sum(v == 'fit' for v in history.values()) if history_proved else None,
         'provisional_not_fit_count': sum(v == 'not_fit' for v in history.values()) if history_proved else None,
@@ -404,6 +407,8 @@ def build_deep_lite_metrics(source, at=None):
         and work.get('active') is True
         and work.get('source_work_sha256') == deep_lite.sha256(source)
     )
+    if queue_current and deep_lite.refresh_policy_enabled(deep_lite.contract()):
+        queue_current = work.get('refresh_policy_contract') == deep_lite.contract()['refresh_policy']['contract']
     if queue_current and (deep_lite.contract().get('sale_episode_policy') or {}).get('contract') == 'DEEP-LITE-SALE-EPISODE-V1':
         queue_current = work.get('sale_observation_sha256') == deep_lite.sha256(deep_lite.load(ROOT / 'data/production/pre_ai/store_snapshot.json'))
     backfill = []
@@ -696,7 +701,7 @@ def validate_lite_arithmetic(status):
             if a != f+n+i or c != f+n or r != t-c or u != t-a:
                 raise RuntimeError('Deep Lite game statistics arithmetic mismatch')
             for k, bound in (('ready_count', u), ('sale_protected_count', c),
-                             ('sale_unknown_count', r), ('provisional_fit_count', r),
+                             ('sale_unknown_count', r), ('retained_history_count', c), ('provisional_fit_count', r),
                              ('provisional_not_fit_count', r)):
                 v = game.get(k)
                 if v is not None and (type(v) is not int or not 0 <= v <= bound):

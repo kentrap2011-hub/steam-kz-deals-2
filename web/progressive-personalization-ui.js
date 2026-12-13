@@ -594,6 +594,7 @@
         rows:[
           ['Окончательно разобрано','deep_lite_completed_count'],
           ...(Number.isInteger(liteCount('deep_lite_sale_protected_count'))?[['Актуальны на текущую скидку при смене профиля','deep_lite_sale_protected_count']]:[]),
+          ...(Number.isInteger(liteCount('deep_lite_retained_history_count'))?[['Использованы сохранённые разборы без повторного анализа','deep_lite_retained_history_count']]:[]),
           ...(Number.isInteger(liteCount('deep_lite_sale_unknown_count'))?[['Ожидают подтверждения периода скидки','deep_lite_sale_unknown_count']]:[]),
           ...(Number.isInteger(liteCount('deep_lite_provisional_fit_count'))?[['С прежней положительной оценкой','deep_lite_provisional_fit_count'],['С прежним отрицательным вердиктом','deep_lite_provisional_not_fit_count']]:[]),
           ['Подходит','deep_lite_fit_count'],
@@ -605,7 +606,7 @@
         ].map(([label,key])=>({label,key,value:liteCount(key)})),
         note:!available?'Подтверждённая статистика по уникальным играм недоступна; счётчики предложений не подставляются.'
           :[
-            Number.isInteger(liteCount('deep_lite_sale_protected_count'))?'Учитываются принятые результаты с действующим досье: по текущему профилю или защищённые на период подтверждённой скидки.':'Учитываются только принятые результаты, совместимые с текущими досье и профилем.',
+            Number.isInteger(liteCount('deep_lite_retained_history_count'))?'Сохранённые разборы сохраняют исходный профиль, досье и оценку; повторный анализ назначается только по утверждённым правилам.':Number.isInteger(liteCount('deep_lite_sale_protected_count'))?'Учитываются принятые результаты с действующим досье: по текущему профилю или защищённые на период подтверждённой скидки.':'Учитываются только принятые результаты, совместимые с текущими досье и профилем.',
             'Dossier V3 фиксирует дневной список, Deep Lite учитывает текущую область предложений. Повторные AppID считаются один раз.',
             game.unresolved_offer_count?'Предложений без подтверждённых игровых AppID: '+game.unresolved_offer_count+'. В число игр не входят.':'',
             game.queue_current===false?'Подготовленная очередь ещё не соответствует текущему снимку; её размер не подтверждён.':'',

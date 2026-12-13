@@ -822,6 +822,8 @@ def build_work(source=None, current_state=None, at=None, *, verified_inflight=No
             "appids": sorted(live),
             "private_appids": sorted(private),
         }
+    if refresh_policy_enabled(cfg):
+        manifest["refresh_policy_contract"] = cfg["refresh_policy"]["contract"]
     if historical_dossier_bindings:
         manifest["historical_dossier_bindings"] = historical_dossier_bindings
     manifest_id = sha256(manifest)
