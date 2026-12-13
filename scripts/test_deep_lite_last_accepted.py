@@ -1180,5 +1180,78 @@ class SaleEpisode(unittest.TestCase):
             "current_completion":current_count,"published_top100_projection":counts,"site_metrics":metrics
         },sort_keys=True))
 
+
+    def test_frozen_bundle_refresh_policy_original_receipts(self):
+        """Read-only baseline for #974: original authority, not new-policy success."""
+        import shutil
+        import subprocess
+        import sys
+        import tempfile
+        from pathlib import Path
+
+        pin = "bb50b89d99919312395537f8d11a89cbf53cabef"
+        root = deep_lite.ROOT
+        head = subprocess.check_output(
+            ["git", "-C", str(root), "rev-parse", "HEAD"], text=True).strip()
+        if head != pin:
+            with tempfile.TemporaryDirectory() as tmp:
+                frozen = Path(tmp) / "frozen"
+                subprocess.run(["git", "-C", str(root), "worktree", "add",
+                                "--detach", str(frozen), pin], check=True)
+                try:
+                    rel = "scripts/test_deep_lite_last_accepted.py"
+                    shutil.copyfile(root / rel, frozen / rel)
+                    subprocess.run([sys.executable, rel,
+                                    "SaleEpisode.test_frozen_bundle_refresh_policy_original_receipts"],
+                                   cwd=frozen, check=True)
+                finally:
+                    subprocess.run(["git", "-C", str(root), "worktree", "remove",
+                                    "--force", str(frozen)], check=True)
+            return
+        expected = set("""1143900 1146600 1151250 1154040 1164050 1172650
+            1184760 1185780 1186040 1189230 1193590 1212020 1237490 1237510
+            1251300 1269500 1281190 1282150 1283360 1285010 1294880 1306970
+            1307690 1315610 1317020 1323900 1330560 1334730 1335940 1345280
+            1345890 1347970 1362560 1373550 1375900 1376200 1377700 346500
+            539720 562360 636150 684680 811320 878180""".split())
+        for path, digest in ((deep_lite.WORK, "a63a2ca23ceb1080820438f321f2f1225d084a25"),
+                             (deep_lite.STATE, "ea7170df00ed96d52bbf18e5bb740f729a3fad16"),
+                             (deep_lite.SOURCE_WORK, "f6de93c3a70a701032ee904683b12b2609f94a34")):
+            self.assertEqual(subprocess.check_output(
+                ["git", "-C", str(root), "hash-object", str(path)], text=True).strip(), digest)
+        saved = deep_lite.state()
+        saved_copy = copy.deepcopy(saved)
+        frozen_work = deep_lite.load(deep_lite.WORK)
+        source = deep_lite.load(deep_lite.SOURCE_WORK)
+        self.assertEqual({row["appid"] for row in frozen_work["blocked"]}, expected)
+        self.assertEqual(len(frozen_work["blocked"]), 44)
+        self.assertEqual(frozen_work["items"], [])
+        self.assertTrue(expected <= set(frozen_work["bundle_analysis_scope"]["private_appids"]))
+        self.assertTrue(expected <= set(source["analysis_bundle_only_appids"]))
+        latest = history.latest_definitive(saved)
+        receipts = history._accepted_receipts(pin, deep_lite.sha256(saved))
+        self.assertTrue(expected <= set(latest))
+        self.assertEqual(sum(latest[a]["fit_status"] == "fit" for a in expected), 37)
+        receipt_counts = {}
+        for appid in expected:
+            entry = latest[appid]
+            commit = receipts[entry["item_id"]]
+            receipt_counts[commit] = receipt_counts.get(commit, 0) + 1
+        self.assertEqual(receipt_counts, {
+            "c54ae8620989b8529ae6471c8d6a34edabce9829": 36,
+            "8f10a420b158d4d3ed066440a7f8fbaebf88950e": 3,
+            "162fbcc3e7e85bb8e6b169798d53ced6fc1abbaa": 3,
+            "7080877fd6b5b8d039b28fd2979ef2a33cedb795": 1,
+            "0ba6ef1f987457e8dadf2ae4e7220131fc4bf67b": 1,
+        })
+        proven = history.accepted_publication_index(saved, appids=expected)
+        self.assertEqual(set(proven), expected)
+        for appid, entry in proven.items():
+            self.assertEqual({k:v for k,v in entry.items() if k != "acceptance_commit"},
+                             latest[appid])
+        self.assertEqual(saved, saved_copy)
+        print("FROZEN_44_ORIGINAL_RECEIPTS_OK", len(proven), flush=True)
+
+
 if __name__=="__main__":
     unittest.main()
