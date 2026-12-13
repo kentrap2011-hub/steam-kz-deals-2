@@ -200,13 +200,22 @@ def exact_dossier(item, at=None, *, original_lite=False, historical=False):
 
 
 def item_id(source):
-    return sha256({
+    material = {
         "contract": CONTRACT, "work_id": source["work_id"],
         "appid": source["appid"],
         "profile_semantic_sha256": source["profile_semantic_sha256"],
         "dossier_content_sha256": source["dossier_content_sha256"],
         "authorization_id": source["authorization_id"],
-    })
+    }
+    # Returning to an old profile can reproduce an already accepted exact
+    # ID. Only the canonical repeat decision may issue this separate identity.
+    if "refresh_after_item_id" in source:
+        import re
+        prior = source["refresh_after_item_id"]
+        if not isinstance(prior, str) or not re.fullmatch(r"[a-f0-9]{64}", prior):
+            raise ValueError("invalid repeat predecessor")
+        material["refresh_after_item_id"] = prior
+    return sha256(material)
 
 
 def _read_pinned_profile(profile):
@@ -433,6 +442,8 @@ def _lite_item(src, baseline=None):
         "semantic_generation_id": src["semantic_generation_id"],
         "submission_path": f"data/ai_inbox/deep_lite/results/{id_}.json",
     }
+    if "refresh_after_item_id" in src:
+        row["refresh_after_item_id"] = src["refresh_after_item_id"]
     if baseline is not None:
         row["reference_anchors"] = baseline
     return row
@@ -606,7 +617,7 @@ def repeat_required(*, private, profile_changed, relation):
     return not private and profile_changed and relation == "new"
 
 
-def _accepted_matches(source, items, current_state, at, cfg, *, holds=None, verified_inflight=None, sale_projection=None):
+def _accepted_matches(source, items, current_state, at, cfg, *, holds=None, verified_inflight=None, sale_projection=None, refreshes=None):
     """One current selection, with original historical proof separate from refresh."""
     out = _legacy_accepted_matches(source, items, current_state, at, cfg, holds=holds,
                                   verified_inflight=verified_inflight, sale_projection=sale_projection)
@@ -614,7 +625,7 @@ def _accepted_matches(source, items, current_state, at, cfg, *, holds=None, veri
         return out
     from deep_lite_last_accepted import (compatible_current_evidence, current_reuse_context,
         latest_definitive, sale_episode_context, classify_sale_episode, prior_episode_anchor,
-        bind_current_episode, exact_game_item)
+        bind_current_episode, exact_game_item, _valid_shape)
     now = at or datetime.now(timezone.utc)
     latest = latest_definitive(current_state)
     private = private_scope_appids(source, items, now)
@@ -646,6 +657,27 @@ def _accepted_matches(source, items, current_state, at, cfg, *, holds=None, veri
         old_match = out.get(work_id)
         is_private = item["appid"] in private
         changed = prior["profile_semantic_sha256"] != semantic
+        # A newly accepted collision-safe repeat is just as exact as a
+        # legacy un-salted current row. This also covers the canonical
+        # writer's in-memory transaction before its receipt is committed.
+        if not changed and prior.get("refresh_after_item_id"):
+            exact = _lite_item({**item, "refresh_after_item_id": prior["refresh_after_item_id"]})
+            if (_valid_shape(exact["item_id"], prior)
+                    and all(prior.get(k) == exact.get(k) for k in IDENTITY_FIELDS)):
+                try:
+                    exact_dossier(item, at=at)
+                except (ValueError, KeyError, TypeError, OSError):
+                    pass
+                else:
+                    selected = item
+                    if not is_private:
+                        binding = bind_current_episode(prior, sale_inputs(), exact_profile=True)
+                        if binding:
+                            selected = {**item, "sale_episode_binding": binding}
+                    out[work_id] = (prior, selected)
+                    if holds is not None:
+                        holds.pop(work_id, None)
+                    continue
         # The existing exact or positively protected latest result is already
         # proved. Keep its original anchor treatment and receipt unchanged.
         if old_match and old_match[0] == prior:
@@ -674,6 +706,25 @@ def _accepted_matches(source, items, current_state, at, cfg, *, holds=None, veri
                 out.pop(work_id, None)
                 if holds is not None:
                     holds.pop(work_id, None)
+                # The last accepted assessment is B but current profile may
+                # return to A, whose original immutable ID already exists.
+                # A proved new sale is the only permission to mint a new ID.
+                entries = current_state.get("entries") or {}
+                if current["item_id"] in entries:
+                    replacement = _lite_item({**item, "refresh_after_item_id": prior["item_id"]})
+                    existing = entries.get(replacement["item_id"])
+                    if (isinstance(existing, dict) and existing.get("fit_status") == "insufficient"
+                            and existing.get("title") == replacement["title"]
+                            and all(existing.get(k) == replacement.get(k) for k in IDENTITY_FIELDS)):
+                        try:
+                            exact_dossier(item, at=at)
+                        except (ValueError, KeyError, TypeError, OSError):
+                            pass
+                        else:
+                            out[work_id] = (existing, item)
+                            continue
+                    if refreshes is not None:
+                        refreshes[work_id] = prior["item_id"]
                 continue
             if old_match and old_match[0] == prior:
                 continue
@@ -732,7 +783,9 @@ def build_work(source=None, current_state=None, at=None, *, verified_inflight=No
     private = private_scope_appids(source, eligible, at or datetime.now(timezone.utc))
     historical_dossier_bindings = {}
     holds = {}
-    matches = _accepted_matches(source, eligible, current_state, at, cfg, holds=holds, verified_inflight=verified_inflight)
+    refreshes = {}
+    matches = _accepted_matches(source, eligible, current_state, at, cfg, holds=holds,
+                                verified_inflight=verified_inflight, refreshes=refreshes)
     baseline = anchors(cfg, {**profile, "semantic_bindings": source.get("semantic_bindings")},
                        {"entries": {entry["item_id"]: entry for entry, _ in matches.values()},
                         "sale_protected_item_ids": {entry["item_id"] for entry, item in matches.values()
@@ -750,6 +803,8 @@ def build_work(source=None, current_state=None, at=None, *, verified_inflight=No
         ):
             blocked.append({"appid": src.get("appid"), "reason": "profile_pin_mismatch"})
             continue
+        if src["work_id"] in refreshes:
+            src = {**src, "refresh_after_item_id": refreshes[src["work_id"]]}
         id_ = item_id(src)
         if src["work_id"] in matches:
             continue
@@ -897,6 +952,8 @@ def ingest_results(work, results, starting_state=None, accepted_at=None, ranked_
                 raise ValueError("not in exact current GitHub work")
             verdict = validate_result(result, item)
             id_ = item["item_id"]
+            if "refresh_after_item_id" in item and item_id(item) != id_:
+                raise ValueError("repeat identity does not bind its predecessor")
             if ranked_scores is not None and result["fit_status"] == "fit":
                 points = ranked_scores[id_]
                 if not 0 <= points <= 56:
@@ -915,6 +972,8 @@ def ingest_results(work, results, starting_state=None, accepted_at=None, ranked_
                 "accepted_at_utc": accepted_at, "result_sha256": sha256(result),
                 "source_path": str(path),
             }
+            if "refresh_after_item_id" in item:
+                entry["refresh_after_item_id"] = item["refresh_after_item_id"]
             current["entries"][id_] = entry
             output["accepted"].append({"appid": item["appid"], "item_id": id_, "fit_points": entry["fit_points"]})
         except (ValueError, KeyError, TypeError) as exc:
