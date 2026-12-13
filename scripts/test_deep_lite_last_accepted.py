@@ -1270,6 +1270,144 @@ class SaleEpisode(unittest.TestCase):
                 forged["sale_inflight_acceptance"]["accepted_against_source_work_sha256"] = deep_lite.sha256(bad)
                 self.assertFalse(history._verify_inflight_acceptance("b"*40, forged, original, item, later))
 
+    def test_historical_legacy_blob_replaced_deleted_and_symlink(self):
+        import subprocess
+        import tempfile
+        from pathlib import Path
+        from taste_steam_review_dossier_strict import historical_legacy_blob
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            def git(*args):
+                return subprocess.check_output(["git", "-C", tmp, *args], stderr=subprocess.DEVNULL).decode().strip()
+            git("init")
+            git("config", "user.name", "test")
+            git("config", "user.email", "test@example.com")
+            path = root / "data/cache/taste_steam_review_dossiers/App_123.json"
+            path.parent.mkdir(parents=True)
+            original = b'{"appid":"123","title":"Example 123"}'
+            path.write_bytes(original)
+            git("add", ".")
+            git("commit", "-m", "original")
+            pin = git("rev-parse", "HEAD")
+            path.write_bytes(b'{"changed":true}')
+            git("add", ".")
+            git("commit", "-m", "replace")
+            self.assertEqual(historical_legacy_blob(root, pin, path.relative_to(root)), original)
+            path.unlink()
+            git("add", "-u")
+            git("commit", "-m", "delete")
+            self.assertEqual(historical_legacy_blob(root, pin, path.relative_to(root)), original)
+            path.symlink_to("elsewhere.json")
+            git("add", ".")
+            git("commit", "-m", "unsafe symlink")
+            with self.assertRaises(ValueError):
+                historical_legacy_blob(root, git("rev-parse", "HEAD"), path.relative_to(root))
+            with self.assertRaises(ValueError):
+                historical_legacy_blob(root, "HEAD", path.relative_to(root))
+
+    def test_late_reserved_history_replays_exact_original_after_dossier_and_profile_change(self):
+        import hashlib
+        import os
+        import subprocess
+        import tempfile
+        from pathlib import Path
+        import progressive_pass2 as p2
+        import deep_lite_reserved_batches as reserved
+        import ingest_deep_lite
+        a, b = self.source("a"), self.source("b")
+        original_source = a["items"][0]
+        original_bytes = b'{"appid":"123","title":"Example 123"}'
+        original_source["dossier_path"] = "data/cache/taste_steam_review_dossiers/App_123.json"
+        original_source["dossier_content_sha256"] = hashlib.sha256(original_bytes).hexdigest()
+        original_source["authorization_id"] = p2.authorization_id(
+            original_source, original_source["dossier_content_sha256"],
+            original_source["dossier_compatibility_binding"],
+            score_evidence_contract_value=p2.SCORE_EVIDENCE_CONTRACT)
+        old = self.manual(a, "1")
+        old.update(schema_version=1, mode="production_active", active=True)
+        new = self.manual(b, "2")
+        cfg = deep_lite.contract()
+        cfg["refresh_policy"] = {"contract": "DEEP-LITE-REFRESH-POLICY-V1"}
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            env = {**os.environ, "GIT_AUTHOR_DATE": "2026-12-01T01:00:00+00:00",
+                   "GIT_COMMITTER_DATE": "2026-12-01T01:00:00+00:00"}
+            def git(*args):
+                return subprocess.check_output(["git", "-C", tmp, *args], env=env,
+                                               stderr=subprocess.DEVNULL).decode().strip()
+            git("init")
+            git("config", "user.name", "test")
+            git("config", "user.email", reserved.WRITER_EMAIL)
+            d = root / original_source["dossier_path"]
+            d.parent.mkdir(parents=True)
+            d.write_bytes(original_bytes)
+            git("add", ".")
+            git("commit", "-m", "original Dossier")
+            inbox = root / reserved.INBOX_PATH
+            reserved.issue_ready_batches(old, git("rev-parse", "HEAD"), inbox)
+            ready = next(inbox.glob("ready_*.work"))
+            ready_bytes = ready.read_bytes()
+            work = deep_lite.expand_work(deep_lite.load(ready))
+            git("add", ".")
+            git("commit", "-m", reserved.WRITER_MESSAGE)
+            origin = git("rev-parse", "HEAD")
+            d.write_bytes(b'{"changed":true}')
+            git("add", ".")
+            git("commit", "-m", "replace Dossier")
+            path, batch = self.result(work)
+            deep_lite.dump(root / path, batch)
+            git("add", ".")
+            git("commit", "-m", "submit original comparison")
+            when = "2026-12-03T01:00:00+00:00"
+            with patch.object(deep_lite, "ROOT", root), patch.object(history, "ROOT", root), \
+                 patch.object(ingest_deep_lite, "ROOT", root), patch.object(deep_lite, "contract", return_value=cfg), \
+                 patch.object(history, "_original_dossier_binding", return_value=original_source["dossier_compatibility_binding"]) as checked:
+                self.assertEqual(ingest_deep_lite.committed_manual_work(path, batch, with_origin=True), (work, origin))
+                baseline, _ = deep_lite.ingest_manual_batch(work, path, batch, starting_state=state(), accepted_at=when)
+                saved, report = deep_lite.ingest_manual_batch(work, path, batch, starting_state=state(),
+                    current_work=new, retired_origin=origin, accepted_at=when)
+                self.assertEqual(len(report["accepted"]), 1, report)
+                key = work["items"][0]["item_id"]
+                entry = saved["entries"][key]
+                self.assertEqual(entry["fit_points"], baseline["entries"][key]["fit_points"])
+                self.assertEqual(entry["result_sha256"], baseline["entries"][key]["result_sha256"])
+                marker = entry["reserved_history_acceptance"]
+                self.assertEqual(marker["original_work_commit"], origin)
+                self.assertEqual(marker["issued_at_utc"], "2026-12-01T01:00:00+00:00")
+                self.assertEqual(checked.call_args.kwargs["historical_ref"], origin)
+                self.assertEqual(ready.read_bytes(), ready_bytes)
+                # Rejection of forged origin and a newer accepted assignment.
+                rejected, failure = deep_lite.ingest_manual_batch(work, path, batch, starting_state=state(),
+                    current_work=new, retired_origin="0"*40, accepted_at=when)
+                self.assertFalse(rejected["entries"])
+                self.assertTrue(failure["rejected"])
+                newer_path, newer_batch = self.result(new)
+                newer, _ = deep_lite.ingest_manual_batch(new, newer_path, newer_batch, starting_state=state(),
+                                                        accepted_at=when)
+                before = copy.deepcopy(newer)
+                newer, failure = deep_lite.ingest_manual_batch(work, path, batch, starting_state=newer,
+                    current_work=new, retired_origin=origin, accepted_at=when)
+                self.assertEqual(newer, before)
+                self.assertTrue(failure["rejected"])
+                # Canonical acceptance deletes the result/ready transport but
+                # the original proof must remain reproducible from Git.
+                deep_lite.dump(root / history.STATE_PATH, saved)
+                deep_lite.dump(root / history.REPORT_PATH, report)
+                ready.unlink()
+                (root / path).unlink()
+                git("add", ".")
+                git("commit", "-m", reserved.WRITER_MESSAGE)
+                commit = git("rev-parse", "HEAD")
+                self.assertTrue(history._verify_reserved_history(commit, entry, work, work["items"][0]))
+                context = (commit, saved["entries"], {key: commit})
+                proof = history.compatible_current_evidence(entry, deep_lite._lite_item(b["items"][0]), b,
+                    context, sale_source=b["items"][0], historical_reuse=True)
+                self.assertIsNotNone(proof)
+                self.assertEqual(proof["accepted_item_id"], key)
+                forged = copy.deepcopy(entry)
+                forged["reserved_history_acceptance"]["issued_at_utc"] = when
+                self.assertFalse(history._verify_reserved_history(commit, forged, work, work["items"][0]))
+
     def test_return_to_profile_on_new_sale_uses_distinct_immutable_id(self):
         a, b = self.source("a"), self.source("b")
         saved = state()
