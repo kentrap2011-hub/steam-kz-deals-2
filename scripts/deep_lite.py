@@ -1096,6 +1096,7 @@ def ingest_manual_batch(work, path, batch, starting_state=None, accepted_at=None
     bundle_inflight_proofs = {}
     historical_proofs = {}
     reserved_history_proofs = {}
+    accepted_reserved_history = {}
     # Only the canonical transport resolver supplies a proved original origin.
     # Cache per-item proof here, so original aged-input validation and later
     # historical acceptance do not independently re-read the same reservation.
@@ -1227,6 +1228,10 @@ def ingest_manual_batch(work, path, batch, starting_state=None, accepted_at=None
                                     for e in current["entries"].values())):
                     rebound_items[id_] = original
                     selected.append((p, result))
+                    accepted_reserved_history[id_] = proof
+                    continue
+                if proof:
+                    rejected.append({"file": p, "item_id": id_, "reason": "original reservation superseded or immutable collision"})
                     continue
                 # Legacy retired-bundle path remains for old contracts and
                 # their exact transport regression. It cannot grant scope.
@@ -1261,10 +1266,8 @@ def ingest_manual_batch(work, path, batch, starting_state=None, accepted_at=None
                 entry["bundle_inflight_acceptance"] = bundle_inflight_proofs[accepted["item_id"]]
             if accepted["item_id"] in historical_proofs:
                 entry["bundle_historical_acceptance"] = historical_proofs[accepted["item_id"]]
-            elif (accepted["item_id"] not in inflight_proofs
-                  and accepted["item_id"] not in bundle_inflight_proofs
-                  and reserved_history_proofs.get(accepted["item_id"])):
-                entry["reserved_history_acceptance"] = reserved_history_proofs[accepted["item_id"]]
+            elif accepted["item_id"] in accepted_reserved_history:
+                entry["reserved_history_acceptance"] = accepted_reserved_history[accepted["item_id"]]
     report["rejected"] = rejected + report["rejected"]
     return current, report
 
