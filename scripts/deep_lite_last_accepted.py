@@ -838,13 +838,17 @@ def profile_only_input(original, current, old_work, current_work, source_item, *
                 != {k: v for k, v in new_bindings.items() if k not in profile_fields}):
             return False
         derived = {"reference_anchors", "profile_pin_sha256", "profile_semantic_sha256",
-                   "semantic_generation_id", "work_id", "authorization_id", "item_id", "submission_path"}
+                   "semantic_generation_id", "work_id", "authorization_id", "item_id", "submission_path",
+                   "refresh_after_item_id"}
         if ({k: v for k, v in original.items() if k not in derived}
                 != {k: v for k, v in current.items() if k not in derived}):
             return False
         if source_item.get("work_mode") != "normal_first_pass":
             return False
-        if verify_current_source and deep_lite._lite_item(source_item) != {k: v for k, v in current.items() if k != "reference_anchors"}:
+        current_source = source_item
+        if "refresh_after_item_id" in current:
+            current_source = {**source_item, "refresh_after_item_id": current["refresh_after_item_id"]}
+        if verify_current_source and deep_lite._lite_item(current_source) != {k: v for k, v in current.items() if k != "reference_anchors"}:
             return False
         for item, work, profile in ((original, old_work, old_profile), (current, current_work, new_profile)):
             if (item["profile_pin_sha256"] != work["profile_pin"]["pin_sha256"]
