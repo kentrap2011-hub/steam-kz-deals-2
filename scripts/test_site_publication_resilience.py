@@ -512,6 +512,9 @@ print('FROZEN_UNIQUE_GAME_STATISTICS=' + json.dumps(game, sort_keys=True), flush
             subprocess.run(['git', 'worktree', 'add', '--detach', str(checkout), pin], check=True)
             try:
                 shutil.copyfile(Path(status.__file__), checkout / 'scripts/build_site_status.py')
+                # Overlay the new reader's dependency, but retain the frozen
+                # historical policy and all original source/data bindings.
+                shutil.copyfile(Path(status.deep_lite.__file__), checkout / 'scripts/deep_lite.py')
                 subprocess.run(['python', '-c', program], cwd=checkout, input=json.dumps(expected),
                                text=True, check=True, env={**os.environ, 'PYTHONPATH': 'scripts'})
             finally:
