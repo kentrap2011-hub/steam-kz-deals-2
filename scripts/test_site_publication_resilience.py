@@ -468,29 +468,54 @@ class UniqueGameStatisticsTests(unittest.TestCase):
                          scope - (set(live) - {t[0] for t in direct.values()}))
         self.assertEqual(len(_unique_game_scope({r['family_id']: r for r in queue}, stale_live)[0]), 596)
 
-        # The task PR retains the exact frozen inputs. Recompute the real
-        # accepted projection at the status clock rather than using today's
-        # TTL. Later PRs with refreshed inputs still execute the frozen set
-        # census above, and their existing real visual build at current time.
+        # Always replay the exact source parent recorded by the historical
+        # status. The PR checkout may contain generated or refreshed files,
+        # or a different history head. Never skip the numerator regression
+        # on that account. Overlay only the candidate status projection;
+        # everything else (including original receipt history) stays pinned.
+        import os
+        import shutil
         import build_site_status as status
         frozen_status = json.loads(read('data/production/site/current_status.json'))
         expected = frozen_status['source_bindings']
-        current = status.source_bindings()
-        keys = [k for k in expected if k.startswith(('deep_lite_', 'dossier_v3_', 'progressive_pass2_'))]
-        if all(current.get(k) == expected[k] for k in keys):
-            before = subprocess.check_output(['git', 'status', '--porcelain', '--untracked-files=no', '--', 'data'], text=True)
-            metrics = status.build_deep_lite_metrics(work, at=datetime.fromisoformat('2026-12-12T21:17:56+00:00'))
-            status.validate_lite_arithmetic(metrics)
-            game = metrics['deep_lite_game_statistics']
-            self.assertEqual(game['state'], 'available', game)
-            self.assertEqual(game['total_current_scope'], 1149)
-            self.assertEqual(game['unresolved_offer_count'], 12)
-            self.assertEqual(tuple(metrics['deep_lite_'+k] for k in ('total_current_scope','fit_count','not_fit_count','completed_count','remaining_count')), (1166,693,22,715,451))
-            self.assertEqual(current, status.source_bindings())
-            self.assertEqual(before, subprocess.check_output(['git', 'status', '--porcelain', '--untracked-files=no', '--', 'data'], text=True))
-            print('FROZEN_UNIQUE_GAME_STATISTICS=' + json.dumps(game, sort_keys=True), flush=True)
-        else:
-            print('FROZEN_NUMERATOR_REPLAY_NOT_APPLICABLE: current source bindings differ', flush=True)
+        pin = frozen_status['source_snapshot_parent_commit_sha']
+        self.assertEqual(pin, '8f10a420b158d4d3ed066440a7f8fbaebf88950e')
+        program = r'''
+import json
+import subprocess
+import sys
+from datetime import datetime
+import build_site_status as status
+
+expected = json.load(sys.stdin)
+before = status.source_bindings()
+keys = [k for k in expected if k.startswith(('deep_lite_', 'dossier_v3_', 'progressive_pass2_'))]
+differences = {k: (expected[k], before.get(k)) for k in keys if before.get(k) != expected[k]}
+assert not differences, ('frozen input binding mismatch', differences)
+subprocess.run(['git', 'diff', '--exit-code', 'HEAD', '--', 'data'], check=True)
+work = status.load_json(status.progressive_pass2.WORK)
+metrics = status.build_deep_lite_metrics(work, at=datetime.fromisoformat('2026-12-12T21:17:56+00:00'))
+status.validate_lite_arithmetic(metrics)
+game = metrics['deep_lite_game_statistics']
+assert game['state'] == 'available', game
+assert game['total_current_scope'] == 1149, game
+assert game['unresolved_offer_count'] == 12, game
+legacy_keys = ('total_current_scope', 'fit_count', 'not_fit_count', 'completed_count', 'remaining_count')
+legacy = tuple(metrics['deep_lite_'+k] for k in legacy_keys)
+assert legacy == (1166, 693, 22, 715, 451), (legacy, game)
+assert before == status.source_bindings(), 'projection changed source bindings'
+subprocess.run(['git', 'diff', '--exit-code', 'HEAD', '--', 'data'], check=True)
+print('FROZEN_UNIQUE_GAME_STATISTICS=' + json.dumps(game, sort_keys=True), flush=True)
+'''
+        with tempfile.TemporaryDirectory() as tmp:
+            checkout = Path(tmp) / 'frozen'
+            subprocess.run(['git', 'worktree', 'add', '--detach', str(checkout), pin], check=True)
+            try:
+                shutil.copyfile(Path(status.__file__), checkout / 'scripts/build_site_status.py')
+                subprocess.run(['python', '-c', program], cwd=checkout, input=json.dumps(expected),
+                               text=True, check=True, env={**os.environ, 'PYTHONPATH': 'scripts'})
+            finally:
+                subprocess.run(['git', 'worktree', 'remove', '--force', str(checkout)], check=True)
 
 
 if __name__ == '__main__':

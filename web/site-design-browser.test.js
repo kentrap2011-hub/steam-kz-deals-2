@@ -757,10 +757,23 @@ async function browserRun(mode,w,h,port){
           assert(after.liteMetrics.note?.includes('недоступна'));
         }
       }else assert.deepEqual(after.liteMetrics,before.liteMetrics,'Unexpected Deep Lite stage change '+w);
-      assert.equal(after.fixtureDossier,before.fixtureDossier,'Dossier fixture markup changed '+w);
-      if(priorProjection)assert.equal(after.dossierMarkup,before.dossierMarkup,'Actual Dossier markup changed '+w);
+      // Only the registered daily-cohort label may change. Compare all
+      // remaining markup byte for byte, including counts, widths, percentages
+      // and last-write metadata; also require the new label explicitly.
+      const oldLabel='<span>Общее количество игр</span>';
+      const newLabel='<span>Уникальных игр в дневном списке</span>';
+      const expectedDossier=markup=>markup?.replace(oldLabel,newLabel)??null;
+      assert(after.fixtureDossier.includes(newLabel),'Daily unique-game label missing '+w);
+      assert.equal(after.fixtureDossier,expectedDossier(before.fixtureDossier),'Dossier fixture markup changed '+w);
+      if(priorProjection){
+        assert(after.dossierMarkup.includes(newLabel),'Actual daily unique-game label missing '+w);
+        assert.equal(after.dossierMarkup,expectedDossier(before.dossierMarkup),'Actual Dossier markup changed '+w);
+      }
       // The authorized Deep Lite layout changes text ordering and adds percentages.
-      if(!after.liteMetrics&&(!after.newDossier||priorProjection))assert.equal(after.statistics,before.statistics,'Statistics values changed '+w);
+      if(!after.liteMetrics&&(!after.newDossier||priorProjection)){
+        const expectedText=after.newDossier?before.statistics.replace('Общее количество игр','Уникальных игр в дневном списке'):before.statistics;
+        assert.equal(after.statistics,expectedText,'Statistics values changed '+w);
+      }
       evidence.push({viewport:[w,h],title:after.identity.title,identicalProducerFields:true,identicalOtherStatistics:true,deepLiteUnitProjectionValidated:true,dossierProgressValidated:after.newDossier,identicalStatistics:after.statistics===before.statistics,beforeImageLoaded:before.imageLoaded,afterImageLoaded:after.imageLoaded});
     }
     fs.writeFileSync(path.join(out,'verification.json'),JSON.stringify({baselineSource:base,actualPayloadItems:payload.items.length,actualStatusAvailable:!!status,checks:evidence},null,2));
