@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "contract": "SITE-CURRENT-STATUS-V1",
-  "generated_at_utc": "2026-12-13T06:51:52+00:00",
-  "source_snapshot_parent_commit_sha": "e95e460d8a9db53aed6aff6784f8e5fbe5b7052f",
+  "generated_at_utc": "2026-12-13T07:35:40+00:00",
+  "source_snapshot_parent_commit_sha": "bb50b89d99919312395537f8d11a89cbf53cabef",
   "source_bindings": {
     "progressive_pass1_work_blob_sha": "809b4c03ec5cdd263fe883c3e44acf3520f5e33e",
     "progressive_pass1_state_blob_sha": "7ada757c14f44ee62001b04a6f05d62d306913dd",
@@ -68,6 +68,26 @@
     "dossier_v3_last_any_accept_at_utc": "2026-12-12T23:08:18.531879+00:00",
     "deep_lite_sale_protected_count": 705,
     "deep_lite_sale_unknown_count": 44,
+    "deep_lite_game_statistics": {
+      "state": "available",
+      "total_current_scope": 1138,
+      "unresolved_offer_count": 11,
+      "excluded_scope_count": 0,
+      "accepted_count": 705,
+      "completed_count": 705,
+      "fit_count": 683,
+      "not_fit_count": 22,
+      "insufficient_count": 0,
+      "remaining_count": 433,
+      "not_analyzed_count": 433,
+      "queue_current": true,
+      "ready_count": 0,
+      "sale_protected_count": 705,
+      "sale_unknown_count": 44,
+      "provisional_fit_count": 0,
+      "provisional_not_fit_count": 0,
+      "last_write_at_utc": "2026-12-12T21:15:33+00:00"
+    },
     "deep_lite_provisional_fit_count": 0,
     "deep_lite_provisional_not_fit_count": 0,
     "deep_lite_active": true,
@@ -148,7 +168,7 @@
       "card_explanation": 2
     },
     "site_quarantine_last_change_at_utc": "2026-12-13T06:51:32.760878+00:00",
-    "site_status_generated_at_utc": "2026-12-13T06:51:52+00:00"
+    "site_status_generated_at_utc": "2026-12-13T07:35:40+00:00"
   },
   "publication_quarantine": {
     "pending_count": 2,
