@@ -182,7 +182,8 @@ def live_ingest():
                     sale_origin=sale_origin, retired_origin=origin_commit)
                 for accepted in result["accepted"]:
                     entry = new_state["entries"][accepted["item_id"]]
-                    proof = entry.get("sale_inflight_acceptance") or entry.get("bundle_inflight_acceptance")
+                    proof = (entry.get("sale_inflight_acceptance") or entry.get("bundle_inflight_acceptance")
+                             or entry.get("reserved_history_acceptance"))
                     if proof:
                         verified_inflight[entry["item_id"]] = proof
         for key in ("accepted", "rejected", "duplicate"):
