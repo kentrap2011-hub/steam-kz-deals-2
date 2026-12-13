@@ -14,7 +14,7 @@ from pathlib import Path
 
 from dossier_v3_canonical import (
     ROOT, MANIFEST, STORE, RECEIPTS, INBOX, SNAPSHOT, APPID, CANDIDATE,
-    DOC_SCHEMA, RECEIPT_SCHEMA, _valid_time, enabled, table_sha256,
+    DOC_SCHEMA, RECEIPT_SCHEMA, _valid_time, enabled, table_sha256, inspect_accepted,
 )
 from taste_steam_review_dossier import atomic_write_json
 from taste_steam_review_dossier_daily import load_contract
@@ -93,7 +93,7 @@ def accepted_history(root):
     return history, blocked
 
 
-def legacy_history(root, appid, title, *, now, ttl, contract):
+def legacy_history(root, appid, title, *, now, ttl, contract, allow_historical=False):
     path = root / LEGACY / f"App_{appid}.json"
     if not path.exists() and not path.is_symlink():
         return False, None, False
@@ -104,18 +104,40 @@ def legacy_history(root, appid, title, *, now, ttl, contract):
         return True, None, False
     # Match the existing legacy manifest builder's compatibility/TTL policy.
     expires = _valid_time(doc.get("expires_at_utc"))
-    if date is None or date > now or expires is None or expires <= now:
+    if date is None or date > now or expires is None or expires <= date:
         return True, date, False
+    if expires <= now and not allow_historical:
+        return True, date, False
+    # Verify original evidence, not a fictional fresh expiry. All identity,
+    # exact committed bytes, schema and quality checks still apply.
+    checked_at = date if expires <= now else now
     try:
         inspect_accepted_legacy(
             {"path": (LEGACY / f"App_{appid}.json").as_posix(), "doc": doc,
              "content_sha256": hashlib.sha256(path.read_bytes()).hexdigest()},
-            repo_root=root, now=now, expected_appid=appid, expected_title=title,
+            repo_root=root, now=checked_at, expected_appid=appid, expected_title=title,
             expected_ttl_days=ttl, contract=contract,
         )
         return True, date, True
     except (ValueError, KeyError, TypeError, OSError, AttributeError):
         return True, date, False
+
+
+def verified_historical_v3(root, appid, title, latest, *, now):
+    """Reuse only a fully verified immutable record at its original timestamp."""
+    if latest is None or latest[0] is None or latest[0] > now or latest[2] != title:
+        return False
+    path = STORE / f"App_{appid}--{latest[3]}.json"
+    try:
+        raw = (root / path).read_bytes()
+        doc = read(root / path)
+        inspect_accepted({"path": path.as_posix(), "doc": doc,
+                          "content_sha256": hashlib.sha256(raw).hexdigest()},
+                         repo_root=root, now=latest[0], expected_appid=appid,
+                         expected_title=title, stage="reader")
+        return True
+    except (ValueError, KeyError, TypeError, OSError, AttributeError):
+        return False
 
 
 def build_projection(root, *, now=None):
@@ -130,6 +152,9 @@ def build_projection(root, *, now=None):
     counts = Counter()
     ordered = []
     priority = set(manifest.get("bundle_member_priority_appids") or [])
+    # The daily manifest is the existing fixed scope authority. Priority
+    # alone is not private scope: ordinary overlaps retain normal TTL.
+    private = set(manifest.get("bundle_only_analysis_appids") or []) & set(by_id)
     external_excluded = []
     for index, row in enumerate(manifest["prepared_required_items"]):
         appid, title = row["appid"], row["title"]
@@ -143,11 +168,20 @@ def build_projection(root, *, now=None):
         latest = max(dated, key=lambda r: (r[0], r[3]), default=None)
         fresh_v3 = bool(latest and len(dated) == len(prior)
                         and latest[2] == title and latest[1] > now)
+        historical_v3 = bool(appid in private and not fresh_v3 and latest
+                             and len(dated) == len(prior)
+                             and sum(r[0] == latest[0] for r in dated) == 1
+                             and verified_historical_v3(root, appid, title, latest, now=now))
         old_exists, old_date, old_fresh = (False, None, False)
-        if not fresh_v3:
+        historical_legacy = False
+        if not fresh_v3 and not historical_v3:
             old_exists, old_date, old_fresh = legacy_history(
                 root, appid, title, now=now, ttl=manifest["ttl_days"], contract=legacy_contract)
-        if fresh_v3 or old_fresh:
+            if appid in private and old_exists and not old_fresh:
+                _, _, historical_legacy = legacy_history(
+                    root, appid, title, now=now, ttl=manifest["ttl_days"],
+                    contract=legacy_contract, allow_historical=True)
+        if fresh_v3 or old_fresh or historical_v3 or historical_legacy:
             external_excluded.append(appid)
         # Exact slots remain authoritative and retain the original count policy.
         if (appid, snapshot) in blocked:
@@ -163,6 +197,9 @@ def build_projection(root, *, now=None):
             continue
         if old_fresh:
             counts["fresh_legacy"] += 1
+            continue
+        if historical_v3 or historical_legacy:
+            counts["historical_bundle_reuse"] += 1
             continue
         previous = bool(records or old_exists or row.get("reason") == "refresh_required"
                         or by_id[appid].get("state") in {"stale", "invalid", "invalid_future"})

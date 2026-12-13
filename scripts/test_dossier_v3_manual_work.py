@@ -230,6 +230,37 @@ class PriorityProjectionTests(unittest.TestCase):
         self.accept(4, OLD, "2026-11-25T00:00:00+00:00", "2026-12-15T00:00:00+00:00")
         self.assertEqual([x["appid"] for x in self.project()["ordered_items"]], ["3", "2", "1"])
 
+    def test_private_expired_history_is_not_fresh_or_reassigned(self):
+        for appid in (1, 2, 3, 4, 5):
+            self.add(appid, True)
+        self.manifest()
+        manifest = json.loads((self.root / MANIFEST).read_text())
+        manifest["bundle_member_priority_appids"] = ["1", "2", "3", "4", "5"]
+        manifest["bundle_only_analysis_appids"] = ["1", "3", "4", "5"]
+        self.write(MANIFEST, manifest)
+        self.accept(1, OLD, "2026-10-01T00:00:00+00:00", "2026-10-21T00:00:00+00:00")
+        self.accept(2, OLD, "2026-10-01T00:00:00+00:00", "2026-10-21T00:00:00+00:00")
+        self.accept(3, OLD, "2026-10-01T00:00:00+00:00", "2026-10-21T00:00:00+00:00")
+        self.old(4, "2026-10-01T00:00:00+00:00")
+        self.old(5, "2026-10-01T00:00:00+00:00")
+        with patch("build_dossier_v3_manual_work.inspect_accepted",
+                   side_effect=[{"verified": True}, ValueError("unproved receipt")]) as v3, \
+             patch("build_dossier_v3_manual_work.inspect_accepted_legacy",
+                   side_effect=[{"verified": True}, ValueError("invalid legacy")]) as legacy:
+            p = self.project()
+        self.assertEqual(p["counts"]["historical_bundle_reuse"], 2)
+        self.assertEqual(set(x["appid"] for x in p["ordered_items"]), {"2", "3", "5"})
+        self.assertEqual(p["work_count"], 3)
+        self.assertEqual(v3.call_count, 2)
+        self.assertEqual(legacy.call_count, 2)
+        self.assertEqual(v3.call_args_list[0].kwargs["now"], datetime(2026, 10, 1, tzinfo=timezone.utc))
+        self.assertEqual(legacy.call_args_list[0].kwargs["now"], datetime(2026, 10, 1, tzinfo=timezone.utc))
+        from site_v3_statistics import manual_progress
+        status = manual_progress(p, snapshot=CURRENT, manifest_blob=p["source_manifest_blob_sha"],
+                                 required_count=5, accepted_count=0, accepted_today=0)
+        self.assertEqual((status["fresh"], status["historical_bundle_reuse"],
+                          status["ready"], status["remaining"]), (0, 2, 2, 3))
+
     def test_latest_date_not_first_research_controls_refresh_order(self):
         self.add(1)
         self.add(2)
