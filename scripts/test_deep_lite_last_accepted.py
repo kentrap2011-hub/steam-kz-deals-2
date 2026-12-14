@@ -1272,6 +1272,27 @@ class SaleEpisode(unittest.TestCase):
                 forged = copy.deepcopy(e)
                 forged["sale_inflight_acceptance"]["accepted_against_source_work_sha256"] = deep_lite.sha256(bad)
                 self.assertFalse(history._verify_inflight_acceptance("b"*40, forged, original, item, later))
+            # The older accepted item was produced via backfill, not primary
+            # PASS2. Reproduce both exact authorizations from the original
+            # Dossier binding, not today's changed source.
+            old_backfill = {**b, "items": []}
+            backfill_entry = copy.deepcopy(e)
+            backfill_entry["sale_inflight_acceptance"]["accepted_against_source_work_sha256"] = deep_lite.sha256(old_backfill)
+            parent = "c"*40
+            with patch.object(history, "_acceptance_source", return_value=old_backfill), \
+                 patch.object(history, "_acceptance_source_digest", return_value=deep_lite.sha256(old_backfill)), \
+                 patch.object(history, "_git", return_value=parent.encode()), \
+                 patch.object(history, "_original_dossier_binding",
+                              return_value=b["items"][0]["dossier_compatibility_binding"]) as historical:
+                self.assertTrue(history._verify_inflight_acceptance("b"*40, backfill_entry, original, item, later))
+                historical.assert_called_once_with(
+                    parent, item["dossier_path"], item["dossier_content_sha256"],
+                    item["appid"], item["title"], accepted.isoformat(),
+                    historical=False, historical_ref=parent)
+                historical.return_value = {"contract": "forged historical binding"}
+                self.assertFalse(history._verify_inflight_acceptance("b"*40, backfill_entry, original, item, later))
+                historical.side_effect = ValueError("unproved original Dossier")
+                self.assertFalse(history._verify_inflight_acceptance("b"*40, backfill_entry, original, item, later))
 
     def test_historical_legacy_blob_replaced_deleted_and_symlink(self):
         import subprocess
