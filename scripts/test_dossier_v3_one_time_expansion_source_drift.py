@@ -116,7 +116,7 @@ class ChangedTasteIncident(unittest.TestCase):
 
         before = build_projection(ROOT, now=NOW)
         self.assertEqual(before["counts"], {"accepted_current_snapshot": 40,
-                         "fresh_v3": 474, "missing_dossier": 81, "refresh_required": 13})
+                         "fresh_v3": 474, "missing_dossier": 81, "historical_ordinary_reuse": 13})
         old_pending = {x["appid"] for x in before["ordered_items"]}
         old_plan = json.loads(READY.read_bytes())
         self.assertEqual(old_plan["snapshot"], original["snapshot_id"])

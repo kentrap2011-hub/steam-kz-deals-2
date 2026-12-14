@@ -1225,6 +1225,15 @@ class SaleEpisode(unittest.TestCase):
         self.assertFalse(deep_lite.historical_dossier_authorized(work, {**item, "dossier_path": "other"}))
         work["bundle_analysis_scope"]["private_appids"] = []
         self.assertFalse(deep_lite.historical_dossier_authorized(work, item))
+        ordinary = {**item, "family_id": "game:123", "taste_subject_key": "App_123",
+                    "semantic_input": {"semantic_condition": {"base_appids": ["123"]}}}
+        self.assertFalse(deep_lite.historical_dossier_authorized(work, ordinary))
+        new_work = {**work, "dossier_history_policy": "DOSSIER-NATIVE-REVIEW-CATEGORY-V1"}
+        self.assertTrue(deep_lite.historical_dossier_authorized(new_work, ordinary))
+        self.assertFalse(deep_lite.historical_dossier_authorized(new_work,
+            {**ordinary, "taste_subject_key": "Sub_123"}))
+        self.assertFalse(deep_lite.historical_dossier_authorized(new_work,
+            {**ordinary, "dossier_content_sha256": "wrong"}))
 
     def test_refresh_requires_both_conditions_for_ordinary_only(self):
         for private in (False, True):
@@ -1648,7 +1657,7 @@ class SaleEpisode(unittest.TestCase):
                 try:
                     for rel in ("scripts/deep_lite.py", "scripts/deep_lite_last_accepted.py",
                                 "scripts/taste_steam_review_dossier_strict.py", "scripts/dossier_lean_canonical_dual.py",
-                                "scripts/build_dossier_v3_manual_work.py", "scripts/site_v3_statistics.py",
+                                "scripts/build_dossier_v3_manual_work.py", "scripts/dossier_review_category.py", "scripts/site_v3_statistics.py",
                                 "scripts/test_deep_lite_last_accepted.py", "config/deep_lite_contract.json",
                                 "config/dossier_v3_canonical_contract.json"):
                         shutil.copyfile(root / rel, frozen / rel)
@@ -1717,9 +1726,11 @@ class SaleEpisode(unittest.TestCase):
         new_ids = {i["appid"] for i in dossier["ordered_items"]}
         removed = old_ids - new_ids
         private = set(json.loads((root / MANIFEST).read_text())["bundle_only_analysis_appids"])
-        self.assertTrue(removed <= private)
         self.assertFalse(new_ids - old_ids)
-        self.assertEqual(len(removed), dossier["counts"].get("historical_bundle_reuse", 0))
+        self.assertEqual(len(removed & private), dossier["counts"].get("historical_bundle_reuse", 0))
+        self.assertEqual(len(removed - private), dossier["counts"].get("historical_ordinary_reuse", 0))
+        self.assertTrue(all(i["reason"] == "refresh_required" for i in old_dossier["ordered_items"]
+                            if i["appid"] in removed))
         print("REFRESH_POLICY_ACTUAL_CENSUS", json.dumps({
             "pin": pin, "clock": when.isoformat(),
             "old_dossier_ready": len(old_ids), "new_dossier_ready": len(new_ids),
