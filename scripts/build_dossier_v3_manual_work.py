@@ -153,13 +153,13 @@ def build_projection(root, *, now=None):
     ordered = []
     priority = set(manifest.get("bundle_member_priority_appids") or [])
     # The daily manifest is the existing fixed scope authority. Priority
-    # alone is not private scope: ordinary overlaps retain normal TTL.
+    # alone is not private scope: ordinary overlaps retain ordinary policy.
     private = set(manifest.get("bundle_only_analysis_appids") or []) & set(by_id)
     external_excluded = []
     for index, row in enumerate(manifest["prepared_required_items"]):
         appid, title = row["appid"], row["title"]
         records = history.get(appid, [])
-        # The compact guard tracks only independently fresh evidence. Own
+        # The compact guard tracks independently reusable evidence. Own
         # current-snapshot writes must not invalidate a frozen manual run.
         # Evaluate this even for occupied current slots so their removal from
         # ordered_items cannot change the guard.
@@ -168,7 +168,7 @@ def build_projection(root, *, now=None):
         latest = max(dated, key=lambda r: (r[0], r[3]), default=None)
         fresh_v3 = bool(latest and len(dated) == len(prior)
                         and latest[2] == title and latest[1] > now)
-        historical_v3 = bool(appid in private and not fresh_v3 and latest
+        historical_v3 = bool(not fresh_v3 and latest
                              and len(dated) == len(prior)
                              and sum(r[0] == latest[0] for r in dated) == 1
                              and verified_historical_v3(root, appid, title, latest, now=now))
@@ -177,7 +177,7 @@ def build_projection(root, *, now=None):
         if not fresh_v3 and not historical_v3:
             old_exists, old_date, old_fresh = legacy_history(
                 root, appid, title, now=now, ttl=manifest["ttl_days"], contract=legacy_contract)
-            if appid in private and old_exists and not old_fresh:
+            if old_exists and not old_fresh:
                 _, _, historical_legacy = legacy_history(
                     root, appid, title, now=now, ttl=manifest["ttl_days"],
                     contract=legacy_contract, allow_historical=True)
@@ -199,7 +199,12 @@ def build_projection(root, *, now=None):
             counts["fresh_legacy"] += 1
             continue
         if historical_v3 or historical_legacy:
-            counts["historical_bundle_reuse"] += 1
+            # Until an exact native global Steam category is proved from an
+            # approved observation, the refresh trigger is unknown. Aged
+            # genuine evidence is still usable; never infer a category from
+            # the different all-purchase population or rounded percentages.
+            counts["historical_bundle_reuse" if appid in private
+                   else "historical_ordinary_reuse"] += 1
             continue
         previous = bool(records or old_exists or row.get("reason") == "refresh_required"
                         or by_id[appid].get("state") in {"stale", "invalid", "invalid_future"})
