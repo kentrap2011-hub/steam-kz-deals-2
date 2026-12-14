@@ -155,14 +155,14 @@ def _receipt_for(repo_root, appid, digest, dossier, *, historical_ref=None):
     if historical_ref is None:
         if _git_committed_bytes(repo_root, relative) != path.read_bytes():
             raise ValueError("canonical Lean receipt not exactly Git-committed")
-    else:
-        for key in ("marker_commit", "research_commit", "assembly_commit"):
-            subprocess.check_output(["git", "-C", str(repo_root), "merge-base",
-                                     "--is-ancestor", receipt[key], historical_ref])
     # A committed file is insufficient by itself: rebind to the exact immutable
     # Research/Assembly chain authenticated by the existing GitHub V2 inspector.
     from dossier_research_notes_v2 import assembly_work, inspect_assembly
     try:
+        if historical_ref is not None:
+            for key in ("marker_commit", "research_commit", "assembly_commit"):
+                subprocess.check_output(["git", "-C", str(repo_root), "merge-base",
+                                         "--is-ancestor", receipt[key], historical_ref])
         checked = inspect_assembly(
             repo_root, marker_commit=receipt["marker_commit"],
             trial_id=receipt["trial_id"], appid=appid,
