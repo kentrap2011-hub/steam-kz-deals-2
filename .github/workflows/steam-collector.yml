@@ -44,7 +44,7 @@ on:
   # planned tick has already passed. Retiming requires exact-head review.
   # Restore normal 00:10 Samara after the observed attempt.
   schedule:
-    - cron: "35 5 14 12 *"
+            - cron: "50 6 14 12 *"
 
 permissions:
   contents: write
@@ -150,7 +150,7 @@ jobs:
       - name: Enforce one-off live experiment scope before collection
         env:
           PILOT_DATE: "2026-12-14"
-          PILOT_SCHEDULE: "35 5 14 12 *"
+                    PILOT_SCHEDULE: "50 6 14 12 *"
           ACTUAL_SCHEDULE: ${{ github.event.schedule }}
           RUN_ATTEMPT: ${{ github.run_attempt }}
         shell: bash
