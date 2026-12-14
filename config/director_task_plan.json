@@ -4840,21 +4840,21 @@
       "id": "dossier-deep-lite-refresh-policy-bundle-reuse-01",
       "title": "Dossier и Deep Lite: единые правила повторного анализа и использования истории наборов",
       "goal": "Реализовать утверждённые правила: Dossier обычных игр по сроку, Deep только при новой скидке и изменённом профиле, для игр только из наборов использовать последний принятый разбор без повторов.",
-      "status": "active",
+      "status": "complete",
       "effort": "высокая",
       "effort_reason": "Согласованная замена политики в нескольких существующих проекциях, проверка истории, очередей, статистики и совместимости неизменных назначений.",
       "urgency": "высокая",
       "urgency_reason": "Неподтверждённая непрерывность и обновление досье необоснованно исключают принятые результаты или вызывают повторный анализ.",
       "task_file": "WORKER_TASK_DOSSIER_DEEP_LITE_REFRESH_POLICY_BUNDLE_REUSE_01.md",
-      "worker_slot": "ЧАТ 1",
+      "worker_slot": null,
       "order": null,
       "depends_on": [
         "deep-lite-sale-holds-growth-44-recon-20261213-01"
       ],
       "blocker": "",
-      "updated_on": "2026-12-13",
-      "updated_at_utc": "2026-12-13T16:24:39.424Z",
-      "recent_completion": false
+      "updated_on": "2026-12-14",
+      "updated_at_utc": "2026-12-14T06:53:06.932Z",
+      "recent_completion": true
     },
     {
       "id": "nightly-collector-github-only-reliability-recon-01",
@@ -4874,6 +4874,26 @@
       "blocker": "",
       "updated_on": "2026-12-14",
       "updated_at_utc": "2026-12-14T03:48:42.492Z",
+      "recent_completion": false
+    },
+    {
+      "id": "dossier-review-category-refresh-policy-01",
+      "title": "Dossier: обновление только при изменении общей категории отзывов Steam",
+      "goal": "Заменить 20-дневное обновление на подтверждённое изменение общей категории отзывов, убрать ненужные повторы из очереди, сохранить приём уже выполненных разборов.",
+      "status": "active",
+      "effort": "высокая",
+      "effort_reason": "Сверка существующих коммерческих данных, исторических категорий, фиксированной очереди и совместимости канонического приёма при смене политики.",
+      "urgency": "высокая",
+      "urgency_reason": "Рост числа принятых Dossier при периодическом обновлении создаёт избыточную работу; текущие ручные задания и результаты нельзя потерять.",
+      "task_file": "WORKER_TASK_DOSSIER_REVIEW_CATEGORY_REFRESH_POLICY_01.md",
+      "worker_slot": "ЧАТ 1",
+      "order": null,
+      "depends_on": [
+        "dossier-deep-lite-refresh-policy-bundle-reuse-01"
+      ],
+      "blocker": "",
+      "updated_on": "2026-12-14",
+      "updated_at_utc": "2026-12-14T06:53:06.932Z",
       "recent_completion": false
     }
   ]

@@ -1,0 +1,57 @@
+{
+  "schema": "TASTE-STEAM-REVIEW-DOSSIER-WORKER-GROUP-V1",
+  "schema_version": 1,
+  "snapshot_id": "a4094df38c1077b1acc763db477eeced77ea5950a2661a90254d0820cf60868a",
+  "prepared_required_sha256": "9265ba3abf87be19967c44736e430eb7895908f73b8c416c0e6b5b354237155f",
+  "group_plan_sha256": "ee90d913a174f79004138280ceb6d639b918cde084d013a4bf5091eeaa419500",
+  "group_count": 369,
+  "web_evidence_contract_binding": {
+    "evidence_contract_schema": "TASTE-STEAM-REVIEW-DOSSIER-WEB-EVIDENCE-CONTRACT-V2",
+    "evidence_contract_version": 2,
+    "evidence_contract_revision": "github-derived-temporal-classification-2026-09-27",
+    "evidence_contract_sha256": "81d3feabea2f84f1605e82cae3f0f7c0a0f268c40a104ab01d5163d36788faed",
+    "worker_schema": "TASTE-STEAM-REVIEW-DOSSIER-WORKER-SCHEMA-V2",
+    "worker_schema_version": 2,
+    "worker_schema_revision": "github-derived-temporal-classification-2026-09-27",
+    "worker_schema_sha256": "3bc3486627f7a5eed3ab4c00fef8ef563550a6fbd83232fdccb1ec59fa6a2986",
+    "dossier_schema": "TASTE-STEAM-REVIEW-DOSSIER-V2",
+    "dossier_schema_version": 2,
+    "worker_prompt_revision": "web-evidence-v2-github-derived-temporal-classification-v1",
+    "worker_prompt_sha256": "b30aed8bd8768c9f9b074a655f1f15e82023363803bca5a4372aa662ef8285fb"
+  },
+  "sequence": 289,
+  "start_index": 864,
+  "end_index_exclusive": 867,
+  "appids": [
+    "1964820",
+    "1968180",
+    "1992770"
+  ],
+  "items_sha256": "3505c198b11ea8f614b49fa058464c9a67c57359c33c2daef2a1d14603c9d500",
+  "scope_source": "daily_fixed_snapshot_of_full_current_canonical_taste_queue",
+  "source_queue_sha256": "b27f287799082fa012b845b12b12c346c938bc0fdaeec7b73a7c3bcdb5bb9b72",
+  "items": [
+    {
+      "key": "App_1964820",
+      "appid": "1964820",
+      "title": "Sprout Valley",
+      "dossier_path": "data/cache/taste_steam_review_dossiers/App_1964820.json",
+      "reason": "missing_dossier"
+    },
+    {
+      "key": "App_1968180",
+      "appid": "1968180",
+      "title": "DIGGERGUN",
+      "dossier_path": "data/cache/taste_steam_review_dossiers/App_1968180.json",
+      "reason": "missing_dossier"
+    },
+    {
+      "key": "App_1992770",
+      "appid": "1992770",
+      "title": "Love of Magic Book 3: The Return",
+      "dossier_path": "data/cache/taste_steam_review_dossiers/App_1992770.json",
+      "reason": "missing_dossier"
+    }
+  ],
+  "group_sha256": "39b9f0a937a885029d047a118e0b748c36a6c45be9b905846bedc125ed1b4b4a"
+}
