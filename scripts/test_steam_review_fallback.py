@@ -51,6 +51,34 @@ def test_storebrowse_pair_preserves_global_count_and_russian_display_semantics()
     assert pair['russian']['positive'] == 78.0
 
 
+def test_native_storebrowse_category_uses_typed_global_enum_not_percent_or_language():
+    from datetime import datetime, timezone
+    now = datetime(2026, 12, 14, tzinfo=timezone.utc)
+    def row(score=8, count=5000, **extra):
+        return {'appid': 123, 'id': 123, 'item_type': 0, 'success': 1,
+                'reviews': {'summary_filtered': {'review_score': score,
+                           'review_count': count, 'percent_positive': 90},
+                           'summary_language_specific': {'review_score': 5,
+                           'review_count': 123}}, **extra}
+    obs = runner.native_storebrowse_category(row(), now)
+    assert obs == {'appid': '123', 'source': 'storebrowse_summary_filtered',
+                   'review_score': 8, 'review_count': 5000,
+                   'observed_at_utc': now.isoformat()}
+    # A category boundary is Steam's explicit enum, not rounded percentage.
+    assert runner.native_storebrowse_category(row(9), now)['review_score'] == 9
+    assert runner.native_storebrowse_category(row(5), now)['review_score'] == 5
+    assert runner.native_storebrowse_category(row(0, 0), now)['review_score'] == 0
+    for invalid in [row(None), row(0), row(8, 0), row(10), row(True),
+                    row(item_type=1), row(id=456), row(success=0),
+                    row(reviews={'summary_language_specific': {'review_score': 8,
+                         'review_count': 5000}}),
+                    row(reviews={'summary_unfiltered': {'review_score': 8,
+                         'review_count': 5000}}),
+                    row(reviews={'summary_filtered': {'percent_positive': 99,
+                         'review_count': 5000}})]:
+        assert runner.native_storebrowse_category(invalid, now) is None
+
+
 def test_global_boundary_does_not_create_false_positive_but_russian_can_use_existing_rule():
     c = core()
     pair = runner.storebrowse_review_pair({
@@ -333,6 +361,7 @@ def main():
         test_conservative_global_display_percent_never_promotes_threshold_boundary,
         test_search_surface_reuse_is_limited_to_decisive_review_cases,
         test_storebrowse_pair_preserves_global_count_and_russian_display_semantics,
+        test_native_storebrowse_category_uses_typed_global_enum_not_percent_or_language,
         test_global_boundary_does_not_create_false_positive_but_russian_can_use_existing_rule,
         test_missing_russian_summary_does_not_block_valid_global_path,
         test_batch_fallback_uses_one_request_for_small_batch_without_network,
