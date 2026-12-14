@@ -19,7 +19,6 @@ from dossier_v3_canonical import (
 from taste_steam_review_dossier import atomic_write_json
 from taste_steam_review_dossier_daily import load_contract
 from taste_steam_review_dossier_strict import inspect_accepted_legacy
-from dossier_review_category import CategoryHistory
 
 OUTPUT = Path("data/production/pre_ai/dossier_v3_manual_work.json")
 GUARD = Path("data/production/pre_ai/dossier_v3_manual_external_eligibility.json")
@@ -157,7 +156,16 @@ def build_projection(root, *, now=None):
     # alone is not private scope: ordinary overlaps retain ordinary policy.
     private = set(manifest.get("bundle_only_analysis_appids") or []) & set(by_id)
     external_excluded = []
-    categories = CategoryHistory(root, now)
+    # Frozen pre-policy worktrees have no native observation field, and do
+    # not need the new reader. A present field always requires that reader.
+    categories = None
+    try:
+        index = read(root / "data/production/shortlist/index.json")
+    except (ValueError, OSError, TypeError):
+        index = {}
+    if isinstance(index, dict) and index.get("native_review_observations"):
+        from dossier_review_category import CategoryHistory
+        categories = CategoryHistory(root, now)
     category_evidence = {}
     category_pending = []
     for index, row in enumerate(manifest["prepared_required_items"]):
@@ -190,7 +198,7 @@ def build_projection(root, *, now=None):
         # previous result is still inside the old 20-day interval.
         usable = fresh_v3 or old_fresh or historical_v3 or historical_legacy
         changed = False
-        if usable and appid not in private and appid in categories.current:
+        if usable and categories is not None and appid not in private and appid in categories.current:
             evidence = None
             if (fresh_v3 or historical_v3):
                 if historical_v3 or verified_historical_v3(root, appid, title, latest, now=now):
