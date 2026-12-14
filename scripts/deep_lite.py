@@ -890,8 +890,14 @@ def build_work(source=None, current_state=None, at=None, *, verified_inflight=No
     }
     if (cfg.get("sale_episode_policy") or {}).get("contract") == "DEEP-LITE-SALE-EPISODE-V1":
         manifest["sale_observation_sha256"] = sha256(load(ROOT / "data/production/pre_ai/store_snapshot.json"))
-        bindings = {entry["item_id"]: item["sale_episode_binding"]
-                    for entry, item in matches.values() if item.get("sale_episode_binding")}
+        bindings = {}
+        if refresh_policy_enabled(cfg):
+            from deep_lite_last_accepted import carried_episode_bindings
+            bindings = carried_episode_bindings(current_state, at or datetime.now(timezone.utc))
+        # Current positively observed ordinary bindings may supersede their
+        # retained predecessors. Private selection and absent scope never do.
+        bindings.update({entry["item_id"]: item["sale_episode_binding"]
+                         for entry, item in matches.values() if item.get("sale_episode_binding")})
         if bindings:
             manifest["sale_episode_bindings"] = bindings
     if source.get("analysis_bundle_observed_at_utc"):
