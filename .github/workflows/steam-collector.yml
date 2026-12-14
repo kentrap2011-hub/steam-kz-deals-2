@@ -1,6 +1,8 @@
 name: Steam KZ production shortlist
 
 on:
+  workflow_dispatch:
+
   # Lightweight deterministic validation only. The production collector job is
   # explicitly disabled for pull_request events below.
   pull_request:
@@ -40,11 +42,10 @@ on:
       - "config/mailing_policy.md"
       - ".github/workflows/steam-collector.yml"
 
-  # Owner-authorized one-off schedule-delivery experiment. Do not merge if the
-  # planned tick has already passed. Retiming requires exact-head review.
-  # Restore normal 00:10 Samara after the observed attempt.
   schedule:
-      - cron: "50 6 14 12 *"
+    # Один суточный коммерческий снимок. 00:10 по Самаре (20:10 UTC предыдущего дня),
+    # чтобы полный GitHub-пайплайн успел закончиться до ночной AI-подготовки в 01:00.
+    - cron: "10 20 * * *"
 
 permissions:
   contents: write
@@ -132,7 +133,7 @@ jobs:
           python scripts/test_progressive_pass1.py
 
   collect:
-    if: ${{ github.event_name == 'schedule' && github.ref == 'refs/heads/main' }}
+    if: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
 
@@ -146,35 +147,6 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-
-      - name: Enforce one-off live experiment scope before collection
-        env:
-          PILOT_DATE: "2026-12-14"
-          PILOT_SCHEDULE: "50 6 14 12 *"
-          ACTUAL_SCHEDULE: ${{ github.event.schedule }}
-          RUN_ATTEMPT: ${{ github.run_attempt }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          test "$ACTUAL_SCHEDULE" = "$PILOT_SCHEDULE"
-          test "$RUN_ATTEMPT" = "1"
-          test "$(TZ=Europe/Samara date +%F)" = "$PILOT_DATE"
-          git fetch origin main:refs/remotes/origin/main
-          git show origin/main:data/production/manifest.json > /tmp/collector-pilot-previous-manifest.json
-          python - <<'PY'
-          import json, os
-          from datetime import datetime
-          from zoneinfo import ZoneInfo
-          with open('/tmp/collector-pilot-previous-manifest.json', encoding='utf-8') as f:
-              manifest = json.load(f)
-          zone = ZoneInfo('Europe/Samara')
-          for field in ('started_at_utc', 'updated_at_utc'):
-              observed = datetime.fromisoformat(manifest[field].replace('Z', '+00:00'))
-              if observed.tzinfo is None:
-                  raise SystemExit('Invalid existing source timestamp')
-              if observed.astimezone(zone).date().isoformat() >= os.environ['PILOT_DATE']:
-                  raise SystemExit('Commercial source already collected on pilot date or later; stop before network')
-          PY
 
       - name: Install dependencies
         run: pip install requests beautifulsoup4
