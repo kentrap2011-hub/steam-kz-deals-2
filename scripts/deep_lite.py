@@ -145,13 +145,24 @@ def dossier_validation_time(doc, at, *, historical=False):
 
 
 def historical_dossier_authorized(work, item):
-    """Only exact private scope in a verified GitHub-issued manifest authorizes aged input."""
+    """Replay the exact originally issued authorization, not today's policy.
+
+    Old manifests retain their original private-only meaning. New ordinary
+    exact-game work may carry its own explicit policy marker, bound to the
+    same immutable item and Dossier bytes.
+    """
     marker = (work.get("historical_dossier_bindings") or {}).get(item.get("item_id"))
     scope = work.get("bundle_analysis_scope") or {}
-    return (scope.get("contract") == "BUNDLE-MEMBER-ANALYSIS-SCOPE-V1"
+    if marker != {k: item[k] for k in ("appid", "dossier_path", "dossier_content_sha256")}:
+        return False
+    if (scope.get("contract") == "BUNDLE-MEMBER-ANALYSIS-SCOPE-V1"
             and item.get("appid") in scope.get("private_appids", [])
-            and item.get("appid") in scope.get("appids", [])
-            and marker == {k: item[k] for k in ("appid", "dossier_path", "dossier_content_sha256")})
+            and item.get("appid") in scope.get("appids", [])):
+        return True
+    if work.get("dossier_history_policy") != "DOSSIER-NATIVE-REVIEW-CATEGORY-V1":
+        return False
+    from deep_lite_last_accepted import exact_game_item
+    return exact_game_item(item)
 
 
 def exact_dossier(item, at=None, *, original_lite=False, historical=False):
@@ -852,8 +863,13 @@ def build_work(source=None, current_state=None, at=None, *, verified_inflight=No
                             "reason": "immutable_existing_result_not_current_compatible"})
             continue
         try:
-            historical = (refresh_policy_enabled(cfg) and src.get("historical_dossier_evidence") is True
-                          and src["appid"] in private)
+            historical = (refresh_policy_enabled(cfg) and src.get("historical_dossier_evidence") is True)
+            if historical:
+                # The backfill already checked this exact App, original clock
+                # and immutable receipt. Never extend historical scope to a
+                # package/DLC representative or unrelated semantic identity.
+                from deep_lite_last_accepted import exact_game_item
+                historical = exact_game_item(_lite_item(src))
             if historical:
                 exact_dossier(src, at=at, historical=True)
             else:
@@ -920,6 +936,10 @@ def build_work(source=None, current_state=None, at=None, *, verified_inflight=No
         manifest["refresh_policy_contract"] = cfg["refresh_policy"]["contract"]
     if historical_dossier_bindings:
         manifest["historical_dossier_bindings"] = historical_dossier_bindings
+        # The marker is part of the immutable manifest hash/reservation.
+        # Previously issued manifests (without marker) keep private-only proof.
+        if any(row["appid"] not in private for row in historical_dossier_bindings.values()):
+            manifest["dossier_history_policy"] = "DOSSIER-NATIVE-REVIEW-CATEGORY-V1"
     manifest_id = sha256(manifest)
     manifest["manual_manifest_id"] = manifest_id
     manifest["manual_submission_path"] = f"data/ai_inbox/deep_lite/results/batch_{manifest_id}.json"
@@ -1142,7 +1162,7 @@ def ingest_manual_batch(work, path, batch, starting_state=None, accepted_at=None
             item = by_appid[appid]
             if item["item_id"] in (work.get("historical_dossier_bindings") or {}):
                 if not historical_dossier_authorized(work, item):
-                    raise ValueError("unproved original private historical Dossier authorization")
+                    raise ValueError("unproved original historical Dossier authorization")
                 if not original_reservation(item):
                     exact_dossier(item, at=utc(accepted_at), original_lite=True, historical=True)
             result = {
