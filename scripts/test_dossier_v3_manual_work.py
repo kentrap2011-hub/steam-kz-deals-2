@@ -504,5 +504,52 @@ class FrozenReviewCategoryRecon(unittest.TestCase):
                                 "--force", str(fixture)], check=True)
 
 
+    @unittest.skipUnless(os.environ.get("GITHUB_HEAD_REF") ==
+                         "implement/dossier-review-category-refresh-policy-01",
+                         "task-scoped read-only census")
+    def test_latest_prechange_scope_reconciliation(self):
+        pin = "f0558e9e431ec18ab5a3feaed19b35fe4490ba9e"
+        for commit in (pin, "5a296a98b256ea32ea1e0eb6e7d05b64ebefffc3"):
+            if subprocess.run(["git", "-C", str(ROOT), "cat-file", "-e", commit + "^{commit}"],
+                              capture_output=True).returncode:
+                subprocess.run(["git", "-C", str(ROOT), "fetch", "--no-tags",
+                                "--depth=1", "origin", commit], check=True)
+        with tempfile.TemporaryDirectory() as td:
+            fixture = Path(td) / "fixture"
+            subprocess.run(["git", "-C", str(ROOT), "worktree", "add",
+                            "--detach", str(fixture), pin], check=True)
+            try:
+                now = datetime.fromisoformat("2026-12-14T07:22:07.765624+00:00")
+                original = json.loads((fixture / "data/production/pre_ai/dossier_v3_manual_work.json").read_text())
+                ready = json.loads((fixture / "data/production/pre_ai/dossier_v3_resume_ready.json").read_text())
+                self.assertEqual(original["source_required_count"], 1106)
+                self.assertEqual(original["work_count"], 259)
+                self.assertEqual(original["counts"]["missing_dossier"], 242)
+                refresh = {x["appid"] for x in original["ordered_items"] if x["reason"] == "refresh_required"}
+                self.assertEqual(len(refresh), 17)
+                self.assertFalse(refresh & {x["appid"] for x in ready["ordered_items"]})
+                result = build_projection(fixture, now=now)
+                before_ids = {x["appid"] for x in original["ordered_items"]}
+                after_ids = {x["appid"] for x in result["ordered_items"]}
+                removed = before_ids - after_ids
+                known_valid = {"1041720","1058450","1061090","1084160","1089090","1149620","1227890","1282100",
+                               "1372110","1378040","1435790","15100","201870","361420"}
+                self.assertTrue(known_valid <= removed <= refresh)
+                self.assertTrue({"1053710", "1015940"} <= after_ids)
+                self.assertFalse(after_ids - before_ids)
+                self.assertEqual(sum(result["counts"].values()), 1106)
+                self.assertEqual(result["work_count"], len(after_ids))
+                print("LATEST_PRECHANGE_REVIEW_CATEGORY_CENSUS", json.dumps({
+                    "pin": pin, "before": len(before_ids), "after": len(after_ids),
+                    "removed": sorted(removed), "retained_refresh": sorted(refresh & after_ids),
+                    "ready_overlap": [], "counts": result["counts"], "native_category_proved": 0,
+                }, sort_keys=True))
+                self.assertEqual(subprocess.check_output(
+                    ["git", "-C", str(fixture), "status", "--porcelain"]), b"")
+            finally:
+                subprocess.run(["git", "-C", str(ROOT), "worktree", "remove",
+                                "--force", str(fixture)], check=True)
+
+
 if __name__ == "__main__":
     unittest.main()
