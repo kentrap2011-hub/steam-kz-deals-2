@@ -297,7 +297,7 @@ def event_path(root, rev):
     return path, origin, parent, when
 
 
-def original_ready_items(root, pin, before, original, order, when):
+def original_ready_issuance(root, pin, before, original, order, when):
     """Prove an original published GitHub Ready view, never a worker plan.
 
     The pin is its existing projection source. Search only subsequent committed
@@ -330,12 +330,53 @@ def original_ready_items(root, pin, before, original, order, when):
                             and issued - prepared < timedelta(days=original["ttl_days"])
                             and published <= when)):
                 return {}
-            matches.append(items)
+            matches.append((commit, issued, items))
         except (ValueError, KeyError, TypeError, AttributeError, OSError, subprocess.CalledProcessError):
             return {}
-    if not matches or any(list(m.items()) != list(matches[0].items()) for m in matches):
+    if not matches or any(list(m[2].items()) != list(matches[0][2].items()) for m in matches):
         return {}
-    return matches[0]
+    commit, issued, items = min(matches, key=lambda m: (m[1], m[0]))
+    return {"ready_commit": commit, "issued_at_utc": issued.isoformat(), "items": items}
+
+
+def original_ready_items(root, pin, before, original, order, when):
+    return original_ready_issuance(root, pin, before, original, order, when).get("items", {})
+
+
+def ready_candidate_proof(root, candidate_commit, candidate_path, table, batch_path):
+    """Replay the existing one-add batch origin and exact published Ready.
+    The canonical writer only calls this for a GitHub-authored staging commit;
+    never trust a worker-supplied receipt or a merely old manifest.
+    """
+    snapshot, pin, sha = binding(batch_path)
+    parent = git_text(root, "rev-parse", candidate_commit + "^")
+    origin, before = immutable_origin(root, parent, batch_path)
+    if pin not in git_text(root, "rev-list", "--first-parent", before).splitlines():
+        raise ValueError("Original batch pin is not pre-publication main history")
+    when = canonical._valid_time(git_text(root, "show", "-s", "--format=%cI", origin))
+    original, order = view(root, pin)
+    if when is None or original["snapshot_id"] != snapshot:
+        raise ValueError("Original batch authority mismatch")
+    ready = original_ready_issuance(root, pin, before, original, order, when)
+    appid, title = table["steam_appid"], table["title"]
+    if ready.get("items", {}).get(appid) != title or candidate_path != Path(
+            canonical.candidate_path(appid, snapshot)):
+        raise ValueError("Missing exact originally issued Ready identity")
+    lines = checked_rows(at(root, origin, batch_path), sha)
+    # Stage already verified the full pin exclusions, ticket occupancy and
+    # authenticated owner event. Recheck exact row bytes/identity here.
+    matching = []
+    for line in lines:
+        try:
+            row = strict_json(line)
+        except (ValueError, TypeError):
+            continue
+        if isinstance(row, dict) and row.get("steam_appid") == appid:
+            matching.append(row)
+    if matching != [table]:
+        raise ValueError("Original batch row does not match canonical candidate")
+    return {"kind": "ready_batch", "pin": pin, "ready_commit": ready["ready_commit"],
+            "issued_at_utc": ready["issued_at_utc"], "batch_path": batch_path}
 
 
 def candidate_state(root, path, table, snapshot):
@@ -400,7 +441,8 @@ def stage(root):
     # tickets remain with their original transport, never overwritten.
     excluded = slot_ids(root, pin, snapshot) | prior | pre_tickets
     rows = []
-    original_ready = None
+    # Resolve at most once for this authenticated batch, not once per row.
+    original_ready = original_ready_issuance(root, pin, parent, original, order, when)
     for row, table in select_rows(lines, order, excluded):
         if table is None:
             rows.append(row)
@@ -421,16 +463,17 @@ def stage(root):
         if (current_order.get(appid) != table["title"]
                 and not (current["snapshot_id"] != snapshot and canonical.retired_bundle_only_assignment(
                     original, current, appid, table["title"]))):
-            if original_ready is None:
-                original_ready = original_ready_items(root, pin, parent, original, order, when)
-            if original_ready.get(appid) != table["title"]:
+            if original_ready.get("items", {}).get(appid) != table["title"]:
                 rows.append({**row, "state": "excluded_current_scope", "reason": "No current eligibility or exact original Ready issuance"})
                 continue
             # A positively issued original plan is not cancelled by a changed
             # projection. Keep the existing canonical snapshot/identity gate.
             # If it cannot reconcile, defer, never terminally discard the row.
+        proved_ready = original_ready.get("items", {}).get(appid) == table["title"]
         try:
-            if current["snapshot_id"] != snapshot:
+            if proved_ready:
+                canonical._assignment(original, appid, table["title"])
+            elif current["snapshot_id"] != snapshot:
                 canonical.historical_assignment(root, current_commit=base, prior_commit=parent,
                     snapshot=snapshot, appid=appid, title=table["title"], when=when)
                 canonical._same_assignment(original, current, appid, table["title"])
@@ -444,7 +487,10 @@ def stage(root):
         git(root, "add", "--", candidate.as_posix())
         if git_text(root, "diff", "--cached", "--name-status") != "A\t" + candidate.as_posix():
             raise ValueError("Refusing non-single-add candidate commit")
-        git(root, "commit", "-m", "data(v3): queue independent App " + appid)
+        args = ["commit", "-m", "data(v3): queue independent App " + appid]
+        if proved_ready:
+            args += ["-m", "Dossier-V3-batch: " + path]
+        git(root, *args)
         rows.append({**row, "state": "staged", "candidate_sha256": candidate_sha})
     return {"active": True, "batch_path": path, "batch_sha256": sha,
             "snapshot_id": snapshot, "origin": origin, "rows": rows}
