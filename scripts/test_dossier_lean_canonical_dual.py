@@ -207,6 +207,63 @@ class CanonicalLeanDualIntegrationTests(unittest.TestCase):
         self.assertEqual(next(i for i in second["items"] if i["appid"] == APPID)["status"], "already_persisted_same_binding")
         self.verify(f, record)
 
+    def test_original_lean_receipt_survives_committed_replacement_and_removal(self):
+        # Actual existing offline writer, committed Research/Assembly ancestry,
+        # exact raw SHA and receipt. No mocked quality/acceptance gate and no
+        # production permission. Only later replacement/deletion is simulated.
+        f, pair, record, receipt_path, _ = self.fixture()
+        original_pin = helpers.run(f.repo, "rev-parse", "HEAD").strip()
+        verified = self.verify(f, record)
+        self.assertEqual(self.verify(f, record, historical_ref=original_pin), verified)
+        disk = f.repo / record["path"]
+        original_bytes = disk.read_bytes()
+        original_receipt = receipt_path.read_bytes()
+        disk.write_text(json.dumps(web_dossier(APPID, NOW, title=TITLE, release_year=2024)),
+                        encoding="utf-8")
+        helpers.commit(f.repo, "fixture: subsequent different canonical Dossier")
+        replacement_pin = helpers.run(f.repo, "rev-parse", "HEAD").strip()
+        with self.assertRaises(ValueError):
+            self.verify(f, record)
+        with self.assertRaises(ValueError):
+            self.verify(f, record, historical_ref=replacement_pin)
+        self.assertEqual(self.verify(f, record, historical_ref=original_pin), verified)
+        disk.unlink()
+        receipt_path.unlink()
+        helpers.commit(f.repo, "fixture: subsequent removal of mutable cache and receipt")
+        with self.assertRaises(ValueError):
+            self.verify(f, record)
+        self.assertEqual(self.verify(f, record, historical_ref=original_pin), verified)
+        self.assertFalse(disk.exists())
+        self.assertFalse(receipt_path.exists())
+        from taste_steam_review_dossier_strict import historical_legacy_blob
+        self.assertEqual(historical_legacy_blob(f.repo, original_pin, record["path"]), original_bytes)
+        self.assertEqual(historical_legacy_blob(f.repo, original_pin,
+                         receipt_path.relative_to(f.repo)), original_receipt)
+        # Committed ambiguous receipts and non-ancestral original issuer are
+        # not historical canonical evidence, even with exact original bytes.
+        disk.write_bytes(original_bytes)
+        receipt_path.write_bytes(original_receipt)
+        duplicate = receipt_path.with_name(APPID + "--duplicate.json")
+        duplicate.write_bytes(original_receipt)
+        helpers.commit(f.repo, "fixture: ambiguous committed receipt")
+        ambiguous = helpers.run(f.repo, "rev-parse", "HEAD").strip()
+        with self.assertRaisesRegex(ValueError, "unambiguous"):
+            self.verify(f, record, historical_ref=ambiguous)
+        duplicate.unlink()
+        forged = json.loads(original_receipt)
+        forged["assembly_commit"] = "0" * 40
+        receipt_path.write_text(json.dumps(forged), encoding="utf-8")
+        helpers.commit(f.repo, "fixture: invalid committed original assembly issuer")
+        invalid = helpers.run(f.repo, "rev-parse", "HEAD").strip()
+        with self.assertRaises(ValueError):
+            self.verify(f, record, historical_ref=invalid)
+        self.assertEqual(self.verify(f, record, historical_ref=original_pin), verified)
+        # The offline flag does not authorize the live historical reader.
+        with self.assertRaisesRegex(ValueError, "disabled"):
+            dual.inspect_accepted_lean(record, repo_root=f.repo, now=NOW,
+                                      historical_ref=original_pin)
+        print("LEAN_ORIGINAL_PIN_REPLACEMENT_DELETION_REPLAY_OK", APPID)
+
     def test_existing_strict_canonical_bytes_are_not_migrated_or_overwritten(self):
         fixture_case = writer_tests.NotesV2IndividualReadinessTests(
             methodName="test_v2_github_writer_hookup_single_transaction"
