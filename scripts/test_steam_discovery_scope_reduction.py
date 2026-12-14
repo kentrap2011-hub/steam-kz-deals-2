@@ -539,7 +539,11 @@ def test_discovery_scope_remains_github_owned_without_new_scheduler_or_top_n():
     assert policy['delivery']['fixed_top_n'] is None
 
     workflow = (ROOT / '.github/workflows/steam-collector.yml').read_text(encoding='utf-8')
-    assert workflow.count('\n  schedule:') == 1
+    assert workflow.count('\n  schedule:') == 0
+    assert workflow.count('\n  workflow_dispatch:') == 1
+    daily = json.loads((ROOT / 'config/daily_execution_contract.json').read_text(encoding='utf-8'))
+    assert daily['commercial_refresh']['native_collector_cron_enabled'] is False
+    assert daily['commercial_refresh']['github_collection_local_time'] == '00:10'
     assert 'timeout-minutes: 60' in workflow
 
 

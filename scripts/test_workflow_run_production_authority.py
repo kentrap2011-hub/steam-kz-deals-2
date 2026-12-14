@@ -121,17 +121,42 @@ def main():
     # PR validation remains enabled, while its collector mutation stays disabled.
     steam = (WORKFLOWS / "steam-collector.yml").read_text(encoding="utf-8")
     assert "  pull_request:" in steam
-    assert "  schedule:" in steam
+    assert "\n  schedule:" not in steam
+    assert "\n  push:" not in steam
+    assert "  workflow_dispatch:" in steam
     assert "github.event_name == 'pull_request'" in steam
-    assert ("github.event_name != 'pull_request'" in steam or
-            "github.event_name == 'schedule'" in steam)
-    if "Enforce one-off live experiment scope" in steam:
-        assert "\n  push:" not in steam
-        assert "\n  workflow_dispatch:" not in steam
-        assert "github.event_name == 'schedule'" in steam
-        assert 'test "$RUN_ATTEMPT" = "1"' in steam
-        assert 'git show origin/main:data/production/manifest.json' in steam
-        assert steam.index("Enforce one-off live experiment scope") < steam.index("Collect Steam KZ catalog")
+    collect = dict(job_blocks(steam))["collect"]
+    condition = job_if_expression(collect)
+    assert "github.event_name == 'workflow_dispatch'" in condition
+    assert "github.ref == 'refs/heads/main'" in condition
+    assert "github.event_name == 'schedule'" not in condition
+    assert 'git show origin/main:data/production/manifest.json' in collect
+    assert collect.index("Reject already recorded daily collection") < collect.index("Collect Steam KZ catalog")
+    assert collect.index("check_daily_collector_admission.py") < collect.index("Build canonical Steam Epic GOG KZ giveaways")
+    assert "cancel-in-progress: false" in steam
+
+    # Exercise exact production admission logic, including Samara midnight.
+    from datetime import datetime
+    from check_daily_collector_admission import assert_admissible
+    now = datetime.fromisoformat("2026-12-15T00:10:00+04:00")
+    prior = {"started_at_utc": "2026-12-14T07:10:15Z",
+             "updated_at_utc": "2026-12-14T07:14:53Z"}
+    assert_admissible(prior, now)
+    denied = (
+        dict(prior, updated_at_utc="2026-12-14T20:01:00Z"),
+        dict(prior, started_at_utc="2026-12-14T20:00:00Z"),
+        dict(prior, updated_at_utc="2026-12-15T20:00:00Z"),
+        dict(prior, updated_at_utc="2026-12-14T07:14:53"),
+        dict(prior, updated_at_utc="invalid"),
+        {},
+    )
+    for manifest in denied:
+        try:
+            assert_admissible(manifest, now)
+        except (ValueError, KeyError):
+            pass
+        else:
+            raise AssertionError("Invalid or duplicate manifest admitted")
 
     # Direct production entrypoints remain available on every guarded downstream workflow.
     for workflow_name, _ in EXPECTED_MUTATING_WORKFLOW_RUN_JOBS:
