@@ -119,11 +119,19 @@ def main():
     assert "types: [completed]" in site_status
 
     # PR validation remains enabled, while its collector mutation stays disabled.
-    steam = (WORKFLOWS / "steam-test.yml").read_text(encoding="utf-8")
+    steam = (WORKFLOWS / "steam-collector.yml").read_text(encoding="utf-8")
     assert "  pull_request:" in steam
     assert "  schedule:" in steam
     assert "github.event_name == 'pull_request'" in steam
-    assert "github.event_name != 'pull_request'" in steam
+    assert ("github.event_name != 'pull_request'" in steam or
+            "github.event_name == 'schedule'" in steam)
+    if "Enforce one-off live experiment scope" in steam:
+        assert "\n  push:" not in steam
+        assert "\n  workflow_dispatch:" not in steam
+        assert "github.event_name == 'schedule'" in steam
+        assert 'test "$RUN_ATTEMPT" = "1"' in steam
+        assert 'git show origin/main:data/production/manifest.json' in steam
+        assert steam.index("Enforce one-off live experiment scope") < steam.index("Collect Steam KZ catalog")
 
     # Direct production entrypoints remain available on every guarded downstream workflow.
     for workflow_name, _ in EXPECTED_MUTATING_WORKFLOW_RUN_JOBS:
