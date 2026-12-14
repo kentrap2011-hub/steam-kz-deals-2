@@ -139,7 +139,10 @@ class LegacyCompatibilityTests(unittest.TestCase):
                 source, absent, as_of, current_generation=generation,
             ), {})
             self.assertEqual(load_dossier.call_count, 0)
-            # Narrowing never bypasses the existing exact binding or TTL gate.
+            # Narrowing never bypasses exact binding or the ORIGINAL receipt
+            # gate. This intentionally incomplete synthetic accepted row has
+            # no original accepted result/authorization; the new aged Dossier
+            # rule must not grant it historical publication authority.
             for field in ("authorization_id", "dossier_content_sha256", "profile_pin_sha256"):
                 bad = {"entries": {key: {**accepted["entries"][key], field: "wrong"}}}
                 self.assertEqual(deep_lite.accepted_current_index(
@@ -149,6 +152,14 @@ class LegacyCompatibilityTests(unittest.TestCase):
             self.assertEqual(deep_lite.accepted_current_index(
                 source, accepted, expired, current_generation=generation,
             ), {})
+            # Same genuine OLD Dossier remains eligible for NEW exact-game
+            # work, despite the unproved synthetic result being excluded.
+            aged = deep_lite._current_v3_backfill(source, set(), expired,
+                       publication_work_ids={chosen["work_id"]})
+            self.assertEqual(len(aged), 1)
+            self.assertTrue(aged[0]["historical_dossier_evidence"])
+            self.assertEqual(aged[0]["dossier_content_sha256"], chosen["dossier_content_sha256"])
+            self.assertTrue(deep_lite.current_work_dossier(aged[0], expired, deep_lite.contract()))
             # Narrow reads do not populate or overwrite the full work cache.
             self.assertEqual(deep_lite._current_v3_backfill(source, set(), as_of), full)
             self.assertEqual(len(deep_lite._BACKFILL_CACHE), 1)

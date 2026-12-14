@@ -283,6 +283,35 @@ class CanonicalV3Tests(unittest.TestCase):
         self.ingest_commit()
         self._assert_scoped_git_equivalence()
 
+    def test_scoped_first_parent_reads_reuse_only_immutable_blob_bytes(self):
+        self.ingest_commit()
+        head = git(self.root, "rev-parse", "HEAD").strip()
+        parent = git(self.root, "rev-parse", "HEAD^").strip()
+        path = self.candidate_relative
+        expected = v3._git_bytes(self.root, parent, path)
+        with v3._read_only_git_scope():
+            session = v3._read_session(self.root)
+            with patch.object(v3, "_git", wraps=v3._git) as calls:
+                self.assertEqual(v3._git_bytes(self.root, head + "^", path), expected)
+                self.assertEqual(v3._git_bytes(self.root, head + "^", path), expected)
+                self.assertEqual(v3._git_bytes(self.root, parent, path), expected)
+                self.assertEqual(calls.call_count, 0)
+            self.assertEqual(session.blobs[(head + "^", str(path))], expected)
+            self.assertEqual(session.blobs[(parent, str(path))], expected)
+            # Mutable working-tree changes do not become committed authority.
+            working = self.root / path
+            original = working.read_bytes()
+            try:
+                working.write_bytes(original + b" ")
+                self.assertEqual(v3._git_bytes(self.root, head + "^", path), expected)
+            finally:
+                working.write_bytes(original)
+            with self.assertRaises(ValueError):
+                v3._git_bytes(self.root, head + "^", "missing.json")
+            self.assertEqual(v3._git_bytes(self.root, head + "^", path), expected)
+        with v3._read_only_git_scope():
+            self.assertFalse(v3._read_session(self.root).blobs)
+
     def test_scoped_git_reads_do_not_cache_mutable_authority_or_ttl(self):
         self.ingest_commit()
         receipt_path = self.root / v3.RECEIPTS / Path(self.candidate_relative).name

@@ -398,7 +398,7 @@
     "min_ttl_days": 1,
     "max_ttl_days": 60,
     "fresh_behavior": "reuse_without_reanalysis_only_when_the_active_strict_web_evidence_binding_still_validates",
-    "stale_behavior": "ordinary refresh_required_if_in_daily_prepared_dossier_scope; private bundle-only reuse after exact historical acceptance validation in canonical V3 manual projection",
+    "stale_behavior": "Legacy inactive-V3 path retains original TTL; active canonical V3 manual projection reuses strictly validated historical ordinary and bundle-only evidence. Ordinary candidate pool includes fresh legacy evidence; only a positively proved native global review category transition opens repeat work, never age alone. Bundle-only remains first-only. Original evidence and transport TTL validation unchanged.",
     "missing_behavior": "create_required",
     "replacement_policy": "replace_current_dossier_no_unbounded_history"
   },

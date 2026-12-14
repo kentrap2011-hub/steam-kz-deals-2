@@ -282,6 +282,21 @@ def committed_relevance_history(root, head, since):
     return _committed_relevance_history(root, head, since)
 
 
+@lru_cache(maxsize=256)
+def _committed_relevance_observation(root, rev):
+    """Reuse exact immutable source inputs across overlapping history windows."""
+    if not re.fullmatch(r"[a-f0-9]{40}", rev):
+        raise ValueError("bundle observation requires immutable commit")
+    from dossier_v3_canonical import _git_bytes
+    path = "data/production/pre_ai/progressive_pass2_work.json"
+    doc = json.loads(_git_bytes(Path(root), rev, path))
+    stamp = model.timestamp(doc.get("analysis_bundle_observed_at_utc"))
+    members = doc.get("analysis_bundle_members")
+    if stamp is None or not isinstance(members, dict):
+        return None
+    return stamp, members
+
+
 @lru_cache(maxsize=32)
 def _committed_relevance_history(root, head, since):
     path = "data/production/pre_ai/progressive_pass2_work.json"
@@ -299,10 +314,9 @@ def _committed_relevance_history(root, head, since):
         }:
             continue
         try:
-            doc = json.loads(git("show", rev + ":" + path))
-            stamp = model.timestamp(doc.get("analysis_bundle_observed_at_utc"))
-            if stamp is not None and isinstance(doc.get("analysis_bundle_members"), dict):
-                records.append((stamp, doc["analysis_bundle_members"]))
+            observation = _committed_relevance_observation(root, rev)
+            if observation is not None:
+                records.append(observation)
         except (ValueError, KeyError, TypeError, OSError, subprocess.CalledProcessError):
             continue
     return tuple(records)

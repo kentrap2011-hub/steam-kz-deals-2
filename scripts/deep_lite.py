@@ -145,13 +145,24 @@ def dossier_validation_time(doc, at, *, historical=False):
 
 
 def historical_dossier_authorized(work, item):
-    """Only exact private scope in a verified GitHub-issued manifest authorizes aged input."""
+    """Replay the exact originally issued authorization, not today's policy.
+
+    Old manifests retain their original private-only meaning. New ordinary
+    exact-game work may carry its own explicit policy marker, bound to the
+    same immutable item and Dossier bytes.
+    """
     marker = (work.get("historical_dossier_bindings") or {}).get(item.get("item_id"))
     scope = work.get("bundle_analysis_scope") or {}
-    return (scope.get("contract") == "BUNDLE-MEMBER-ANALYSIS-SCOPE-V1"
+    if marker != {k: item[k] for k in ("appid", "dossier_path", "dossier_content_sha256")}:
+        return False
+    if (scope.get("contract") == "BUNDLE-MEMBER-ANALYSIS-SCOPE-V1"
             and item.get("appid") in scope.get("private_appids", [])
-            and item.get("appid") in scope.get("appids", [])
-            and marker == {k: item[k] for k in ("appid", "dossier_path", "dossier_content_sha256")})
+            and item.get("appid") in scope.get("appids", [])):
+        return True
+    if work.get("dossier_history_policy") != "DOSSIER-NATIVE-REVIEW-CATEGORY-V1":
+        return False
+    from deep_lite_last_accepted import exact_game_item
+    return exact_game_item(item)
 
 
 def exact_dossier(item, at=None, *, original_lite=False, historical=False):
@@ -360,21 +371,22 @@ def _current_v3_backfill(source, known_work_ids, at, *, publication_work_ids=Non
         semantic_input = progressive_pass2._semantic_input(queue_row)
         title = semantic_input.get("title")
         item = None
-        candidates = [dossier_record]
-        # An independently accepted old format is not a fallback to an older
-        # V3 snapshot: the existing latest-V3 fail-closed rule remains intact.
-        legacy_path = legacy_store / f"App_{appid}.json"
-        try:
-            if legacy_path.is_file() and not legacy_path.is_symlink():
-                raw = legacy_path.read_bytes()
-                legacy_record = {"path": legacy_path.relative_to(ROOT).as_posix(),
-                                 "content_sha256": hashlib.sha256(raw).hexdigest(),
-                                 "doc": json.loads(raw.decode("utf-8"))}
-                if legacy_record != dossier_record:
-                    candidates.append(legacy_record)
-        except (ValueError, TypeError, OSError):
-            pass
-        for record in candidates:
+        # Lazily read the independent OLD/Lean fallback only when the
+        # selected candidate fails. Never select an older V3 snapshot.
+        def candidates():
+            yield dossier_record
+            legacy_path = legacy_store / f"App_{appid}.json"
+            try:
+                if legacy_path.is_file() and not legacy_path.is_symlink():
+                    raw = legacy_path.read_bytes()
+                    legacy_record = {"path": legacy_path.relative_to(ROOT).as_posix(),
+                                     "content_sha256": hashlib.sha256(raw).hexdigest(),
+                                     "doc": json.loads(raw.decode("utf-8"))}
+                    if legacy_record != dossier_record:
+                        yield legacy_record
+            except (ValueError, TypeError, OSError):
+                pass
+        for record in candidates():
             if not isinstance(record, dict) or not isinstance(record.get("doc"), dict):
                 continue
             try:
@@ -485,6 +497,12 @@ def _legacy_accepted_matches(source, items, current_state, at, cfg, *, holds=Non
             continue
         if (item.get("profile_pin_sha256") != profile.get("pin_sha256")
                 or item.get("profile_semantic_sha256") != semantic):
+            continue
+        # Aged evidence needs the historical result's original receipt and
+        # assignment proof in _accepted_matches, not just an exact current ID.
+        # Backfill already established this expiry; do not re-read it solely
+        # to fail the strict legacy clock. Fresh primary inputs still validate.
+        if item.get("historical_dossier_evidence") is True:
             continue
         key = item_id(item)
         entry = entries.get(key)
@@ -612,6 +630,30 @@ def private_scope_appids(source, items, now):
     return private
 
 
+def current_work_dossier(item, at, cfg):
+    """New current exact-game work may reuse genuine aged evidence.
+    Only the original expiry gate changes; the full identity/receipt/binding
+    checks still execute. Old issued work continues through its own validator.
+    """
+    from deep_lite_last_accepted import exact_game_item
+    historical = (refresh_policy_enabled(cfg)
+                  and item.get("historical_dossier_evidence") is True
+                  and exact_game_item(item))
+    if historical:
+        exact_dossier(item, at=at, historical=True)
+        return True
+    try:
+        exact_dossier(item, at=at)
+        return False
+    except ValueError as exc:
+        if (str(exc) != "Dossier expired at acceptance boundary"
+                or not refresh_policy_enabled(cfg)
+                or not exact_game_item(item)):
+            raise
+    exact_dossier(item, at=at, historical=True)
+    return True
+
+
 def repeat_required(*, private, profile_changed, relation):
     """A positive boundary is required; unknown is not a new episode."""
     return not private and profile_changed and relation == "new"
@@ -665,6 +707,9 @@ def _accepted_matches(source, items, current_state, at, cfg, *, holds=None, veri
             if (_valid_shape(exact["item_id"], prior)
                     and all(prior.get(k) == exact.get(k) for k in IDENTITY_FIELDS)):
                 try:
+                    # Exact salted identity by itself is not proof of an
+                    # expired original authorization. Historical matching below
+                    # replays the original receipt instead.
                     exact_dossier(item, at=at)
                 except (ValueError, KeyError, TypeError, OSError):
                     pass
@@ -762,13 +807,20 @@ def _accepted_matches(source, items, current_state, at, cfg, *, holds=None, veri
                 continue
             binding = bind_current_episode(prior, inputs, relation, exact_profile=not changed,
                                            **({"ordinary_baseline": True} if ordinary_baseline else {}))
-        try:
-            if item.get("historical_dossier_evidence"):
-                exact_dossier(item, at=at, historical=True)
-            else:
-                exact_dossier(item, at=at)
-        except (ValueError, KeyError, TypeError, OSError):
-            continue
+        # The legacy match in this very invocation already checked the
+        # exact current Dossier bytes, binding, identity and strict clock.
+        # Reuse only that completed current-input check; never reuse an
+        # original receipt/assessment proof or cache mutable eligibility.
+        prior_input = old_match[1] if old_match else None
+        same_verified_input = (prior_input is not None
+            and all(prior_input.get(k) == item.get(k) for k in (
+                "appid", "dossier_path", "dossier_content_sha256",
+                "dossier_compatibility_binding", "semantic_input")))
+        if not same_verified_input:
+            try:
+                current_work_dossier(item, at, cfg)
+            except (ValueError, KeyError, TypeError, OSError):
+                continue
         proof = {**proof, "contract": "DEEP-LITE-REFRESH-POLICY-V1",
                  "assessment_profile_status": ("retained_bundle_history" if is_private
                                                else "retained_ordinary_history"),
@@ -852,12 +904,7 @@ def build_work(source=None, current_state=None, at=None, *, verified_inflight=No
                             "reason": "immutable_existing_result_not_current_compatible"})
             continue
         try:
-            historical = (refresh_policy_enabled(cfg) and src.get("historical_dossier_evidence") is True
-                          and src["appid"] in private)
-            if historical:
-                exact_dossier(src, at=at, historical=True)
-            else:
-                exact_dossier(src, at=at)
+            historical = current_work_dossier(src, at, cfg)
         except (ValueError, KeyError, TypeError, OSError) as exc:
             blocked.append({"appid": src.get("appid"), "reason": str(exc)})
             continue
@@ -920,6 +967,10 @@ def build_work(source=None, current_state=None, at=None, *, verified_inflight=No
         manifest["refresh_policy_contract"] = cfg["refresh_policy"]["contract"]
     if historical_dossier_bindings:
         manifest["historical_dossier_bindings"] = historical_dossier_bindings
+        # The marker is part of the immutable manifest hash/reservation.
+        # Previously issued manifests (without marker) keep private-only proof.
+        if any(row["appid"] not in private for row in historical_dossier_bindings.values()):
+            manifest["dossier_history_policy"] = "DOSSIER-NATIVE-REVIEW-CATEGORY-V1"
     manifest_id = sha256(manifest)
     manifest["manual_manifest_id"] = manifest_id
     manifest["manual_submission_path"] = f"data/ai_inbox/deep_lite/results/batch_{manifest_id}.json"
@@ -1142,7 +1193,7 @@ def ingest_manual_batch(work, path, batch, starting_state=None, accepted_at=None
             item = by_appid[appid]
             if item["item_id"] in (work.get("historical_dossier_bindings") or {}):
                 if not historical_dossier_authorized(work, item):
-                    raise ValueError("unproved original private historical Dossier authorization")
+                    raise ValueError("unproved original historical Dossier authorization")
                 if not original_reservation(item):
                     exact_dossier(item, at=utc(accepted_at), original_lite=True, historical=True)
             result = {

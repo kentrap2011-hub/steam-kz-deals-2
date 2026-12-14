@@ -24,6 +24,7 @@ def _utc(value):
 MANUAL_WORK = Path("data/production/pre_ai/dossier_v3_manual_work.json")
 MANUAL_COUNT_KEYS = {
     "accepted_current_snapshot", "fresh_v3", "fresh_legacy", "historical_bundle_reuse",
+    "historical_ordinary_reuse",
     "refresh_required", "missing_dossier", "already_submitted", "blocked_receipt",
 }
 
@@ -69,13 +70,28 @@ def manual_progress(queue, *, snapshot, manifest_blob, required_count,
     fresh = (counts.get("fresh_v3", 0) + counts.get("fresh_legacy", 0)
              + accepted_count - accepted_today)
     historical = counts.get("historical_bundle_reuse", 0)
-    ready = accepted_today + fresh + historical
+    ordinary_history = counts.get("historical_ordinary_reuse", 0)
+    ready = accepted_today + fresh + historical + ordinary_history
+    category_pending = queue.get("review_category_pending_appids", [])
+    evidence = queue.get("review_category_evidence", {})
+    refresh_ids = {row["appid"] for row in rows if row["reason"] == "refresh_required"}
+    if (not isinstance(category_pending, list) or not isinstance(evidence, dict)
+            or any(not isinstance(aid, str) or not aid.isdigit() for aid in category_pending)
+            or len(set(category_pending)) != len(category_pending)
+            or len(set(category_pending) - refresh_ids) > counts.get("already_submitted", 0)
+            or any(not isinstance(evidence.get(aid), dict)
+                   or evidence[aid].get("changed") is not True for aid in category_pending)
+            or ready + len(category_pending) > required_count):
+        return unavailable
     return {
         "state": "partial" if pending else "available",
         "total": required_count,
         "today": accepted_today,
         "fresh": fresh,
         **({"historical_bundle_reuse": historical} if historical else {}),
+        **({"historical_ordinary_reuse": ordinary_history} if ordinary_history else {}),
+        **({"review_category_pending": len(category_pending),
+            "usable_dossier_count": ready + len(category_pending)} if category_pending else {}),
         "refresh": refresh,
         "missing": missing,
         "unconfirmed": pending,

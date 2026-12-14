@@ -87,6 +87,10 @@ class _GitReadSession:
         self.process = None
         self.broken = False
         self.manifests = OrderedDict()
+        # Bounded exact Git blob inputs for this projection only. Never cache
+        # working files, decoded mutable records, or eligibility decisions.
+        self.blobs = OrderedDict()
+        self.blob_bytes = 0
         self.manifest_objects = OrderedDict()
         # Private read-only decoded manifest inputs, not acceptance results.
         self.decoded_manifests = OrderedDict()
@@ -102,6 +106,9 @@ class _GitReadSession:
         if str(path) == str(MANIFEST) and key in self.manifests:
             self.manifests.move_to_end(key)
             return self.manifests[key]
+        if key in self.blobs:
+            self.blobs.move_to_end(key)
+            return self.blobs[key]
         if self.process is None:
             self.process = subprocess.Popen(
                 ["git", "-C", str(self.root), "cat-file", "--batch-command"],
@@ -160,6 +167,13 @@ class _GitReadSession:
             self.manifests[key] = raw
             if len(self.manifests) > 16:
                 self.manifests.popitem(last=False)
+        elif size <= 8 * 1024 * 1024:
+            # LRU memory and entry bounds also cover large historical states.
+            self.blobs[key] = raw
+            self.blob_bytes += size
+            while self.blob_bytes > 32 * 1024 * 1024 or len(self.blobs) > 4096:
+                _, discarded = self.blobs.popitem(last=False)
+                self.blob_bytes -= len(discarded)
         return raw
 
     def close(self, *, check):
@@ -254,9 +268,10 @@ def _is_ancestor(root, older, newer):
 
 def _git_bytes(root, commit, path):
     # Exact SHA/path queries have the same object authority as git show.
-    # Keep unusual ref expressions or path encodings on the original route.
+    # A full SHA followed by ^ names its immutable first parent as well.
+    # Keep other ref expressions or path encodings on the original route.
     session = (_read_session(root)
-               if (commit == "HEAD" or re.fullmatch(r"[a-f0-9]{40}", str(commit)))
+               if (commit == "HEAD" or re.fullmatch(r"[a-f0-9]{40}\^?", str(commit)))
                and not any(c in str(path) for c in ("\r", "\n", "\0"))
                else None)
     if session is not None:
@@ -485,6 +500,185 @@ def historical_assignment(root, *, current_commit, prior_commit, snapshot, appid
     raise IncompatibleSnapshot("V3 incompatible snapshot: no prior committed owner assignment")
 
 
+WRITER_EMAIL = "41898282+github-actions[bot]@users.noreply.github.com"
+CATEGORY_POLICY = "DOSSIER-NATIVE-REVIEW-CATEGORY-V1"
+
+
+def _projection_issuance(root, pin, snapshot, appid, title, when):
+    """Exact committed selection at the durable original transport boundary."""
+    from dossier_v3_batch_transport import view, file_exists
+    original, order = view(root, pin)
+    prepared = _valid_time(original.get("prepared_at_utc"))
+    published = _valid_time(_git(root, "show", "-s", "--format=%cI", pin).decode().strip())
+    if (original["snapshot_id"] != snapshot or order.get(appid) != title
+            or any(file_exists(root, pin, directory / ("App_" + appid + "--" + snapshot + ".json"))
+                   for directory in (INBOX, STORE, RECEIPTS))
+            or not prepared or not published or published > when or prepared > when
+            or when - prepared >= timedelta(days=original["ttl_days"])):
+        return None
+    _assignment(original, appid, title)
+    return {"pin": pin, "issued_at_utc": when.isoformat()}
+
+
+def category_policy_at(root, pin):
+    try:
+        contract = json.loads(_git_bytes(root, pin, "config/dossier_v3_canonical_contract.json"))
+        return contract.get("source_authority", {}).get("review_category_evidence", {}).get(
+            "source_field") == "IStoreBrowseService.GetItems.reviews.summary_filtered.review_score"
+    except (ValueError, KeyError, TypeError, OSError):
+        return False
+
+
+def issue_original_issuance(root, *, before, snapshot, appid, title, when):
+    """An authenticated owner ticket created while its original view was live.
+    No guess about an unobservable private START or a later-created old ticket.
+    """
+    try:
+        pin = _git(root, "rev-list", "--first-parent", "-1",
+                   "--before=" + when.isoformat(), before).decode().strip()
+        if not re.fullmatch(r"[a-f0-9]{40}", pin):
+            return None
+        return _projection_issuance(root, pin, snapshot, appid, title, when)
+    except (ValueError, KeyError, TypeError, OSError, subprocess.SubprocessError):
+        return None
+
+
+def original_issuance(root, *, candidate_commit, candidate_path, table, snapshot, source_commit):
+    """Replay only positively durable original issuance, using immutable Git.
+    Existing legacy compatible receipts without this metadata are not changed.
+    """
+    try:
+        parents = _git(root, "rev-list", "--parents", "-n", "1", candidate_commit).decode().split()
+        if len(parents) != 2 or not _is_ancestor(root, candidate_commit, source_commit):
+            return None
+        parent = parents[1]
+        delta = _git(root, "diff", "--name-status", parent, candidate_commit).decode().strip()
+        if delta != "A\t" + str(candidate_path):
+            return None
+        if _git(root, "log", "--first-parent", "--diff-filter=A", "-1", "--format=%H",
+                source_commit, "--", str(candidate_path)).decode().strip() != candidate_commit:
+            return None
+        msg = _git(root, "show", "-s", "--format=%B", candidate_commit).decode().splitlines()
+        email = _git(root, "show", "-s", "--format=%ae", candidate_commit).decode().strip()
+        when = _valid_time(_git(root, "show", "-s", "--format=%cI", candidate_commit).decode().strip())
+        if when is None:
+            return None
+        appid, title = table["steam_appid"], table["title"]
+        batch = [line.removeprefix("Dossier-V3-batch: ") for line in msg
+                 if line.startswith("Dossier-V3-batch: ")]
+        issues = [line.removeprefix("Dossier-V3-issue: ") for line in msg
+                  if line.startswith("Dossier-V3-issue: ")]
+        if batch or issues:
+            if (email != WRITER_EMAIL or not msg
+                    or msg[0] != "data(v3): queue independent App " + appid
+                    or len(batch) + len(issues) != 1):
+                return None
+            if batch:
+                from dossier_v3_batch_transport import ready_candidate_proof
+                return ready_candidate_proof(root, candidate_commit, candidate_path, table, batch[0])
+            number, sep, clock = issues[0].partition(" ")
+            issued = _valid_time(clock)
+            if not sep or not APPID.fullmatch(number) or not issued or issued > when:
+                return None
+            proof = issue_original_issuance(root, before=parent, snapshot=snapshot,
+                appid=appid, title=title, when=issued)
+            if proof:
+                return {"kind": "owner_issue", "issue_number": int(number), **proof}
+            # A late-created ticket without durable original assignment does
+            # not gain authority from its own trailer.
+        proof = _projection_issuance(root, parent, snapshot, appid, title, when)
+        if proof:
+            return {"kind": "committed_original_candidate", **proof}
+    except (ValueError, KeyError, TypeError, OSError, subprocess.SubprocessError):
+        return None
+    return None
+
+
+def _receipt_assignment_time(root, receipt):
+    pin = receipt.get("manifest_authority_commit") or receipt.get("source_commit")
+    manifest, _ = _current_manifest(root, source_commit=pin, _reuse_immutable=True)
+    if manifest["snapshot_id"] != receipt.get("snapshot_id"):
+        raise ValueError("V3 receipt assignment snapshot mismatch")
+    clock = _valid_time(manifest.get("prepared_at_utc"))
+    if clock is None:
+        raise ValueError("V3 receipt assignment clock unknown")
+    return clock
+
+
+def _record_from_path(root, path):
+    raw = _secure_file(root, path).read_bytes()
+    return {"path": path.as_posix(), "doc": json.loads(raw),
+            "content_sha256": _bytes_sha(raw)}
+
+
+def _newer_receipt(root, appid, original, source_commit, now, *, offline_fixture=False):
+    """Prove newer immutable acceptance; never compare arrival times alone.
+    If no exact proof, leave the original candidate durable and deferred.
+    """
+    original_at = _valid_time(original.get("prepared_at_utc"))
+    newer = []
+    for path in sorted((root / RECEIPTS).glob("App_" + appid + "--*.json")):
+        try:
+            relative = path.relative_to(root)
+            rec = _record_from_path(root, STORE / path.name)
+            accepted = inspect_accepted(rec, repo_root=root,
+                now=_valid_time(rec["doc"].get("generated_at_utc")), expected_appid=appid,
+                stage="reader", offline_fixture=offline_fixture)
+            old = accepted["receipt"]
+            if _valid_time(old.get("generated_at_utc")) > now:
+                raise ValueError("Future competing receipt")
+            if old.get("superseded_by"):
+                continue
+            clock = _receipt_assignment_time(root, old)
+            if clock == original_at:
+                raise ValueError("Ambiguous competing assignment time")
+            if clock > original_at:
+                raw = _git_bytes(root, source_commit, relative)
+                newer.append((clock, path.name, {"receipt_path": relative.as_posix(),
+                    "receipt_sha256": _bytes_sha(raw)}))
+        except (ValueError, TypeError, KeyError, OSError, subprocess.SubprocessError) as exc:
+            raise IncompatibleSnapshot("V3 incompatible snapshot: unproved competing receipt") from exc
+    return max(newer, default=(None, None, None))[2]
+
+
+def _verify_supersession(root, receipt, appid, source_commit, *, offline_fixture=False):
+    marker = receipt.get("superseded_by")
+    if not isinstance(marker, dict) or set(marker) != {"receipt_path", "receipt_sha256"}:
+        raise ValueError("V3 malformed supersession marker")
+    p = Path(marker["receipt_path"])
+    m = CANDIDATE.fullmatch(p.name)
+    if p.parent != RECEIPTS or not m or m[1] != appid or m[2] == receipt["snapshot_id"]:
+        raise ValueError("V3 wrong superseding receipt identity")
+    raw = _git_bytes(root, source_commit, p)
+    if _bytes_sha(raw) != marker["receipt_sha256"] or _secure_file(root, p).read_bytes() != raw:
+        raise ValueError("V3 superseding receipt bytes changed")
+    target = json.loads(raw)
+    if ("superseded_by" in target
+            or _valid_time(target.get("generated_at_utc")) > _valid_time(receipt.get("generated_at_utc"))
+            or _receipt_assignment_time(root, target) <= _receipt_assignment_time(root, receipt)):
+        raise ValueError("V3 supersession has no newer original assignment")
+    record = _record_from_path(root, STORE / p.name)
+    if _git_bytes(root, source_commit, STORE / p.name) != _secure_file(root, STORE / p.name).read_bytes():
+        raise ValueError("V3 superseding store did not exist at acceptance")
+    inspect_accepted(record, repo_root=root, now=_valid_time(target.get("generated_at_utc")),
+        expected_appid=appid, stage="reader", offline_fixture=offline_fixture)
+
+
+def is_superseded_history(root, path, *, offline_fixture=False):
+    """Skip only a fully verified archival record, not a forged marker."""
+    root, path = Path(root), Path(path)
+    try:
+        receipt = _read(root / RECEIPTS / path.name)
+        if "superseded_by" not in receipt:
+            return False
+        rec = _record_from_path(root, STORE / path.name)
+        inspect_accepted(rec, repo_root=root, now=_valid_time(rec["doc"].get("generated_at_utc")),
+            stage="reader", offline_fixture=offline_fixture)
+        return True
+    except (ValueError, KeyError, TypeError, OSError, subprocess.SubprocessError):
+        return False
+
+
 def _expand(table):
     """No truncation; split human bullet lines into stable addressable references."""
     observations = []
@@ -581,7 +775,43 @@ def ingest_one(repo_root, candidate_relative, *, offline_fixture=False, now=None
     if table["steam_appid"] != appid:
         raise ValueError("V3 filename AppID differs from table")
     rebound = {}
-    if stale:
+    proof = original_issuance(root, candidate_commit=candidate_commit,
+        candidate_path=candidate_relative, table=table, snapshot=snapshot, source_commit=source_commit)
+    if proof:
+        if _valid_time(proof["issued_at_utc"]) > (now or datetime.now(timezone.utc)):
+            raise ValueError("V3 original issuance is in the future")
+        original, original_sha = _current_manifest(root, source_commit=proof["pin"])
+        _assignment(original, appid, table["title"])
+        if original["snapshot_id"] != snapshot:
+            raise ValueError("V3 original issued snapshot mismatch")
+        if stale:
+            checked_now = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
+            superseded = _newer_receipt(root, appid, original, source_commit, checked_now,
+                                       offline_fixture=offline_fixture)
+            current_name = "App_" + appid + "--" + manifest["snapshot_id"] + ".json"
+            if ((root / INBOX / current_name).exists()
+                    and not (root / RECEIPTS / current_name).exists()):
+                raise IncompatibleSnapshot("V3 incompatible snapshot: current slot awaiting acceptance")
+            # Mutable OLD/Lean is not superseded by arrival of a proved older
+            # assignment. Keep the candidate durable if that competing source
+            # is newer and cannot be expressed as immutable V3 receipt history.
+            legacy = root / "data/cache/taste_steam_review_dossiers" / ("App_" + appid + ".json")
+            if superseded is None and legacy.exists():
+                legacy_date = _valid_time(_read(legacy).get("generated_at_utc"))
+                if legacy_date is None or legacy_date > _valid_time(proof["issued_at_utc"]):
+                    raise IncompatibleSnapshot("V3 incompatible snapshot: newer/unknown legacy evidence")
+            rebound.update(manifest_authority_commit=proof["pin"],
+                acceptance_manifest_sha256=manifest_sha,
+                acceptance_snapshot_id=manifest["snapshot_id"])
+            if superseded:
+                rebound["superseded_by"] = superseded
+        rebound["original_issuance"] = proof
+        manifest, manifest_sha = original, original_sha
+    elif category_policy_at(root, source_commit):
+        # The old daily manifest alone is not proof of actual issued work.
+        # Keep a late ticket/candidate recoverable, not terminally rejected.
+        raise IncompatibleSnapshot("V3 incompatible snapshot: no durable original issued work")
+    elif stale:
         prior = _git(root, "rev-parse", candidate_commit + "^").decode().strip()
         candidate_time = _valid_time(_git(root, "show", "-s", "--format=%cI",
                                          candidate_commit).decode().strip())
@@ -749,7 +979,34 @@ def inspect_accepted(record, *, repo_root=ROOT, now=None, expected_appid=None,
             or json.loads(raw_original.decode("utf-8")) != doc.get("source_table")
             or _git_bytes(root, source_commit, candidate_path) != raw_original):
         raise ValueError("V3 original candidate source provenance mismatch")
-    if "manifest_authority_commit" in receipt:
+    if "original_issuance" in receipt:
+        proof = original_issuance(root, candidate_commit=origin_commit, candidate_path=candidate_path,
+            table=doc["source_table"], snapshot=stored_snapshot, source_commit=source_commit)
+        generated = _valid_time(doc.get("generated_at_utc"))
+        if (not proof or proof != receipt["original_issuance"] or generated is None
+                or generated < _valid_time(proof["issued_at_utc"])):
+            raise ValueError("V3 original issuance proof mismatch")
+        head = _git(root, "rev-parse", "HEAD").decode().strip()
+        if not _is_ancestor(root, source_commit, head):
+            raise ValueError("V3 original issuance source is not committed ancestry")
+        owner_commit = proof["pin"]
+        manifest, manifest_sha = _current_manifest(root, source_commit=owner_commit, _reuse_immutable=True)
+        accepted_manifest, accepted_sha = _current_manifest(root, source_commit=source_commit, _reuse_immutable=True)
+        if accepted_manifest["snapshot_id"] != stored_snapshot:
+            if (receipt.get("manifest_authority_commit") != owner_commit
+                    or receipt.get("acceptance_manifest_sha256") != accepted_sha
+                    or receipt.get("acceptance_snapshot_id") != accepted_manifest["snapshot_id"]):
+                raise ValueError("V3 original issuance acceptance binding mismatch")
+        elif any(k in receipt for k in ("manifest_authority_commit", "acceptance_manifest_sha256",
+                                        "acceptance_snapshot_id", "superseded_by")):
+            raise ValueError("V3 unexpected same-snapshot rebound")
+        if "superseded_by" in receipt:
+            _verify_supersession(root, receipt, appid, source_commit, offline_fixture=offline_fixture)
+            if stage == "deep":
+                raise ValueError("V3 superseded archival evidence is not current Deep input")
+    elif "manifest_authority_commit" in receipt:
+        if "superseded_by" in receipt:
+            raise ValueError("V3 superseded history lacks original issuance proof")
         session = _read_session(root)
         head = session.head if session is not None else _git(root, "rev-parse", "HEAD").decode().strip()
         if not _is_ancestor(root, origin_commit, source_commit) or not _is_ancestor(root, source_commit, head):
@@ -781,7 +1038,7 @@ def inspect_accepted(record, *, repo_root=ROOT, now=None, expected_appid=None,
             raise ValueError("V3 rebound receipt authority mismatch")
         owner_commit = authority
     else:
-        if any(key in receipt for key in ("acceptance_manifest_sha256", "acceptance_snapshot_id")):
+        if any(key in receipt for key in ("acceptance_manifest_sha256", "acceptance_snapshot_id", "superseded_by")):
             raise ValueError("V3 incomplete rebound receipt")
         manifest, manifest_sha = _current_manifest(
             root, source_commit=source_commit, _reuse_immutable=True)
@@ -840,18 +1097,29 @@ def main():
     parser.add_argument("--appid")
     parser.add_argument("--title")
     parser.add_argument("--created-at")
+    parser.add_argument("--issue-number")
     args = parser.parse_args()
     if args.command == "check-rebind":
         require("writer")
         when = _valid_time(args.created_at)
         if when is None or not re.fullmatch(r"[a-f0-9]{40}", args.base or ""):
             raise ValueError("V3 issue creation/base authority missing")
+        if category_policy_at(ROOT, args.base):
+            proof = (issue_original_issuance(ROOT, before=args.base, snapshot=args.snapshot or "",
+                       appid=args.appid or "", title=args.title, when=when)
+                     if APPID.fullmatch(args.issue_number or "") else None)
+            print(json.dumps({"compatible": bool(proof), "reason": None if proof else
+                              "V3 incompatible snapshot: no durable original owner issue"}))
+            return
         try:
             historical_assignment(ROOT, current_commit=args.base, prior_commit=args.base,
                                   snapshot=args.snapshot or "", appid=args.appid or "",
                                   title=args.title, when=when)
         except IncompatibleSnapshot as exc:
-            print(json.dumps({"compatible": False, "reason": str(exc)}))
+            proof = (issue_original_issuance(ROOT, before=args.base, snapshot=args.snapshot or "",
+                       appid=args.appid or "", title=args.title, when=when)
+                     if APPID.fullmatch(args.issue_number or "") else None)
+            print(json.dumps({"compatible": bool(proof), "reason": None if proof else str(exc)}))
         else:
             print(json.dumps({"compatible": True}))
     elif args.command == "probe":

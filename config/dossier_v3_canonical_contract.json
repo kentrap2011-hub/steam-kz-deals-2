@@ -20,9 +20,19 @@
     "issuer": "github_selected_daily_dossier_scope",
     "history": "candidate source commit must contain exact manifest and submission",
     "manual_work_projection": "data/production/pre_ai/dossier_v3_manual_work.json",
-    "manual_work_projection_policy": "GitHub-derived ordered subset of prepared_required_items; immutable source snapshot unchanged; omit accepted current-snapshot and submitted slots plus fresh exact-title V3 receipts across snapshots and compatible fresh legacy evidence; for fixed bundle_only_analysis_appids only, also omit expired exact-title immutable V3 or compatible committed legacy evidence after original-time verification, separately count historical_bundle_reuse without relabeling freshness; ordinary overlaps retain existing TTL; current snapshot bundle-member priority group first; within each group never-researched first, then oldest known latest research date, unknown dates last within refresh; no worker-controlled order or new assignment authority",
-    "manual_work_projection_guard": "data/production/pre_ai/dossier_v3_manual_external_eligibility.json is a stable derived metadata fingerprint of exclusions due to fresh compatible other-snapshot or legacy evidence, atomically emitted with the current projection. It is not a new queue or authority. Ordinary current-slot submissions do not change it; absent or invalid guard falls back to projection validation. The executable manual START checks the whole pinned source and projection before any research.",
-    "historical_snapshot_policy": "recover exact pre-submission committed first-parent snapshot; validate original and identical current required AppID/title, complete per-game rows, evidence and edition scope; preserve original path and hash plus current acceptance binding; no incompatible or expired replay; narrow originally issued bundle-only App exception when absent entirely from the next marked canonical scope: preserve original strict evidence and receipt for history, without current eligibility"
+    "manual_work_projection_policy": "GitHub-derived ordered subset of fixed prepared_required_items. Exact current-snapshot and submitted slots excluded. Ordinary exact AppID: genuine compatible accepted V3 or committed legacy evidence remains reusable regardless of age; only a positively proved different native global/all-time Steam review category versus original or first dated monitoring baseline opens review refresh. No category from percentage/count, stale/unknown/conflicting source, profile, sale or age alone. Pending category refresh retains previous usable evidence. Bundle-only exact AppIDs remain first-only; ordinary overlap takes ordinary policy. Original-time validation preserves receipt, identity and transport TTL; distinguish historical_bundle_reuse and historical_ordinary_reuse from fresh. Bundle-member priority first, never-researched first within group, then oldest known research date, unknown dates last. No worker-controlled authority.",
+    "manual_work_projection_guard": "data/production/pre_ai/dossier_v3_manual_external_eligibility.json is a stable derived metadata fingerprint of exclusions due to reusable compatible other-snapshot or legacy evidence with no confirmed category refresh, atomically emitted with the current projection. It is not a new queue or authority. Ordinary current-slot submissions do not change it; absent or invalid guard falls back to projection validation. The executable manual START checks the whole pinned source and projection before any research.",
+    "historical_snapshot_policy": "Retain the strict pre-policy replay rule for historical receipts. New intake after category cutover requires durable original GitHub issuance: exact originally eligible committed candidate or authenticated unedited owner Issue while the original projection was active, or exact published Ready/original owner batch with immutable first-parent pin and row proof. Validate original identity, evidence, and authorization clock; later scope exit, snapshot rollover or elapsed transport age do not revoke proven issuance. No proof means defer, not retrospective authorization. Preserve original immutable result/receipt and current acceptance binding; a proven superseding newer V3 acceptance is recorded by exact receipt path/hash and the older result remains archival only. Never overwrite or promote older history.",
+    "review_category_evidence": {
+      "source": "data/production/shortlist/index.json#native_review_observations",
+      "producer": "scripts/steam_partial_publish_runner.py",
+      "source_field": "IStoreBrowseService.GetItems.reviews.summary_filtered.review_score",
+      "reader": "scripts/dossier_review_category.py",
+      "maximum_observation_age_hours": 18,
+      "missing": "unknown_never_refresh",
+      "baseline": "original committed assignment source or first independently observed category after acceptance, reconstructed from first-parent committed index history; not reset by daily observations",
+      "no_additional_requests": true
+    }
   },
   "transport": {
     "candidate_dir": "data/ai_inbox/dossier_v3",
@@ -85,7 +95,7 @@
     "all_negative_and_mixed_references": true,
     "normal_deep_reader_enabled": false,
     "legacy_fallback_when_disabled": true,
-    "latest_snapshot_selection": "newest_github_generated_at_then_version_path_fail_closed_if_latest_invalid"
+    "latest_snapshot_selection": "newest_github_generated_at_then_version_path_fail_closed_if_latest_invalid; exclude only positively verified superseded archival records"
   },
   "workflow": {
     "path": ".github/workflows/ingest-dossier-v3.yml",

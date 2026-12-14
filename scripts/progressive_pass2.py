@@ -896,12 +896,17 @@ def _semantic_input(queue_row):
 
 def canonical_dossier_loader(appid):
     path = DOSSIER_STORE / f'App_{appid}.json'
-    from dossier_v3_canonical import STORE as V3_STORE, enabled as v3_enabled
+    from dossier_v3_canonical import STORE as V3_STORE, enabled as v3_enabled, is_superseded_history
     if v3_enabled('deep'):
         # Append-only per-snapshot V3: select newest issued GitHub record;
         # its receipt and immutable commit lineage still must pass eligibility.
         v3_candidates = list(V3_STORE.glob(f'App_{appid}--*.json'))
-        if v3_candidates:
+        if len(v3_candidates) == 1:
+            # A positively verified supersession necessarily has its newer
+            # same-App canonical store too. A lone invalid archival marker
+            # still fails closed at the unchanged strict eligibility reader.
+            path = v3_candidates[0]
+        elif v3_candidates:
             def v3_order(candidate):
                 try:
                     record = json.loads(candidate.read_text(encoding='utf-8'))
@@ -911,7 +916,12 @@ def canonical_dossier_loader(appid):
                 except (ValueError, OSError, UnicodeDecodeError):
                     timestamp = '9999-corrupt-expected-to-fail-closed'
                 return timestamp, candidate.name
-            path = max(v3_candidates, key=v3_order)
+            # No need to inspect older receipts once the newest non-archival
+            # record is selected; it still undergoes complete strict intake.
+            for candidate in sorted(v3_candidates, key=v3_order, reverse=True):
+                if not is_superseded_history(ROOT, candidate):
+                    path = candidate
+                    break
     if not path.exists():
         return None
     raw = path.read_bytes()

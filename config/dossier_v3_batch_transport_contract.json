@@ -47,6 +47,7 @@
     "manual_recovery_exact_existing_file_only": true,
     "verify_immutable_one_add_origin_and_owner": true,
     "verify_pinned_projection_order_and_current_scope": true,
+    "late_original_issuance": "Exact published Ready or original owner batch while original projection was active may complete after rollover/expiry. GitHub candidate commit binds original batch path; canonical reader replays immutable owner-origin pin, row and issuance. Unproved removed work is not authorized.",
     "individual_failure_isolation": true,
     "no_overwrite": true,
     "keep_raw_batch_for_recovery": true,

@@ -87,6 +87,11 @@ def accepted_history(root):
                     or receipt.get("canonical_sha256") != table_sha256(doc)
                     or generated is None or expires is None or generated >= expires):
                 raise ValueError("invalid receipt/store binding")
+            if "superseded_by" in receipt:
+                from dossier_v3_canonical import is_superseded_history
+                if not is_superseded_history(root, STORE / path.name):
+                    raise ValueError("unproved archival receipt")
+                continue
             history[appid].append((generated, expires, doc["title"], snapshot))
         except (ValueError, KeyError, TypeError, OSError, AttributeError):
             history[appid].append((None, None, None, snapshot))
@@ -153,13 +158,25 @@ def build_projection(root, *, now=None):
     ordered = []
     priority = set(manifest.get("bundle_member_priority_appids") or [])
     # The daily manifest is the existing fixed scope authority. Priority
-    # alone is not private scope: ordinary overlaps retain normal TTL.
+    # alone is not private scope: ordinary overlaps retain ordinary policy.
     private = set(manifest.get("bundle_only_analysis_appids") or []) & set(by_id)
     external_excluded = []
+    # Frozen pre-policy worktrees have no native observation field, and do
+    # not need the new reader. A present field always requires that reader.
+    categories = None
+    try:
+        index = read(root / "data/production/shortlist/index.json")
+    except (ValueError, OSError, TypeError):
+        index = {}
+    if isinstance(index, dict) and index.get("native_review_observations"):
+        from dossier_review_category import CategoryHistory
+        categories = CategoryHistory(root, now)
+    category_evidence = {}
+    category_pending = []
     for index, row in enumerate(manifest["prepared_required_items"]):
         appid, title = row["appid"], row["title"]
         records = history.get(appid, [])
-        # The compact guard tracks only independently fresh evidence. Own
+        # The compact guard tracks independently reusable evidence. Own
         # current-snapshot writes must not invalidate a frozen manual run.
         # Evaluate this even for occupied current slots so their removal from
         # ordered_items cannot change the guard.
@@ -168,7 +185,7 @@ def build_projection(root, *, now=None):
         latest = max(dated, key=lambda r: (r[0], r[3]), default=None)
         fresh_v3 = bool(latest and len(dated) == len(prior)
                         and latest[2] == title and latest[1] > now)
-        historical_v3 = bool(appid in private and not fresh_v3 and latest
+        historical_v3 = bool(not fresh_v3 and latest
                              and len(dated) == len(prior)
                              and sum(r[0] == latest[0] for r in dated) == 1
                              and verified_historical_v3(root, appid, title, latest, now=now))
@@ -177,11 +194,30 @@ def build_projection(root, *, now=None):
         if not fresh_v3 and not historical_v3:
             old_exists, old_date, old_fresh = legacy_history(
                 root, appid, title, now=now, ttl=manifest["ttl_days"], contract=legacy_contract)
-            if appid in private and old_exists and not old_fresh:
+            if old_exists and not old_fresh:
                 _, _, historical_legacy = legacy_history(
                     root, appid, title, now=now, ttl=manifest["ttl_days"],
                     contract=legacy_contract, allow_historical=True)
-        if fresh_v3 or old_fresh or historical_v3 or historical_legacy:
+        # Re-evaluate only positively observed ordinary categories. For V3 a
+        # refresh decision needs the full original receipt proof even if the
+        # previous result is still inside the old 20-day interval.
+        usable = fresh_v3 or old_fresh or historical_v3 or historical_legacy
+        changed = False
+        if usable and categories is not None and appid not in private and appid in categories.current:
+            evidence = None
+            if (fresh_v3 or historical_v3):
+                if historical_v3 or verified_historical_v3(root, appid, title, latest, now=now):
+                    try:
+                        receipt = read(root / RECEIPTS / f"App_{appid}--{latest[3]}.json")
+                        evidence = categories.evidence(appid, latest[0], receipt=receipt)
+                    except (ValueError, KeyError, TypeError, OSError):
+                        pass
+            elif old_fresh or historical_legacy:
+                evidence = categories.evidence(appid, old_date)
+            if evidence:
+                category_evidence[appid] = evidence
+                changed = evidence["changed"]
+        if usable and not changed:
             external_excluded.append(appid)
         # Exact slots remain authoritative and retain the original count policy.
         if (appid, snapshot) in blocked:
@@ -191,17 +227,24 @@ def build_projection(root, *, now=None):
         slot = root / INBOX / f"App_{appid}--{snapshot}.json"
         if slot.exists() or slot.is_symlink():
             counts["already_submitted"] += 1
+            if changed:
+                category_pending.append(appid)
             continue
-        if fresh_v3:
+        if changed:
+            category_pending.append(appid)
+        if fresh_v3 and not changed:
             counts["fresh_v3"] += 1
             continue
-        if old_fresh:
+        if old_fresh and not changed:
             counts["fresh_legacy"] += 1
             continue
-        if historical_v3 or historical_legacy:
-            counts["historical_bundle_reuse"] += 1
+        if (historical_v3 or historical_legacy) and not changed:
+            # Aged genuine evidence remains usable on same/unknown category.
+            # A confirmed transition opens research without expiring evidence.
+            counts["historical_bundle_reuse" if appid in private
+                   else "historical_ordinary_reuse"] += 1
             continue
-        previous = bool(records or old_exists or row.get("reason") == "refresh_required"
+        previous = bool(changed or records or old_exists or row.get("reason") == "refresh_required"
                         or by_id[appid].get("state") in {"stale", "invalid", "invalid_future"})
         dates = [r[0] for r in dated]
         if old_date is not None and old_date <= now:
@@ -217,12 +260,16 @@ def build_projection(root, *, now=None):
                               "last_researched_at_utc": last.isoformat() if last else None}))
     rows = [r for _, r in sorted(ordered, key=lambda pair: pair[0])]
     return {"schema": SCHEMA, "owner": "github_control_plane",
+            "refresh_policy": "DOSSIER-NATIVE-REVIEW-CATEGORY-V1",
             "source_manifest_blob_sha": blob_sha(raw), "snapshot_id": snapshot,
             "status": "work_required" if rows else "scope_exhausted",
             "source_required_count": len(manifest["prepared_required_items"]),
             "work_count": len(rows), "counts": dict(sorted(counts.items())),
             "external_eligibility_sha256": hashlib.sha256(
                 json.dumps(external_excluded, separators=(",", ":")).encode("utf-8")).hexdigest(),
+            **({"review_category_evidence": category_evidence} if category_evidence else {}),
+            **({"review_category_pending_appids": sorted(category_pending, key=int)}
+               if category_pending else {}),
             "ordered_items": rows}
 
 
@@ -241,7 +288,7 @@ def main():
     projection = build_projection(ROOT)
     atomic_write_json(ROOT / OUTPUT, projection)
     atomic_write_json(ROOT / GUARD, eligibility_guard(projection))
-    print(json.dumps({k: v for k, v in projection.items() if k != "ordered_items"},
+    print(json.dumps({k: v for k, v in projection.items() if k not in {"ordered_items", "review_category_evidence"}},
                      ensure_ascii=False, sort_keys=True))
 
 

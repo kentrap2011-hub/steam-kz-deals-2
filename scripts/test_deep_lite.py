@@ -77,6 +77,61 @@ class DeepLiteWorkPriorityTest(unittest.TestCase):
         self.assertIsNone(continuous_bundle_relevance("3", stamp(8, 10), current,
             [(stamp(9), current)], now))
 
+    def test_bundle_history_overlapping_windows_reuse_exact_committed_observations(self):
+        import os
+        from datetime import datetime, timezone
+        import bundle_member_analysis as bundle
+        import dossier_v3_canonical as canonical
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            def git(*args, env=None):
+                return subprocess.check_output(
+                    ["git", "-C", str(root), *args], text=True, env=env).strip()
+            git("init", "-q")
+            git("config", "user.name", "Fixture")
+            git("config", "user.email", "steam-kz-bot@users.noreply.github.com")
+            path = root / "data/production/pre_ai/progressive_pass2_work.json"
+            path.parent.mkdir(parents=True)
+            expected = []
+            for day in (8, 9, 10):
+                stamp = datetime(2026, 12, day, 8, tzinfo=timezone.utc)
+                members = {"3": {"title": "Game 3", "offer_ids": ["Bundle_1"],
+                    "offer_observations": {"Bundle_1": {
+                        "observed_at_utc": stamp.isoformat(),
+                        "end_utc": "2026-12-15T08:00:00+00:00"}}}}
+                path.write_text(json.dumps({
+                    "analysis_bundle_observed_at_utc": stamp.isoformat(),
+                    "analysis_bundle_members": members}), encoding="utf-8")
+                git("add", ".")
+                env = {**os.environ, "GIT_AUTHOR_DATE": stamp.isoformat(),
+                       "GIT_COMMITTER_DATE": stamp.isoformat()}
+                git("commit", "-qm", "Refresh atomic pre-AI payload", env=env)
+                expected.insert(0, (stamp, members))
+            head = git("rev-parse", "HEAD")
+            # Working-tree bytes are not an observation.
+            path.write_text("{}", encoding="utf-8")
+            bundle._committed_relevance_observation.cache_clear()
+            bundle._committed_relevance_history.cache_clear()
+            bundle.committed_relevance_history.cache_clear()
+            self.addCleanup(bundle._committed_relevance_observation.cache_clear)
+            self.addCleanup(bundle._committed_relevance_history.cache_clear)
+            self.addCleanup(bundle.committed_relevance_history.cache_clear)
+            with patch.object(canonical, "_git_bytes", wraps=canonical._git_bytes) as read:
+                long = bundle.committed_relevance_history(str(root), head, "2026-12-08T00:00:00+00:00")
+                short = bundle.committed_relevance_history(str(root), head, "2026-12-09T00:00:00+00:00")
+                self.assertEqual(long, tuple(expected))
+                self.assertEqual(short, tuple(expected[:2]))
+                self.assertEqual(read.call_count, 3)
+                with self.assertRaises(ValueError):
+                    bundle._committed_relevance_observation(str(root), "HEAD")
+            now = datetime(2026, 12, 10, 10, tzinfo=timezone.utc)
+            accepted = datetime(2026, 12, 9, 10, tzinfo=timezone.utc)
+            current = expected[0][1]
+            self.assertEqual(bundle.continuous_bundle_relevance("3", accepted, current, long, now),
+                             bundle.continuous_bundle_relevance("3", accepted, current, short, now))
+            self.assertIsNotNone(bundle.continuous_bundle_relevance("3", accepted, current, short, now))
+
     def test_bundle_relevance_no_live_known_end_rejects_before_history(self):
         from datetime import datetime, timezone, timedelta
         from unittest.mock import patch

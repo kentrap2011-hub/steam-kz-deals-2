@@ -18,6 +18,7 @@ OWNER = "kentrap2011-hub"
 REPO = OWNER + "/steam-kz-deals-2"
 POLICY = Path("config/dossier_v3_batch_transport_contract.json")
 PROJECTION = Path("data/production/pre_ai/dossier_v3_manual_work.json")
+READY = Path("data/production/pre_ai/dossier_v3_resume_ready.json")
 BATCH_DIR = "data/ai_inbox/dossier_v3_batches"
 OUTCOME_DIR = "data/control/dossier_v3/batch_outcomes"
 SHA = re.compile(r"[a-f0-9]{40}\Z")
@@ -39,7 +40,7 @@ def git_text(root, *args):
 
 
 def at(root, rev, path):
-    return git(root, "show", rev + ":" + str(path))
+    return canonical._git_bytes(root, rev, path)
 
 
 def digest(raw):
@@ -95,7 +96,7 @@ def identities(rows, label):
 
 
 def view(root, rev):
-    manifest, _ = canonical._current_manifest(root, source_commit=rev)
+    manifest, _ = canonical._current_manifest(root, source_commit=rev, _reuse_immutable=True)
     source_sha = git_text(root, "rev-parse", rev + ":" + str(canonical.MANIFEST))
     projection = strict_json(at(root, rev, PROJECTION))
     items = identities(manifest["items"], "manifest")
@@ -296,6 +297,115 @@ def event_path(root, rev):
     return path, origin, parent, when
 
 
+def original_ready_issuance(root, pin, before, original, order, when):
+    """Prove an original published GitHub Ready view, never a worker plan.
+
+    The pin is its existing projection source. Search only subsequent committed
+    first-parent Ready changes before the authenticated batch publication.
+    Missing/ambiguous Ready is not authority for an exception.
+    """
+    matches = []
+    for commit in canonical._immutable_manifest_history(root, before, "log", "--first-parent",
+            "--format=%H", pin + ".." + before, "--", str(READY)).decode().splitlines():
+        try:
+            doc = strict_json(at(root, commit, READY))
+            if doc.get("pin") != pin or doc.get("snapshot") != original["snapshot_id"]:
+                continue
+            author, _, subject = git_text(root, "show", "-s", "--format=%ae%x09%s", commit).partition("\t")
+            if (author not in {canonical.WRITER_EMAIL, "steam-kz-bot@users.noreply.github.com"}
+                    or subject != "data(v3): publish GitHub-validated RESUME assignment"):
+                return {}
+            issued = canonical._valid_time(doc.get("generated_at_utc"))
+            prepared = canonical._valid_time(original.get("prepared_at_utc"))
+            published = canonical._valid_time(git_text(root, "show", "-s", "--format=%cI", commit))
+            items = identities(doc.get("ordered_items"), "original Ready")
+            count = doc.get("eligible_count")
+            if (doc.get("schema") != "DOSSIER-V3-RESUME-READY-V1"
+                    or doc.get("owner") != "github_control_plane"
+                    or doc.get("mode") != "explicit_owner_test_only"
+                    or doc.get("status") != "ready"
+                    or doc.get("source_manifest_blob_sha") != git_text(root, "rev-parse", pin + ":" + str(canonical.MANIFEST))
+                    or type(count) is not int or count < 1
+                    or type(doc.get("assignment_count")) is not int
+                    or doc["assignment_count"] != len(items) or len(items) != min(40, count)
+                    or any(order.get(a) != title for a, title in items.items())
+                    or [a for a in order if a in items] != list(items)
+                    or not (prepared and issued and published and prepared <= issued <= when
+                            and issued - prepared < timedelta(days=original["ttl_days"])
+                            and published <= when)):
+                return {}
+            matches.append((commit, issued, items))
+        except (ValueError, KeyError, TypeError, AttributeError, OSError, subprocess.CalledProcessError):
+            return {}
+    if not matches or any(list(m[2].items()) != list(matches[0][2].items()) for m in matches):
+        return {}
+    commit, issued, items = min(matches, key=lambda m: (m[1], m[0]))
+    return {"ready_commit": commit, "issued_at_utc": issued.isoformat(), "items": items}
+
+
+def original_ready_items(root, pin, before, original, order, when):
+    return original_ready_issuance(root, pin, before, original, order, when).get("items", {})
+
+
+def original_publication_issuance(root, pin, before, original, order, when):
+    """A non-RESUME batch already durably submitted while its exact view lived."""
+    try:
+        current, current_order = view(root, before)
+        clock = canonical._valid_time(git_text(root, "show", "-s", "--format=%cI", pin))
+        prepared = canonical._valid_time(original.get("prepared_at_utc"))
+        if (current["snapshot_id"] != original["snapshot_id"] or not clock or not prepared
+                or not prepared <= clock <= when
+                or when - prepared >= timedelta(days=original["ttl_days"])):
+            return {}
+        return {"issued_at_utc": clock.isoformat(),
+                "items": {a: title for a, title in order.items() if current_order.get(a) == title}}
+    except (ValueError, KeyError, TypeError, OSError, subprocess.SubprocessError):
+        return {}
+
+
+def ready_candidate_proof(root, candidate_commit, candidate_path, table, batch_path):
+    """Replay the existing one-add batch origin and exact published Ready.
+    The canonical writer only calls this for a GitHub-authored staging commit;
+    never trust a worker-supplied receipt or a merely old manifest.
+    """
+    snapshot, pin, sha = binding(batch_path)
+    parent = git_text(root, "rev-parse", candidate_commit + "^")
+    origin, before = immutable_origin(root, parent, batch_path)
+    if pin not in canonical._immutable_manifest_history(root, before, "rev-list",
+            "--first-parent", before).decode().splitlines():
+        raise ValueError("Original batch pin is not pre-publication main history")
+    when = canonical._valid_time(git_text(root, "show", "-s", "--format=%cI", origin))
+    original, order = view(root, pin)
+    if when is None or original["snapshot_id"] != snapshot:
+        raise ValueError("Original batch authority mismatch")
+    ready = original_ready_issuance(root, pin, before, original, order, when)
+    appid, title = table["steam_appid"], table["title"]
+    publication = {} if ready.get("items", {}).get(appid) == title else original_publication_issuance(
+        root, pin, before, original, order, when)
+    if ((ready.get("items", {}).get(appid) != title
+             and publication.get("items", {}).get(appid) != title)
+            or candidate_path != Path(canonical.candidate_path(appid, snapshot))):
+        raise ValueError("Missing exact originally issued batch identity")
+    lines = checked_rows(at(root, origin, batch_path), sha)
+    # Stage already verified the full pin exclusions, ticket occupancy and
+    # authenticated owner event. Recheck exact row bytes/identity here.
+    matching = []
+    for line in lines:
+        try:
+            row = strict_json(line)
+        except (ValueError, TypeError):
+            continue
+        if isinstance(row, dict) and row.get("steam_appid") == appid:
+            matching.append(row)
+    if matching != [table]:
+        raise ValueError("Original batch row does not match canonical candidate")
+    if ready.get("items", {}).get(appid) == title:
+        return {"kind": "ready_batch", "pin": pin, "ready_commit": ready["ready_commit"],
+                "issued_at_utc": ready["issued_at_utc"], "batch_path": batch_path}
+    return {"kind": "committed_original_batch", "pin": pin,
+            "issued_at_utc": publication["issued_at_utc"], "batch_path": batch_path}
+
+
 def candidate_state(root, path, table, snapshot):
     candidate = root / path
     receipt = root / canonical.RECEIPTS / path.name
@@ -358,6 +468,9 @@ def stage(root):
     # tickets remain with their original transport, never overwritten.
     excluded = slot_ids(root, pin, snapshot) | prior | pre_tickets
     rows = []
+    # Resolve at most once for this authenticated batch, not once per row.
+    original_ready = original_ready_issuance(root, pin, parent, original, order, when)
+    original_publication = original_publication_issuance(root, pin, parent, original, order, when)
     for row, table in select_rows(lines, order, excluded):
         if table is None:
             rows.append(row)
@@ -378,10 +491,19 @@ def stage(root):
         if (current_order.get(appid) != table["title"]
                 and not (current["snapshot_id"] != snapshot and canonical.retired_bundle_only_assignment(
                     original, current, appid, table["title"]))):
-            rows.append({**row, "state": "excluded_current_scope", "reason": "No longer in current GitHub manual projection"})
-            continue
+            if (original_ready.get("items", {}).get(appid) != table["title"]
+                    and original_publication.get("items", {}).get(appid) != table["title"]):
+                rows.append({**row, "state": "excluded_current_scope", "reason": "No current eligibility or exact durable original issuance"})
+                continue
+            # A positively issued original plan is not cancelled by a changed
+            # projection. Keep the existing canonical snapshot/identity gate.
+            # If it cannot reconcile, defer, never terminally discard the row.
+        proved_ready = (original_ready.get("items", {}).get(appid) == table["title"]
+                        or original_publication.get("items", {}).get(appid) == table["title"])
         try:
-            if current["snapshot_id"] != snapshot:
+            if proved_ready:
+                canonical._assignment(original, appid, table["title"])
+            elif current["snapshot_id"] != snapshot:
                 canonical.historical_assignment(root, current_commit=base, prior_commit=parent,
                     snapshot=snapshot, appid=appid, title=table["title"], when=when)
                 canonical._same_assignment(original, current, appid, table["title"])
@@ -395,7 +517,10 @@ def stage(root):
         git(root, "add", "--", candidate.as_posix())
         if git_text(root, "diff", "--cached", "--name-status") != "A\t" + candidate.as_posix():
             raise ValueError("Refusing non-single-add candidate commit")
-        git(root, "commit", "-m", "data(v3): queue independent App " + appid)
+        args = ["commit", "-m", "data(v3): queue independent App " + appid]
+        if proved_ready:
+            args += ["-m", "Dossier-V3-batch: " + path]
+        git(root, *args)
         rows.append({**row, "state": "staged", "candidate_sha256": candidate_sha})
     return {"active": True, "batch_path": path, "batch_sha256": sha,
             "snapshot_id": snapshot, "origin": origin, "rows": rows}

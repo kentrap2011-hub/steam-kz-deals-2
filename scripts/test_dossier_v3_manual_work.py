@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Offline tests of the manual priority view; no production writes."""
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
+import os
+import subprocess
 import json
 from pathlib import Path
 import tempfile
@@ -115,6 +117,27 @@ class PriorityProjectionTests(unittest.TestCase):
         self.assertEqual([x["appid"] for x in expanded["prepared_required_items"]], ["1", "2", "3"])
         self.write(MANIFEST, expanded)
         self.assertEqual([x["appid"] for x in self.project()["ordered_items"]], ["2", "3", "1"])
+
+    def test_fresh_ordinary_legacy_remains_candidate_not_automatic_refresh(self):
+        from taste_steam_review_dossier_daily import load_contract
+        from taste_steam_review_dossier_web import build_daily_work_manifest_web
+        contract = load_contract(self.root / "config/taste_steam_review_dossier_contract.json")
+        queue = [{"appid": "1", "key": "App_1", "title": "Game 1",
+                  "work_required": ["evaluate_taste_fit"]}]
+        members = {"2": {"appid": "2", "title": "Game 2"}}
+        evidence = {"generated_at_utc": "2026-11-25T00:00:00Z",
+                    "expires_at_utc": "2026-12-15T00:00:00Z"}
+        with patch("taste_steam_review_dossier_web.load_dossier_if_present", return_value=evidence), \
+             patch("taste_steam_review_dossier_web.dossier_state_strict", return_value="fresh"):
+            legacy = build_daily_work_manifest_web(queue, contract, self.root / LEGACY,
+                                                   now=NOW, bundle_members=members)
+            active = build_daily_work_manifest_web(queue, contract, self.root / LEGACY,
+                                                   now=NOW, bundle_members=members,
+                                                   v3_category_candidates=True)
+        self.assertEqual(legacy["prepared_required_items"], [])
+        self.assertEqual([x["appid"] for x in active["prepared_required_items"]], ["1"])
+        self.assertEqual(active["items"][0]["state"], "fresh")
+        self.assertEqual(active["bundle_only_analysis_appids"], ["2"])
 
     def test_one_time_expansion_preserves_original_required_assignments_and_priority(self):
         import copy
@@ -244,14 +267,15 @@ class PriorityProjectionTests(unittest.TestCase):
         self.old(4, "2026-10-01T00:00:00+00:00")
         self.old(5, "2026-10-01T00:00:00+00:00")
         with patch("build_dossier_v3_manual_work.inspect_accepted",
-                   side_effect=[{"verified": True}, ValueError("unproved receipt")]) as v3, \
+                   side_effect=[{"verified": True}, {"verified": True}, ValueError("unproved receipt")]) as v3, \
              patch("build_dossier_v3_manual_work.inspect_accepted_legacy",
                    side_effect=[{"verified": True}, ValueError("invalid legacy")]) as legacy:
             p = self.project()
         self.assertEqual(p["counts"]["historical_bundle_reuse"], 2)
-        self.assertEqual(set(x["appid"] for x in p["ordered_items"]), {"2", "3", "5"})
-        self.assertEqual(p["work_count"], 3)
-        self.assertEqual(v3.call_count, 2)
+        self.assertEqual(p["counts"]["historical_ordinary_reuse"], 1)
+        self.assertEqual(set(x["appid"] for x in p["ordered_items"]), {"3", "5"})
+        self.assertEqual(p["work_count"], 2)
+        self.assertEqual(v3.call_count, 3)
         self.assertEqual(legacy.call_count, 2)
         self.assertEqual(v3.call_args_list[0].kwargs["now"], datetime(2026, 10, 1, tzinfo=timezone.utc))
         self.assertEqual(legacy.call_args_list[0].kwargs["now"], datetime(2026, 10, 1, tzinfo=timezone.utc))
@@ -259,7 +283,25 @@ class PriorityProjectionTests(unittest.TestCase):
         status = manual_progress(p, snapshot=CURRENT, manifest_blob=p["source_manifest_blob_sha"],
                                  required_count=5, accepted_count=0, accepted_today=0)
         self.assertEqual((status["fresh"], status["historical_bundle_reuse"],
-                          status["ready"], status["remaining"]), (0, 2, 2, 3))
+                          status["ready"], status["remaining"]), (0, 2, 3, 2))
+        self.assertEqual(status["historical_ordinary_reuse"], 1)
+
+    def test_ordinary_aged_valid_evidence_unknown_category_is_not_reassigned(self):
+        for appid in (1, 2, 3, 4):
+            self.add(appid, previous=appid != 4)
+        self.manifest()
+        for appid, age in ((1, 20), (2, 100), (3, 365)):
+            generated = NOW - timedelta(days=age)
+            self.accept(appid, OLD, generated.isoformat(),
+                        (generated + timedelta(days=20)).isoformat())
+        with patch("build_dossier_v3_manual_work.inspect_accepted",
+                   return_value={"verified": True}) as verify:
+            result = self.project()
+        self.assertEqual(verify.call_count, 3)
+        self.assertEqual(result["counts"]["historical_ordinary_reuse"], 3)
+        self.assertEqual([x["appid"] for x in result["ordered_items"]], ["4"])
+        self.assertEqual(result["counts"]["missing_dossier"], 1)
+        self.assertEqual(result["source_required_count"], 4)
 
     def test_latest_date_not_first_research_controls_refresh_order(self):
         self.add(1)
@@ -290,7 +332,7 @@ class PriorityProjectionTests(unittest.TestCase):
         for appid in (1, 2):
             self.old(appid, "2026-11-25T00:00:00+00:00", "2026-12-15T00:00:00+00:00")
         with patch("build_dossier_v3_manual_work.inspect_accepted_legacy",
-                   side_effect=[{"verified": True}, ValueError("invalid legacy")]):
+                   side_effect=[{"verified": True}, ValueError("invalid legacy"), ValueError("invalid legacy")]):
             p = self.project()
         self.assertEqual(p["counts"]["fresh_legacy"], 1)
         self.assertEqual([x["appid"] for x in p["ordered_items"]], ["2"])
@@ -346,6 +388,188 @@ class PriorityProjectionTests(unittest.TestCase):
             self.assertEqual(eligibility_guard(self.project()), eligibility_guard(fresh))
         self.assertEqual(eligibility_guard(fresh)["source_manifest_blob_sha"], fresh["source_manifest_blob_sha"])
         self.assertEqual(eligibility_guard(fresh)["snapshot_id"], CURRENT)
+
+
+class NativeReviewCategoryProjection(unittest.TestCase):
+    setUp = PriorityProjectionTests.setUp
+    write = PriorityProjectionTests.write
+    add = PriorityProjectionTests.add
+    manifest = PriorityProjectionTests.manifest
+    old = PriorityProjectionTests.old
+    project = PriorityProjectionTests.project
+    def test_native_category_history(self):
+        from dossier_review_category import CategoryHistory, INDEX
+        self.add(1, True)
+        self.add(2, True)
+        self.add(3)
+        self.manifest()
+        manifest = json.loads((self.root / MANIFEST).read_text())
+        manifest.update(bundle_member_priority_appids=["2"], bundle_only_analysis_appids=["2"])
+        self.write(MANIFEST, manifest)
+        self.old(1, "2025-10-01T00:00:00+00:00", "2025-10-21T00:00:00+00:00")
+        self.old(2, "2025-10-01T00:00:00+00:00", "2025-10-21T00:00:00+00:00")
+        def git(*args):
+            return subprocess.check_output(["git", "-C", str(self.root), *args],
+                                           stderr=subprocess.DEVNULL)
+        git("init", "-q")
+        git("config", "user.email", "fixture@example.invalid")
+        git("config", "user.name", "Offline fixture")
+        def observe(when, scores):
+            stamp = when.isoformat()
+            self.write(INDEX, {"source_updated_at_utc": stamp,
+                "native_review_observations": {str(aid): {"appid": str(aid),
+                    "source": "storebrowse_summary_filtered", "review_score": score,
+                    "review_count": 5000, "observed_at_utc": stamp}
+                    for aid, score in scores.items()}})
+            git("add", ".")
+            git("commit", "-qm", "Offline source fixture")
+        first = NOW - timedelta(days=100)
+        observe(first, {1: 8, 2: 8})
+        observe(NOW, {1: 8, 2: 9})
+        with patch("build_dossier_v3_manual_work.inspect_accepted_legacy", return_value={"verified": True}):
+            same = self.project()
+            self.assertEqual({i["appid"] for i in same["ordered_items"]}, {"3"})
+            self.assertEqual(same["review_category_evidence"]["1"]["baseline"]["kind"],
+                             "first_monitoring_observation")
+            self.assertEqual(same["review_category_evidence"]["1"]["baseline"]["observed_at_utc"],
+                             first.isoformat())
+            self.assertNotIn("2", same["review_category_evidence"])
+            later = NOW + timedelta(hours=1)
+            observe(later, {1: 9, 2: 5})
+            changed = build_projection(self.root, now=later)
+            self.assertEqual(changed["review_category_pending_appids"], ["1"])
+            self.assertEqual({i["appid"] for i in changed["ordered_items"]}, {"1", "3"})
+            self.assertEqual(changed["review_category_evidence"]["1"]["baseline"]["review_score"], 8)
+            from site_v3_statistics import manual_progress
+            status = manual_progress(changed, snapshot=CURRENT,
+                manifest_blob=changed["source_manifest_blob_sha"], required_count=3,
+                accepted_count=0, accepted_today=0)
+            self.assertEqual(status["usable_dossier_count"], 2)
+            self.assertEqual(status["review_category_pending"], 1)
+            self.assertEqual(status["remaining"], 2)
+            # Unknown or stale is never a trigger; returning to baseline drops
+            # only unissued work. The original observation remains unchanged.
+            self.assertNotIn("1", {i["appid"] for i in build_projection(
+                self.root, now=later + timedelta(hours=19))["ordered_items"]})
+            later += timedelta(hours=1)
+            observe(later, {1: 5, 2: 5})
+            self.assertEqual(build_projection(self.root, now=later)["review_category_pending_appids"], ["1"])
+            later += timedelta(hours=1)
+            observe(later, {1: 8, 2: 5})
+            self.assertNotIn("1", {i["appid"] for i in build_projection(
+                self.root, now=later)["ordered_items"]})
+            # A second incompatible value at an identical native observation
+            # clock is unknown, not a confirmed transition.
+            observe(later, {1: 9, 2: 5})
+            self.assertNotIn("1", CategoryHistory(self.root, later).current)
+
+
+class FrozenReviewCategoryRecon(unittest.TestCase):
+    @unittest.skipUnless(os.environ.get("GITHUB_HEAD_REF") ==
+                         "implement/dossier-review-category-refresh-policy-01",
+                         "task-scoped read-only census")
+    def test_frozen_original_legacy_acceptance_and_age_only_projection(self):
+        # The source snapshot is immutable and independent of the runner clock.
+        # Only GitHub's existing PR CI reads the exact fixture; no Steam calls.
+        pin = "d42118470a95efe5dc6efdbaffe269d34af1557b"
+        prompt_pin = "5a296a98b256ea32ea1e0eb6e7d05b64ebefffc3"
+        for commit in (pin, prompt_pin):
+            if subprocess.run(["git", "-C", str(ROOT), "cat-file", "-e", commit + "^{commit}"],
+                              capture_output=True).returncode:
+                subprocess.run(["git", "-C", str(ROOT), "fetch", "--no-tags",
+                                "--depth=1", "origin", commit], check=True)
+        from build_dossier_v3_manual_work import legacy_history
+        from taste_steam_review_dossier_daily import load_contract
+        with tempfile.TemporaryDirectory() as td:
+            fixture = Path(td) / "fixture"
+            subprocess.run(["git", "-C", str(ROOT), "worktree", "add",
+                            "--detach", str(fixture), pin], check=True)
+            try:
+                now = datetime.fromisoformat("2026-12-14T06:06:47.553077+00:00")
+                original = json.loads((fixture / "data/production/pre_ai/dossier_v3_manual_work.json").read_text())
+                manifest = json.loads((fixture / MANIFEST).read_text())
+                ready = json.loads((fixture / "data/production/pre_ai/dossier_v3_resume_ready.json").read_text())
+                self.assertEqual(original["work_count"], 265)
+                self.assertEqual(original["source_required_count"], 1138)
+                self.assertEqual(original["counts"]["missing_dossier"], 249)
+                refresh = [x for x in original["ordered_items"] if x["reason"] == "refresh_required"]
+                self.assertEqual(len(refresh), 16)
+                self.assertFalse(set(x["appid"] for x in refresh) &
+                                 set(x["appid"] for x in ready["ordered_items"]))
+                contract = load_contract(fixture / "config/taste_steam_review_dossier_contract.json")
+                genuine, invalid = [], []
+                for item in refresh:
+                    exists, date, valid = legacy_history(fixture, item["appid"], item["title"],
+                        now=now, ttl=manifest["ttl_days"], contract=contract, allow_historical=True)
+                    self.assertTrue(exists)
+                    self.assertIsNotNone(date)
+                    (genuine if valid else invalid).append(item["appid"])
+                self.assertTrue({"1053710", "1015940"} <= set(invalid))
+                result = build_projection(fixture, now=now)
+                before_ids = {x["appid"] for x in original["ordered_items"]}
+                after_ids = {x["appid"] for x in result["ordered_items"]}
+                print("FROZEN_REVIEW_CATEGORY_AGE_ONLY_CENSUS", json.dumps({
+                    "pin": pin, "before": original["work_count"], "after": result["work_count"],
+                    "strict_valid_aged": genuine, "strict_invalid": invalid,
+                    "removed": sorted(before_ids - after_ids), "added": sorted(after_ids - before_ids),
+                    "counts": result["counts"], "native_category_proved": 0,
+                }, sort_keys=True))
+                self.assertFalse(set(genuine) & after_ids)
+                self.assertTrue(set(invalid) <= after_ids)
+                self.assertEqual(len(after_ids), result["work_count"])
+                self.assertEqual(sum(result["counts"].values()), 1138)
+                self.assertEqual(subprocess.check_output(
+                    ["git", "-C", str(fixture), "status", "--porcelain"]), b"")
+            finally:
+                subprocess.run(["git", "-C", str(ROOT), "worktree", "remove",
+                                "--force", str(fixture)], check=True)
+
+
+    @unittest.skipUnless(os.environ.get("GITHUB_HEAD_REF") ==
+                         "implement/dossier-review-category-refresh-policy-01",
+                         "task-scoped read-only census")
+    def test_latest_prechange_scope_reconciliation(self):
+        pin = "f0558e9e431ec18ab5a3feaed19b35fe4490ba9e"
+        for commit in (pin, "5a296a98b256ea32ea1e0eb6e7d05b64ebefffc3"):
+            if subprocess.run(["git", "-C", str(ROOT), "cat-file", "-e", commit + "^{commit}"],
+                              capture_output=True).returncode:
+                subprocess.run(["git", "-C", str(ROOT), "fetch", "--no-tags",
+                                "--depth=1", "origin", commit], check=True)
+        with tempfile.TemporaryDirectory() as td:
+            fixture = Path(td) / "fixture"
+            subprocess.run(["git", "-C", str(ROOT), "worktree", "add",
+                            "--detach", str(fixture), pin], check=True)
+            try:
+                now = datetime.fromisoformat("2026-12-14T07:22:07.765624+00:00")
+                original = json.loads((fixture / "data/production/pre_ai/dossier_v3_manual_work.json").read_text())
+                ready = json.loads((fixture / "data/production/pre_ai/dossier_v3_resume_ready.json").read_text())
+                self.assertEqual(original["source_required_count"], 1106)
+                self.assertEqual(original["work_count"], 259)
+                self.assertEqual(original["counts"]["missing_dossier"], 242)
+                refresh = {x["appid"] for x in original["ordered_items"] if x["reason"] == "refresh_required"}
+                self.assertEqual(len(refresh), 17)
+                self.assertFalse(refresh & {x["appid"] for x in ready["ordered_items"]})
+                result = build_projection(fixture, now=now)
+                before_ids = {x["appid"] for x in original["ordered_items"]}
+                after_ids = {x["appid"] for x in result["ordered_items"]}
+                removed = before_ids - after_ids
+                known_valid = {"1041720","1058450","1061090","1084160","1089090","1149620","1227890","1282100",
+                               "1372110","1378040","1435790","15100","201870","361420"}
+                self.assertTrue(known_valid <= removed <= refresh)
+                self.assertTrue({"1053710", "1015940"} <= after_ids)
+                self.assertFalse(after_ids - before_ids)
+                self.assertEqual(sum(result["counts"].values()), 1106)
+                self.assertEqual(result["work_count"], len(after_ids))
+                print("LATEST_PRECHANGE_REVIEW_CATEGORY_CENSUS", json.dumps({
+                    "pin": pin, "before": len(before_ids), "after": len(after_ids),
+                    "removed": sorted(removed), "retained_refresh": sorted(refresh & after_ids),
+                    "ready_overlap": [], "counts": result["counts"], "native_category_proved": 0,
+                }, sort_keys=True))
+                self.assertEqual(subprocess.check_output(
+                    ["git", "-C", str(fixture), "status", "--porcelain"]), b"")
+            finally:
+                subprocess.run(["git", "-C", str(ROOT), "worktree", "remove",
+                                "--force", str(fixture)], check=True)
 
 
 if __name__ == "__main__":
