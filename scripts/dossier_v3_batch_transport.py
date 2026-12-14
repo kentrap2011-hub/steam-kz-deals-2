@@ -18,6 +18,7 @@ OWNER = "kentrap2011-hub"
 REPO = OWNER + "/steam-kz-deals-2"
 POLICY = Path("config/dossier_v3_batch_transport_contract.json")
 PROJECTION = Path("data/production/pre_ai/dossier_v3_manual_work.json")
+READY = Path("data/production/pre_ai/dossier_v3_resume_ready.json")
 BATCH_DIR = "data/ai_inbox/dossier_v3_batches"
 OUTCOME_DIR = "data/control/dossier_v3/batch_outcomes"
 SHA = re.compile(r"[a-f0-9]{40}\Z")
@@ -296,6 +297,47 @@ def event_path(root, rev):
     return path, origin, parent, when
 
 
+def original_ready_items(root, pin, before, original, order, when):
+    """Prove an original published GitHub Ready view, never a worker plan.
+
+    The pin is its existing projection source. Search only subsequent committed
+    first-parent Ready changes before the authenticated batch publication.
+    Missing/ambiguous Ready is not authority for an exception.
+    """
+    matches = []
+    for commit in git_text(root, "log", "--first-parent", "--format=%H",
+                           pin + ".." + before, "--", str(READY)).splitlines():
+        try:
+            doc = strict_json(at(root, commit, READY))
+            if doc.get("pin") != pin or doc.get("snapshot") != original["snapshot_id"]:
+                continue
+            issued = canonical._valid_time(doc.get("generated_at_utc"))
+            prepared = canonical._valid_time(original.get("prepared_at_utc"))
+            published = canonical._valid_time(git_text(root, "show", "-s", "--format=%cI", commit))
+            items = identities(doc.get("ordered_items"), "original Ready")
+            count = doc.get("eligible_count")
+            if (doc.get("schema") != "DOSSIER-V3-RESUME-READY-V1"
+                    or doc.get("owner") != "github_control_plane"
+                    or doc.get("mode") != "explicit_owner_test_only"
+                    or doc.get("status") != "ready"
+                    or doc.get("source_manifest_blob_sha") != git_text(root, "rev-parse", pin + ":" + str(canonical.MANIFEST))
+                    or type(count) is not int or count < 1
+                    or type(doc.get("assignment_count")) is not int
+                    or doc["assignment_count"] != len(items) or len(items) != min(40, count)
+                    or any(order.get(a) != title for a, title in items.items())
+                    or [a for a in order if a in items] != list(items)
+                    or not (prepared and issued and published and prepared <= issued <= when
+                            and issued - prepared < timedelta(days=original["ttl_days"])
+                            and published <= when)):
+                return {}
+            matches.append(items)
+        except (ValueError, KeyError, TypeError, AttributeError, OSError, subprocess.CalledProcessError):
+            return {}
+    if not matches or any(list(m.items()) != list(matches[0].items()) for m in matches):
+        return {}
+    return matches[0]
+
+
 def candidate_state(root, path, table, snapshot):
     candidate = root / path
     receipt = root / canonical.RECEIPTS / path.name
@@ -358,6 +400,7 @@ def stage(root):
     # tickets remain with their original transport, never overwritten.
     excluded = slot_ids(root, pin, snapshot) | prior | pre_tickets
     rows = []
+    original_ready = None
     for row, table in select_rows(lines, order, excluded):
         if table is None:
             rows.append(row)
@@ -378,8 +421,14 @@ def stage(root):
         if (current_order.get(appid) != table["title"]
                 and not (current["snapshot_id"] != snapshot and canonical.retired_bundle_only_assignment(
                     original, current, appid, table["title"]))):
-            rows.append({**row, "state": "excluded_current_scope", "reason": "No longer in current GitHub manual projection"})
-            continue
+            if original_ready is None:
+                original_ready = original_ready_items(root, pin, parent, original, order, when)
+            if original_ready.get(appid) != table["title"]:
+                rows.append({**row, "state": "excluded_current_scope", "reason": "No current eligibility or exact original Ready issuance"})
+                continue
+            # A positively issued original plan is not cancelled by a changed
+            # projection. Keep the existing canonical snapshot/identity gate.
+            # If it cannot reconcile, defer, never terminally discard the row.
         try:
             if current["snapshot_id"] != snapshot:
                 canonical.historical_assignment(root, current_commit=base, prior_commit=parent,
