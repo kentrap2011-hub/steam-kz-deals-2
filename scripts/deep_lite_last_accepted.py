@@ -947,20 +947,53 @@ def _binding_key(appid, stamp):
                              "app": "App_" + appid, "protected_since": stamp})
 
 
+def _verified_episode_anchor(entry, binding, at):
+    if (isinstance(binding, dict) and binding.get("contract") == "DEEP-LITE-SALE-EPISODE-V1"
+            and binding.get("appid") == entry["appid"]
+            and binding.get("accepted_item_id") == entry["item_id"]
+            and binding.get("accepted_profile_semantic_sha256") == entry["profile_semantic_sha256"]):
+        try:
+            stamp = deep_lite.utc(binding["protected_since_observed_at_utc"])
+            observed = deep_lite.utc(binding["current_observed_at_utc"])
+            if (binding["episode_id"] == _binding_key(entry["appid"], stamp.isoformat())
+                    and stamp <= observed <= at):
+                return stamp
+        except (ValueError, KeyError, TypeError):
+            pass
+    return None
+
+
+def carried_episode_bindings(current_state, at):
+    """Carry only an existing writer-authenticated ordinary observation.
+
+    Scope exit, private reentry and pending ordinary refresh must not erase a
+    previously proved temporal anchor. This is original derived manifest
+    metadata, not current offer liveness or authority for a new assessment.
+    Never mint or update a sale binding from a private result.
+    """
+    latest = latest_definitive(current_state)
+    if not latest:
+        return {}
+    try:
+        head = _git("rev-parse", "HEAD").decode().strip()
+        previous = _previous_episode_bindings(head)
+        result = {}
+        for entry in latest.values():
+            key = entry["item_id"]
+            binding = previous.get(key)
+            if _verified_episode_anchor(entry, binding, at) is not None:
+                result[key] = binding
+        return result
+    except (ValueError, KeyError, TypeError, OSError, subprocess.CalledProcessError):
+        return {}
+
+
 def prior_episode_anchor(entry, context):
     """Never infer a new pin from an unverified historical or current row."""
     if context is not None and len(context) > 3:
-        b = context[3].get(entry["item_id"])
-        if (isinstance(b, dict) and b.get("appid") == entry["appid"]
-                and b.get("accepted_item_id") == entry["item_id"]
-                and b.get("accepted_profile_semantic_sha256") == entry["profile_semantic_sha256"]):
-            try:
-                stamp = deep_lite.utc(b["protected_since_observed_at_utc"])
-                if (b["episode_id"] == _binding_key(entry["appid"], stamp.isoformat())
-                        and stamp <= context[2]):
-                    return stamp
-            except (ValueError, KeyError, TypeError):
-                pass
+        stamp = _verified_episode_anchor(entry, context[3].get(entry["item_id"]), context[2])
+        if stamp is not None:
+            return stamp
     marker = entry.get("reserved_history_acceptance") or {}
     if marker.get("contract") == "DEEP-LITE-RESERVED-HISTORY-V1" and not marker.get("original_private_bundle"):
         try:
