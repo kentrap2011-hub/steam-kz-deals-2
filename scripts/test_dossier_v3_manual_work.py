@@ -369,6 +369,80 @@ class PriorityProjectionTests(unittest.TestCase):
         self.assertEqual(eligibility_guard(fresh)["snapshot_id"], CURRENT)
 
 
+class NativeReviewCategoryProjection(unittest.TestCase):
+    setUp = PriorityProjectionTests.setUp
+    write = PriorityProjectionTests.write
+    add = PriorityProjectionTests.add
+    manifest = PriorityProjectionTests.manifest
+    old = PriorityProjectionTests.old
+    project = PriorityProjectionTests.project
+    def test_native_category_history(self):
+        from dossier_review_category import CategoryHistory, INDEX
+        self.add(1, True)
+        self.add(2, True)
+        self.add(3)
+        self.manifest()
+        manifest = json.loads((self.root / MANIFEST).read_text())
+        manifest.update(bundle_member_priority_appids=["2"], bundle_only_analysis_appids=["2"])
+        self.write(MANIFEST, manifest)
+        self.old(1, "2025-10-01T00:00:00+00:00", "2025-10-21T00:00:00+00:00")
+        self.old(2, "2025-10-01T00:00:00+00:00", "2025-10-21T00:00:00+00:00")
+        def git(*args):
+            return subprocess.check_output(["git", "-C", str(self.root), *args],
+                                           stderr=subprocess.DEVNULL)
+        git("init", "-q")
+        git("config", "user.email", "fixture@example.invalid")
+        git("config", "user.name", "Offline fixture")
+        def observe(when, scores):
+            stamp = when.isoformat()
+            self.write(INDEX, {"source_updated_at_utc": stamp,
+                "native_review_observations": {str(aid): {"appid": str(aid),
+                    "source": "storebrowse_summary_filtered", "review_score": score,
+                    "review_count": 5000, "observed_at_utc": stamp}
+                    for aid, score in scores.items()}})
+            git("add", ".")
+            git("commit", "-qm", "Offline source fixture")
+        first = NOW - timedelta(days=100)
+        observe(first, {1: 8, 2: 8})
+        observe(NOW, {1: 8, 2: 9})
+        with patch("build_dossier_v3_manual_work.inspect_accepted_legacy", return_value={"verified": True}):
+            same = self.project()
+            self.assertEqual({i["appid"] for i in same["ordered_items"]}, {"3"})
+            self.assertEqual(same["review_category_evidence"]["1"]["baseline"]["kind"],
+                             "first_monitoring_observation")
+            self.assertEqual(same["review_category_evidence"]["1"]["baseline"]["observed_at_utc"],
+                             first.isoformat())
+            self.assertNotIn("2", same["review_category_evidence"])
+            later = NOW + timedelta(hours=1)
+            observe(later, {1: 9, 2: 5})
+            changed = build_projection(self.root, now=later)
+            self.assertEqual(changed["review_category_pending_appids"], ["1"])
+            self.assertEqual({i["appid"] for i in changed["ordered_items"]}, {"1", "3"})
+            self.assertEqual(changed["review_category_evidence"]["1"]["baseline"]["review_score"], 8)
+            from site_v3_statistics import manual_progress
+            status = manual_progress(changed, snapshot=CURRENT,
+                manifest_blob=changed["source_manifest_blob_sha"], required_count=3,
+                accepted_count=0, accepted_today=0)
+            self.assertEqual(status["usable_dossier_count"], 2)
+            self.assertEqual(status["review_category_pending"], 1)
+            self.assertEqual(status["remaining"], 2)
+            # Unknown or stale is never a trigger; returning to baseline drops
+            # only unissued work. The original observation remains unchanged.
+            self.assertNotIn("1", {i["appid"] for i in build_projection(
+                self.root, now=later + timedelta(hours=19))["ordered_items"]})
+            later += timedelta(hours=1)
+            observe(later, {1: 5, 2: 5})
+            self.assertEqual(build_projection(self.root, now=later)["review_category_pending_appids"], ["1"])
+            later += timedelta(hours=1)
+            observe(later, {1: 8, 2: 5})
+            self.assertNotIn("1", {i["appid"] for i in build_projection(
+                self.root, now=later)["ordered_items"]})
+            # A second incompatible value at an identical native observation
+            # clock is unknown, not a confirmed transition.
+            observe(later, {1: 9, 2: 5})
+            self.assertNotIn("1", CategoryHistory(self.root, later).current)
+
+
 class FrozenReviewCategoryRecon(unittest.TestCase):
     @unittest.skipUnless(os.environ.get("GITHUB_HEAD_REF") ==
                          "implement/dossier-review-category-refresh-policy-01",
