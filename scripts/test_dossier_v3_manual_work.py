@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Offline tests of the manual priority view; no production writes."""
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
+import os
+import subprocess
 import json
 from pathlib import Path
 import tempfile
@@ -244,14 +246,15 @@ class PriorityProjectionTests(unittest.TestCase):
         self.old(4, "2026-10-01T00:00:00+00:00")
         self.old(5, "2026-10-01T00:00:00+00:00")
         with patch("build_dossier_v3_manual_work.inspect_accepted",
-                   side_effect=[{"verified": True}, ValueError("unproved receipt")]) as v3, \
+                   side_effect=[{"verified": True}, {"verified": True}, ValueError("unproved receipt")]) as v3, \
              patch("build_dossier_v3_manual_work.inspect_accepted_legacy",
                    side_effect=[{"verified": True}, ValueError("invalid legacy")]) as legacy:
             p = self.project()
         self.assertEqual(p["counts"]["historical_bundle_reuse"], 2)
-        self.assertEqual(set(x["appid"] for x in p["ordered_items"]), {"2", "3", "5"})
-        self.assertEqual(p["work_count"], 3)
-        self.assertEqual(v3.call_count, 2)
+        self.assertEqual(p["counts"]["historical_ordinary_reuse"], 1)
+        self.assertEqual(set(x["appid"] for x in p["ordered_items"]), {"3", "5"})
+        self.assertEqual(p["work_count"], 2)
+        self.assertEqual(v3.call_count, 3)
         self.assertEqual(legacy.call_count, 2)
         self.assertEqual(v3.call_args_list[0].kwargs["now"], datetime(2026, 10, 1, tzinfo=timezone.utc))
         self.assertEqual(legacy.call_args_list[0].kwargs["now"], datetime(2026, 10, 1, tzinfo=timezone.utc))
@@ -259,7 +262,25 @@ class PriorityProjectionTests(unittest.TestCase):
         status = manual_progress(p, snapshot=CURRENT, manifest_blob=p["source_manifest_blob_sha"],
                                  required_count=5, accepted_count=0, accepted_today=0)
         self.assertEqual((status["fresh"], status["historical_bundle_reuse"],
-                          status["ready"], status["remaining"]), (0, 2, 2, 3))
+                          status["ready"], status["remaining"]), (0, 2, 3, 2))
+        self.assertEqual(status["historical_ordinary_reuse"], 1)
+
+    def test_ordinary_aged_valid_evidence_unknown_category_is_not_reassigned(self):
+        for appid in (1, 2, 3, 4):
+            self.add(appid, previous=appid != 4)
+        self.manifest()
+        for appid, age in ((1, 20), (2, 100), (3, 365)):
+            generated = NOW - timedelta(days=age)
+            self.accept(appid, OLD, generated.isoformat(),
+                        (generated + timedelta(days=20)).isoformat())
+        with patch("build_dossier_v3_manual_work.inspect_accepted",
+                   return_value={"verified": True}) as verify:
+            result = self.project()
+        self.assertEqual(verify.call_count, 3)
+        self.assertEqual(result["counts"]["historical_ordinary_reuse"], 3)
+        self.assertEqual([x["appid"] for x in result["ordered_items"]], ["4"])
+        self.assertEqual(result["counts"]["missing_dossier"], 1)
+        self.assertEqual(result["source_required_count"], 4)
 
     def test_latest_date_not_first_research_controls_refresh_order(self):
         self.add(1)
@@ -346,6 +367,67 @@ class PriorityProjectionTests(unittest.TestCase):
             self.assertEqual(eligibility_guard(self.project()), eligibility_guard(fresh))
         self.assertEqual(eligibility_guard(fresh)["source_manifest_blob_sha"], fresh["source_manifest_blob_sha"])
         self.assertEqual(eligibility_guard(fresh)["snapshot_id"], CURRENT)
+
+
+class FrozenReviewCategoryRecon(unittest.TestCase):
+    @unittest.skipUnless(os.environ.get("GITHUB_HEAD_REF") ==
+                         "implement/dossier-review-category-refresh-policy-01",
+                         "task-scoped read-only census")
+    def test_frozen_original_legacy_acceptance_and_age_only_projection(self):
+        # The source snapshot is immutable and independent of the runner clock.
+        # Only GitHub's existing PR CI reads the exact fixture; no Steam calls.
+        pin = "d42118470a95efe5dc6efdbaffe269d34af1557b"
+        prompt_pin = "5a296a98b256ea32ea1e0eb6e7d05b64ebefffc3"
+        for commit in (pin, prompt_pin):
+            if subprocess.run(["git", "-C", str(ROOT), "cat-file", "-e", commit + "^{commit}"],
+                              capture_output=True).returncode:
+                subprocess.run(["git", "-C", str(ROOT), "fetch", "--no-tags",
+                                "--depth=1", "origin", commit], check=True)
+        from build_dossier_v3_manual_work import legacy_history
+        from taste_steam_review_dossier_daily import load_contract
+        with tempfile.TemporaryDirectory() as td:
+            fixture = Path(td) / "fixture"
+            subprocess.run(["git", "-C", str(ROOT), "worktree", "add",
+                            "--detach", str(fixture), pin], check=True)
+            try:
+                now = datetime.fromisoformat("2026-12-14T06:06:47.553077+00:00")
+                original = json.loads((fixture / "data/production/pre_ai/dossier_v3_manual_work.json").read_text())
+                manifest = json.loads((fixture / MANIFEST).read_text())
+                ready = json.loads((fixture / "data/production/pre_ai/dossier_v3_resume_ready.json").read_text())
+                self.assertEqual(original["work_count"], 265)
+                self.assertEqual(original["source_required_count"], 1138)
+                self.assertEqual(original["counts"]["missing_dossier"], 249)
+                refresh = [x for x in original["ordered_items"] if x["reason"] == "refresh_required"]
+                self.assertEqual(len(refresh), 16)
+                self.assertFalse(set(x["appid"] for x in refresh) &
+                                 set(x["appid"] for x in ready["ordered_items"]))
+                contract = load_contract(fixture / "config/taste_steam_review_dossier_contract.json")
+                genuine, invalid = [], []
+                for item in refresh:
+                    exists, date, valid = legacy_history(fixture, item["appid"], item["title"],
+                        now=now, ttl=manifest["ttl_days"], contract=contract, allow_historical=True)
+                    self.assertTrue(exists)
+                    self.assertIsNotNone(date)
+                    (genuine if valid else invalid).append(item["appid"])
+                self.assertTrue({"1053710", "1015940"} <= set(invalid))
+                result = build_projection(fixture, now=now)
+                before_ids = {x["appid"] for x in original["ordered_items"]}
+                after_ids = {x["appid"] for x in result["ordered_items"]}
+                print("FROZEN_REVIEW_CATEGORY_AGE_ONLY_CENSUS", json.dumps({
+                    "pin": pin, "before": original["work_count"], "after": result["work_count"],
+                    "strict_valid_aged": genuine, "strict_invalid": invalid,
+                    "removed": sorted(before_ids - after_ids), "added": sorted(after_ids - before_ids),
+                    "counts": result["counts"], "native_category_proved": 0,
+                }, sort_keys=True))
+                self.assertFalse(set(genuine) & after_ids)
+                self.assertTrue(set(invalid) <= after_ids)
+                self.assertEqual(len(after_ids), result["work_count"])
+                self.assertEqual(sum(result["counts"].values()), 1138)
+                self.assertEqual(subprocess.check_output(
+                    ["git", "-C", str(fixture), "status", "--porcelain"]), b"")
+            finally:
+                subprocess.run(["git", "-C", str(ROOT), "worktree", "remove",
+                                "--force", str(fixture)], check=True)
 
 
 if __name__ == "__main__":
