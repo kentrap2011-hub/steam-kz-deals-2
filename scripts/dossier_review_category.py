@@ -49,7 +49,7 @@ def observations(doc, *, at, commit):
         if (seen is None or seen > stamp or at - seen > MAX_AGE
                 or type(score) is not int or not 0 <= score <= 9
                 or type(count) is not int or count < 0
-                or (score == 0) != (count == 0)):
+                or (score == 0) != (count < 10)):
             continue
         out[aid] = {"appid": aid, "source": SOURCE, "review_score": score,
                     "review_count": count, "observed_at_utc": seen.isoformat(),

@@ -528,7 +528,7 @@ def _legacy_accepted_matches(source, items, current_state, at, cfg, *, holds=Non
                     history = current_reuse_context()
                     history_loaded = True
                 try:
-                    exact_dossier(item, at=at)
+                    current_work_dossier(item, at, cfg)
                 except (ValueError, KeyError, TypeError, OSError):
                     continue
                 # A freshly validated in-flight receipt is not yet in committed
@@ -585,7 +585,7 @@ def _legacy_accepted_matches(source, items, current_state, at, cfg, *, holds=Non
         if repin and (not reuse_enabled or entry["fit_status"] == "insufficient"):
             continue
         try:
-            exact_dossier(item, at=at)
+            current_work_dossier(item, at, cfg)
         except (ValueError, KeyError, TypeError, OSError):
             continue
         if repin:
@@ -630,8 +630,8 @@ def current_work_dossier(item, at, cfg):
     """
     from deep_lite_last_accepted import exact_game_item
     historical = (refresh_policy_enabled(cfg)
-                  and exact_game_item(_lite_item(item))
-                  and item.get("historical_dossier_evidence") is True)
+                  and item.get("historical_dossier_evidence") is True
+                  and exact_game_item(item))
     if historical:
         exact_dossier(item, at=at, historical=True)
         return True
@@ -641,7 +641,7 @@ def current_work_dossier(item, at, cfg):
     except ValueError as exc:
         if (str(exc) != "Dossier expired at acceptance boundary"
                 or not refresh_policy_enabled(cfg)
-                or not exact_game_item(_lite_item(item))):
+                or not exact_game_item(item)):
             raise
     exact_dossier(item, at=at, historical=True)
     return True
@@ -700,7 +700,7 @@ def _accepted_matches(source, items, current_state, at, cfg, *, holds=None, veri
             if (_valid_shape(exact["item_id"], prior)
                     and all(prior.get(k) == exact.get(k) for k in IDENTITY_FIELDS)):
                 try:
-                    exact_dossier(item, at=at)
+                    current_work_dossier(item, at, cfg)
                 except (ValueError, KeyError, TypeError, OSError):
                     pass
                 else:
@@ -783,7 +783,7 @@ def _accepted_matches(source, items, current_state, at, cfg, *, holds=None, veri
                             and existing.get("title") == replacement["title"]
                             and all(existing.get(k) == replacement.get(k) for k in IDENTITY_FIELDS)):
                         try:
-                            exact_dossier(item, at=at)
+                            current_work_dossier(item, at, cfg)
                         except (ValueError, KeyError, TypeError, OSError):
                             pass
                         else:

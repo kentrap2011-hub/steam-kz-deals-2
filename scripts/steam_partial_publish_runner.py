@@ -718,7 +718,7 @@ def native_storebrowse_category(store_item, observed_at):
     score, count = summary.get('review_score'), summary.get('review_count')
     if (type(score) is not int or not 0 <= score <= 9
             or type(count) is not int or count < 0
-            or (score == 0) != (count == 0)):
+            or (score == 0) != (count < 10)):
         return None
     label = summary.get('review_score_label')
     if label is not None and (not isinstance(label, str) or not label.strip()):
@@ -1253,6 +1253,8 @@ def run():
                     global_ok = bool(merged.get('global', {}).get('ok'))
                     russian_ok = bool(merged.get('russian', {}).get('ok'))
                     if global_ok and russian_ok:
+                        if "native_review_observation" in fallback_pair:
+                            merged["native_review_observation"] = fallback_pair["native_review_observation"]
                         review_cache[appid] = merged
                         review_appreviews_successful_appids += 1
                     else:

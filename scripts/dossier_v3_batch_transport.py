@@ -40,7 +40,7 @@ def git_text(root, *args):
 
 
 def at(root, rev, path):
-    return git(root, "show", rev + ":" + str(path))
+    return canonical._git_bytes(root, rev, path)
 
 
 def digest(raw):
@@ -96,7 +96,7 @@ def identities(rows, label):
 
 
 def view(root, rev):
-    manifest, _ = canonical._current_manifest(root, source_commit=rev)
+    manifest, _ = canonical._current_manifest(root, source_commit=rev, _reuse_immutable=True)
     source_sha = git_text(root, "rev-parse", rev + ":" + str(canonical.MANIFEST))
     projection = strict_json(at(root, rev, PROJECTION))
     items = identities(manifest["items"], "manifest")
@@ -305,12 +305,16 @@ def original_ready_issuance(root, pin, before, original, order, when):
     Missing/ambiguous Ready is not authority for an exception.
     """
     matches = []
-    for commit in git_text(root, "log", "--first-parent", "--format=%H",
-                           pin + ".." + before, "--", str(READY)).splitlines():
+    for commit in canonical._immutable_manifest_history(root, before, "log", "--first-parent",
+            "--format=%H", pin + ".." + before, "--", str(READY)).decode().splitlines():
         try:
             doc = strict_json(at(root, commit, READY))
             if doc.get("pin") != pin or doc.get("snapshot") != original["snapshot_id"]:
                 continue
+            author, _, subject = git_text(root, "show", "-s", "--format=%ae%x09%s", commit).partition("\t")
+            if (author not in {canonical.WRITER_EMAIL, "steam-kz-bot@users.noreply.github.com"}
+                    or subject != "data(v3): publish GitHub-validated RESUME assignment"):
+                return {}
             issued = canonical._valid_time(doc.get("generated_at_utc"))
             prepared = canonical._valid_time(original.get("prepared_at_utc"))
             published = canonical._valid_time(git_text(root, "show", "-s", "--format=%cI", commit))
@@ -343,6 +347,22 @@ def original_ready_items(root, pin, before, original, order, when):
     return original_ready_issuance(root, pin, before, original, order, when).get("items", {})
 
 
+def original_publication_issuance(root, pin, before, original, order, when):
+    """A non-RESUME batch already durably submitted while its exact view lived."""
+    try:
+        current, current_order = view(root, before)
+        clock = canonical._valid_time(git_text(root, "show", "-s", "--format=%cI", pin))
+        prepared = canonical._valid_time(original.get("prepared_at_utc"))
+        if (current["snapshot_id"] != original["snapshot_id"] or not clock or not prepared
+                or not prepared <= clock <= when
+                or when - prepared >= timedelta(days=original["ttl_days"])):
+            return {}
+        return {"issued_at_utc": clock.isoformat(),
+                "items": {a: title for a, title in order.items() if current_order.get(a) == title}}
+    except (ValueError, KeyError, TypeError, OSError, subprocess.SubprocessError):
+        return {}
+
+
 def ready_candidate_proof(root, candidate_commit, candidate_path, table, batch_path):
     """Replay the existing one-add batch origin and exact published Ready.
     The canonical writer only calls this for a GitHub-authored staging commit;
@@ -351,7 +371,8 @@ def ready_candidate_proof(root, candidate_commit, candidate_path, table, batch_p
     snapshot, pin, sha = binding(batch_path)
     parent = git_text(root, "rev-parse", candidate_commit + "^")
     origin, before = immutable_origin(root, parent, batch_path)
-    if pin not in git_text(root, "rev-list", "--first-parent", before).splitlines():
+    if pin not in canonical._immutable_manifest_history(root, before, "rev-list",
+            "--first-parent", before).decode().splitlines():
         raise ValueError("Original batch pin is not pre-publication main history")
     when = canonical._valid_time(git_text(root, "show", "-s", "--format=%cI", origin))
     original, order = view(root, pin)
@@ -359,9 +380,12 @@ def ready_candidate_proof(root, candidate_commit, candidate_path, table, batch_p
         raise ValueError("Original batch authority mismatch")
     ready = original_ready_issuance(root, pin, before, original, order, when)
     appid, title = table["steam_appid"], table["title"]
-    if ready.get("items", {}).get(appid) != title or candidate_path != Path(
-            canonical.candidate_path(appid, snapshot)):
-        raise ValueError("Missing exact originally issued Ready identity")
+    publication = {} if ready.get("items", {}).get(appid) == title else original_publication_issuance(
+        root, pin, before, original, order, when)
+    if ((ready.get("items", {}).get(appid) != title
+             and publication.get("items", {}).get(appid) != title)
+            or candidate_path != Path(canonical.candidate_path(appid, snapshot))):
+        raise ValueError("Missing exact originally issued batch identity")
     lines = checked_rows(at(root, origin, batch_path), sha)
     # Stage already verified the full pin exclusions, ticket occupancy and
     # authenticated owner event. Recheck exact row bytes/identity here.
@@ -375,8 +399,11 @@ def ready_candidate_proof(root, candidate_commit, candidate_path, table, batch_p
             matching.append(row)
     if matching != [table]:
         raise ValueError("Original batch row does not match canonical candidate")
-    return {"kind": "ready_batch", "pin": pin, "ready_commit": ready["ready_commit"],
-            "issued_at_utc": ready["issued_at_utc"], "batch_path": batch_path}
+    if ready.get("items", {}).get(appid) == title:
+        return {"kind": "ready_batch", "pin": pin, "ready_commit": ready["ready_commit"],
+                "issued_at_utc": ready["issued_at_utc"], "batch_path": batch_path}
+    return {"kind": "committed_original_batch", "pin": pin,
+            "issued_at_utc": publication["issued_at_utc"], "batch_path": batch_path}
 
 
 def candidate_state(root, path, table, snapshot):
@@ -443,6 +470,7 @@ def stage(root):
     rows = []
     # Resolve at most once for this authenticated batch, not once per row.
     original_ready = original_ready_issuance(root, pin, parent, original, order, when)
+    original_publication = original_publication_issuance(root, pin, parent, original, order, when)
     for row, table in select_rows(lines, order, excluded):
         if table is None:
             rows.append(row)
@@ -463,13 +491,15 @@ def stage(root):
         if (current_order.get(appid) != table["title"]
                 and not (current["snapshot_id"] != snapshot and canonical.retired_bundle_only_assignment(
                     original, current, appid, table["title"]))):
-            if original_ready.get("items", {}).get(appid) != table["title"]:
-                rows.append({**row, "state": "excluded_current_scope", "reason": "No current eligibility or exact original Ready issuance"})
+            if (original_ready.get("items", {}).get(appid) != table["title"]
+                    and original_publication.get("items", {}).get(appid) != table["title"]):
+                rows.append({**row, "state": "excluded_current_scope", "reason": "No current eligibility or exact durable original issuance"})
                 continue
             # A positively issued original plan is not cancelled by a changed
             # projection. Keep the existing canonical snapshot/identity gate.
             # If it cannot reconcile, defer, never terminally discard the row.
-        proved_ready = original_ready.get("items", {}).get(appid) == table["title"]
+        proved_ready = (original_ready.get("items", {}).get(appid) == table["title"]
+                        or original_publication.get("items", {}).get(appid) == table["title"])
         try:
             if proved_ready:
                 canonical._assignment(original, appid, table["title"])

@@ -68,6 +68,8 @@ def test_native_storebrowse_category_uses_typed_global_enum_not_percent_or_langu
     assert runner.native_storebrowse_category(row(9), now)['review_score'] == 9
     assert runner.native_storebrowse_category(row(5), now)['review_score'] == 5
     assert runner.native_storebrowse_category(row(0, 0), now)['review_score'] == 0
+    assert runner.native_storebrowse_category(row(0, 9), now)['review_score'] == 0
+    assert runner.native_storebrowse_category(row(7, 9), now) is None
     for invalid in [row(None), row(0), row(8, 0), row(10), row(True),
                     row(item_type=1), row(id=456), row(success=0),
                     row(reviews={'summary_language_specific': {'review_score': 8,

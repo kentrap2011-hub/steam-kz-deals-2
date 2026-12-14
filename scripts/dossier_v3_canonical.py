@@ -763,6 +763,8 @@ def ingest_one(repo_root, candidate_relative, *, offline_fixture=False, now=None
     proof = original_issuance(root, candidate_commit=candidate_commit,
         candidate_path=candidate_relative, table=table, snapshot=snapshot, source_commit=source_commit)
     if proof:
+        if _valid_time(proof["issued_at_utc"]) > (now or datetime.now(timezone.utc)):
+            raise ValueError("V3 original issuance is in the future")
         original, original_sha = _current_manifest(root, source_commit=proof["pin"])
         _assignment(original, appid, table["title"])
         if original["snapshot_id"] != snapshot:
