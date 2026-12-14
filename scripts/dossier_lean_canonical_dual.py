@@ -108,17 +108,31 @@ def _git_committed_bytes(repo_root, path):
     return result.stdout
 
 
-def _receipt_for(repo_root, appid, digest, dossier):
+def _receipt_for(repo_root, appid, digest, dossier, *, historical_ref=None):
     base = repo_root / RECEIPTS
-    if not base.is_dir():
-        raise ValueError("canonical Lean owner acceptance receipt absent")
-    matches = list(base.glob("*/g[0-9][0-9][0-9][0-9][0-9][0-9]/" + appid + "--*.json"))
+    if historical_ref is None:
+        if not base.is_dir():
+            raise ValueError("canonical Lean owner acceptance receipt absent")
+        matches = list(base.glob("*/g[0-9][0-9][0-9][0-9][0-9][0-9]/" + appid + "--*.json"))
+    else:
+        # Select the unique original receipt at the same pin as the original
+        # Dossier, not a later replacement or an ambiguous receipt at HEAD.
+        from taste_steam_review_dossier_strict import historical_legacy_blob
+        names = subprocess.check_output(
+            ["git", "-C", str(repo_root), "ls-tree", "-r", "--name-only",
+             historical_ref, "--", RECEIPTS.as_posix()], text=True).splitlines()
+        pattern = re.compile(re.escape(RECEIPTS.as_posix()) +
+                             r"/[^/]+/g[0-9]{6}/" + appid + r"--[^/]+\.json")
+        matches = [repo_root / name for name in names if pattern.fullmatch(name)]
     if len(matches) != 1:
         raise ValueError("canonical Lean requires one unambiguous owner acceptance receipt")
     path = matches[0]
-    if path.is_symlink() or not path.resolve().is_relative_to(base.resolve()):
-        raise ValueError("canonical Lean receipt path escape")
-    receipt = json.loads(path.read_text(encoding="utf-8"))
+    if historical_ref is None:
+        if path.is_symlink() or not path.resolve().is_relative_to(base.resolve()):
+            raise ValueError("canonical Lean receipt path escape")
+        receipt = json.loads(path.read_text(encoding="utf-8"))
+    else:
+        receipt = json.loads(historical_legacy_blob(repo_root, historical_ref, path.relative_to(repo_root)))
     assignment = receipt.get("assignment")
     if (receipt.get("schema") != RECEIPT_SCHEMA
             or receipt.get("dossier_format") != LEAN_SCHEMA
@@ -138,12 +152,17 @@ def _receipt_for(repo_root, appid, digest, dossier):
                    for key in ("marker_commit", "research_commit", "assembly_commit"))):
         raise ValueError("canonical Lean issuer/receipt binding invalid")
     relative = path.relative_to(repo_root)
-    if _git_committed_bytes(repo_root, relative) != path.read_bytes():
-        raise ValueError("canonical Lean receipt not exactly Git-committed")
+    if historical_ref is None:
+        if _git_committed_bytes(repo_root, relative) != path.read_bytes():
+            raise ValueError("canonical Lean receipt not exactly Git-committed")
     # A committed file is insufficient by itself: rebind to the exact immutable
     # Research/Assembly chain authenticated by the existing GitHub V2 inspector.
     from dossier_research_notes_v2 import assembly_work, inspect_assembly
     try:
+        if historical_ref is not None:
+            for key in ("marker_commit", "research_commit", "assembly_commit"):
+                subprocess.check_output(["git", "-C", str(repo_root), "merge-base",
+                                         "--is-ancestor", receipt[key], historical_ref])
         checked = inspect_assembly(
             repo_root, marker_commit=receipt["marker_commit"],
             trial_id=receipt["trial_id"], appid=appid,
@@ -173,7 +192,7 @@ def _receipt_for(repo_root, appid, digest, dossier):
 def inspect_accepted_lean(dossier_record, *, repo_root=ROOT, now=None,
                           expected_appid=None, expected_title=None,
                           expected_ttl_days=None,
-                          offline_fixture=False, stage="reader"):
+                          offline_fixture=False, stage="reader", historical_ref=None):
     """Use only exact Git-committed canonical store + owner writer receipt."""
     require_gate(stage, repo_root=repo_root, offline_fixture=offline_fixture)
     root = Path(repo_root).resolve()
@@ -192,12 +211,16 @@ def inspect_accepted_lean(dossier_record, *, repo_root=ROOT, now=None,
         raise ValueError("canonical Lean wrong AppID")
     if expected_title is not None and doc.get("title") != expected_title:
         raise ValueError("canonical Lean wrong edition")
-    disk_path = root / expected_path
-    if disk_path.is_symlink() or not disk_path.is_file():
-        raise ValueError("canonical Lean store file missing/unsafe")
-    raw = disk_path.read_bytes()
-    if _git_committed_bytes(root, expected_path) != raw:
-        raise ValueError("canonical Lean store is uncommitted/mutable")
+    if historical_ref is None:
+        disk_path = root / expected_path
+        if disk_path.is_symlink() or not disk_path.is_file():
+            raise ValueError("canonical Lean store file missing/unsafe")
+        raw = disk_path.read_bytes()
+        if _git_committed_bytes(root, expected_path) != raw:
+            raise ValueError("canonical Lean store is uncommitted/mutable")
+    else:
+        from taste_steam_review_dossier_strict import historical_legacy_blob
+        raw = historical_legacy_blob(root, historical_ref, expected_path)
     if json.loads(raw.decode("utf-8")) != doc:
         raise ValueError("canonical Lean stored document mismatch")
     # The existing Deep loader binds SHA256 of exact stored file bytes, whereas
@@ -209,7 +232,8 @@ def inspect_accepted_lean(dossier_record, *, repo_root=ROOT, now=None,
     digest = canonical_sha256(doc)
     validate_writer_lean(doc, appid=appid, title=doc["title"], now=now,
                          expected_ttl_days=expected_ttl_days)
-    receipt = _receipt_for(root, appid, digest, doc)
+    receipt = _receipt_for(root, appid, digest, doc,
+                           **({"historical_ref": historical_ref} if historical_ref is not None else {}))
     receipt_digest = canonical_sha256(receipt)
     binding = {
         "contract": COMPAT_CONTRACT,

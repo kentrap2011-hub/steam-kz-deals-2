@@ -11,14 +11,15 @@ from test_taste_steam_review_dossier import CONTRACT, NOW, _dossier, _queue, _su
 
 
 class SteamReviewDossierCleanupTests(unittest.TestCase):
-    def test_01_stale_out_of_full_scope_is_deleted(self):
+    def test_01_stale_out_of_full_scope_is_preserved(self):
         queue = _queue((527070,))
         with tempfile.TemporaryDirectory() as td:
             path = Path(td, "App_6800.json")
             path.write_text(json.dumps(_dossier(6800, generated=NOW - timedelta(days=21))), encoding="utf-8")
             result = cleanup_dossier_store(queue, CONTRACT, td, now=NOW)
-            self.assertFalse(path.exists())
-            self.assertEqual([x["appid"] for x in result["deleted_stale_out_of_scope"]], ["6800"])
+            self.assertTrue(path.exists())
+            self.assertEqual(result["deleted_stale_out_of_scope"], [])
+            self.assertEqual([x["appid"] for x in result["preserved_stale_out_of_scope"]], ["6800"])
 
     def test_02_stale_in_full_scope_is_preserved_and_refresh_required_even_beyond_current_checkpoint(self):
         queue = _queue(tuple(range(100000, 100121)))
@@ -68,16 +69,17 @@ class SteamReviewDossierCleanupTests(unittest.TestCase):
         self.assertEqual(result["unique_appid_count"], 2)
         self.assertEqual(result["current_scope_appids"], ["527070", "6800"])
 
-    def test_06_stale_base_support_only_dossier_is_out_of_scope_and_deleted(self):
+    def test_06_stale_base_support_only_dossier_is_out_of_scope_but_preserved(self):
         queue = _queue((527070,))
         queue.append(_queue((6800,), work_required=["resolve_base_support_condition"])[0])
         with tempfile.TemporaryDirectory() as td:
             path = Path(td, "App_6800.json")
             path.write_text(json.dumps(_dossier(6800, generated=NOW - timedelta(days=21))), encoding="utf-8")
             result = cleanup_dossier_store(queue, CONTRACT, td, now=NOW)
-            self.assertFalse(path.exists())
+            self.assertTrue(path.exists())
             self.assertEqual(result["current_scope_appids"], ["527070"])
-            self.assertEqual([x["appid"] for x in result["deleted_stale_out_of_scope"]], ["6800"])
+            self.assertEqual(result["deleted_stale_out_of_scope"], [])
+            self.assertEqual([x["appid"] for x in result["preserved_stale_out_of_scope"]], ["6800"])
 
 
 if __name__ == "__main__":

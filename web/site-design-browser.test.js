@@ -248,8 +248,10 @@ async function browserRun(mode,w,h,port){
     }else{
       await evaluate("document.querySelector('.tab[data-tab=feed]')?.click()");
     }
-    await poll(()=>evaluate("!!document.querySelector('#gameCard:not(.hidden)')&&!!document.getElementById('title').textContent"),mode+' real feed '+w);
-    const identity=await evaluate("Object.fromEntries(['title','price','oldPrice','discount','histPrice','position','decision','summary','whyFit','risks','cautions'].map(id=>[id,document.getElementById(id).textContent]))");
+    // Observe the complete rendered identity atomically. During asynchronous
+    // startup the title can become visible before all price decorators settle.
+    // Missing price remains a failure (bounded poll and original assertion).
+    const identity=await poll(()=>evaluate("(()=>{if(!document.querySelector('#gameCard:not(.hidden)'))return null;const identity=Object.fromEntries(['title','price','oldPrice','discount','histPrice','position','decision','summary','whyFit','risks','cautions'].map(id=>[id,document.getElementById(id).textContent]));return identity.title.trim()&&identity.price.trim()?identity:null})()"),mode+' real feed title and price '+w);
     assert(identity.title&&identity.price);
     await poll(()=>evaluate("!document.getElementById('shot').getAttribute('src')||document.getElementById('shot').complete"),'gallery load',10000).catch(()=>{});
     const imageLoaded=await evaluate("document.getElementById('shot').naturalWidth>0");
@@ -734,10 +736,12 @@ async function browserRun(mode,w,h,port){
         const game=frozen.deep_lite_game_statistics;
         const available=game?.state==='available'&&Number.isSafeInteger(game.total_current_scope)&&game.total_current_scope>=0;
         assert(before.liteMetrics&&after.liteMetrics,'Deep Lite stage missing '+w);
-        assert.equal(before.liteMetrics.total,number(frozen.deep_lite_total_current_scope));
+        // #971 is already merged in the baseline. Both builds must use
+        // exact game fields, not the obsolete offer-family denominator.
+        assert.equal(before.liteMetrics.total,number(available?game.total_current_scope:null));
         const required=['completed_count','fit_count','not_fit_count','insufficient_count','remaining_count','ready_count'];
         for(const key of required){
-          assert.equal(before.liteMetrics.rows['deep_lite_'+key],number(frozen['deep_lite_'+key]),'Baseline '+key);
+          assert.equal(before.liteMetrics.rows['deep_lite_'+key],number(available?game[key]:null),'Baseline '+key);
           assert.equal(after.liteMetrics.rows['deep_lite_'+key],number(available?game[key]:null),'Exact game '+key);
         }
         assert.equal(after.liteMetrics.total,number(available?game.total_current_scope:null));

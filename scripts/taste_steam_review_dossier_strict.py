@@ -1128,9 +1128,35 @@ def validate_dossier_strict(
     return dossier
 
 
+def historical_legacy_blob(repo_root, ref, path):
+    """Read a regular committed blob at an explicitly proved historical pin.
+
+    Not a search for a convenient older Dossier. Callers must bind the pin
+    to original GitHub work/acceptance; current readers keep disk+HEAD checks.
+    """
+    if not isinstance(ref, str) or not re.fullmatch(r"[a-f0-9]{40}", ref):
+        raise ValueError("legacy historical pin must be an exact commit")
+    root = Path(repo_root).resolve()
+    rel = Path(path)
+    if rel.is_absolute() or ".." in rel.parts:
+        raise ValueError("unsafe historical legacy path")
+    def git(*args):
+        return subprocess.check_output(["git", "-C", str(root), *args],
+                                       stderr=subprocess.DEVNULL)
+    git("merge-base", "--is-ancestor", ref, "HEAD")
+    rows = git("ls-tree", ref, "--", rel.as_posix()).decode().splitlines()
+    if len(rows) != 1:
+        raise ValueError("historical legacy blob absent")
+    meta, name = rows[0].split("\t", 1)
+    if name != rel.as_posix() or meta.split()[:2] not in (
+            ["100644", "blob"], ["100755", "blob"]):
+        raise ValueError("historical legacy path is not a regular blob")
+    return git("show", ref + ":" + rel.as_posix())
+
+
 def inspect_accepted_legacy(record, *, repo_root=ROOT, now=None,
                             expected_appid, expected_title, expected_ttl_days=None,
-                            contract=None):
+                            contract=None, historical_ref=None):
     """Exact committed old canonical evidence, under today's quality and TTL rules.
 
     OLD has a canonical store, not a V3 receipt. Lean still requires its own
@@ -1150,10 +1176,13 @@ def inspect_accepted_legacy(record, *, repo_root=ROOT, now=None,
     if (record.get("path") != path.as_posix() or not isinstance(doc, dict)
             or doc.get("appid") != appid or doc.get("title") != expected_title):
         raise ValueError("legacy canonical path/AppID/edition mismatch")
-    disk = root / path
-    if disk.is_symlink() or not disk.is_file() or disk.resolve() != disk:
-        raise ValueError("legacy canonical file missing/unsafe")
-    raw = disk.read_bytes()
+    if historical_ref is None:
+        disk = root / path
+        if disk.is_symlink() or not disk.is_file() or disk.resolve() != disk:
+            raise ValueError("legacy canonical file missing/unsafe")
+        raw = disk.read_bytes()
+    else:
+        raw = historical_legacy_blob(root, historical_ref, path)
     if (hashlib.sha256(raw).hexdigest() != record.get("content_sha256")
             or json.loads(raw.decode("utf-8")) != doc):
         raise ValueError("legacy exact content mismatch")
@@ -1169,16 +1198,18 @@ def inspect_accepted_legacy(record, *, repo_root=ROOT, now=None,
         from dossier_lean_canonical_dual import inspect_accepted_lean
         return inspect_accepted_lean(
             record, repo_root=root, now=now, expected_appid=appid,
-            expected_title=expected_title, expected_ttl_days=ttl, stage="deep"
+            expected_title=expected_title, expected_ttl_days=ttl, stage="deep",
+            **({"historical_ref": historical_ref} if historical_ref is not None else {})
         )["binding"]
     if doc.get("schema") != "TASTE-STEAM-REVIEW-DOSSIER-V2":
         raise ValueError("unsupported legacy canonical Dossier schema")
-    committed = subprocess.run(
-        ["git", "-C", str(root), "show", "HEAD:" + path.as_posix()],
-        capture_output=True, check=False,
-    )
-    if committed.returncode or committed.stdout != raw:
-        raise ValueError("legacy Dossier is not exact committed canonical evidence")
+    if historical_ref is None:
+        committed = subprocess.run(
+            ["git", "-C", str(root), "show", "HEAD:" + path.as_posix()],
+            capture_output=True, check=False,
+        )
+        if committed.returncode or committed.stdout != raw:
+            raise ValueError("legacy Dossier is not exact committed canonical evidence")
     current = current_worker_contract_binding()
     observed = doc.get("web_evidence_contract_binding")
     prompt = None

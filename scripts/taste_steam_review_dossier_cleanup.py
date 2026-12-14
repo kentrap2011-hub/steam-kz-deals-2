@@ -14,12 +14,12 @@ _CANONICAL_NAME = re.compile(r"^App_(\d+)\.json$")
 
 
 def cleanup_dossier_store(queue_rows, contract, store_dir, *, now=None):
-    """Delete only stale V2 dossiers outside scope; incompatible legacy entries stay fail-closed."""
+    """Retain historical accepted evidence independently of current scope and TTL."""
     scope_rows = canonical_dossier_scope_rows(queue_rows, contract)
     cleanup = contract.get("cleanup") or {}
     if cleanup.get("owner") != "github_control_plane":
         raise ValueError("Dossier cleanup ownership contract is missing or invalid")
-    if cleanup.get("delete_rule") != "stale_and_not_in_current_dossier_scope":
+    if cleanup.get("delete_rule") not in {"stale_and_not_in_current_dossier_scope", "preserve_expired_history"}:
         raise ValueError("Dossier cleanup delete rule is missing or unsupported")
 
     now = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
@@ -28,6 +28,7 @@ def cleanup_dossier_store(queue_rows, contract, store_dir, *, now=None):
     scope_appids = {row["appid"] for row in scope_rows}
 
     deleted, refresh_required, preserved_fresh, preserved_invalid, ignored = [], [], [], [], []
+    preserved_stale_out_of_scope = []
     for path in sorted(store.glob("App_*.json"), key=lambda p: p.name):
         match = _CANONICAL_NAME.fullmatch(path.name)
         if not match:
@@ -41,8 +42,14 @@ def cleanup_dossier_store(queue_rows, contract, store_dir, *, now=None):
             preserved_invalid.append({"appid": appid, "path": path.as_posix(), "state": "invalid", "reason": str(exc), "in_current_scope": appid in scope_appids})
             continue
         if state == "stale" and appid not in scope_appids:
-            path.unlink()
-            deleted.append({"appid": appid, "path": path.as_posix(), "state": "stale", "action": "deleted_out_of_scope"})
+            if cleanup["delete_rule"] == "preserve_expired_history":
+                preserved_stale_out_of_scope.append({"appid": appid, "path": path.as_posix(),
+                    "state": "stale", "action": "preserved_historical_out_of_scope"})
+            else:
+                # Replay of a frozen older policy only; current canonical
+                # contract explicitly disables stale-history deletion.
+                path.unlink()
+                deleted.append({"appid": appid, "path": path.as_posix(), "state": "stale", "action": "deleted_out_of_scope"})
         elif state == "stale":
             refresh_required.append({"appid": appid, "path": path.as_posix(), "state": "stale", "action": "refresh_required"})
         elif state == "fresh":
@@ -58,6 +65,8 @@ def cleanup_dossier_store(queue_rows, contract, store_dir, *, now=None):
         "current_scope_appids": [row["appid"] for row in scope_rows],
         "deleted_stale_out_of_scope": deleted, "preserved_refresh_required": refresh_required,
         "preserved_fresh": preserved_fresh, "preserved_invalid": preserved_invalid, "ignored": ignored,
+        **({"preserved_stale_out_of_scope": preserved_stale_out_of_scope}
+           if cleanup["delete_rule"] == "preserve_expired_history" else {}),
     }
 
 
@@ -74,7 +83,7 @@ def _read_jsonl(path):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Delete expired out-of-scope V2 web-evidence dossiers deterministically")
+    parser = argparse.ArgumentParser(description="Classify legacy Dossiers under the canonical retention policy")
     parser.add_argument("--contract", default="config/taste_steam_review_dossier_contract.json")
     parser.add_argument("--queue", default="data/production/pre_ai/chatgpt_taste_queue.jsonl")
     parser.add_argument("--store-dir", default="data/cache/taste_steam_review_dossiers")

@@ -41,6 +41,7 @@ def legacy_repin_policy(fn):
     def run(*args, **kwargs):
         cfg = copy.deepcopy(deep_lite.contract())
         cfg.pop("sale_episode_policy", None)
+        cfg.pop("refresh_policy", None)
         with patch.object(deep_lite, "contract", return_value=cfg):
             return fn(*args, **kwargs)
     return run
@@ -318,7 +319,8 @@ class LastAccepted(unittest.TestCase):
                 subprocess.run(["git", "-C", str(root), "worktree", "add",
                                 "--detach", str(frozen), pin], check=True)
                 try:
-                    for rel in ("scripts/deep_lite.py", "scripts/deep_lite_last_accepted.py", "scripts/bundle_member_analysis.py",
+                    for rel in ("scripts/deep_lite.py", "scripts/deep_lite_last_accepted.py",
+                                "scripts/taste_steam_review_dossier_strict.py", "scripts/dossier_lean_canonical_dual.py", "scripts/bundle_member_analysis.py",
                                 "scripts/deep_lite_reserved_batches.py", "scripts/ingest_deep_lite.py",
                                 "scripts/progressive_personalization.py",
                                 "scripts/build_visual_feed_v2.py", "scripts/build_final_visual_payload.py",
@@ -690,6 +692,13 @@ class SaleEpisode(unittest.TestCase):
         return path,batch
 
     def test_sale_projection_scaling_and_rejection_only_gate(self):
+        # The old policy deliberately pruned unknown-sale evidence. The new
+        # policy instead verifies it for reuse; preserve this historical test.
+        cfg = deep_lite.contract()
+        cfg.pop("refresh_policy", None)
+        guard = patch.object(deep_lite, "contract", return_value=cfg)
+        guard.start()
+        self.addCleanup(guard.stop)
         # The whole-Store classification is linear in catalogue size. The
         # producer validates it once per immutable input, not once per AppID.
         # Compare actual temporal outcomes at 1x/2x/5x/10x catalogue sizes.
@@ -863,6 +872,11 @@ class SaleEpisode(unittest.TestCase):
             self.assertEqual(len(report["rejected"]), 1)
 
     def test_shared_queue_protection_unknown_new_sale_and_reuse(self):
+        cfg = deep_lite.contract()
+        cfg.pop("refresh_policy", None)
+        guard = patch.object(deep_lite, "contract", return_value=cfg)
+        guard.start()
+        self.addCleanup(guard.stop)
         a,b,c = self.source("a"),self.source("b",("123","456")),self.source("c",("123","456"))
         old=self.manual(a,"1")
         path,batch=self.result(old)
@@ -968,7 +982,10 @@ class SaleEpisode(unittest.TestCase):
                 subprocess.run(["git", "-C", str(root), "worktree", "add",
                                 "--detach", str(frozen), pin], check=True)
                 try:
-                    for rel in ("scripts/deep_lite_last_accepted.py",
+                    # The receipt reader calls helpers introduced in deep_lite;
+                    # keep the frozen policy and original receipt bytes intact.
+                    for rel in ("scripts/deep_lite.py", "scripts/deep_lite_last_accepted.py",
+                                "scripts/taste_steam_review_dossier_strict.py", "scripts/dossier_lean_canonical_dual.py",
                                 "scripts/test_deep_lite_last_accepted.py",
                                 "scripts/bundle_member_analysis.py"):
                         shutil.copyfile(root / rel, frozen / rel)
@@ -1066,6 +1083,12 @@ class SaleEpisode(unittest.TestCase):
     @deep_lite.read_only_git_snapshot
     @patch.object(history, "classify_sale_episode", history._classify_sale_episode_legacy)
     def test_frozen_current_sale_episode_census(self):
+        # This is the exact pre-refresh-policy historical regression.
+        cfg = deep_lite.contract()
+        cfg.pop("refresh_policy", None)
+        guard = patch.object(deep_lite, "contract", return_value=cfg)
+        guard.start()
+        self.addCleanup(guard.stop)
         import json
         import shutil
         import subprocess
@@ -1088,7 +1111,8 @@ class SaleEpisode(unittest.TestCase):
                 frozen = Path(tmp) / "frozen"
                 subprocess.run(["git","-C",str(root),"worktree","add","--detach",str(frozen),pin],check=True)
                 try:
-                    for rel in ("scripts/deep_lite.py","scripts/deep_lite_last_accepted.py","scripts/bundle_member_analysis.py",
+                    for rel in ("scripts/deep_lite.py", "scripts/deep_lite_last_accepted.py",
+                                "scripts/taste_steam_review_dossier_strict.py", "scripts/dossier_lean_canonical_dual.py","scripts/bundle_member_analysis.py",
                                 "scripts/deep_lite_reserved_batches.py",
                                 "scripts/ingest_deep_lite.py","scripts/build_site_status.py",
                                 "scripts/test_deep_lite_last_accepted.py","config/deep_lite_contract.json"):
@@ -1179,6 +1203,534 @@ class SaleEpisode(unittest.TestCase):
             "protected_current":len(protected),"unknown_held":len(unknown),"confirmed_new_sale_refresh":refresh,
             "current_completion":current_count,"published_top100_projection":counts,"site_metrics":metrics
         },sort_keys=True))
+
+
+    def test_expired_dossier_clock_and_private_authority(self):
+        doc = {"generated_at_utc": "2026-10-01T00:00:00Z",
+               "expires_at_utc": "2026-10-21T00:00:00Z"}
+        now = deep_lite.utc("2026-12-13T00:00:00Z")
+        with self.assertRaises(ValueError):
+            deep_lite.dossier_validation_time(doc, now)
+        self.assertEqual(deep_lite.dossier_validation_time(doc, now, historical=True),
+                         deep_lite.utc(doc["generated_at_utc"]))
+        with self.assertRaises(ValueError):
+            deep_lite.dossier_validation_time(doc, deep_lite.utc("2026-09-01T00:00:00Z"), historical=True)
+        item = {"appid": "123", "item_id": "id", "dossier_path": "old",
+                "dossier_content_sha256": "digest"}
+        work = {"bundle_analysis_scope": {"contract": "BUNDLE-MEMBER-ANALYSIS-SCOPE-V1",
+                "private_appids": ["123"], "appids": ["123"]},
+                "historical_dossier_bindings": {"id": {k: item[k] for k in
+                    ("appid", "dossier_path", "dossier_content_sha256")}}}
+        self.assertTrue(deep_lite.historical_dossier_authorized(work, item))
+        self.assertFalse(deep_lite.historical_dossier_authorized(work, {**item, "dossier_path": "other"}))
+        work["bundle_analysis_scope"]["private_appids"] = []
+        self.assertFalse(deep_lite.historical_dossier_authorized(work, item))
+
+    def test_refresh_requires_both_conditions_for_ordinary_only(self):
+        for private in (False, True):
+            for changed in (False, True):
+                for relation in ("same", "unknown", "new"):
+                    self.assertEqual(deep_lite.repeat_required(private=private,
+                        profile_changed=changed, relation=relation),
+                        not private and changed and relation == "new")
+
+    def test_inflight_original_primary_proof_survives_later_dossier_change(self):
+        a, b = self.source("a"), self.source("b")
+        original, candidate_work = self.manual(a, "1"), self.manual(b, "2")
+        item = original["items"][0]
+        candidate = {k: v for k, v in candidate_work["items"][0].items() if k != "reference_anchors"}
+        issued = deep_lite.utc("2026-12-01T01:00:00+00:00")
+        accepted = deep_lite.utc("2026-12-02T01:00:00+00:00")
+        episode = {"relation": "same", "episode_id": "d"*64,
+                   "current_observed_at_utc": "2026-12-02T00:00:00+00:00"}
+        proof = {"contract": "DEEP-LITE-SALE-INFLIGHT-V1",
+                 "original_work_commit": "a"*40, "issued_at_utc": issued.isoformat(),
+                 "accepted_against_item": candidate,
+                 "accepted_against_item_id": candidate["item_id"],
+                 "accepted_against_work_id": candidate["work_id"],
+                 "accepted_against_profile_pin_sha256": candidate["profile_pin_sha256"],
+                 "accepted_against_source_work_sha256": deep_lite.sha256(b),
+                 "accepted_against_manifest_id": "2"*64,
+                 "sale_episode_id": episode["episode_id"],
+                 "sale_observed_at_utc": episode["current_observed_at_utc"]}
+        e = {"appid": "123", "accepted_at_utc": accepted.isoformat(),
+             "source_path": "data/ai_inbox/deep_lite/results/batch_"+"1"*64+".json",
+             "sale_inflight_acceptance": proof}
+        later = {**b["items"][0], "dossier_content_sha256": "9"*64,
+                 "dossier_compatibility_binding": {"contract": "changed"}}
+        with patch.object(history, "_inflight_origin_proof", return_value=(original, issued)), \
+             patch.object(history, "_acceptance_source", return_value=b), \
+             patch.object(history, "_acceptance_source_digest", return_value=deep_lite.sha256(b)), \
+             patch.object(history, "_committed_json", return_value={"sale_episode_policy": {"boundary_rule": "known_selected_end_v2"}}), \
+             patch.object(history, "_historical_sale_context", return_value=None), \
+             patch.object(history, "classify_sale_episode", return_value=episode):
+            self.assertTrue(history._verify_inflight_acceptance("b"*40, e, original, item, later))
+            bad = copy.deepcopy(b)
+            bad["items"][0]["dossier_compatibility_binding"] = {"contract": "wrong"}
+            with patch.object(history, "_acceptance_source", return_value=bad), \
+                 patch.object(history, "_acceptance_source_digest", return_value=deep_lite.sha256(bad)):
+                forged = copy.deepcopy(e)
+                forged["sale_inflight_acceptance"]["accepted_against_source_work_sha256"] = deep_lite.sha256(bad)
+                self.assertFalse(history._verify_inflight_acceptance("b"*40, forged, original, item, later))
+            # The older accepted item was produced via backfill, not primary
+            # PASS2. Reproduce both exact authorizations from the original
+            # Dossier binding, not today's changed source.
+            old_backfill = {**b, "items": []}
+            backfill_entry = copy.deepcopy(e)
+            backfill_entry["sale_inflight_acceptance"]["accepted_against_source_work_sha256"] = deep_lite.sha256(old_backfill)
+            parent = "c"*40
+            with patch.object(history, "_acceptance_source", return_value=old_backfill), \
+                 patch.object(history, "_acceptance_source_digest", return_value=deep_lite.sha256(old_backfill)), \
+                 patch.object(history, "_git", return_value=parent.encode()), \
+                 patch.object(history, "_original_dossier_binding",
+                              return_value=b["items"][0]["dossier_compatibility_binding"]) as historical:
+                self.assertTrue(history._verify_inflight_acceptance("b"*40, backfill_entry, original, item, later))
+                historical.assert_called_once_with(
+                    parent, item["dossier_path"], item["dossier_content_sha256"],
+                    item["appid"], item["title"], accepted.isoformat(),
+                    historical=False, historical_ref=parent)
+                historical.return_value = {"contract": "forged historical binding"}
+                self.assertFalse(history._verify_inflight_acceptance("b"*40, backfill_entry, original, item, later))
+                historical.side_effect = ValueError("unproved original Dossier")
+                self.assertFalse(history._verify_inflight_acceptance("b"*40, backfill_entry, original, item, later))
+
+    def test_historical_legacy_blob_replaced_deleted_and_symlink(self):
+        import subprocess
+        import tempfile
+        from pathlib import Path
+        from taste_steam_review_dossier_strict import historical_legacy_blob
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            def git(*args):
+                return subprocess.check_output(["git", "-C", tmp, *args], stderr=subprocess.DEVNULL).decode().strip()
+            git("init")
+            git("config", "user.name", "test")
+            git("config", "user.email", "test@example.com")
+            path = root / "data/cache/taste_steam_review_dossiers/App_123.json"
+            path.parent.mkdir(parents=True)
+            original = b'{"appid":"123","title":"Example 123"}'
+            path.write_bytes(original)
+            git("add", ".")
+            git("commit", "-m", "original")
+            pin = git("rev-parse", "HEAD")
+            path.write_bytes(b'{"changed":true}')
+            git("add", ".")
+            git("commit", "-m", "replace")
+            self.assertEqual(historical_legacy_blob(root, pin, path.relative_to(root)), original)
+            path.unlink()
+            git("add", "-u")
+            git("commit", "-m", "delete")
+            self.assertEqual(historical_legacy_blob(root, pin, path.relative_to(root)), original)
+            path.symlink_to("elsewhere.json")
+            git("add", ".")
+            git("commit", "-m", "unsafe symlink")
+            with self.assertRaises(ValueError):
+                historical_legacy_blob(root, git("rev-parse", "HEAD"), path.relative_to(root))
+            with self.assertRaises(ValueError):
+                historical_legacy_blob(root, "HEAD", path.relative_to(root))
+
+    def test_late_reserved_history_replays_exact_original_after_dossier_and_profile_change(self):
+        import hashlib
+        import os
+        import subprocess
+        import tempfile
+        from pathlib import Path
+        import progressive_pass2 as p2
+        import deep_lite_reserved_batches as reserved
+        import ingest_deep_lite
+        a, b = self.source("a"), self.source("b")
+        original_source = a["items"][0]
+        original_bytes = b'{"appid":"123","title":"Example 123"}'
+        original_source["dossier_path"] = "data/cache/taste_steam_review_dossiers/App_123.json"
+        original_source["dossier_content_sha256"] = hashlib.sha256(original_bytes).hexdigest()
+        original_source["authorization_id"] = p2.authorization_id(
+            original_source, original_source["dossier_content_sha256"],
+            original_source["dossier_compatibility_binding"],
+            score_evidence_contract_value=p2.SCORE_EVIDENCE_CONTRACT)
+        old = self.manual(a, "1")
+        old.update(schema_version=1, mode="production_active", active=True)
+        new = self.manual(b, "2")
+        cfg = deep_lite.contract()
+        cfg["refresh_policy"] = {"contract": "DEEP-LITE-REFRESH-POLICY-V1"}
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            env = {**os.environ, "GIT_AUTHOR_DATE": "2026-12-01T01:00:00+00:00",
+                   "GIT_COMMITTER_DATE": "2026-12-01T01:00:00+00:00"}
+            def git(*args):
+                return subprocess.check_output(["git", "-C", tmp, *args], env=env,
+                                               stderr=subprocess.DEVNULL).decode().strip()
+            git("init")
+            git("config", "user.name", "test")
+            git("config", "user.email", reserved.WRITER_EMAIL)
+            d = root / original_source["dossier_path"]
+            d.parent.mkdir(parents=True)
+            d.write_bytes(original_bytes)
+            git("add", ".")
+            git("commit", "-m", "original Dossier")
+            inbox = root / reserved.INBOX_PATH
+            reserved.issue_ready_batches(old, git("rev-parse", "HEAD"), inbox)
+            ready = next(inbox.glob("ready_*.work"))
+            ready_bytes = ready.read_bytes()
+            work = deep_lite.expand_work(deep_lite.load(ready))
+            git("add", ".")
+            git("commit", "-m", reserved.WRITER_MESSAGE)
+            origin = git("rev-parse", "HEAD")
+            d.write_bytes(b'{"changed":true}')
+            git("add", ".")
+            git("commit", "-m", "replace Dossier")
+            path, batch = self.result(work)
+            deep_lite.dump(root / path, batch)
+            git("add", ".")
+            git("commit", "-m", "submit original comparison")
+            when = "2026-12-03T01:00:00+00:00"
+            with patch.object(deep_lite, "ROOT", root), patch.object(history, "ROOT", root), \
+                 patch.object(ingest_deep_lite, "ROOT", root), patch.object(deep_lite, "contract", return_value=cfg), \
+                 patch.object(history, "_original_dossier_binding", return_value=original_source["dossier_compatibility_binding"]) as checked:
+                self.assertEqual(ingest_deep_lite.committed_manual_work(path, batch, with_origin=True), (work, origin))
+                baseline, _ = deep_lite.ingest_manual_batch(work, path, batch, starting_state=state(), accepted_at=when)
+                saved, report = deep_lite.ingest_manual_batch(work, path, batch, starting_state=state(),
+                    current_work=new, retired_origin=origin, accepted_at=when)
+                self.assertEqual(len(report["accepted"]), 1, report)
+                key = work["items"][0]["item_id"]
+                entry = saved["entries"][key]
+                self.assertEqual(entry["fit_points"], baseline["entries"][key]["fit_points"])
+                self.assertEqual(entry["result_sha256"], baseline["entries"][key]["result_sha256"])
+                marker = entry["reserved_history_acceptance"]
+                self.assertEqual(marker["original_work_commit"], origin)
+                self.assertEqual(marker["issued_at_utc"], "2026-12-01T01:00:00+00:00")
+                self.assertEqual(checked.call_args.kwargs["historical_ref"], origin)
+                self.assertEqual(ready.read_bytes(), ready_bytes)
+                # Rejection of forged origin and a newer accepted assignment.
+                rejected, failure = deep_lite.ingest_manual_batch(work, path, batch, starting_state=state(),
+                    current_work=new, retired_origin="0"*40, accepted_at=when)
+                self.assertFalse(rejected["entries"])
+                self.assertTrue(failure["rejected"])
+                newer_path, newer_batch = self.result(new)
+                newer, _ = deep_lite.ingest_manual_batch(new, newer_path, newer_batch, starting_state=state(),
+                                                        accepted_at=when)
+                before = copy.deepcopy(newer)
+                newer, failure = deep_lite.ingest_manual_batch(work, path, batch, starting_state=newer,
+                    current_work=new, retired_origin=origin, accepted_at=when)
+                self.assertEqual(newer, before)
+                self.assertTrue(failure["rejected"])
+                # Canonical acceptance deletes the result/ready transport but
+                # the original proof must remain reproducible from Git.
+                deep_lite.dump(root / history.STATE_PATH, saved)
+                deep_lite.dump(root / history.REPORT_PATH, report)
+                ready.unlink()
+                (root / path).unlink()
+                git("add", ".")
+                git("commit", "-m", reserved.WRITER_MESSAGE)
+                commit = git("rev-parse", "HEAD")
+                self.assertTrue(history._verify_reserved_history(commit, entry, work, work["items"][0]))
+                context = (commit, saved["entries"], {key: commit})
+                proof = history.compatible_current_evidence(entry, deep_lite._lite_item(b["items"][0]), b,
+                    context, sale_source=b["items"][0], historical_reuse=True)
+                self.assertIsNotNone(proof)
+                self.assertEqual(proof["accepted_item_id"], key)
+                forged = copy.deepcopy(entry)
+                forged["reserved_history_acceptance"]["issued_at_utc"] = when
+                self.assertFalse(history._verify_reserved_history(commit, forged, work, work["items"][0]))
+
+    def test_private_history_transition_establishes_observed_ordinary_baseline(self):
+        a, b = self.source("a"), self.source("b")
+        work = self.manual(a, "1")
+        path, batch = self.result(work)
+        saved, report = deep_lite.ingest_manual_batch(work, path, batch, starting_state=state(),
+            accepted_at="2026-12-01T01:00:00+00:00")
+        self.assertEqual(len(report["accepted"]), 1)
+        prior = history.latest_definitive(saved)["123"]
+        before = copy.deepcopy(saved)
+        cfg = deep_lite.contract()
+        cfg["refresh_policy"] = {"contract": "DEEP-LITE-REFRESH-POLICY-V1"}
+        first = self.observation(3, end="2026-12-03T12:00:00+00:00")
+        second = self.observation(4, end="2026-12-10T12:00:00+00:00")
+        def proof(e, item, source, context, *, sale_source=None, historical_reuse=False):
+            return {"original_private_bundle": True, "accepted_item_id": e["item_id"]} if historical_reuse else None
+        with patch.object(deep_lite, "contract", return_value=cfg), \
+             patch.object(deep_lite, "exact_dossier", return_value={}), \
+             patch.object(history, "current_reuse_context", return_value=object()), \
+             patch.object(history, "compatible_current_evidence", side_effect=proof), \
+             patch.object(deep_lite, "private_scope_appids", return_value={"123"}) as private:
+            ctx = self.ctx(first)
+            holds = {}
+            matches = deep_lite._accepted_matches(b, b["items"], saved, ctx[2], cfg,
+                holds=holds, sale_projection=(ctx, {}))
+            selected = matches[b["items"][0]["work_id"]][1]
+            self.assertNotIn("sale_episode_binding", selected)
+            self.assertFalse(holds)
+            private.return_value = set()
+            matches = deep_lite._accepted_matches(b, b["items"], saved, ctx[2], cfg,
+                holds=holds, sale_projection=(ctx, {}))
+            selected = matches[b["items"][0]["work_id"]][1]
+            binding = selected["sale_episode_binding"]
+            self.assertTrue(binding["ordinary_baseline_from_observation"])
+            self.assertEqual(binding["protected_since_observed_at_utc"], first["observed_at_utc"])
+            self.assertEqual(binding["accepted_profile_semantic_sha256"], prior["profile_semantic_sha256"])
+            self.assertEqual(selected["current_compatibility"]["sale_episode"]["relation"], "unknown")
+            ctx = self.ctx(first, second, bindings={prior["item_id"]: binding})
+            self.assertEqual(history.classify_sale_episode("123", history.prior_episode_anchor(prior, ctx), ctx)["relation"], "new")
+            self.assertEqual(deep_lite._accepted_matches(b, b["items"], saved, ctx[2], cfg,
+                holds=holds, sale_projection=(ctx, {})), {})
+            # Reentry as private retains original irrespective of the new App episode.
+            private.return_value = {"123"}
+            matches = deep_lite._accepted_matches(b, b["items"], saved, ctx[2], cfg,
+                holds=holds, sale_projection=(ctx, {}))
+            self.assertEqual(matches[b["items"][0]["work_id"]][0], prior)
+            self.assertNotIn("sale_episode_binding", matches[b["items"][0]["work_id"]][1])
+            # Private selection cannot create an App sale binding, but it
+            # must not erase the already proved ordinary observation from
+            # the canonical manifest. Nor may a temporary scope exit.
+            committed = {prior["item_id"]: binding}
+            with patch.object(history, "_previous_episode_bindings", return_value=committed), \
+                 patch.object(history, "sale_episode_context", return_value=ctx), \
+                 patch.object(deep_lite, "_current_v3_backfill", return_value=[]), \
+                 patch.object(deep_lite, "_baseline_anchors", return_value=self.anchors()):
+                private_manifest = deep_lite.build_work(b, saved, ctx[2])
+                self.assertEqual(private_manifest["items"], [])
+                self.assertEqual(private_manifest["sale_episode_bindings"], committed)
+                absent_manifest = deep_lite.build_work({**b, "items": []}, saved, ctx[2])
+                self.assertEqual(absent_manifest["items"], [])
+                self.assertEqual(absent_manifest["sale_episode_bindings"], committed)
+                private.return_value = set()
+                ordinary_manifest = deep_lite.build_work(b, saved, ctx[2])
+                self.assertEqual(len(ordinary_manifest["items"]), 1)
+                self.assertEqual(ordinary_manifest["sale_episode_bindings"], committed)
+                committed[prior["item_id"]] = {**binding, "accepted_profile_semantic_sha256": "0"*64}
+                self.assertEqual(history.carried_episode_bindings(saved, ctx[2]), {})
+                committed[prior["item_id"]] = {**binding, "current_observed_at_utc": "2030-01-01T00:00:00+00:00"}
+                self.assertEqual(history.carried_episode_bindings(saved, ctx[2]), {})
+            self.assertEqual(saved, before)
+
+    def test_return_to_profile_on_new_sale_uses_distinct_immutable_id(self):
+        a, b = self.source("a"), self.source("b")
+        saved = state()
+        for source, tag, when in ((a, "1", "2026-12-01T01:00:00+00:00"),
+                                  (b, "2", "2026-12-03T01:00:00+00:00")):
+            work = self.manual(source, tag)
+            path, batch = self.result(work)
+            saved, report = deep_lite.ingest_manual_batch(work, path, batch, starting_state=saved, accepted_at=when)
+            self.assertEqual(len(report["accepted"]), 1)
+        before = copy.deepcopy(saved)
+        first = deep_lite.item_id(a["items"][0])
+        last = history.latest_definitive(saved)["123"]["item_id"]
+        cfg = deep_lite.contract()
+        cfg["refresh_policy"] = {"contract": "DEEP-LITE-REFRESH-POLICY-V1"}
+        now = deep_lite.utc("2026-12-05T01:00:00+00:00")
+        def proof(e, item, source, context, *, sale_source=None, historical_reuse=False):
+            return {"original_private_bundle": False, "accepted_item_id": e["item_id"]} if historical_reuse else None
+        with patch.object(deep_lite, "contract", return_value=cfg), \
+             patch.object(deep_lite, "_current_v3_backfill", return_value=[]), \
+             patch.object(deep_lite, "_baseline_anchors", return_value=self.anchors()), \
+             patch.object(deep_lite, "exact_dossier", return_value={}), \
+             patch.object(history, "current_reuse_context", return_value=object()), \
+             patch.object(history, "compatible_current_evidence", side_effect=proof), \
+             patch.object(history, "sale_episode_context", return_value=None), \
+             patch.object(history, "prior_episode_anchor", side_effect=lambda e, c: e["accepted_at_utc"]), \
+             patch.object(history, "bind_current_episode", return_value=None), \
+             patch.object(history, "classify_sale_episode", return_value={"relation": "same"}) as sale:
+            same = deep_lite.build_work(a, saved, now)
+            self.assertEqual(same["items"], [])
+            sale.return_value = {"relation": "unknown"}
+            self.assertEqual(deep_lite.build_work(a, saved, now)["items"], [])
+            sale.return_value = {"relation": "new"}
+            work = deep_lite.build_work(a, saved, now)
+            self.assertEqual(len(work["items"]), 1)
+            item = work["items"][0]
+            self.assertEqual(item["refresh_after_item_id"], last)
+            self.assertNotIn(item["item_id"], {first, last})
+            self.assertEqual(item["item_id"], deep_lite.item_id(item))
+            self.assertEqual(deep_lite.build_work(a, saved, now)["items"], work["items"])
+            self.assertEqual(saved, before)
+            path, batch = self.result(work)
+            after, report = deep_lite.ingest_manual_batch(work, path, batch, starting_state=copy.deepcopy(saved),
+                                                         accepted_at=now.isoformat())
+            self.assertEqual(len(report["accepted"]), 1)
+            self.assertEqual({k: after["entries"][k] for k in before["entries"]}, before["entries"])
+            self.assertEqual(history.latest_definitive(after)["123"]["item_id"], item["item_id"])
+            self.assertEqual(deep_lite.build_work(a, after, now)["items"], [])
+
+    def test_frozen_bundle_refresh_policy_original_receipts(self):
+        """Read-only baseline for #974: original authority, not new-policy success."""
+        import shutil
+        import subprocess
+        import sys
+        import tempfile
+        from pathlib import Path
+
+        pin = "bb50b89d99919312395537f8d11a89cbf53cabef"
+        root = deep_lite.ROOT
+        head = subprocess.check_output(
+            ["git", "-C", str(root), "rev-parse", "HEAD"], text=True).strip()
+        if head != pin:
+            with tempfile.TemporaryDirectory() as tmp:
+                frozen = Path(tmp) / "frozen"
+                subprocess.run(["git", "-C", str(root), "worktree", "add",
+                                "--detach", str(frozen), pin], check=True)
+                try:
+                    rel = "scripts/test_deep_lite_last_accepted.py"
+                    shutil.copyfile(root / rel, frozen / rel)
+                    subprocess.run([sys.executable, rel,
+                                    "SaleEpisode.test_frozen_bundle_refresh_policy_original_receipts"],
+                                   cwd=frozen, check=True)
+                finally:
+                    subprocess.run(["git", "-C", str(root), "worktree", "remove",
+                                    "--force", str(frozen)], check=True)
+            return
+        expected = set("""1143900 1146600 1151250 1154040 1164050 1172650
+            1184760 1185780 1186040 1189230 1193590 1212020 1237490 1237510
+            1251300 1269500 1281190 1282150 1283360 1285010 1294880 1306970
+            1307690 1315610 1317020 1323900 1330560 1334730 1335940 1345280
+            1345890 1347970 1362560 1373550 1375900 1376200 1377700 346500
+            539720 562360 636150 684680 811320 878180""".split())
+        for path, digest in ((deep_lite.WORK, "a63a2ca23ceb1080820438f321f2f1225d084a25"),
+                             (deep_lite.STATE, "ea7170df00ed96d52bbf18e5bb740f729a3fad16"),
+                             (deep_lite.SOURCE_WORK, "f6de93c3a70a701032ee904683b12b2609f94a34")):
+            self.assertEqual(subprocess.check_output(
+                ["git", "-C", str(root), "hash-object", str(path)], text=True).strip(), digest)
+        saved = deep_lite.state()
+        saved_copy = copy.deepcopy(saved)
+        frozen_work = deep_lite.load(deep_lite.WORK)
+        source = deep_lite.load(deep_lite.SOURCE_WORK)
+        self.assertEqual({row["appid"] for row in frozen_work["blocked"]}, expected)
+        self.assertEqual(len(frozen_work["blocked"]), 44)
+        self.assertEqual(frozen_work["items"], [])
+        self.assertTrue(expected <= set(frozen_work["bundle_analysis_scope"]["private_appids"]))
+        self.assertTrue(expected <= set(source["analysis_bundle_only_appids"]))
+        latest = history.latest_definitive(saved)
+        receipts = history._accepted_receipts(pin, deep_lite.sha256(saved))
+        self.assertTrue(expected <= set(latest))
+        self.assertEqual(sum(latest[a]["fit_status"] == "fit" for a in expected), 37)
+        receipt_counts = {}
+        for appid in expected:
+            entry = latest[appid]
+            commit = receipts[entry["item_id"]]
+            receipt_counts[commit] = receipt_counts.get(commit, 0) + 1
+        self.assertEqual(receipt_counts, {
+            "c54ae8620989b8529ae6471c8d6a34edabce9829": 36,
+            "8f10a420b158d4d3ed066440a7f8fbaebf88950e": 3,
+            "162fbcc3e7e85bb8e6b169798d53ced6fc1abbaa": 3,
+            "7080877fd6b5b8d039b28fd2979ef2a33cedb795": 1,
+            "0ba6ef1f987457e8dadf2ae4e7220131fc4bf67b": 1,
+        })
+        proven = history.accepted_publication_index(saved, appids=expected)
+        self.assertEqual(set(proven), expected)
+        for appid, entry in proven.items():
+            self.assertEqual({k:v for k,v in entry.items() if k != "acceptance_commit"},
+                             latest[appid])
+        self.assertEqual(saved, saved_copy)
+        print("FROZEN_44_ORIGINAL_RECEIPTS_OK", len(proven), flush=True)
+
+
+
+    def test_frozen_refresh_policy_census(self):
+        """Actual current status-bound snapshot, not an estimated queue reduction."""
+        import json
+        import shutil
+        import subprocess
+        import sys
+        import tempfile
+        from pathlib import Path
+        import progressive_pass1
+        import build_site_status
+        from build_dossier_v3_manual_work import build_projection, MANIFEST
+        from bundle_member_analysis import live_members
+
+        pin = "3197cff4a8fd27e6061e4f25fe1cd5206e34ec88"
+        root = deep_lite.ROOT
+        actual = subprocess.check_output(
+            ["git", "-C", str(root), "rev-parse", "HEAD"], text=True).strip()
+        if actual != pin:
+            with tempfile.TemporaryDirectory() as tmp:
+                frozen = Path(tmp) / "frozen"
+                subprocess.run(["git", "-C", str(root), "worktree", "add",
+                                "--detach", str(frozen), pin], check=True)
+                try:
+                    for rel in ("scripts/deep_lite.py", "scripts/deep_lite_last_accepted.py",
+                                "scripts/taste_steam_review_dossier_strict.py", "scripts/dossier_lean_canonical_dual.py",
+                                "scripts/build_dossier_v3_manual_work.py", "scripts/site_v3_statistics.py",
+                                "scripts/test_deep_lite_last_accepted.py", "config/deep_lite_contract.json",
+                                "config/dossier_v3_canonical_contract.json"):
+                        shutil.copyfile(root / rel, frozen / rel)
+                    subprocess.run([sys.executable, "scripts/test_deep_lite_last_accepted.py",
+                                    "SaleEpisode.test_frozen_refresh_policy_census"],
+                                   cwd=frozen, check=True)
+                finally:
+                    subprocess.run(["git", "-C", str(root), "worktree", "remove",
+                                    "--force", str(frozen)], check=True)
+            return
+        status = deep_lite.load(root / "data/production/site/current_status.json")
+        when = deep_lite.utc(status["generated_at_utc"])
+        self.assertEqual(when.isoformat(), "2026-12-13T13:11:48+00:00")
+        saved = deep_lite.state()
+        saved_copy = copy.deepcopy(saved)
+        source = deep_lite.load(deep_lite.SOURCE_WORK)
+        old_work = deep_lite.expand_work(deep_lite.load(deep_lite.WORK))
+        old_dossier = deep_lite.load(root / "data/production/pre_ai/dossier_v3_manual_work.json")
+        old_metrics = status["processing_status"]["deep_lite_game_statistics"]
+        old_holds = {x["appid"] for x in old_work["blocked"]}
+        self.assertEqual((len(old_holds), len(old_work["items"]), old_dossier["work_count"]), (44, 0, 351))
+        self.assertEqual((old_metrics["total_current_scope"], old_metrics["completed_count"],
+                          old_metrics["remaining_count"], old_metrics["sale_unknown_count"]),
+                         (1138, 743, 395, 44))
+
+        # Verify the exact original profile's existing owner rating anchors
+        # without an external profile request; only semantic comparison is
+        # mocked, all original evidence and receipt checks remain real.
+        previous = deep_lite.expand_work(history._committed_json(
+            "31030cb5a0d4e4da0dbed834cfce32d33fbd1be7",
+            "data/production/pre_ai/deep_lite_work.json"))
+        self.assertEqual(previous["semantic_bindings"], source["semantic_bindings"])
+        baseline = [a for a in previous["items"][0]["reference_anchors"]
+                    if a["source"] == "historical_owner_rating"]
+        self.assertTrue(baseline)
+        with patch.object(deep_lite, "_baseline_anchors", return_value=baseline):
+            new_work = deep_lite.build_work(source, saved, when)
+        new_holds = {x["appid"] for x in new_work["blocked"]
+                     if x["reason"] == "sale_episode_unknown"}
+        new_ready = {x["appid"] for x in new_work["items"]}
+        self.assertFalse(old_holds & (new_holds | new_ready))
+        generation = progressive_pass1.semantic_generation()
+        matches = deep_lite.accepted_current_index(source, saved, when,
+                                                    current_generation=generation)
+        latest = history.latest_definitive(saved)
+        selected = {i["appid"]: (e, i) for e, i in matches.values()
+                    if i["appid"] in old_holds and history.exact_game_item(deep_lite._lite_item(i))}
+        self.assertEqual(set(selected), old_holds)
+        for appid, (entry, item) in selected.items():
+            self.assertEqual(entry, latest[appid])
+            self.assertEqual(entry, saved_copy["entries"][entry["item_id"]])
+            self.assertEqual(item["current_compatibility"]["assessment_profile_status"], "retained_bundle_history")
+            self.assertNotIn("sale_episode_binding", item)
+        self.assertEqual(saved, saved_copy)
+
+        eligible = [i for i in source["items"] if i["work_mode"] == "normal_first_pass"]
+        extra = deep_lite._current_v3_backfill(source, {i["work_id"] for i in eligible}, when)
+        live = live_members(source["analysis_bundle_members"], when)
+        game = build_site_status._game_statistics(source, matches, new_work, True,
+                                                  eligible + extra, None, live)
+        self.assertEqual(game["total_current_scope"], old_metrics["total_current_scope"])
+        self.assertEqual(game["completed_count"] + game["remaining_count"], game["total_current_scope"])
+
+        dossier = build_projection(root, now=when)
+        old_ids = {i["appid"] for i in old_dossier["ordered_items"]}
+        new_ids = {i["appid"] for i in dossier["ordered_items"]}
+        removed = old_ids - new_ids
+        private = set(json.loads((root / MANIFEST).read_text())["bundle_only_analysis_appids"])
+        self.assertTrue(removed <= private)
+        self.assertFalse(new_ids - old_ids)
+        self.assertEqual(len(removed), dossier["counts"].get("historical_bundle_reuse", 0))
+        print("REFRESH_POLICY_ACTUAL_CENSUS", json.dumps({
+            "pin": pin, "clock": when.isoformat(),
+            "old_dossier_ready": len(old_ids), "new_dossier_ready": len(new_ids),
+            "dossier_removed_appids": sorted(removed),
+            "old_deep_remaining": old_metrics["remaining_count"],
+            "new_deep_remaining": game["remaining_count"],
+            "new_deep_completed": game["completed_count"],
+            "old_deep_holds": len(old_holds), "new_deep_holds": len(new_holds),
+            "new_deep_ready": len(new_ready), "reused_old_holds": len(selected),
+        }, sort_keys=True), flush=True)
+
 
 if __name__=="__main__":
     unittest.main()

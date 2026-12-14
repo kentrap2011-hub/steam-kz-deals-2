@@ -187,39 +187,83 @@ def _accepted_receipts(head, state_digest):
 
 
 @lru_cache(maxsize=1024)
-def _original_dossier_valid(head, path, digest, appid, title, accepted_at):
-    """Validate original evidence at its acceptance time, not today's TTL.
+def _original_dossier_binding(head, path, digest, appid, title, accepted_at, *, historical=False, historical_ref=None):
+    """Original accepted evidence, evaluated at the original authorized clock.
 
-    An expired but unchanged, accepted Dossier may age normally. Missing or
-    mutated immutable evidence is not aging and must fail closed. For legacy
-    mutable paths this deliberately does not guess whether replacement is valid.
+    Immutable V3 paths still require today's exact file and receipt. Only the
+    mutable legacy canonical store may use the explicitly proved original pin.
     """
-    try:
-        relative = Path(path)
-        root = ROOT.resolve()
-        local = (root / relative).resolve()
-        if relative.is_absolute() or root not in local.parents or not local.is_file():
-            return False
+    relative = Path(path)
+    root = ROOT.resolve()
+    local = (root / relative).resolve()
+    if relative.is_absolute() or ".." in relative.parts:
+        raise ValueError("unsafe original Dossier path")
+    legacy = relative.as_posix() == f"data/cache/taste_steam_review_dossiers/App_{appid}.json"
+    historical_ref = historical_ref if legacy else None
+    if historical_ref is not None:
+        from taste_steam_review_dossier_strict import historical_legacy_blob
+        _git("merge-base", "--is-ancestor", historical_ref, head)
+        raw = historical_legacy_blob(root, historical_ref, relative)
+    else:
+        if root not in local.parents or not local.is_file() or (root / relative).is_symlink():
+            raise ValueError("original Dossier missing/unsafe")
         raw = local.read_bytes()
         from dossier_v3_canonical import _git_bytes
-        if hashlib.sha256(raw).hexdigest() != digest or _git_bytes(ROOT, head, path) != raw:
-            return False
-        doc = json.loads(raw)
-        if str(doc.get("appid")) != appid or doc.get("title") != title:
-            return False
-        record = {"path": path, "content_sha256": digest, "doc": doc}
-        when = deep_lite.utc(accepted_at)
-        if doc.get("schema") == "DOSSIER-V3-CANONICAL-V1":
-            from dossier_v3_canonical import inspect_accepted
-            inspect_accepted(record, repo_root=root, now=when,
-                             expected_appid=appid, expected_title=title, stage="deep")
-        else:
-            from taste_steam_review_dossier_strict import inspect_accepted_legacy
-            inspect_accepted_legacy(record, repo_root=root, now=when,
-                                    expected_appid=appid, expected_title=title)
+        if _git_bytes(ROOT, head, path) != raw:
+            raise ValueError("original Dossier not exact committed bytes")
+    if hashlib.sha256(raw).hexdigest() != digest:
+        raise ValueError("original Dossier digest mismatch")
+    doc = json.loads(raw)
+    if str(doc.get("appid")) != appid or doc.get("title") != title:
+        raise ValueError("original Dossier identity mismatch")
+    record = {"path": path, "content_sha256": digest, "doc": doc}
+    when = deep_lite.utc(accepted_at)
+    if historical:
+        when = deep_lite.dossier_validation_time(doc, when, historical=True)
+    if doc.get("schema") == "DOSSIER-V3-CANONICAL-V1":
+        from dossier_v3_canonical import inspect_accepted
+        return inspect_accepted(record, repo_root=root, now=when,
+                                expected_appid=appid, expected_title=title, stage="deep")["binding"]
+    from taste_steam_review_dossier_strict import inspect_accepted_legacy
+    return inspect_accepted_legacy(record, repo_root=root, now=when,
+                                    expected_appid=appid, expected_title=title,
+                                    **({"historical_ref": historical_ref} if historical_ref is not None else {}))
+
+
+def _original_dossier_valid(*args, **kwargs):
+    try:
+        _original_dossier_binding(*args, **kwargs)
         return True
     except (ValueError, KeyError, TypeError, OSError, subprocess.CalledProcessError):
         return False
+
+
+def _original_dossier_pin(receipt, original_work):
+    """The already verified original reservation, or canonical acceptance parent."""
+    if original_work.get("reserved_batch"):
+        return original_work["reserved_batch"]["source_pin"]
+    return _git("rev-parse", receipt + "^").decode().strip()
+
+
+def _accepted_dossier_valid(head, receipt, entry, original_work, original):
+    historical = deep_lite.historical_dossier_authorized(original_work, original)
+    marker = entry.get("reserved_history_acceptance") or {}
+    when = marker.get("issued_at_utc", entry["accepted_at_utc"])
+    args = (head, entry["dossier_path"], entry["dossier_content_sha256"],
+            entry["appid"], entry["title"], when)
+    if _original_dossier_valid(*args, historical=historical):
+        return True
+    if entry["dossier_path"] != f"data/cache/taste_steam_review_dossiers/App_{entry['appid']}.json":
+        return False
+    if marker:
+        pins = [marker["original_work_commit"]]
+    else:
+        # Legacy work may have been produced together with the original
+        # reservation; the acceptance parent is exact original evidence too.
+        pins = [_git("rev-parse", receipt + "^").decode().strip(),
+                _original_dossier_pin(receipt, original_work)]
+    return any(_original_dossier_valid(*args, historical=historical, historical_ref=pin)
+               for pin in dict.fromkeys(pins))
 
 
 @deep_lite.read_only_git_snapshot
@@ -240,10 +284,24 @@ def accepted_publication_index(current_state=None, *, appids=None):
     result = {}
     for appid, entry in selected.items():
         receipt = receipts.get(entry["item_id"])
-        if receipt and _original_dossier_valid(
-            head, entry["dossier_path"], entry["dossier_content_sha256"],
-            appid, entry["title"], entry["accepted_at_utc"]
-        ):
+        if not receipt:
+            continue
+        args = (head, entry["dossier_path"], entry["dossier_content_sha256"],
+                appid, entry["title"], entry["accepted_at_utc"])
+        valid = not entry.get("reserved_history_acceptance") and _original_dossier_valid(*args)
+        if not valid:
+            try:
+                work, _ = _original_manual_work(receipt, entry["source_path"])
+                candidates = [i for i in work["items"] if i.get("item_id") == entry["item_id"]]
+                if len(candidates) == 1:
+                    candidate = candidates[0]
+                    if entry.get("reserved_history_acceptance") and not _verify_reserved_history(
+                            receipt, entry, work, candidate):
+                        continue
+                    valid = _accepted_dossier_valid(head, receipt, entry, work, candidate)
+            except (ValueError, KeyError, TypeError, OSError, subprocess.CalledProcessError):
+                pass
+        if valid:
             result[appid] = {**entry, "acceptance_commit": receipt}
     return result
 
@@ -390,7 +448,7 @@ def _verified_profile(work):
     return identity
 
 
-def compatible_current_evidence(entry, current_item, current_work, context, *, sale_source=None):
+def compatible_current_evidence(entry, current_item, current_work, context, *, sale_source=None, historical_reuse=False):
     """Prove a provenance-only repin of an already accepted definitive result.
 
     Original acceptance, batch, work, context, Dossier and ordinal score are
@@ -401,12 +459,12 @@ def compatible_current_evidence(entry, current_item, current_work, context, *, s
         return None
     try:
         head, committed, receipts = context
-        key = entry["item_id"] if sale_source is not None else current_item["item_id"]
+        key = entry["item_id"] if sale_source is not None or historical_reuse else current_item["item_id"]
         commit = receipts.get(key)
         if (not commit or committed.get(key) != entry or not _valid_shape(key, entry)
                 or entry["fit_status"] not in DEFINITIVE):
             return None
-        if sale_source is None and any(entry.get(k) != current_item.get(k)
+        if not historical_reuse and sale_source is None and any(entry.get(k) != current_item.get(k)
                for k in deep_lite.IDENTITY_FIELDS if k != "profile_pin_sha256"):
             return None
         original_work, batch = _original_manual_work(commit, entry["source_path"])
@@ -414,7 +472,11 @@ def compatible_current_evidence(entry, current_item, current_work, context, *, s
         if len(original_items) != 1:
             return None
         original = original_items[0]
-        if entry.get("sale_inflight_acceptance") or entry.get("bundle_inflight_acceptance"):
+        if entry.get("reserved_history_acceptance"):
+            if not _verify_reserved_history(commit, entry, original_work, original):
+                return None
+            old_work, old = original_work, original
+        elif entry.get("sale_inflight_acceptance") or entry.get("bundle_inflight_acceptance"):
             if sale_source is None or not _verify_inflight_acceptance(
                     commit, entry, original_work, original, sale_source):
                 return None
@@ -441,14 +503,32 @@ def compatible_current_evidence(entry, current_item, current_work, context, *, s
             if len(old_items) != 1:
                 return None
             old = old_items[0]
-        if sale_source is None and _verified_profile(old_work) != _verified_profile(current_work):
+        if not historical_reuse and sale_source is None and _verified_profile(old_work) != _verified_profile(current_work):
             return None
         if (any(entry.get(k) != old.get(k) for k in deep_lite.IDENTITY_FIELDS)
                 or entry["title"] != old["title"]
                 or not deep_lite._same_manual_input(original, old, original_work, old_work)):
             return None
         changed = _verified_profile(old_work) != _verified_profile(current_work)
-        if sale_source is None or not changed:
+        if historical_reuse:
+            # This is read-only historical selection, not a new submission.
+            # Prove both exact game identities and retain original work/score
+            # provenance. A refreshed Dossier or derived IDs are not evidence
+            # that the accepted original row changed.
+            if (not exact_game_item(original) or not exact_game_item(current_item)
+                    or original["appid"] != current_item["appid"]
+                    or original["title"] != current_item["title"]
+                    or sale_source is None
+                    or deep_lite._lite_item(sale_source) != current_item):
+                return None
+            # An incompatible model/semantic contract is not an ordinary
+            # profile edit or Dossier refresh. Preserve this genuine guard.
+            for field in ("taste_model_version", "taste_semantics_sha256",
+                          "candidate_context_contract_blob_sha"):
+                if old_work["semantic_bindings"].get(field) != current_work["semantic_bindings"].get(field):
+                    return None
+            same_input = True
+        elif sale_source is None or not changed:
             same_input = deep_lite._same_manual_input(old, current_item, old_work, current_work)
         else:
             same_input = profile_only_input(old, current_item, old_work, current_work, sale_source)
@@ -491,8 +571,7 @@ def compatible_current_evidence(entry, current_item, current_work, context, *, s
             lo = 0.0 if span[1] is None else levels[span[1]]
             if not lo < entry["fit_points"] < hi:
                 return None
-        if not _original_dossier_valid(head, entry["dossier_path"], entry["dossier_content_sha256"],
-                                       entry["appid"], entry["title"], entry["accepted_at_utc"]):
+        if not _accepted_dossier_valid(head, commit, entry, original_work, original):
             return None
         return {
             "contract": ("DEEP-LITE-SALE-EPISODE-V1" if changed
@@ -506,6 +585,11 @@ def compatible_current_evidence(entry, current_item, current_work, context, *, s
             "current_work_id": current_item["work_id"],
             "current_authorization_id": current_item["authorization_id"],
             "dossier_content_sha256": entry["dossier_content_sha256"],
+            **({"original_dossier_path": entry["dossier_path"],
+                "original_semantic_generation_id": original["semantic_generation_id"],
+                "original_private_bundle": entry["appid"] in
+                    (original_work.get("bundle_analysis_scope") or {}).get("private_appids", []),
+                "accepted_at_utc": entry["accepted_at_utc"]} if historical_reuse else {}),
         }
     except (ValueError, KeyError, TypeError, OSError, subprocess.CalledProcessError):
         return None
@@ -799,13 +883,17 @@ def profile_only_input(original, current, old_work, current_work, source_item, *
                 != {k: v for k, v in new_bindings.items() if k not in profile_fields}):
             return False
         derived = {"reference_anchors", "profile_pin_sha256", "profile_semantic_sha256",
-                   "semantic_generation_id", "work_id", "authorization_id", "item_id", "submission_path"}
+                   "semantic_generation_id", "work_id", "authorization_id", "item_id", "submission_path",
+                   "refresh_after_item_id"}
         if ({k: v for k, v in original.items() if k not in derived}
                 != {k: v for k, v in current.items() if k not in derived}):
             return False
         if source_item.get("work_mode") != "normal_first_pass":
             return False
-        if verify_current_source and deep_lite._lite_item(source_item) != {k: v for k, v in current.items() if k != "reference_anchors"}:
+        current_source = source_item
+        if "refresh_after_item_id" in current:
+            current_source = {**source_item, "refresh_after_item_id": current["refresh_after_item_id"]}
+        if verify_current_source and deep_lite._lite_item(current_source) != {k: v for k, v in current.items() if k != "reference_anchors"}:
             return False
         for item, work, profile in ((original, old_work, old_profile), (current, current_work, new_profile)):
             if (item["profile_pin_sha256"] != work["profile_pin"]["pin_sha256"]
@@ -859,28 +947,72 @@ def _binding_key(appid, stamp):
                              "app": "App_" + appid, "protected_since": stamp})
 
 
+def _verified_episode_anchor(entry, binding, at):
+    if (isinstance(binding, dict) and binding.get("contract") == "DEEP-LITE-SALE-EPISODE-V1"
+            and binding.get("appid") == entry["appid"]
+            and binding.get("accepted_item_id") == entry["item_id"]
+            and binding.get("accepted_profile_semantic_sha256") == entry["profile_semantic_sha256"]):
+        try:
+            stamp = deep_lite.utc(binding["protected_since_observed_at_utc"])
+            observed = deep_lite.utc(binding["current_observed_at_utc"])
+            if (binding["episode_id"] == _binding_key(entry["appid"], stamp.isoformat())
+                    and stamp <= observed <= at):
+                return stamp
+        except (ValueError, KeyError, TypeError):
+            pass
+    return None
+
+
+def carried_episode_bindings(current_state, at):
+    """Carry only an existing writer-authenticated ordinary observation.
+
+    Scope exit, private reentry and pending ordinary refresh must not erase a
+    previously proved temporal anchor. This is original derived manifest
+    metadata, not current offer liveness or authority for a new assessment.
+    Never mint or update a sale binding from a private result.
+    """
+    latest = latest_definitive(current_state)
+    if not latest:
+        return {}
+    try:
+        head = _git("rev-parse", "HEAD").decode().strip()
+        previous = _previous_episode_bindings(head)
+        result = {}
+        for entry in latest.values():
+            key = entry["item_id"]
+            binding = previous.get(key)
+            if _verified_episode_anchor(entry, binding, at) is not None:
+                result[key] = binding
+        return result
+    except (ValueError, KeyError, TypeError, OSError, subprocess.CalledProcessError):
+        return {}
+
+
 def prior_episode_anchor(entry, context):
     """Never infer a new pin from an unverified historical or current row."""
     if context is not None and len(context) > 3:
-        b = context[3].get(entry["item_id"])
-        if (isinstance(b, dict) and b.get("appid") == entry["appid"]
-                and b.get("accepted_item_id") == entry["item_id"]
-                and b.get("accepted_profile_semantic_sha256") == entry["profile_semantic_sha256"]):
-            try:
-                stamp = deep_lite.utc(b["protected_since_observed_at_utc"])
-                if (b["episode_id"] == _binding_key(entry["appid"], stamp.isoformat())
-                        and stamp <= context[2]):
-                    return stamp
-            except (ValueError, KeyError, TypeError):
-                pass
+        stamp = _verified_episode_anchor(entry, context[3].get(entry["item_id"]), context[2])
+        if stamp is not None:
+            return stamp
+    marker = entry.get("reserved_history_acceptance") or {}
+    if marker.get("contract") == "DEEP-LITE-RESERVED-HISTORY-V1" and not marker.get("original_private_bundle"):
+        try:
+            issued = deep_lite.utc(marker["issued_at_utc"])
+            if issued <= deep_lite.utc(entry["accepted_at_utc"]):
+                return issued
+        except (ValueError, KeyError, TypeError):
+            pass
     return deep_lite.utc(entry["accepted_at_utc"])
 
 
-def bind_current_episode(entry, context, relation=None, *, exact_profile=False):
+def bind_current_episode(entry, context, relation=None, *, exact_profile=False, ordinary_baseline=False):
     """Pin an accepted result to an observed current sale without changing it.
 
     An exact-profile result may be reused at the start of a new observed sale.
-    A different-profile result can be bound only to proved continuity.
+    A different-profile ordinary result can be bound to proved continuity.
+    On entry from private analysis, a positive current App observation can
+    establish a new ordinary baseline without claiming the original result
+    came from an App sale or was analyzed under the current profile.
     """
     if context is None:
         return None
@@ -894,7 +1026,7 @@ def bind_current_episode(entry, context, relation=None, *, exact_profile=False):
         relation = relation or classify_sale_episode(entry["appid"], anchor, context)
         if relation["relation"] == "same":
             stamp = relation["original_observed_at_utc"]
-        elif exact_profile:
+        elif exact_profile or ordinary_baseline:
             stamp = observed.isoformat()
         else:
             return None
@@ -903,7 +1035,8 @@ def bind_current_episode(entry, context, relation=None, *, exact_profile=False):
                 "accepted_profile_semantic_sha256": entry["profile_semantic_sha256"],
                 "protected_since_observed_at_utc": stamp,
                 "episode_id": _binding_key(entry["appid"], stamp),
-                "current_observed_at_utc": observed.isoformat()}
+                "current_observed_at_utc": observed.isoformat(),
+                **({"ordinary_baseline_from_observation": True} if ordinary_baseline else {})}
     except (ValueError, KeyError, TypeError, OSError):
         return None
 
@@ -963,6 +1096,92 @@ def _inflight_origin_proof(commit, origin, source_path, manifest, work_path):
     return verified, issued
 
 
+@lru_cache(maxsize=32)
+def _reserved_history_origin(head, origin, source_path, manifest):
+    """Same create-only submission and canonical reservation proof as intake."""
+    from deep_lite_reserved_batches import committed_reserved_work
+    if not isinstance(origin, str) or not re.fullmatch(r"[a-f0-9]{40}", origin):
+        return None, None
+    submission = _git("log", "--first-parent", "--diff-filter=A", "-1",
+                      "--format=%H", head, "--", source_path).decode().strip()
+    if not submission:
+        return None, None
+    _git("merge-base", "--is-ancestor", origin, submission + "^")
+    if _committed_json(submission, source_path) != _committed_json(head, source_path):
+        return None, None
+    proved = committed_reserved_work(lambda *args: _git(*args).decode(),
+                                     submission, manifest, source_path)
+    if not proved or proved[1] != origin:
+        return None, None
+    work = proved[0]
+    _verified_profile(work)
+    return work, deep_lite.utc(_git("show", "-s", "--format=%cI", origin).decode().strip())
+
+
+def reserved_history_proof(work, item, origin, source_path, accepted_at, *, head=None):
+    """Reprove original assignment and original Dossier, not current inputs.
+
+    This grants historical acceptance only. It never asserts current price,
+    current profile, or sale continuity. The original ordinal is retained.
+    """
+    import progressive_pass2
+    from dossier_v3_canonical import _git_bytes
+    try:
+        if not work.get("reserved_batch") or not exact_game_item(item):
+            return None
+        head = head or _git("rev-parse", "HEAD").decode().strip()
+        verified, issued = _reserved_history_origin(head, origin, source_path,
+                                                    work["manual_manifest_id"])
+        if verified != work or issued is None or issued > deep_lite.utc(accepted_at):
+            return None
+        if [i for i in work["items"] if i.get("appid") == item["appid"]] != [item]:
+            return None
+        if (item["profile_pin_sha256"] != work["profile_pin"]["pin_sha256"]
+                or item["profile_semantic_sha256"] != work["semantic_bindings"]["profile_semantic_sha256"]
+                or item["semantic_generation_id"] != deep_lite.sha256(work["semantic_bindings"])
+                or item["item_id"] != deep_lite.item_id(item)):
+            return None
+        material = {k: item[k] for k in ("semantic_generation_id", "profile_semantic_sha256",
+                    "family_id", "taste_subject_key", "appid", "taste_fingerprint",
+                    "candidate_context_sha256")}
+        if deep_lite.sha256(material) != item["work_id"]:
+            return None
+        historical = deep_lite.historical_dossier_authorized(work, item)
+        if item["item_id"] in (work.get("historical_dossier_bindings") or {}) and not historical:
+            return None
+        # The exact Dossier blob must already exist in the writer's issuance
+        # commit; a later-created blob is not evidence for original work.
+        if hashlib.sha256(_git_bytes(ROOT, origin, item["dossier_path"])).hexdigest() != item["dossier_content_sha256"]:
+            return None
+        binding = _original_dossier_binding(
+            head, item["dossier_path"], item["dossier_content_sha256"], item["appid"],
+            item["title"], issued.isoformat(), historical=historical, historical_ref=origin)
+        auth = progressive_pass2.authorization_id(
+            item, item["dossier_content_sha256"], binding, work_mode="normal_first_pass",
+            score_evidence_contract_value=progressive_pass2.SCORE_EVIDENCE_CONTRACT)
+        if auth != item["authorization_id"]:
+            return None
+        scope = work.get("bundle_analysis_scope") or {}
+        return {"contract": "DEEP-LITE-RESERVED-HISTORY-V1",
+                "original_work_commit": origin,
+                "original_manifest_id": work["manual_manifest_id"],
+                "issued_at_utc": issued.isoformat(),
+                "original_semantic_generation_id": item["semantic_generation_id"],
+                "original_private_bundle": item["appid"] in scope.get("private_appids", [])}
+    except (ValueError, KeyError, TypeError, OSError, subprocess.CalledProcessError):
+        return None
+
+
+def _verify_reserved_history(commit, entry, work, item):
+    marker = entry.get("reserved_history_acceptance")
+    if not isinstance(marker, dict) or not marker:
+        return False
+    proof = reserved_history_proof(work, item, marker.get("original_work_commit"),
+                                  entry["source_path"], entry["accepted_at_utc"],
+                                  head=commit + "^")
+    return proof is not None and proof == marker
+
+
 def _verify_inflight_acceptance(commit, entry, original_work, original, current_source):
     """Independently recover original and acceptance-time authorization.
 
@@ -1001,9 +1220,37 @@ def _verify_inflight_acceptance(commit, entry, original_work, original, current_
             or candidate["profile_pin_sha256"] != proof["accepted_against_profile_pin_sha256"]
             or not HASH.fullmatch(proof["accepted_against_manifest_id"])):
         return False
-    if not profile_only_input(original, candidate, original_work, old_source,
-                              current_source, verify_current_source=False):
-        return False
+    # A previous in-flight acceptance is an original receipt, not a
+    # judgement about today's Dossier. Prefer the actual acceptance-parent
+    # source item, including its original Dossier compatibility binding.
+    # Older backfill-only assignments did not appear in that primary list;
+    # retain their existing non-profile proof without inventing a source.
+    historical_items = [i for i in old_source.get("items") or []
+                        if i.get("work_id") == candidate["work_id"]]
+    if historical_items:
+        if len(historical_items) != 1 or not profile_only_input(
+                original, candidate, original_work, old_source, historical_items[0]):
+            return False
+    else:
+        # Backfill-only work was absent from the parent primary queue. The
+        # exact historical Dossier receipt can reproduce both authorizations
+        # without borrowing a compatibility binding from today's Dossier.
+        try:
+            import progressive_pass2
+            parent = _git("rev-parse", commit + "^").decode().strip()
+            binding = _original_dossier_binding(
+                parent, original["dossier_path"], original["dossier_content_sha256"],
+                original["appid"], original["title"], accepted.isoformat(),
+                historical=deep_lite.historical_dossier_authorized(original_work, original),
+                historical_ref=parent)
+            historical_source = {"work_mode": "normal_first_pass",
+                                 "dossier_compatibility_binding": binding,
+                                 "score_evidence_contract": progressive_pass2.SCORE_EVIDENCE_CONTRACT}
+        except (ValueError, KeyError, TypeError, OSError, subprocess.CalledProcessError):
+            historical_source = current_source
+        if not profile_only_input(original, candidate, original_work, old_source,
+                                  historical_source, verify_current_source=False):
+            return False
     if bundle:
         # Positive bundle continuity is independently re-proved at the actual
         # acceptance parent, never interpreted as an App sale observation.
