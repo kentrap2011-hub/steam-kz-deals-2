@@ -87,6 +87,11 @@ def accepted_history(root):
                     or receipt.get("canonical_sha256") != table_sha256(doc)
                     or generated is None or expires is None or generated >= expires):
                 raise ValueError("invalid receipt/store binding")
+            if "superseded_by" in receipt:
+                from dossier_v3_canonical import is_superseded_history
+                if not is_superseded_history(root, STORE / path.name):
+                    raise ValueError("unproved archival receipt")
+                continue
             history[appid].append((generated, expires, doc["title"], snapshot))
         except (ValueError, KeyError, TypeError, OSError, AttributeError):
             history[appid].append((None, None, None, snapshot))
@@ -255,6 +260,7 @@ def build_projection(root, *, now=None):
                               "last_researched_at_utc": last.isoformat() if last else None}))
     rows = [r for _, r in sorted(ordered, key=lambda pair: pair[0])]
     return {"schema": SCHEMA, "owner": "github_control_plane",
+            "refresh_policy": "DOSSIER-NATIVE-REVIEW-CATEGORY-V1",
             "source_manifest_blob_sha": blob_sha(raw), "snapshot_id": snapshot,
             "status": "work_required" if rows else "scope_exhausted",
             "source_required_count": len(manifest["prepared_required_items"]),

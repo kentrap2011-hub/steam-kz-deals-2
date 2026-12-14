@@ -89,6 +89,16 @@ async function status(github,item,ref) {
   return existing===item.content?'existing':'collision';
 }
 
+// A ticket's creation clock is original evidence only if the owner-authored
+// identity/body has not been edited since creation. Existing mutable ticket
+// content is never proof of its prior state.
+function originalIssueClock(issue) {
+  return Number.isSafeInteger(issue.number)&&issue.number>0&&
+    typeof issue.created_at==='string'&&issue.created_at===issue.updated_at&&
+    /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/.test(issue.created_at)&&
+    Number.isFinite(Date.parse(issue.created_at)) ? issue.created_at : null;
+}
+
 // Use the same Git-backed compatibility proof as canonical intake. The exact
 // API main SHA is the authority; the local checkout is only an object cache.
 function checkRebind(item,base) {
@@ -96,7 +106,8 @@ function checkRebind(item,base) {
   catch {execFileSync('git',['fetch','origin','main'],{stdio:'pipe'});}
   const raw=execFileSync('python',['scripts/dossier_v3_canonical.py','check-rebind',
     '--base',base,'--snapshot',item.snapshot,'--appid',item.appid,
-    '--title='+item.table.title,'--created-at='+String(item.issue.created_at||'')],
+    '--title='+item.table.title,'--created-at='+String(item.issue.created_at||''),
+    ...(originalIssueClock(item.issue)?['--issue-number='+item.issue.number]:[])],
     {encoding:'utf8',timeout:60000});
   const result=JSON.parse(raw);
   if(typeof result.compatible!=='boolean')throw Error('Invalid historical authority result');
@@ -191,9 +202,11 @@ async function persistOne(github,item,{maxCasAttempts=3,verifyRebind=checkRebind
         owner:OWNER,repo:REPO,base_tree:parent.data.tree.sha,
         tree:[{path:item.path,mode:'100644',type:'blob',sha:blob.data.sha}]});
       if(!SHA40.test(tree.data?.sha||''))throw Error('Missing new Git tree');
+      const clock=originalIssueClock(item.issue);
       const commit=await github.rest.git.createCommit({
         owner:OWNER,repo:REPO,
-        message:'data(v3): queue independent App '+item.appid,
+        message:'data(v3): queue independent App '+item.appid+
+          (clock?'\n\nDossier-V3-issue: '+item.issue.number+' '+clock:''),
         parents:[base],tree:tree.data.sha});
       if(!SHA40.test(commit.data?.sha||''))throw Error('Missing new commit SHA');
       // Non-force update is an atomic compare against current branch ancestry.

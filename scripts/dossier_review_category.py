@@ -127,16 +127,20 @@ class CategoryHistory:
         if not isinstance(receipt, dict) or not self.head:
             return None
         try:
-            pin = receipt.get("manifest_authority_commit") or receipt.get("source_commit")
+            issuance = receipt.get("original_issuance")
+            pin = (issuance.get("pin") if isinstance(issuance, dict) else
+                   receipt.get("manifest_authority_commit") or receipt.get("source_commit"))
             if not isinstance(pin, str) or not SHA.fullmatch(pin):
                 return None
             if subprocess.run(["git", "-C", str(self.root), "merge-base", "--is-ancestor",
                                pin, self.head], stdout=subprocess.DEVNULL,
                               stderr=subprocess.DEVNULL).returncode != 0:
                 return None
-            authority = self.git("log", "-1", "--format=%H", pin, "--", str(MANIFEST)).decode().strip()
+            authority = (pin if isinstance(issuance, dict) else
+                         self.git("log", "-1", "--format=%H", pin, "--", str(MANIFEST)).decode().strip())
             manifest = json.loads(self.git("show", authority + ":" + str(MANIFEST)))
-            prepared = utc(manifest.get("prepared_at_utc"))
+            prepared = (utc(issuance.get("issued_at_utc")) if isinstance(issuance, dict)
+                        else utc(manifest.get("prepared_at_utc")))
             if (manifest.get("snapshot_id") != receipt.get("snapshot_id")
                     or prepared is None or prepared > accepted_at):
                 return None

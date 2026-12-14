@@ -491,17 +491,27 @@ CATEGORY_POLICY = "DOSSIER-NATIVE-REVIEW-CATEGORY-V1"
 
 def _projection_issuance(root, pin, snapshot, appid, title, when):
     """Exact committed selection at the durable original transport boundary."""
-    from dossier_v3_batch_transport import view, slot_ids
+    from dossier_v3_batch_transport import view, file_exists
     original, order = view(root, pin)
     prepared = _valid_time(original.get("prepared_at_utc"))
     published = _valid_time(_git(root, "show", "-s", "--format=%cI", pin).decode().strip())
     if (original["snapshot_id"] != snapshot or order.get(appid) != title
-            or appid in slot_ids(root, pin, snapshot)
+            or any(file_exists(root, pin, directory / ("App_" + appid + "--" + snapshot + ".json"))
+                   for directory in (INBOX, STORE, RECEIPTS))
             or not prepared or not published or published > when or prepared > when
             or when - prepared >= timedelta(days=original["ttl_days"])):
         return None
     _assignment(original, appid, title)
     return {"pin": pin, "issued_at_utc": when.isoformat()}
+
+
+def category_policy_at(root, pin):
+    try:
+        contract = json.loads(_git_bytes(root, pin, "config/dossier_v3_canonical_contract.json"))
+        return contract.get("source_authority", {}).get("review_category_evidence", {}).get(
+            "source_field") == "IStoreBrowseService.GetItems.reviews.summary_filtered.review_score"
+    except (ValueError, KeyError, TypeError, OSError):
+        return False
 
 
 def issue_original_issuance(root, *, before, snapshot, appid, title, when):
@@ -628,7 +638,9 @@ def _verify_supersession(root, receipt, appid, source_commit, *, offline_fixture
     if _bytes_sha(raw) != marker["receipt_sha256"] or _secure_file(root, p).read_bytes() != raw:
         raise ValueError("V3 superseding receipt bytes changed")
     target = json.loads(raw)
-    if "superseded_by" in target or _receipt_assignment_time(root, target) <= _receipt_assignment_time(root, receipt):
+    if ("superseded_by" in target
+            or _valid_time(target.get("generated_at_utc")) > _valid_time(receipt.get("generated_at_utc"))
+            or _receipt_assignment_time(root, target) <= _receipt_assignment_time(root, receipt)):
         raise ValueError("V3 supersession has no newer original assignment")
     record = _record_from_path(root, STORE / p.name)
     if _git_bytes(root, source_commit, STORE / p.name) != _secure_file(root, STORE / p.name).read_bytes():
@@ -778,6 +790,10 @@ def ingest_one(repo_root, candidate_relative, *, offline_fixture=False, now=None
                 rebound["superseded_by"] = superseded
         rebound["original_issuance"] = proof
         manifest, manifest_sha = original, original_sha
+    elif category_policy_at(root, source_commit):
+        # The old daily manifest alone is not proof of actual issued work.
+        # Keep a late ticket/candidate recoverable, not terminally rejected.
+        raise IncompatibleSnapshot("V3 incompatible snapshot: no durable original issued work")
     elif stale:
         prior = _git(root, "rev-parse", candidate_commit + "^").decode().strip()
         candidate_time = _valid_time(_git(root, "show", "-s", "--format=%cI",
@@ -949,7 +965,9 @@ def inspect_accepted(record, *, repo_root=ROOT, now=None, expected_appid=None,
     if "original_issuance" in receipt:
         proof = original_issuance(root, candidate_commit=origin_commit, candidate_path=candidate_path,
             table=doc["source_table"], snapshot=stored_snapshot, source_commit=source_commit)
-        if not proof or proof != receipt["original_issuance"]:
+        generated = _valid_time(doc.get("generated_at_utc"))
+        if (not proof or proof != receipt["original_issuance"] or generated is None
+                or generated < _valid_time(proof["issued_at_utc"])):
             raise ValueError("V3 original issuance proof mismatch")
         head = _git(root, "rev-parse", "HEAD").decode().strip()
         if not _is_ancestor(root, source_commit, head):
@@ -1069,6 +1087,13 @@ def main():
         when = _valid_time(args.created_at)
         if when is None or not re.fullmatch(r"[a-f0-9]{40}", args.base or ""):
             raise ValueError("V3 issue creation/base authority missing")
+        if category_policy_at(ROOT, args.base):
+            proof = (issue_original_issuance(ROOT, before=args.base, snapshot=args.snapshot or "",
+                       appid=args.appid or "", title=args.title, when=when)
+                     if APPID.fullmatch(args.issue_number or "") else None)
+            print(json.dumps({"compatible": bool(proof), "reason": None if proof else
+                              "V3 incompatible snapshot: no durable original owner issue"}))
+            return
         try:
             historical_assignment(ROOT, current_commit=args.base, prior_commit=args.base,
                                   snapshot=args.snapshot or "", appid=args.appid or "",

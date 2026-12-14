@@ -896,11 +896,12 @@ def _semantic_input(queue_row):
 
 def canonical_dossier_loader(appid):
     path = DOSSIER_STORE / f'App_{appid}.json'
-    from dossier_v3_canonical import STORE as V3_STORE, enabled as v3_enabled
+    from dossier_v3_canonical import STORE as V3_STORE, enabled as v3_enabled, is_superseded_history
     if v3_enabled('deep'):
         # Append-only per-snapshot V3: select newest issued GitHub record;
         # its receipt and immutable commit lineage still must pass eligibility.
-        v3_candidates = list(V3_STORE.glob(f'App_{appid}--*.json'))
+        v3_candidates = [candidate for candidate in V3_STORE.glob(f'App_{appid}--*.json')
+                         if not is_superseded_history(ROOT, candidate)]
         if v3_candidates:
             def v3_order(candidate):
                 try:
