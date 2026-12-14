@@ -1235,6 +1235,26 @@ class SaleEpisode(unittest.TestCase):
         self.assertFalse(deep_lite.historical_dossier_authorized(new_work,
             {**ordinary, "dossier_content_sha256": "wrong"}))
 
+    def test_current_exact_game_aged_primary_dossier_keeps_strict_original_validation(self):
+        item = {"appid": "123", "family_id": "game:123", "taste_subject_key": "App_123",
+                "semantic_input": {"semantic_condition": {"base_appids": ["123"]}}}
+        cfg = {"refresh_policy": {"contract": "DEEP-LITE-REFRESH-POLICY-V1"}}
+        now = deep_lite.utc("2026-12-13T00:00:00Z")
+        with patch.object(deep_lite, "exact_dossier", side_effect=[
+                ValueError("Dossier expired at acceptance boundary"), {}]) as verify:
+            self.assertTrue(deep_lite.current_work_dossier(item, now, cfg))
+            self.assertEqual(verify.call_count, 2)
+            verify.assert_called_with(item, at=now, historical=True)
+        with patch.object(deep_lite, "exact_dossier",
+                          side_effect=ValueError("Dossier expired at acceptance boundary")) as verify:
+            with self.assertRaises(ValueError):
+                deep_lite.current_work_dossier({**item, "taste_subject_key": "Sub_123"}, now, cfg)
+            self.assertEqual(verify.call_count, 1)
+        with patch.object(deep_lite, "exact_dossier", side_effect=ValueError("bad binding")) as verify:
+            with self.assertRaises(ValueError):
+                deep_lite.current_work_dossier(item, now, cfg)
+            self.assertEqual(verify.call_count, 1)
+
     def test_refresh_requires_both_conditions_for_ordinary_only(self):
         for private in (False, True):
             for changed in (False, True):

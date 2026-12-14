@@ -118,6 +118,27 @@ class PriorityProjectionTests(unittest.TestCase):
         self.write(MANIFEST, expanded)
         self.assertEqual([x["appid"] for x in self.project()["ordered_items"]], ["2", "3", "1"])
 
+    def test_fresh_ordinary_legacy_remains_candidate_not_automatic_refresh(self):
+        from taste_steam_review_dossier_daily import load_contract
+        from taste_steam_review_dossier_web import build_daily_work_manifest_web
+        contract = load_contract(self.root / "config/taste_steam_review_dossier_contract.json")
+        queue = [{"appid": "1", "key": "App_1", "title": "Game 1",
+                  "work_required": ["evaluate_taste_fit"]}]
+        members = {"2": {"appid": "2", "title": "Game 2"}}
+        evidence = {"generated_at_utc": "2026-11-25T00:00:00Z",
+                    "expires_at_utc": "2026-12-15T00:00:00Z"}
+        with patch("taste_steam_review_dossier_web.load_dossier_if_present", return_value=evidence), \
+             patch("taste_steam_review_dossier_web.dossier_state_strict", return_value="fresh"):
+            legacy = build_daily_work_manifest_web(queue, contract, self.root / LEGACY,
+                                                   now=NOW, bundle_members=members)
+            active = build_daily_work_manifest_web(queue, contract, self.root / LEGACY,
+                                                   now=NOW, bundle_members=members,
+                                                   v3_category_candidates=True)
+        self.assertEqual(legacy["prepared_required_items"], [])
+        self.assertEqual([x["appid"] for x in active["prepared_required_items"]], ["1"])
+        self.assertEqual(active["items"][0]["state"], "fresh")
+        self.assertEqual(active["bundle_only_analysis_appids"], ["2"])
+
     def test_one_time_expansion_preserves_original_required_assignments_and_priority(self):
         import copy
         from build_taste_steam_review_dossier_work import (
