@@ -24,6 +24,7 @@ def _utc(value):
 MANUAL_WORK = Path("data/production/pre_ai/dossier_v3_manual_work.json")
 MANUAL_COUNT_KEYS = {
     "accepted_current_snapshot", "fresh_v3", "fresh_legacy", "historical_bundle_reuse",
+    "historical_ordinary_reuse",
     "refresh_required", "missing_dossier", "already_submitted", "blocked_receipt",
 }
 
@@ -69,13 +70,15 @@ def manual_progress(queue, *, snapshot, manifest_blob, required_count,
     fresh = (counts.get("fresh_v3", 0) + counts.get("fresh_legacy", 0)
              + accepted_count - accepted_today)
     historical = counts.get("historical_bundle_reuse", 0)
-    ready = accepted_today + fresh + historical
+    ordinary_history = counts.get("historical_ordinary_reuse", 0)
+    ready = accepted_today + fresh + historical + ordinary_history
     return {
         "state": "partial" if pending else "available",
         "total": required_count,
         "today": accepted_today,
         "fresh": fresh,
         **({"historical_bundle_reuse": historical} if historical else {}),
+        **({"historical_ordinary_reuse": ordinary_history} if ordinary_history else {}),
         "refresh": refresh,
         "missing": missing,
         "unconfirmed": pending,
