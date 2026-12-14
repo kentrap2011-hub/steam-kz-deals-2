@@ -30,6 +30,11 @@
   "commercial_refresh": {
     "maximum_frequency": "once_per_day",
     "github_collection_local_time": "00:10",
+    "commercial_trigger": "cron-job.org sends one authenticated workflow_dispatch to the existing GitHub collector daily; owner manual dispatch remains available",
+    "native_collector_cron_enabled": false,
+    "external_trigger_timezone": "Europe/Samara",
+    "external_trigger_scope": "wake-up only; no external scope, retry, collection, ranking, or publication decisions",
+    "duplicate_admission": "Serialize the existing collector and reject dispatch before network if the latest canonical manifest records current-day or later collection. A failed attempt before persistence is not proof of completion; no automatic retry authorized.",
     "network_refreshes_during_day_for_visualization": false,
     "rule": "Treat the completed nightly GitHub snapshot as the commercial state for the whole day. Do not fetch fresher price, discount, review, history, Store or SteamDB data when the user opens or refreshes the visualization."
   },
