@@ -390,13 +390,90 @@ def compare(root):
     assert a["receipt_reason"] == b["receipt_reason"]
     print("FULL_VISUAL_REHEARSAL_PROOF_OK", json.dumps(results, sort_keys=True), flush=True)
 
+def run_refresh_policy_frozen():
+    """Exact real nonempty visual proof for refresh policy PR, no live publication.
+
+    Keep the already committed commercial/semantic source and original receipts
+    at their real historical clock. Overlay the exact tested source tree only.
+    Execute the existing read-only visual CI shell block, not a second producer.
+    """
+    import textwrap
+    checkout = Path.cwd().resolve()
+    tested = git(checkout, "rev-parse", "HEAD")
+    pin = "3197cff4a8fd27e6061e4f25fe1cd5206e34ec88"
+    clock = "2026-12-13T13:16:00+00:00"
+    env = local_environment()
+    validation = checkout / ".github/workflows/validate-site-publication-resilience.yml"
+    block = validation.read_text(encoding="utf-8").split(
+        "      - name: Verify real accepted-Lite visual build (read-only)\n", 1)[1]
+    body = block.split("        run: |\n", 1)[1].split(
+        "\n  # One-task-only acceptance proof.", 1)[0]
+    shell = textwrap.dedent(body)
+    assert "FULL_VISUAL_LOCAL_CORE_SECONDS" in shell
+    assert "CURRENT_ACCEPTED_LITE_VISUAL_OK" in shell
+    # Preserve the frozen clock in the existing inline Python invocations too.
+    shell = shell.replace("PYTHONPATH=scripts python", 'PYTHONPATH="$PYTHONPATH" python')
+    with tempfile.TemporaryDirectory(prefix="refresh-policy-frozen-") as directory:
+        root = Path(directory)
+        work = root / "work"
+        clock_dir = root / "clock"
+        clock_dir.mkdir()
+        (clock_dir / "sitecustomize.py").write_text(
+            FROZEN_CLOCK.replace(CLOCK, clock), encoding="utf-8")
+        env.update(PYTHONPATH=str(clock_dir) + os.pathsep + "scripts",
+                   FORCE_VISUAL_BUILD="1", GIT_AUTHOR_DATE=clock,
+                   GIT_COMMITTER_DATE=clock)
+        command(checkout, "git", "worktree", "add", "--detach", str(work), pin, env=env)
+        try:
+            # All code/config/web from the exact tested checkout. No data,
+            # historical receipts, work assignments or prices are replaced.
+            git(work, "restore", "--source=" + tested, "--staged", "--worktree",
+                "--", "scripts", "config", "web", env=env)
+            git(work, "-c", "user.name=Isolated visual fixture", "-c",
+                "user.email=fixture@example.invalid", "commit", "-m",
+                "fixture: exact tested source over frozen commercial inputs", env=env)
+            for path in ("scripts", "config", "web"):
+                assert git(work, "rev-parse", "HEAD:" + path, env=env) == git(
+                    checkout, "rev-parse", tested + ":" + path, env=env), path
+            assert git(work, "rev-parse", "HEAD:data", env=env) == git(
+                checkout, "rev-parse", pin + ":data", env=env)
+            before = read_json(work / VISUAL)
+            assert before["purchase_v3_status"]["status"] == "available"
+            assert len(before["items"]) == 100
+            print("REFRESH_POLICY_FROZEN_VISUAL_INPUT", tested, pin, clock, flush=True)
+            command(work, "bash", "--noprofile", "--norc", "-eo", "pipefail",
+                    "-c", shell, env=env)
+            after = read_json(work / VISUAL)
+            status = read_json(work / STATUS)
+            assert after["purchase_v3_status"]["status"] == "available", after["purchase_v3_status"]
+            view = after["purchase_v3_view"]
+            assert len(after["items"]) == len(view["catalog_items"]) == len(view["items"]) == 100
+            assert any(row.get("analysis_semantic_source") == "deep_lite"
+                       for row in view["catalog_items"])
+            assert not status["processing_status"].get("site_quarantine_category_counts", {}).get("card_binding")
+            # The test only writes disposable build outputs; original accepted
+            # analysis, assignments, snapshots and commercial inputs stay exact.
+            changed = git(work, "diff", "--name-only", "HEAD", "--", "data", env=env).splitlines()
+            assert all(p.startswith(("data/production/visual/", "data/production/site/"))
+                       for p in changed), ("unexpected source mutation", changed)
+            print("REFRESH_POLICY_FROZEN_NONEMPTY_VISUAL_OK", json.dumps({
+                "tested": tested, "source": pin, "clock": clock, "cards": len(after["items"]),
+                "ranking_state": "available", "changed_local_outputs": changed},
+                sort_keys=True), flush=True)
+        finally:
+            command(checkout, "git", "worktree", "remove", "--force", str(work), env=env)
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--mode", choices=("incident-baseline", "incident-optimized", "current-a", "current-b"))
     parser.add_argument("--out", type=Path)
     parser.add_argument("--compare", type=Path)
+    parser.add_argument("--refresh-policy-frozen", action="store_true")
     args = parser.parse_args()
-    if args.compare:
+    if args.refresh_policy_frozen:
+        run_refresh_policy_frozen()
+    elif args.compare:
         compare(args.compare.resolve())
     else:
         assert args.mode and args.out
