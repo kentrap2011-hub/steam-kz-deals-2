@@ -253,7 +253,7 @@ def test_11_canonical_search_is_bounded_to_supported_paid_content_types():
 
 
 def test_12_publication_waits_for_current_cycle_mailing_and_pre_ai_state():
-    steam_workflow = Path('.github/workflows/steam-test.yml').read_text(encoding='utf-8')
+    steam_workflow = Path('.github/workflows/steam-collector.yml').read_text(encoding='utf-8')
     mailing_workflow = Path('.github/workflows/build-mailing-feed.yml').read_text(encoding='utf-8')
     pre_ai_workflow = Path('.github/workflows/build-pre-ai-store-snapshot.yml').read_text(encoding='utf-8')
     visual_workflow = Path('.github/workflows/build-daily-visual-payload.yml').read_text(encoding='utf-8')

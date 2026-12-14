@@ -1,9 +1,6 @@
 name: Steam KZ production shortlist
 
 on:
-  # Synchronization with main: rerun exact-head validation after PR #596 merge.
-  workflow_dispatch:
-
   # Lightweight deterministic validation only. The production collector job is
   # explicitly disabled for pull_request events below.
   pull_request:
@@ -41,47 +38,13 @@ on:
       - ".github/workflows/build-offer-family-resolution.yml"
       - "config/content_eligibility_contract.json"
       - "config/mailing_policy.md"
-      - ".github/workflows/steam-test.yml"
+      - ".github/workflows/steam-collector.yml"
 
-  # Разработческие изменения collectors/production validation проверяем автоматически.
-  # Обычные production/data-коммиты этот тяжёлый workflow не запускают.
-  push:
-    branches:
-      - main
-      # PR #606 exact HEAD regression-only recovery; the collector remains excluded on this branch.
-      - fix/site-deep-lite-statistics-20261202-chat4
-    paths:
-      - "scripts/steam_production.py"
-      - "scripts/steam_production_cached.py"
-      - "scripts/steam_partial_publish.py"
-      - "scripts/steam_partial_publish_runner.py"
-      - "scripts/test_steam_partial_publish.py"
-      - "scripts/test_steam_discovery_scope_reduction.py"
-      - "scripts/discovery_freshness.py"
-      - "scripts/test_discovery_freshness.py"
-      - "scripts/test_fresh_deal_discovery_refresh.py"
-      - "scripts/steam_traversal_recovery.py"
-      - "scripts/test_steam_traversal_recovery.py"
-      - "scripts/production_output_ownership.py"
-      - "scripts/test_production_output_ownership.py"
-      - "scripts/giveaway_core.py"
-      - "scripts/giveaway_http.py"
-      - "scripts/giveaway_steam.py"
-      - "scripts/giveaway_epic.py"
-      - "scripts/giveaway_gog.py"
-      - "scripts/giveaway_production.py"
-      - "scripts/test_giveaway_production.py"
-      - "scripts/giveaway_igdb_identity_probe.py"
-      - "scripts/test_giveaway_igdb_identity_probe.py"
-      - "config/cross_platform_giveaway_contract.json"
-      - "config/mailing_policy.json"
-      - "config/mailing_policy.md"
-      - ".github/workflows/steam-test.yml"
-
+  # Owner-authorized one-off schedule-delivery experiment. Do not merge if the
+  # planned tick has already passed. Retiming requires exact-head review.
+  # Restore normal 00:10 Samara after the observed attempt.
   schedule:
-    # Один суточный коммерческий снимок. 00:10 по Самаре (20:10 UTC предыдущего дня),
-    # чтобы полный GitHub-пайплайн успел закончиться до ночной AI-подготовки в 01:00.
-    - cron: "10 20 * * *"
+    - cron: "5 5 14 12 *"
 
 permissions:
   contents: write
@@ -93,7 +56,7 @@ concurrency:
 
 jobs:
   regression:
-    if: ${{ github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/fix/site-deep-lite-statistics-20261202-chat4') }}
+    if: ${{ github.event_name == 'pull_request' }}
     permissions:
       contents: read
     runs-on: ubuntu-latest
@@ -169,7 +132,7 @@ jobs:
           python scripts/test_progressive_pass1.py
 
   collect:
-    if: ${{ github.event_name != 'pull_request' && github.ref != 'refs/heads/fix/site-deep-lite-statistics-20261202-chat4' }}
+    if: ${{ github.event_name == 'schedule' && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
 
@@ -183,6 +146,35 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+
+      - name: Enforce one-off live experiment scope before collection
+        env:
+          PILOT_DATE: "2026-12-14"
+          PILOT_SCHEDULE: "5 5 14 12 *"
+          ACTUAL_SCHEDULE: ${{ github.event.schedule }}
+          RUN_ATTEMPT: ${{ github.run_attempt }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$ACTUAL_SCHEDULE" = "$PILOT_SCHEDULE"
+          test "$RUN_ATTEMPT" = "1"
+          test "$(TZ=Europe/Samara date +%F)" = "$PILOT_DATE"
+          git fetch origin main:refs/remotes/origin/main
+          git show origin/main:data/production/manifest.json > /tmp/collector-pilot-previous-manifest.json
+          python - <<'PY'
+          import json, os
+          from datetime import datetime
+          from zoneinfo import ZoneInfo
+          with open('/tmp/collector-pilot-previous-manifest.json', encoding='utf-8') as f:
+              manifest = json.load(f)
+          zone = ZoneInfo('Europe/Samara')
+          for field in ('started_at_utc', 'updated_at_utc'):
+              observed = datetime.fromisoformat(manifest[field].replace('Z', '+00:00'))
+              if observed.tzinfo is None:
+                  raise SystemExit('Invalid existing source timestamp')
+              if observed.astimezone(zone).date().isoformat() >= os.environ['PILOT_DATE']:
+                  raise SystemExit('Commercial source already collected on pilot date or later; stop before network')
+          PY
 
       - name: Install dependencies
         run: pip install requests beautifulsoup4

@@ -518,7 +518,7 @@ def test_free_giveaway_lane_remains_separate_from_paid_filters():
     assert paid['paid_filters_must_not_remove_free_or_giveaway_lane'] is True
     assert policy['freebies']['steam_feed_path'] == 'data/production/freebies.tsv'
 
-    workflow = (ROOT / '.github/workflows/steam-test.yml').read_text(encoding='utf-8')
+    workflow = (ROOT / '.github/workflows/steam-collector.yml').read_text(encoding='utf-8')
     paid_step = workflow.index('Collect Steam KZ catalog with partial publish failure isolation')
     giveaway_step = workflow.index('Build canonical Steam Epic GOG KZ giveaways')
     assert paid_step < giveaway_step
@@ -538,7 +538,7 @@ def test_discovery_scope_remains_github_owned_without_new_scheduler_or_top_n():
     assert policy['paid_discovery']['raw_source_top_n'] is None
     assert policy['delivery']['fixed_top_n'] is None
 
-    workflow = (ROOT / '.github/workflows/steam-test.yml').read_text(encoding='utf-8')
+    workflow = (ROOT / '.github/workflows/steam-collector.yml').read_text(encoding='utf-8')
     assert workflow.count('\n  schedule:') == 1
     assert 'timeout-minutes: 60' in workflow
 
