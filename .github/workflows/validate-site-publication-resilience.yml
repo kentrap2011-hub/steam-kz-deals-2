@@ -373,3 +373,23 @@ jobs:
             mv "/tmp/visual-rehearsal-results/visual-rehearsal-$mode" "/tmp/visual-rehearsal-compare/$mode"
           done
           python scripts/test_full_visual_build_rehearsal.py --compare /tmp/visual-rehearsal-compare
+
+
+  # One-task-only acceptance of the refresh policy on a real nonempty frozen
+  # commercial source. No main, scheduled or production job is added.
+  refresh-policy-frozen-visual:
+    if: github.event_name == 'pull_request' && github.head_ref == 'implement/dossier-deep-lite-refresh-policy-bundle-reuse-01'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Replay the existing visual validation on exact frozen real commercial inputs
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python scripts/test_full_visual_build_rehearsal.py --refresh-policy-frozen
