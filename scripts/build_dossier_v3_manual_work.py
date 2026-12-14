@@ -19,6 +19,7 @@ from dossier_v3_canonical import (
 from taste_steam_review_dossier import atomic_write_json
 from taste_steam_review_dossier_daily import load_contract
 from taste_steam_review_dossier_strict import inspect_accepted_legacy
+from dossier_review_category import CategoryHistory
 
 OUTPUT = Path("data/production/pre_ai/dossier_v3_manual_work.json")
 GUARD = Path("data/production/pre_ai/dossier_v3_manual_external_eligibility.json")
@@ -156,6 +157,9 @@ def build_projection(root, *, now=None):
     # alone is not private scope: ordinary overlaps retain ordinary policy.
     private = set(manifest.get("bundle_only_analysis_appids") or []) & set(by_id)
     external_excluded = []
+    categories = CategoryHistory(root, now)
+    category_evidence = {}
+    category_pending = []
     for index, row in enumerate(manifest["prepared_required_items"]):
         appid, title = row["appid"], row["title"]
         records = history.get(appid, [])
@@ -181,7 +185,26 @@ def build_projection(root, *, now=None):
                 _, _, historical_legacy = legacy_history(
                     root, appid, title, now=now, ttl=manifest["ttl_days"],
                     contract=legacy_contract, allow_historical=True)
-        if fresh_v3 or old_fresh or historical_v3 or historical_legacy:
+        # Re-evaluate only positively observed ordinary categories. For V3 a
+        # refresh decision needs the full original receipt proof even if the
+        # previous result is still inside the old 20-day interval.
+        usable = fresh_v3 or old_fresh or historical_v3 or historical_legacy
+        changed = False
+        if usable and appid not in private and appid in categories.current:
+            evidence = None
+            if (fresh_v3 or historical_v3):
+                if historical_v3 or verified_historical_v3(root, appid, title, latest, now=now):
+                    try:
+                        receipt = read(root / RECEIPTS / f"App_{appid}--{latest[3]}.json")
+                        evidence = categories.evidence(appid, latest[0], receipt=receipt)
+                    except (ValueError, KeyError, TypeError, OSError):
+                        pass
+            elif old_fresh or historical_legacy:
+                evidence = categories.evidence(appid, old_date)
+            if evidence:
+                category_evidence[appid] = evidence
+                changed = evidence["changed"]
+        if usable and not changed:
             external_excluded.append(appid)
         # Exact slots remain authoritative and retain the original count policy.
         if (appid, snapshot) in blocked:
@@ -191,22 +214,24 @@ def build_projection(root, *, now=None):
         slot = root / INBOX / f"App_{appid}--{snapshot}.json"
         if slot.exists() or slot.is_symlink():
             counts["already_submitted"] += 1
+            if changed:
+                category_pending.append(appid)
             continue
-        if fresh_v3:
+        if changed:
+            category_pending.append(appid)
+        if fresh_v3 and not changed:
             counts["fresh_v3"] += 1
             continue
-        if old_fresh:
+        if old_fresh and not changed:
             counts["fresh_legacy"] += 1
             continue
-        if historical_v3 or historical_legacy:
-            # Until an exact native global Steam category is proved from an
-            # approved observation, the refresh trigger is unknown. Aged
-            # genuine evidence is still usable; never infer a category from
-            # the different all-purchase population or rounded percentages.
+        if (historical_v3 or historical_legacy) and not changed:
+            # Aged genuine evidence remains usable on same/unknown category.
+            # A confirmed transition opens research without expiring evidence.
             counts["historical_bundle_reuse" if appid in private
                    else "historical_ordinary_reuse"] += 1
             continue
-        previous = bool(records or old_exists or row.get("reason") == "refresh_required"
+        previous = bool(changed or records or old_exists or row.get("reason") == "refresh_required"
                         or by_id[appid].get("state") in {"stale", "invalid", "invalid_future"})
         dates = [r[0] for r in dated]
         if old_date is not None and old_date <= now:
@@ -228,6 +253,9 @@ def build_projection(root, *, now=None):
             "work_count": len(rows), "counts": dict(sorted(counts.items())),
             "external_eligibility_sha256": hashlib.sha256(
                 json.dumps(external_excluded, separators=(",", ":")).encode("utf-8")).hexdigest(),
+            **({"review_category_evidence": category_evidence} if category_evidence else {}),
+            **({"review_category_pending_appids": sorted(category_pending, key=int)}
+               if category_pending else {}),
             "ordered_items": rows}
 
 
@@ -246,7 +274,7 @@ def main():
     projection = build_projection(ROOT)
     atomic_write_json(ROOT / OUTPUT, projection)
     atomic_write_json(ROOT / GUARD, eligibility_guard(projection))
-    print(json.dumps({k: v for k, v in projection.items() if k != "ordered_items"},
+    print(json.dumps({k: v for k, v in projection.items() if k not in {"ordered_items", "review_category_evidence"}},
                      ensure_ascii=False, sort_keys=True))
 
 
