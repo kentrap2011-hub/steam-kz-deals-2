@@ -2,7 +2,7 @@
   "schema_version": 1,
   "contract": "DIRECTOR-FORWARD-TASK-REGISTRY-V1",
   "source_board": "DIRECTOR_TASK_BOARD.md",
-  "last_curated_on": "2026-12-13",
+  "last_curated_on": "2026-12-14",
   "maintenance": "Director and task tooling must update this canonical forward registry together with the Board's forward sections. Publication validates current Board forward references and the Deep dependency map; historical accepted sections are not current state. Every changed item must receive its actual updated_at_utc timestamp (ISO UTC).",
   "items": [
     {
@@ -4804,19 +4804,19 @@
       "id": "nightly-collector-reliable-trigger-alternatives-recon-01",
       "title": "Надёжный запуск суточного сборщика скидок: альтернативы",
       "goal": "Найти практический надёжный механизм своевременного автоматического запуска существующего сборщика без повторной диагностики и без внедрения.",
-      "status": "active",
+      "status": "complete",
       "effort": "средняя",
       "effort_reason": "Сравнение доступных механизмов запуска, гарантий, стоимости и безопасных границ интеграции.",
       "urgency": "высокая",
       "urgency_reason": "Многочасовые задержки штатного расписания нарушают актуальность скидок.",
       "task_file": "WORKER_TASK_NIGHTLY_COLLECTOR_RELIABLE_TRIGGER_ALTERNATIVES_RECON_01.md",
-      "worker_slot": "ЧАТ 2",
+      "worker_slot": null,
       "order": null,
       "depends_on": [],
       "blocker": "",
-      "updated_on": "2026-12-12",
-      "updated_at_utc": "2026-12-12T22:29:06.191Z",
-      "recent_completion": false
+      "updated_on": "2026-12-14",
+      "updated_at_utc": "2026-12-14T03:48:42.492Z",
+      "recent_completion": true
     },
     {
       "id": "deep-lite-sale-holds-growth-44-recon-20261213-01",
@@ -4854,6 +4854,26 @@
       "blocker": "",
       "updated_on": "2026-12-13",
       "updated_at_utc": "2026-12-13T16:24:39.424Z",
+      "recent_completion": false
+    },
+    {
+      "id": "nightly-collector-github-only-reliability-recon-01",
+      "title": "Надёжный ночной сбор скидок исключительно средствами GitHub",
+      "goal": "Найти минимальное надёжное решение пропусков и задержек запуска внутри GitHub с защитой от повторного сбора, без внешнего посредника.",
+      "status": "active",
+      "effort": "средняя",
+      "effort_reason": "Адресное исследование штатных триггеров GitHub, текущих событий, допуска одного цикла и реальных ограничений доставки.",
+      "urgency": "высокая",
+      "urgency_reason": "Ночной запуск повторно отсутствует, сайт перестаёт показывать скидки после устаревания коммерческих данных.",
+      "task_file": "WORKER_TASK_NIGHTLY_COLLECTOR_GITHUB_ONLY_RELIABILITY_RECON_01.md",
+      "worker_slot": "ЧАТ 2",
+      "order": null,
+      "depends_on": [
+        "nightly-collector-reliable-trigger-alternatives-recon-01"
+      ],
+      "blocker": "",
+      "updated_on": "2026-12-14",
+      "updated_at_utc": "2026-12-14T03:48:42.492Z",
       "recent_completion": false
     }
   ]
