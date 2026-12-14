@@ -87,6 +87,10 @@ class _GitReadSession:
         self.process = None
         self.broken = False
         self.manifests = OrderedDict()
+        # Bounded exact Git blob inputs for this projection only. Never cache
+        # working files, decoded mutable records, or eligibility decisions.
+        self.blobs = OrderedDict()
+        self.blob_bytes = 0
         self.manifest_objects = OrderedDict()
         # Private read-only decoded manifest inputs, not acceptance results.
         self.decoded_manifests = OrderedDict()
@@ -102,6 +106,9 @@ class _GitReadSession:
         if str(path) == str(MANIFEST) and key in self.manifests:
             self.manifests.move_to_end(key)
             return self.manifests[key]
+        if key in self.blobs:
+            self.blobs.move_to_end(key)
+            return self.blobs[key]
         if self.process is None:
             self.process = subprocess.Popen(
                 ["git", "-C", str(self.root), "cat-file", "--batch-command"],
@@ -160,6 +167,13 @@ class _GitReadSession:
             self.manifests[key] = raw
             if len(self.manifests) > 16:
                 self.manifests.popitem(last=False)
+        elif size <= 8 * 1024 * 1024:
+            # LRU memory and entry bounds also cover large historical states.
+            self.blobs[key] = raw
+            self.blob_bytes += size
+            while self.blob_bytes > 32 * 1024 * 1024 or len(self.blobs) > 4096:
+                _, discarded = self.blobs.popitem(last=False)
+                self.blob_bytes -= len(discarded)
         return raw
 
     def close(self, *, check):
@@ -254,9 +268,10 @@ def _is_ancestor(root, older, newer):
 
 def _git_bytes(root, commit, path):
     # Exact SHA/path queries have the same object authority as git show.
-    # Keep unusual ref expressions or path encodings on the original route.
+    # A full SHA followed by ^ names its immutable first parent as well.
+    # Keep other ref expressions or path encodings on the original route.
     session = (_read_session(root)
-               if (commit == "HEAD" or re.fullmatch(r"[a-f0-9]{40}", str(commit)))
+               if (commit == "HEAD" or re.fullmatch(r"[a-f0-9]{40}\^?", str(commit)))
                and not any(c in str(path) for c in ("\r", "\n", "\0"))
                else None)
     if session is not None:
