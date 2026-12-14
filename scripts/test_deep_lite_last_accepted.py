@@ -1457,6 +1457,28 @@ class SaleEpisode(unittest.TestCase):
                 holds=holds, sale_projection=(ctx, {}))
             self.assertEqual(matches[b["items"][0]["work_id"]][0], prior)
             self.assertNotIn("sale_episode_binding", matches[b["items"][0]["work_id"]][1])
+            # Private selection cannot create an App sale binding, but it
+            # must not erase the already proved ordinary observation from
+            # the canonical manifest. Nor may a temporary scope exit.
+            committed = {prior["item_id"]: binding}
+            with patch.object(history, "_previous_episode_bindings", return_value=committed), \
+                 patch.object(history, "sale_episode_context", return_value=ctx), \
+                 patch.object(deep_lite, "_current_v3_backfill", return_value=[]), \
+                 patch.object(deep_lite, "_baseline_anchors", return_value=self.anchors()):
+                private_manifest = deep_lite.build_work(b, saved, ctx[2])
+                self.assertEqual(private_manifest["items"], [])
+                self.assertEqual(private_manifest["sale_episode_bindings"], committed)
+                absent_manifest = deep_lite.build_work({**b, "items": []}, saved, ctx[2])
+                self.assertEqual(absent_manifest["items"], [])
+                self.assertEqual(absent_manifest["sale_episode_bindings"], committed)
+                private.return_value = set()
+                ordinary_manifest = deep_lite.build_work(b, saved, ctx[2])
+                self.assertEqual(len(ordinary_manifest["items"]), 1)
+                self.assertEqual(ordinary_manifest["sale_episode_bindings"], committed)
+                committed[prior["item_id"]] = {**binding, "accepted_profile_semantic_sha256": "0"*64}
+                self.assertEqual(history.carried_episode_bindings(saved, ctx[2]), {})
+                committed[prior["item_id"]] = {**binding, "current_observed_at_utc": "2030-01-01T00:00:00+00:00"}
+                self.assertEqual(history.carried_episode_bindings(saved, ctx[2]), {})
             self.assertEqual(saved, before)
 
     def test_return_to_profile_on_new_sale_uses_distinct_immutable_id(self):
