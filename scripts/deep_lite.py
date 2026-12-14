@@ -371,21 +371,22 @@ def _current_v3_backfill(source, known_work_ids, at, *, publication_work_ids=Non
         semantic_input = progressive_pass2._semantic_input(queue_row)
         title = semantic_input.get("title")
         item = None
-        candidates = [dossier_record]
-        # An independently accepted old format is not a fallback to an older
-        # V3 snapshot: the existing latest-V3 fail-closed rule remains intact.
-        legacy_path = legacy_store / f"App_{appid}.json"
-        try:
-            if legacy_path.is_file() and not legacy_path.is_symlink():
-                raw = legacy_path.read_bytes()
-                legacy_record = {"path": legacy_path.relative_to(ROOT).as_posix(),
-                                 "content_sha256": hashlib.sha256(raw).hexdigest(),
-                                 "doc": json.loads(raw.decode("utf-8"))}
-                if legacy_record != dossier_record:
-                    candidates.append(legacy_record)
-        except (ValueError, TypeError, OSError):
-            pass
-        for record in candidates:
+        # Lazily read the independent OLD/Lean fallback only when the
+        # selected candidate fails. Never select an older V3 snapshot.
+        def candidates():
+            yield dossier_record
+            legacy_path = legacy_store / f"App_{appid}.json"
+            try:
+                if legacy_path.is_file() and not legacy_path.is_symlink():
+                    raw = legacy_path.read_bytes()
+                    legacy_record = {"path": legacy_path.relative_to(ROOT).as_posix(),
+                                     "content_sha256": hashlib.sha256(raw).hexdigest(),
+                                     "doc": json.loads(raw.decode("utf-8"))}
+                    if legacy_record != dossier_record:
+                        yield legacy_record
+            except (ValueError, TypeError, OSError):
+                pass
+        for record in candidates():
             if not isinstance(record, dict) or not isinstance(record.get("doc"), dict):
                 continue
             try:
@@ -497,6 +498,12 @@ def _legacy_accepted_matches(source, items, current_state, at, cfg, *, holds=Non
         if (item.get("profile_pin_sha256") != profile.get("pin_sha256")
                 or item.get("profile_semantic_sha256") != semantic):
             continue
+        # Aged evidence needs the historical result's original receipt and
+        # assignment proof in _accepted_matches, not just an exact current ID.
+        # Backfill already established this expiry; do not re-read it solely
+        # to fail the strict legacy clock. Fresh primary inputs still validate.
+        if item.get("historical_dossier_evidence") is True:
+            continue
         key = item_id(item)
         entry = entries.get(key)
         lite_item = _lite_item(item)
@@ -528,7 +535,7 @@ def _legacy_accepted_matches(source, items, current_state, at, cfg, *, holds=Non
                     history = current_reuse_context()
                     history_loaded = True
                 try:
-                    current_work_dossier(item, at, cfg)
+                    exact_dossier(item, at=at)
                 except (ValueError, KeyError, TypeError, OSError):
                     continue
                 # A freshly validated in-flight receipt is not yet in committed
@@ -585,7 +592,7 @@ def _legacy_accepted_matches(source, items, current_state, at, cfg, *, holds=Non
         if repin and (not reuse_enabled or entry["fit_status"] == "insufficient"):
             continue
         try:
-            current_work_dossier(item, at, cfg)
+            exact_dossier(item, at=at)
         except (ValueError, KeyError, TypeError, OSError):
             continue
         if repin:
@@ -700,7 +707,10 @@ def _accepted_matches(source, items, current_state, at, cfg, *, holds=None, veri
             if (_valid_shape(exact["item_id"], prior)
                     and all(prior.get(k) == exact.get(k) for k in IDENTITY_FIELDS)):
                 try:
-                    current_work_dossier(item, at, cfg)
+                    # Exact salted identity by itself is not proof of an
+                    # expired original authorization. Historical matching below
+                    # replays the original receipt instead.
+                    exact_dossier(item, at=at)
                 except (ValueError, KeyError, TypeError, OSError):
                     pass
                 else:
@@ -783,7 +793,7 @@ def _accepted_matches(source, items, current_state, at, cfg, *, holds=None, veri
                             and existing.get("title") == replacement["title"]
                             and all(existing.get(k) == replacement.get(k) for k in IDENTITY_FIELDS)):
                         try:
-                            current_work_dossier(item, at, cfg)
+                            exact_dossier(item, at=at)
                         except (ValueError, KeyError, TypeError, OSError):
                             pass
                         else:
@@ -797,10 +807,20 @@ def _accepted_matches(source, items, current_state, at, cfg, *, holds=None, veri
                 continue
             binding = bind_current_episode(prior, inputs, relation, exact_profile=not changed,
                                            **({"ordinary_baseline": True} if ordinary_baseline else {}))
-        try:
-            current_work_dossier(item, at, cfg)
-        except (ValueError, KeyError, TypeError, OSError):
-            continue
+        # The legacy match in this very invocation already checked the
+        # exact current Dossier bytes, binding, identity and strict clock.
+        # Reuse only that completed current-input check; never reuse an
+        # original receipt/assessment proof or cache mutable eligibility.
+        prior_input = old_match[1] if old_match else None
+        same_verified_input = (prior_input is not None
+            and all(prior_input.get(k) == item.get(k) for k in (
+                "appid", "dossier_path", "dossier_content_sha256",
+                "dossier_compatibility_binding", "semantic_input")))
+        if not same_verified_input:
+            try:
+                current_work_dossier(item, at, cfg)
+            except (ValueError, KeyError, TypeError, OSError):
+                continue
         proof = {**proof, "contract": "DEEP-LITE-REFRESH-POLICY-V1",
                  "assessment_profile_status": ("retained_bundle_history" if is_private
                                                else "retained_ordinary_history"),
