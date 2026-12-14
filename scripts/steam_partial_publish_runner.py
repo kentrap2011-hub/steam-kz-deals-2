@@ -696,6 +696,39 @@ def search_surface_review_pair(item, maximum_rating_threshold):
     }
 
 
+def native_storebrowse_category(store_item, observed_at):
+    """Preserve Steam's enum, never derive a category from a rounded percent.
+
+    Existing StoreBrowse request has no date/review filters and requests
+    summary_filtered separately from summary_language_specific. Require an
+    explicitly successful typed App response, not the representative of a Sub.
+    Missing/ambiguous scores (including absent default enum) remain unknown.
+    """
+    if not isinstance(store_item, dict):
+        return None
+    aid = store_item.get('appid')
+    if (type(aid) is not int or aid <= 0 or store_item.get('id') != aid
+            or type(store_item.get('item_type')) is not int
+            or store_item['item_type'] != 0 or store_item.get('success') != 1):
+        return None
+    reviews = store_item.get('reviews')
+    summary = reviews.get('summary_filtered') if isinstance(reviews, dict) else None
+    if not isinstance(summary, dict):
+        return None
+    score, count = summary.get('review_score'), summary.get('review_count')
+    if (type(score) is not int or not 0 <= score <= 9
+            or type(count) is not int or count < 0
+            or (score == 0) != (count == 0)):
+        return None
+    label = summary.get('review_score_label')
+    if label is not None and (not isinstance(label, str) or not label.strip()):
+        return None
+    return {'appid': str(aid), 'source': 'storebrowse_summary_filtered',
+            'review_score': score, 'review_count': count,
+            'observed_at_utc': observed_at.isoformat(),
+            **({'review_score_label': label} if label is not None else {})}
+
+
 def storebrowse_review_pair(store_item):
     reviews = (store_item or {}).get('reviews') or {}
     global_summary = reviews.get('summary_filtered') or {}
@@ -837,10 +870,20 @@ def fetch_storebrowse_review_fallback(appids, reporter=None):
             )
         else:
             stats['successful_batches'] += 1
+            observed_at = datetime.now(timezone.utc)
+            observations = {}
+            conflicts = set()
             for store_item in returned:
                 appid = str(store_item.get('appid') or store_item.get('id') or '')
                 if appid in batch:
                     results[appid] = storebrowse_review_pair(store_item)
+                    observation = native_storebrowse_category(store_item, observed_at)
+                    if appid in observations and observations[appid] != observation:
+                        conflicts.add(appid)
+                    observations[appid] = observation
+            for appid, observation in observations.items():
+                if appid not in conflicts and observation is not None:
+                    results[appid]['native_review_observation'] = observation
 
         if reporter is not None:
             reporter.update(
@@ -1858,6 +1901,17 @@ def run():
         'review_policy_regression_guard': True,
         'review_threshold_profile': core['REVIEW_THRESHOLD_PROFILE'],
         'review_thresholds': dict(core['REVIEW_THRESHOLDS']),
+        # Existing atomic shortlist index, not a new cache or query. Only
+        # exact currently selected standalone App rows with direct observation.
+        # Search, AppReviews, and carried previous rows cannot manufacture it.
+        'native_review_observations': {
+            str(item['appid']): observation
+            for item in selected
+            if str(item.get('key')) == 'App_' + str(item.get('appid'))
+            and item['key'] not in preserved_key_set
+            and (observation := (review_cache.get(str(item['appid'])) or {}).get(
+                'native_review_observation')) is not None
+        },
         'review_fields': {
             'global': ['global_review_positive', 'global_review_count'],
             'russian': ['russian_review_positive', 'russian_review_count'],
