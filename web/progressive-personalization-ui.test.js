@@ -305,6 +305,12 @@ const partial=dossierFor({state:'partial',total:10,today:1,fresh:2,refresh:3,mis
 assert.deepStrictEqual(partial.totals.map(t=>t.value),[3,7]);
 assert.strictEqual(partial.rows.reduce((sum,row)=>sum+row.percent,0),70);
 assert(partial.note.includes('3'));
+const categoryPending=dossierFor({state:'available',total:100,today:10,fresh:20,
+  historical_bundle_reuse:5,historical_ordinary_reuse:5,refresh:20,missing:40,unconfirmed:0,
+  ready:40,remaining:60,review_category_pending:12,usable_dossier_count:52});
+assert.deepStrictEqual(categoryPending.totals.map(t=>t.value),[40,60,52]);
+assert.deepStrictEqual(categoryPending.rows.map(r=>r.value),[10,20,5,5,20,40]);
+assert(Math.abs(categoryPending.rows.reduce((sum,row)=>sum+row.percent,0)-100)<1e-8);
 const empty=dossierFor({state:'available',total:0,today:0,fresh:0,refresh:0,missing:0,unconfirmed:0,ready:0,remaining:0});
 assert.strictEqual(empty.denominator,0);
 assert.deepStrictEqual(empty.totals.map(t=>t.percent),[0,0]);

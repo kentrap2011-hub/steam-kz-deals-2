@@ -296,19 +296,25 @@ async function browserRun(mode,w,h,port){
           summaryRects:[...e.querySelectorAll('.dossier-progress-summary>div')].map(x=>{const r=x.getBoundingClientRect();return {top:r.top,left:r.left,right:r.right}}),
           overflow:[...e.querySelectorAll('.dossier-progress-row,.dossier-progress-summary>div')].some(x=>x.scrollWidth>x.clientWidth+1)
         }})()`);
-        const p=dossierExpected,keys=['today','fresh','refresh','missing'];
+        const p=dossierExpected,keys=['today','fresh',
+          ...(p.historical_bundle_reuse?['historical_bundle_reuse']:[]),
+          ...(p.historical_ordinary_reuse?['historical_ordinary_reuse']:[]),'refresh','missing'];
         const number=n=>n.toLocaleString('ru-RU');
         const percent=n=>(p.total?n/p.total*100:0).toLocaleString('ru-RU',{minimumFractionDigits:1,maximumFractionDigits:1})+'%';
         assert.equal(d.total,number(p.total));
         assert.deepEqual(d.rows,keys.map(k=>[k,number(p[k])]));
-        assert.deepEqual(d.totals,[['Фактически готово',number(p.ready),percent(p.ready)],['Осталось исследовать',number(p.remaining),percent(p.remaining)]]);
-        const colors={today:'rgb(54, 132, 87)',fresh:'rgb(146, 203, 160)',refresh:'rgb(194, 170, 103)',missing:'rgb(114, 123, 137)'};
+        assert.deepEqual(d.totals,[[p.review_category_pending?'Не требуется новый разбор':'Фактически готово',number(p.ready),percent(p.ready)],
+          ['Осталось исследовать',number(p.remaining),percent(p.remaining)],
+          ...(p.review_category_pending?[['Досье доступны, включая ожидающие обновления',number(p.usable_dossier_count),percent(p.usable_dossier_count)]]:[])]);
+        const colors={today:'rgb(54, 132, 87)',fresh:'rgb(146, 203, 160)',
+          historical_bundle_reuse:'rgb(91, 156, 155)',historical_ordinary_reuse:'rgb(120, 170, 191)',
+          refresh:'rgb(194, 170, 103)',missing:'rgb(114, 123, 137)'};
         const positive=keys.filter(k=>p[k]>0);
         assert(d.barWidth>0);
         assert.deepEqual(d.segments.map(x=>x.key),positive.map(k=>'dossier-tone-'+k));
         d.segments.forEach((x,i)=>{const k=positive[i];assert.equal(x.color,colors[k]);assert(Math.abs(x.width-d.barWidth*p[k]/p.total)<=1,'Dossier segment proportion '+k)});
         assert(!d.overflow,'Dossier block overflow');
-        assert.equal(d.summaryRects.length,2);
+        assert.equal(d.summaryRects.length,p.review_category_pending?3:2);
         assert(Math.abs(d.summaryRects[0].top-d.summaryRects[1].top)<=1&&d.summaryRects[0].right<=d.summaryRects[1].left,'Dossier totals must stay side by side');
         console.log('DOSSIER_ACTUAL_QUEUE_PROGRESS_OK',w,p.total,p.ready,p.remaining);
       }else if(dossierExpected&&dossierExpected.state==='unavailable'){
@@ -342,6 +348,15 @@ async function browserRun(mode,w,h,port){
     const fixtureDossier=await evaluate("document.querySelector('.statistics-stage-dossier').outerHTML");
     await screenshot('statistics-lite-fixture');
     if(mode==='after'){
+      await setStats({...liteFixture,dossier_v3_queue_progress:{state:'available',total:100,today:10,fresh:20,
+        historical_bundle_reuse:5,historical_ordinary_reuse:5,refresh:20,missing:40,unconfirmed:0,
+        ready:40,remaining:60,review_category_pending:12,usable_dossier_count:52}});
+      const category=await evaluate("(()=>{const e=document.querySelector('.statistics-stage-dossier');return {rows:Object.fromEntries([...e.querySelectorAll('[data-stat-field]')].map(x=>[x.dataset.statField,x.querySelector('b').innerText])),totals:[...e.querySelectorAll('.dossier-progress-summary>div b')].map(x=>x.innerText),overflow:[...e.querySelectorAll('.dossier-progress-row,.dossier-progress-summary>div')].some(x=>x.scrollWidth>x.clientWidth+1)}})()");
+      assert.deepEqual(category.totals,['40','60','52']);
+      assert.equal(category.rows.historical_bundle_reuse,'5');assert.equal(category.rows.historical_ordinary_reuse,'5');
+      assert(!category.overflow,'Category-pending Dossier layout overflow');
+      await screenshot('statistics-category-pending');
+      await setStats(liteFixture);
       const readLite=()=>evaluate(`(()=>{const e=document.querySelector('.statistics-stage-deep_lite'),bar=e.querySelector('.dossier-progress-bar'),br=bar.getBoundingClientRect();
         const cards=[...e.querySelectorAll('.dossier-progress-summary>div')];
         return {total:e.querySelector('.dossier-progress-total b').innerText,

@@ -391,7 +391,7 @@ def resolve_dossier_scope_identities(queue_rows, contract):
     }
 
 
-def build_daily_work_manifest_web(queue_rows, contract, store_dir, *, now=None, ttl_days=None, source_queue_path=None, bundle_members=None):
+def build_daily_work_manifest_web(queue_rows, contract, store_dir, *, now=None, ttl_days=None, source_queue_path=None, bundle_members=None, v3_category_candidates=False):
     """Prepare a fixed daily snapshot while treating legacy/non-V2 cache entries as invalid."""
     from zoneinfo import ZoneInfo
     now = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
@@ -451,6 +451,13 @@ def build_daily_work_manifest_web(queue_rows, contract, store_dir, *, now=None, 
                 "key": row["key"], "appid": appid, "title": row["title"],
                 "dossier_path": item["dossier_path"], "reason": reason,
             })
+        # V3's existing manual projection is the final eligibility authority.
+        # A fresh ordinary legacy result must remain in the fixed *candidate*
+        # scope so an independently observed category change can open work
+        # without waiting for its old TTL. This is not a new research assignment.
+        if v3_category_candidates and state == "fresh" and appid not in bundle_only:
+            required.append({"key": row["key"], "appid": appid, "title": row["title"],
+                             "dossier_path": item["dossier_path"], "reason": "refresh_required"})
         items.append(item)
 
     prepared_date = now.astimezone(ZoneInfo("Europe/Samara")).date().isoformat()

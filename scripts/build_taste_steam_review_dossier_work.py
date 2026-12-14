@@ -180,6 +180,7 @@ def build_or_preserve_daily_work(
     ttl_days=None,
     now=None,
     include_current_bundle_members=False,
+    v3_category_candidates=False,
 ):
     """Preserve only a same-day snapshot whose identity and evidence/group binding are still compatible."""
     now = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
@@ -229,6 +230,7 @@ def build_or_preserve_daily_work(
         ttl_days=ttl_days,
         source_queue_path=queue_path,
         bundle_members=bundle_members,
+        v3_category_candidates=v3_category_candidates,
     )
     if family_graph_path is not None:
         family_graph = json.loads(Path(family_graph_path).read_text(encoding="utf-8"))
@@ -432,6 +434,7 @@ def main():
                           "scope_count": candidate["eligible_scope_count"] if candidate else None,
                           "bundle_only_count": len(candidate["bundle_only_analysis_appids"]) if candidate else None}))
         return
+    from dossier_v3_canonical import enabled as v3_enabled
     manifest, transition = build_or_preserve_daily_work(
         contract=contract,
         queue_path=args.queue,
@@ -440,6 +443,7 @@ def main():
         output_path=args.output,
         ttl_days=args.ttl_days,
         include_current_bundle_members=True,
+        v3_category_candidates=v3_enabled("writer"),
     )
     stale_cleanup = apply_snapshot_rollover_inbox_cleanup(manifest, transition, contract)
     atomic_write_json(args.output, manifest)

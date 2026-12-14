@@ -550,9 +550,9 @@
       showLastWrite:status.dossier_v3_observability==='available',
       dossierProgress:true,
       totals:valid?[
-        {label:'Не требуется новый разбор',value:p.ready,percent:p.total?p.ready/p.total*100:0},
-        ...(p.review_category_pending?[{label:'Досье доступны, включая ожидающие обновления',value:p.usable_dossier_count,percent:p.total?p.usable_dossier_count/p.total*100:0}]:[]),
+        {label:p.review_category_pending?'Не требуется новый разбор':'Фактически готово',value:p.ready,percent:p.total?p.ready/p.total*100:0},
         {label:'Осталось исследовать',value:p.remaining,percent:p.total?p.remaining/p.total*100:0},
+        ...(p.review_category_pending?[{label:'Досье доступны, включая ожидающие обновления',value:p.usable_dossier_count,percent:p.total?p.usable_dossier_count/p.total*100:0}]:[]),
       ]:[],
       note:!valid?'Актуальная подтверждённая статистика ещё не опубликована.':
         p.unconfirmed?'Ожидают подтверждения или проверки: '+p.unconfirmed+'. В готовые не включены.':

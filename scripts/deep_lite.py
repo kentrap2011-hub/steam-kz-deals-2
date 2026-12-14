@@ -623,6 +623,30 @@ def private_scope_appids(source, items, now):
     return private
 
 
+def current_work_dossier(item, at, cfg):
+    """New current exact-game work may reuse genuine aged evidence.
+    Only the original expiry gate changes; the full identity/receipt/binding
+    checks still execute. Old issued work continues through its own validator.
+    """
+    from deep_lite_last_accepted import exact_game_item
+    historical = (refresh_policy_enabled(cfg)
+                  and exact_game_item(_lite_item(item))
+                  and item.get("historical_dossier_evidence") is True)
+    if historical:
+        exact_dossier(item, at=at, historical=True)
+        return True
+    try:
+        exact_dossier(item, at=at)
+        return False
+    except ValueError as exc:
+        if (str(exc) != "Dossier expired at acceptance boundary"
+                or not refresh_policy_enabled(cfg)
+                or not exact_game_item(_lite_item(item))):
+            raise
+    exact_dossier(item, at=at, historical=True)
+    return True
+
+
 def repeat_required(*, private, profile_changed, relation):
     """A positive boundary is required; unknown is not a new episode."""
     return not private and profile_changed and relation == "new"
@@ -774,10 +798,7 @@ def _accepted_matches(source, items, current_state, at, cfg, *, holds=None, veri
             binding = bind_current_episode(prior, inputs, relation, exact_profile=not changed,
                                            **({"ordinary_baseline": True} if ordinary_baseline else {}))
         try:
-            if item.get("historical_dossier_evidence"):
-                exact_dossier(item, at=at, historical=True)
-            else:
-                exact_dossier(item, at=at)
+            current_work_dossier(item, at, cfg)
         except (ValueError, KeyError, TypeError, OSError):
             continue
         proof = {**proof, "contract": "DEEP-LITE-REFRESH-POLICY-V1",
@@ -863,17 +884,7 @@ def build_work(source=None, current_state=None, at=None, *, verified_inflight=No
                             "reason": "immutable_existing_result_not_current_compatible"})
             continue
         try:
-            historical = (refresh_policy_enabled(cfg) and src.get("historical_dossier_evidence") is True)
-            if historical:
-                # The backfill already checked this exact App, original clock
-                # and immutable receipt. Never extend historical scope to a
-                # package/DLC representative or unrelated semantic identity.
-                from deep_lite_last_accepted import exact_game_item
-                historical = exact_game_item(_lite_item(src))
-            if historical:
-                exact_dossier(src, at=at, historical=True)
-            else:
-                exact_dossier(src, at=at)
+            historical = current_work_dossier(src, at, cfg)
         except (ValueError, KeyError, TypeError, OSError) as exc:
             blocked.append({"appid": src.get("appid"), "reason": str(exc)})
             continue
