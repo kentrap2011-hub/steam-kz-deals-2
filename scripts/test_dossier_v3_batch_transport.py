@@ -119,6 +119,54 @@ class GitFixture(unittest.TestCase):
                         self.git("rev-parse","HEAD"),self.snap),{"1","2","3"})
         self.assertTrue(self.stage()["already_terminal"])
 
+    def test_original_ready_survives_projection_removal_and_canonical_writer(self):
+        # Rebuild the fixture with a real Ready commit between the START
+        # projection and the authenticated batch publication.
+        raw = (self.root / self.path).read_bytes()
+        self.git("reset", "--hard", self.pin)
+        # The fixture's original manifest is fixed. Use its actual original
+        # clock and a publication timestamp inside that original interval.
+        self.when = datetime(2026, 12, 14, 23, 59, tzinfo=timezone.utc)
+        self.put(batch.READY, {"schema":"DOSSIER-V3-RESUME-READY-V1",
+             "owner":"github_control_plane","mode":"explicit_owner_test_only",
+             "status":"ready","pin":self.pin,"snapshot":self.snap,
+             "source_manifest_blob_sha":self.git("rev-parse","HEAD:"+str(canonical.MANIFEST)),
+             "generated_at_utc":"2026-12-03T01:00:00Z",
+             "eligible_count":3,"assignment_count":3,"ordered_items":self.manifest["items"]})
+        self.git("add","--",str(batch.READY))
+        self.git("commit","--date=2026-12-03T01:00:00Z","-m","original Ready")
+        parent=self.git("rev-parse","HEAD")
+        p=self.root/self.path;p.parent.mkdir(parents=True,exist_ok=True);p.write_bytes(raw)
+        self.git("add","--",self.path);self.git("commit","-m","batch")
+        self.origin=self.git("rev-parse","HEAD")
+        proj=json.loads((self.root/batch.PROJECTION).read_text())
+        proj["ordered_items"]=[self.manifest["items"][2]]
+        proj["work_count"]=1
+        self.put(batch.PROJECTION,proj)
+        self.git("add","--",str(batch.PROJECTION));self.git("commit","-m","new projection")
+        # Commit timestamps of the fixture must not depend on runner clock.
+        # Set the publication cutoff after both original Ready commit and
+        # generation, as the real authenticated batch event would provide.
+        self.when = max(self.when, canonical._valid_time(self.git("show","-s","--format=%cI",parent)))
+        with patch.object(batch,"authorized",return_value=True), \
+             patch.object(batch,"event_path",return_value=(self.path,self.origin,parent,self.when)), \
+             patch.object(batch,"issue_ids",return_value=(set(),set())):
+            plan=batch.stage(self.root)
+        self.assertEqual([x["state"] for x in plan["rows"]],["staged","rejected_validation","staged"])
+        with patch.object(canonical,"require",return_value={}):
+            result=canonical.ingest_pending(self.root)
+        self.assertEqual(len(result["accepted"]),2)
+        self.assertFalse(result["rejected"])
+
+    def test_unissued_removed_row_is_not_replayed(self):
+        proj=json.loads((self.root/batch.PROJECTION).read_text())
+        proj["ordered_items"]=[self.manifest["items"][2]]
+        proj["work_count"]=1
+        self.put(batch.PROJECTION,proj)
+        self.git("add","--",str(batch.PROJECTION));self.git("commit","-m","new projection")
+        plan=self.stage()
+        self.assertEqual([x["state"] for x in plan["rows"]],["excluded_current_scope","rejected_validation","staged"])
+
     def test_immutable_origin_and_pending_guard(self):
         self.assertEqual(batch.immutable_origin(self.root,self.origin,self.path),(self.origin,self.pin))
         with self.assertRaisesRegex(ValueError,"Earlier batch"):
