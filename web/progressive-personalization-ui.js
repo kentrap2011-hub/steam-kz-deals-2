@@ -527,13 +527,15 @@
     const valid=p&&['available','partial'].includes(p.state)&&
       keys.every(k=>Number.isSafeInteger(p[k])&&p[k]>=0)&&
       (p.historical_bundle_reuse===undefined||(Number.isSafeInteger(p.historical_bundle_reuse)&&p.historical_bundle_reuse>=0))&&
-      p.today+p.fresh+(p.historical_bundle_reuse??0)===p.ready&&p.ready+p.remaining===p.total&&
+      (p.historical_ordinary_reuse===undefined||(Number.isSafeInteger(p.historical_ordinary_reuse)&&p.historical_ordinary_reuse>=0))&&
+      p.today+p.fresh+(p.historical_bundle_reuse??0)+(p.historical_ordinary_reuse??0)===p.ready&&p.ready+p.remaining===p.total&&
       p.refresh+p.missing+p.unconfirmed===p.remaining&&
       (p.state==='partial')===(p.unconfirmed>0);
     const rows=[
       ['Исследованы сегодня','today'],
       ['Актуальные досье прошлых дней','fresh'],
       ...(p?.historical_bundle_reuse?[['Сохранённые досье игр из наборов','historical_bundle_reuse']]:[]),
+      ...(p?.historical_ordinary_reuse?[['Сохранённые досье обычных игр','historical_ordinary_reuse']]:[]),
       ['Требуют актуализации','refresh'],
       ['Требуют первого исследования','missing'],
     ].map(([label,key])=>({label,key,value:valid?p[key]:null,
