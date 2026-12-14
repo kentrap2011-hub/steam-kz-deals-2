@@ -1,18 +1,20 @@
 {
   "schema": "DOSSIER-V3-MANUAL-WORK-V1",
   "owner": "github_control_plane",
+  "refresh_policy": "DOSSIER-NATIVE-REVIEW-CATEGORY-V1",
   "source_manifest_blob_sha": "74bc972e71f708e83702fb122c7d83a4cb32184e",
   "snapshot_id": "a4094df38c1077b1acc763db477eeced77ea5950a2661a90254d0820cf60868a",
   "status": "work_required",
   "source_required_count": 1106,
-  "work_count": 222,
+  "work_count": 207,
   "counts": {
     "fresh_v3": 878,
     "historical_bundle_reuse": 6,
+    "historical_ordinary_reuse": 15,
     "missing_dossier": 205,
-    "refresh_required": 17
+    "refresh_required": 2
   },
-  "external_eligibility_sha256": "14cabf917a801a9872d400fbaefd4ffe1126afcd5a8a2a8e46732349d94e7e96",
+  "external_eligibility_sha256": "134a09914db914dfe389f045c13df38408ed26390ac778683af29cc284200281",
   "ordered_items": [
     {
       "appid": "681280",
@@ -1089,36 +1091,6 @@
       "last_researched_at_utc": "2026-09-16T13:33:00+00:00"
     },
     {
-      "appid": "1149620",
-      "title": "Gas Station Simulator",
-      "reason": "refresh_required",
-      "last_researched_at_utc": "2026-09-27T12:47:47+00:00"
-    },
-    {
-      "appid": "1227890",
-      "title": "Summer Memories",
-      "reason": "refresh_required",
-      "last_researched_at_utc": "2026-09-27T16:54:32+00:00"
-    },
-    {
-      "appid": "1282100",
-      "title": "REMNANT II®",
-      "reason": "refresh_required",
-      "last_researched_at_utc": "2026-10-04T17:15:48+00:00"
-    },
-    {
-      "appid": "1435790",
-      "title": "Escape Simulator",
-      "reason": "refresh_required",
-      "last_researched_at_utc": "2026-10-05T12:00:58+00:00"
-    },
-    {
-      "appid": "361420",
-      "title": "ASTRONEER",
-      "reason": "refresh_required",
-      "last_researched_at_utc": "2026-10-11T17:29:19.741000+00:00"
-    },
-    {
       "appid": "1615290",
       "title": "Ravenous Devils",
       "reason": "missing_dossier",
@@ -1285,66 +1257,6 @@
       "title": "Spyro™ Reignited Trilogy",
       "reason": "missing_dossier",
       "last_researched_at_utc": null
-    },
-    {
-      "appid": "1058450",
-      "title": "MY HERO ONE'S JUSTICE 2",
-      "reason": "refresh_required",
-      "last_researched_at_utc": "2026-09-27T12:31:14+00:00"
-    },
-    {
-      "appid": "1372280",
-      "title": "MELTY BLOOD: TYPE LUMINA",
-      "reason": "refresh_required",
-      "last_researched_at_utc": "2026-09-29T03:35:00+00:00"
-    },
-    {
-      "appid": "1372110",
-      "title": "JoJo's Bizarre Adventure: All-Star Battle R",
-      "reason": "refresh_required",
-      "last_researched_at_utc": "2026-09-29T08:51:30+00:00"
-    },
-    {
-      "appid": "201870",
-      "title": "Assassin's Creed® Revelations",
-      "reason": "refresh_required",
-      "last_researched_at_utc": "2026-09-29T18:45:26+00:00"
-    },
-    {
-      "appid": "15100",
-      "title": "Assassin's Creed™: Director's Cut Edition",
-      "reason": "refresh_required",
-      "last_researched_at_utc": "2026-10-01T15:35:00+00:00"
-    },
-    {
-      "appid": "1378040",
-      "title": "Tear and the Library of Labyrinths",
-      "reason": "refresh_required",
-      "last_researched_at_utc": "2026-10-05T04:59:39+00:00"
-    },
-    {
-      "appid": "1041720",
-      "title": "Kingdoms of Amalur: Re-Reckoning",
-      "reason": "refresh_required",
-      "last_researched_at_utc": "2026-10-08T11:53:25.190000+00:00"
-    },
-    {
-      "appid": "1061090",
-      "title": "Jump King",
-      "reason": "refresh_required",
-      "last_researched_at_utc": "2026-10-08T14:01:42+00:00"
-    },
-    {
-      "appid": "1084160",
-      "title": "Jagged Alliance 3",
-      "reason": "refresh_required",
-      "last_researched_at_utc": "2026-10-08T18:23:54.450000+00:00"
-    },
-    {
-      "appid": "1089090",
-      "title": "ONE PIECE: PIRATE WARRIORS 4",
-      "reason": "refresh_required",
-      "last_researched_at_utc": "2026-10-09T06:34:00+00:00"
     }
   ]
 }
