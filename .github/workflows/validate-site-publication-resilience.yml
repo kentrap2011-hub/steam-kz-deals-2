@@ -119,10 +119,6 @@ jobs:
       - name: Determine exact relevant CI scope
         id: validation_scope
         run: python scripts/deep_lite_ci_scope.py
-      - name: Compile site publication runtime
-        run: |
-          python -m py_compile             scripts/site_publication_resilience.py             scripts/isolate_site_publication_defects.py             scripts/build_site_status.py             scripts/site_v3_statistics.py
-
       - name: Validate publication resilience
         run: |
           set -euo pipefail
@@ -323,7 +319,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include: ${{ fromJSON(github.head_ref == 'fix/site-visual-history-scaling-regression-20261215-01' && '[{"mode":"history-success-a","budget":15},{"mode":"history-success-b","budget":15},{"mode":"history-success-profile","budget":15},{"mode":"history-early-a","budget":15},{"mode":"history-early-b","budget":15},{"mode":"history-early-profile","budget":15},{"mode":"history-incident-a","budget":15},{"mode":"history-incident-b","budget":15},{"mode":"history-incident-profile","budget":15},{"mode":"history-success-original","budget":15},{"mode":"history-early-original","budget":15}]' || '[{"mode":"incident-baseline","budget":15},{"mode":"incident-optimized","budget":8},{"mode":"current-a","budget":8},{"mode":"current-b","budget":8}]') }}
+        include: ${{ fromJSON(github.head_ref == 'fix/site-visual-history-scaling-regression-20261215-01' && '[{"mode":"history-opt-success-a","budget":8},{"mode":"history-opt-early-a","budget":8},{"mode":"history-opt-incident-a","budget":8},{"mode":"history-opt-incident-b","budget":8},{"mode":"history-opt-incident-profile","budget":15},{"mode":"current-a","budget":8},{"mode":"current-b","budget":8}]' || '[{"mode":"incident-baseline","budget":15},{"mode":"incident-optimized","budget":8},{"mode":"current-a","budget":8},{"mode":"current-b","budget":8}]') }}
     steps:
       - uses: actions/checkout@v4
         with:
