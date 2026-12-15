@@ -96,6 +96,12 @@ class _GitReadSession:
         self.decoded_manifests = OrderedDict()
         self.history = OrderedDict()
         self.ancestors = set()
+        # Exact immutable original issuance, not current eligibility or a
+        # receipt acceptance verdict. Every consumer still checks its own
+        # committed row, receipt, current policy, clock and binding.
+        self.original_issuance_proofs = OrderedDict()
+        self.ready_batch_inputs = OrderedDict()
+        self.ready_batch_bytes = 0
 
     def blob(self, commit, path):
         if self.broken:
@@ -544,6 +550,28 @@ def issue_original_issuance(root, *, before, snapshot, appid, title, when):
 
 
 def original_issuance(root, *, candidate_commit, candidate_path, table, snapshot, source_commit):
+    """Reuse only an exact successful immutable issuance proof in one read scope."""
+    session = (_read_session(root)
+               if re.fullmatch(r"[a-f0-9]{40}", str(candidate_commit))
+               and re.fullmatch(r"[a-f0-9]{40}", str(source_commit)) else None)
+    if session is None:
+        return _replay_original_issuance(root, candidate_commit=candidate_commit,
+            candidate_path=candidate_path, table=table, snapshot=snapshot, source_commit=source_commit)
+    key = (candidate_commit, str(candidate_path), table_sha256(table), snapshot, source_commit)
+    if key in session.original_issuance_proofs:
+        session.original_issuance_proofs.move_to_end(key)
+        # Do not let a caller mutate the shared proof.
+        return dict(session.original_issuance_proofs[key])
+    proof = _replay_original_issuance(root, candidate_commit=candidate_commit,
+        candidate_path=candidate_path, table=table, snapshot=snapshot, source_commit=source_commit)
+    if proof:
+        session.original_issuance_proofs[key] = dict(proof)
+        if len(session.original_issuance_proofs) > 4096:
+            session.original_issuance_proofs.popitem(last=False)
+    return proof
+
+
+def _replay_original_issuance(root, *, candidate_commit, candidate_path, table, snapshot, source_commit):
     """Replay only positively durable original issuance, using immutable Git.
     Existing legacy compatible receipts without this metadata are not changed.
     """
@@ -986,7 +1014,8 @@ def inspect_accepted(record, *, repo_root=ROOT, now=None, expected_appid=None,
         if (not proof or proof != receipt["original_issuance"] or generated is None
                 or generated < _valid_time(proof["issued_at_utc"])):
             raise ValueError("V3 original issuance proof mismatch")
-        head = _git(root, "rev-parse", "HEAD").decode().strip()
+        session = _read_session(root)
+        head = session.head if session is not None else _git(root, "rev-parse", "HEAD").decode().strip()
         if not _is_ancestor(root, source_commit, head):
             raise ValueError("V3 original issuance source is not committed ancestry")
         owner_commit = proof["pin"]
