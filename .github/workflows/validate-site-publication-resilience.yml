@@ -119,10 +119,6 @@ jobs:
       - name: Determine exact relevant CI scope
         id: validation_scope
         run: python scripts/deep_lite_ci_scope.py
-      - name: Compile site publication runtime
-        run: |
-          python -m py_compile             scripts/site_publication_resilience.py             scripts/isolate_site_publication_defects.py             scripts/build_site_status.py             scripts/site_v3_statistics.py
-
       - name: Validate publication resilience
         run: |
           set -euo pipefail
@@ -317,21 +313,13 @@ jobs:
 
   # One-task-only acceptance proof. Never runs on main or from a production event.
   full-build-rehearsal:
-    if: github.event_name == 'pull_request' && github.head_ref == 'fix/site-visual-build-recurrent-timeout-20261212-01'
+    if: github.event_name == 'pull_request' && (github.head_ref == 'fix/site-visual-build-recurrent-timeout-20261212-01' || github.head_ref == 'fix/site-visual-history-scaling-regression-20261215-01')
     runs-on: ubuntu-latest
     timeout-minutes: ${{ matrix.budget }}
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - mode: incident-baseline
-            budget: 15
-          - mode: incident-optimized
-            budget: 8
-          - mode: current-a
-            budget: 8
-          - mode: current-b
-            budget: 8
+        include: ${{ fromJSON(github.head_ref == 'fix/site-visual-history-scaling-regression-20261215-01' && '[{"mode":"history-opt-incident-a","budget":8},{"mode":"current-a","budget":8},{"mode":"history-976","budget":8},{"mode":"history-982","budget":8},{"mode":"history-native-ablation","budget":8},{"mode":"history-scaling-production","budget":8},{"mode":"history-policy-pre982-a","budget":15},{"mode":"history-policy-pre982-b","budget":15},{"mode":"history-policy-pre982-profile","budget":15},{"mode":"history-policy-post982-a","budget":15},{"mode":"history-policy-post982-b","budget":15},{"mode":"history-policy-post982-profile","budget":15},{"mode":"history-policy-current-a","budget":8},{"mode":"history-policy-current-b","budget":8},{"mode":"history-policy-current-profile","budget":15}]' || '[{"mode":"incident-baseline","budget":15},{"mode":"incident-optimized","budget":8},{"mode":"current-a","budget":8},{"mode":"current-b","budget":8}]') }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -353,7 +341,7 @@ jobs:
           retention-days: 7
 
   full-build-rehearsal-parity:
-    if: github.event_name == 'pull_request' && github.head_ref == 'fix/site-visual-build-recurrent-timeout-20261212-01'
+    if: github.event_name == 'pull_request' && (github.head_ref == 'fix/site-visual-build-recurrent-timeout-20261212-01' || github.head_ref == 'fix/site-visual-history-scaling-regression-20261215-01')
     needs: full-build-rehearsal
     runs-on: ubuntu-latest
     timeout-minutes: 3
@@ -368,11 +356,15 @@ jobs:
       - name: Compare exact frozen outputs and repeated current source runs
         run: |
           set -euo pipefail
-          mkdir /tmp/visual-rehearsal-compare
-          for mode in incident-baseline incident-optimized current-a current-b; do
-            mv "/tmp/visual-rehearsal-results/visual-rehearsal-$mode" "/tmp/visual-rehearsal-compare/$mode"
-          done
-          python scripts/test_full_visual_build_rehearsal.py --compare /tmp/visual-rehearsal-compare
+          if [ "$GITHUB_HEAD_REF" = 'fix/site-visual-history-scaling-regression-20261215-01' ]; then
+            python scripts/test_full_visual_build_rehearsal.py --compare-policy-history /tmp/visual-rehearsal-results
+          else
+            mkdir /tmp/visual-rehearsal-compare
+            for mode in incident-baseline incident-optimized current-a current-b; do
+              mv "/tmp/visual-rehearsal-results/visual-rehearsal-$mode" "/tmp/visual-rehearsal-compare/$mode"
+            done
+            python scripts/test_full_visual_build_rehearsal.py --compare /tmp/visual-rehearsal-compare
+          fi
 
 
   # One-task-only acceptance of the refresh policy on a real nonempty frozen

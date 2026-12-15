@@ -1,5 +1,6 @@
 """Offline regression for historical publication; never mutate production."""
 import copy
+import os
 import unittest
 from functools import wraps
 from unittest.mock import patch
@@ -1678,6 +1679,7 @@ class SaleEpisode(unittest.TestCase):
                     for rel in ("scripts/deep_lite.py", "scripts/deep_lite_last_accepted.py",
                                 "scripts/taste_steam_review_dossier_strict.py", "scripts/dossier_lean_canonical_dual.py",
                                 "scripts/build_dossier_v3_manual_work.py", "scripts/dossier_review_category.py", "scripts/site_v3_statistics.py",
+                                "scripts/dossier_v3_canonical.py", "scripts/dossier_v3_batch_transport.py",
                                 "scripts/test_deep_lite_last_accepted.py", "config/deep_lite_contract.json",
                                 "config/dossier_v3_canonical_contract.json"):
                         shutil.copyfile(root / rel, frozen / rel)
@@ -1740,6 +1742,9 @@ class SaleEpisode(unittest.TestCase):
                                                   eligible + extra, None, live)
         self.assertEqual(game["total_current_scope"], old_metrics["total_current_scope"])
         self.assertEqual(game["completed_count"] + game["remaining_count"], game["total_current_scope"])
+        if os.environ.get("GITHUB_HEAD_REF") == "fix/site-visual-history-scaling-regression-20261215-01":
+            self.assertEqual((game["completed_count"], game["remaining_count"], len(new_holds)),
+                             (787, 351, 0))
 
         dossier = build_projection(root, now=when)
         old_ids = {i["appid"] for i in old_dossier["ordered_items"]}

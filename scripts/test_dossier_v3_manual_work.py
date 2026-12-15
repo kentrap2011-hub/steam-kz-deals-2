@@ -466,7 +466,10 @@ class NativeReviewCategoryProjection(unittest.TestCase):
 
 class FrozenReviewCategoryRecon(unittest.TestCase):
     @unittest.skipUnless(os.environ.get("GITHUB_HEAD_REF") ==
-                         "implement/dossier-review-category-refresh-policy-01",
+                         "implement/dossier-review-category-refresh-policy-01" or
+                         (os.environ.get("GITHUB_HEAD_REF") ==
+                          "fix/site-visual-history-scaling-regression-20261215-01" and
+                          os.environ.get("DOSSIER_HISTORY_ACCEPTANCE") == "1"),
                          "task-scoped read-only census")
     def test_frozen_original_legacy_acceptance_and_age_only_projection(self):
         # The source snapshot is immutable and independent of the runner clock.
@@ -526,7 +529,10 @@ class FrozenReviewCategoryRecon(unittest.TestCase):
 
 
     @unittest.skipUnless(os.environ.get("GITHUB_HEAD_REF") ==
-                         "implement/dossier-review-category-refresh-policy-01",
+                         "implement/dossier-review-category-refresh-policy-01" or
+                         (os.environ.get("GITHUB_HEAD_REF") ==
+                          "fix/site-visual-history-scaling-regression-20261215-01" and
+                          os.environ.get("DOSSIER_HISTORY_ACCEPTANCE") == "1"),
                          "task-scoped read-only census")
     def test_latest_prechange_scope_reconciliation(self):
         pin = "f0558e9e431ec18ab5a3feaed19b35fe4490ba9e"
@@ -560,6 +566,7 @@ class FrozenReviewCategoryRecon(unittest.TestCase):
                 self.assertFalse(after_ids - before_ids)
                 self.assertEqual(sum(result["counts"].values()), 1106)
                 self.assertEqual(result["work_count"], len(after_ids))
+                self.assertEqual(result["work_count"], 244)
                 print("LATEST_PRECHANGE_REVIEW_CATEGORY_CENSUS", json.dumps({
                     "pin": pin, "before": len(before_ids), "after": len(after_ids),
                     "removed": sorted(removed), "retained_refresh": sorted(refresh & after_ids),

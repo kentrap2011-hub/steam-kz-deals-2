@@ -137,15 +137,20 @@ def file_exists(root, rev, path):
 
 
 def immutable_origin(root, rev, path):
-    history = git_text(root, "log", "--first-parent", "--format=%H", rev, "--", str(path)).splitlines()
+    history = canonical._first_parent_path_history(root, rev, path)
     if len(history) != 1 or not SHA.fullmatch(history[0]):
         raise ValueError("Batch or outcome file was not immutable create-only")
     origin = history[0]
-    parents = git_text(root, "rev-list", "--parents", "-n", "1", origin).split()
+    # The origin commit and its delta are shared by every row in the same
+    # historical batch. Reuse the existing exact immutable history reader;
+    # the distinct rev's path history, file mode and bytes remain checked.
+    parents = canonical._immutable_manifest_history(root, origin,
+        "rev-list", "--parents", "-n", "1", origin).decode().split()
     if len(parents) != 2:
         raise ValueError("Batch or outcome must be introduced by a single-parent commit")
     before = parents[1]
-    delta = git_text(root, "diff", "--name-status", before, origin)
+    delta = canonical._immutable_manifest_history(root, origin,
+        "diff", "--name-status", before, origin).decode().strip()
     if delta != "A\t" + str(path):
         raise ValueError("Batch or outcome introduction must add exactly its own file")
     mode = git_text(root, "ls-tree", rev, "--", str(path)).split()
@@ -363,14 +368,21 @@ def original_publication_issuance(root, pin, before, original, order, when):
         return {}
 
 
-def ready_candidate_proof(root, candidate_commit, candidate_path, table, batch_path):
-    """Replay the existing one-add batch origin and exact published Ready.
-    The canonical writer only calls this for a GitHub-authored staging commit;
-    never trust a worker-supplied receipt or a merely old manifest.
+def _ready_batch_authority(root, origin, before, batch_path, snapshot, pin, sha):
+    """Common committed Ready authority, independently proved once per scope.
+
+    Only called AFTER immutable_origin verified the batch at this candidate's
+    own parent. Distinct candidate parents, current receipt checks and mutable
+    working files are never substituted. Cache only the small positive Ready
+    proof; do not retain full decoded work manifests or mutable eligibility.
     """
-    snapshot, pin, sha = binding(batch_path)
-    parent = git_text(root, "rev-parse", candidate_commit + "^")
-    origin, before = immutable_origin(root, parent, batch_path)
+    session = (canonical._read_session(root)
+               if SHA.fullmatch(origin) and SHA.fullmatch(before) else None)
+    key = (origin, before, str(batch_path), snapshot, pin, sha)
+    if session is not None and key in session.ready_batch_authority:
+        session.ready_batch_authority.move_to_end(key)
+        when, ready = session.ready_batch_authority[key]
+        return when, None, None, ready
     if pin not in canonical._immutable_manifest_history(root, before, "rev-list",
             "--first-parent", before).decode().splitlines():
         raise ValueError("Original batch pin is not pre-publication main history")
@@ -379,25 +391,62 @@ def ready_candidate_proof(root, candidate_commit, candidate_path, table, batch_p
     if when is None or original["snapshot_id"] != snapshot:
         raise ValueError("Original batch authority mismatch")
     ready = original_ready_issuance(root, pin, before, original, order, when)
-    appid, title = table["steam_appid"], table["title"]
-    publication = {} if ready.get("items", {}).get(appid) == title else original_publication_issuance(
-        root, pin, before, original, order, when)
-    if ((ready.get("items", {}).get(appid) != title
-             and publication.get("items", {}).get(appid) != title)
-            or candidate_path != Path(canonical.candidate_path(appid, snapshot))):
-        raise ValueError("Missing exact originally issued batch identity")
-    lines = checked_rows(at(root, origin, batch_path), sha)
-    # Stage already verified the full pin exclusions, ticket occupancy and
-    # authenticated owner event. Recheck exact row bytes/identity here.
-    matching = []
-    for line in lines:
+    if session is not None and ready:
+        session.ready_batch_authority[key] = (when, ready)
+        if len(session.ready_batch_authority) > 256:
+            session.ready_batch_authority.popitem(last=False)
+    return when, original, order, ready
+
+
+def _original_batch_rows(root, origin, batch_path, sha):
+    """Index the same immutable bytes once; retain all matching duplicate rows."""
+    session = canonical._read_session(root) if SHA.fullmatch(origin) else None
+    key = (origin, str(batch_path), sha)
+    if session is not None and key in session.ready_batch_inputs:
+        session.ready_batch_inputs.move_to_end(key)
+        return session.ready_batch_inputs[key][0]
+    raw = at(root, origin, batch_path)
+    rows = {}
+    for line in checked_rows(raw, sha):
         try:
             row = strict_json(line)
         except (ValueError, TypeError):
             continue
-        if isinstance(row, dict) and row.get("steam_appid") == appid:
-            matching.append(row)
-    if matching != [table]:
+        if isinstance(row, dict) and isinstance(row.get("steam_appid"), str):
+            rows.setdefault(row["steam_appid"], []).append(row)
+    if session is not None and len(raw) <= 2 * 1024 * 1024:
+        size = len(raw)
+        session.ready_batch_inputs[key] = (rows, size)
+        session.ready_batch_bytes += size
+        while session.ready_batch_bytes > 16 * 1024 * 1024 or len(session.ready_batch_inputs) > 64:
+            _, (_, removed) = session.ready_batch_inputs.popitem(last=False)
+            session.ready_batch_bytes -= removed
+    return rows
+
+
+def ready_candidate_proof(root, candidate_commit, candidate_path, table, batch_path):
+    """Replay the existing one-add batch origin and exact published Ready."""
+    snapshot, pin, sha = binding(batch_path)
+    parent = git_text(root, "rev-parse", candidate_commit + "^")
+    # Keep the distinct per-candidate historical file integrity gate. Reusing
+    # an earlier batch origin without this check could hide an intervening edit.
+    origin, before = immutable_origin(root, parent, batch_path)
+    when, original, order, ready = _ready_batch_authority(
+        root, origin, before, batch_path, snapshot, pin, sha)
+    appid, title = table["steam_appid"], table["title"]
+    if ready.get("items", {}).get(appid) == title:
+        publication = {}
+    else:
+        if original is None:
+            original, order = view(root, pin)
+        publication = original_publication_issuance(root, pin, before, original, order, when)
+    if ((ready.get("items", {}).get(appid) != title
+             and publication.get("items", {}).get(appid) != title)
+            or candidate_path != Path(canonical.candidate_path(appid, snapshot))):
+        raise ValueError("Missing exact originally issued batch identity")
+    # Exact per-App row identity, including duplicate detection, stays mandatory.
+    rows = _original_batch_rows(root, origin, batch_path, sha)
+    if rows.get(appid, []) != [table]:
         raise ValueError("Original batch row does not match canonical candidate")
     if ready.get("items", {}).get(appid) == title:
         return {"kind": "ready_batch", "pin": pin, "ready_commit": ready["ready_commit"],

@@ -312,6 +312,64 @@ class CanonicalV3Tests(unittest.TestCase):
         with v3._read_only_git_scope():
             self.assertFalse(v3._read_session(self.root).blobs)
 
+    def test_scoped_first_parent_path_history_matches_each_exact_start(self):
+        # Distinct start pins within one manifest era, change and restore
+        # the same snapshot token, and merge an off-spine history. A suffix
+        # must preserve the original pickaxe/path result even across merges.
+        manifest = self.root / v3.MANIFEST
+        original = manifest.read_bytes()
+        first = git(self.root, "rev-parse", "HEAD")
+        git(self.root, "commit", "--allow-empty", "-qm", "unrelated history")
+        second = git(self.root, "rev-parse", "HEAD")
+        main = git(self.root, "branch", "--show-current")
+        git(self.root, "checkout", "-qb", "side-history")
+        manifest.write_bytes(original.replace(SNAPSHOT.encode(), b"b" * 64))
+        git(self.root, "add", str(v3.MANIFEST))
+        git(self.root, "commit", "-qm", "snapshot on side branch")
+        side = git(self.root, "rev-parse", "HEAD")
+        git(self.root, "checkout", "-q", main)
+        git(self.root, "merge", "--no-ff", "-qm", "merge manifest change", side)
+        merged = git(self.root, "rev-parse", "HEAD")
+        manifest.write_bytes(original)
+        git(self.root, "add", str(v3.MANIFEST))
+        git(self.root, "commit", "-qm", "restore original snapshot token")
+        restored = git(self.root, "rev-parse", "HEAD")
+        git(self.root, "commit", "--allow-empty", "-qm", "later unrelated")
+        last = git(self.root, "rev-parse", "HEAD")
+        pins = (first, second, side, merged, restored, last)
+        queries = ((v3.MANIFEST, SNAPSHOT), (v3.MANIFEST, None),
+                   (self.candidate_relative, None), ("missing.json", None))
+        def direct(pin, path, token):
+            args = ["log", "--first-parent", "--format=%H"]
+            if token is not None:
+                args.extend(["-S", token])
+            return git(self.root, *args, pin, "--", str(path)).splitlines()
+        expected = {(pin, str(path), token): direct(pin, path, token)
+                    for pin in pins for path, token in queries}
+        with v3._read_only_git_scope():
+            with patch.object(v3, "_git", wraps=v3._git) as calls:
+                actual = {(pin, str(path), token): v3._first_parent_path_history(
+                    self.root, pin, path, snapshot=token)
+                          for pin in pins for path, token in queries}
+            self.assertEqual(actual, expected)
+            self.assertNotIn(side, v3._read_session(self.root).first_parent_positions)
+            # Four queries from HEAD and four independent off-spine fallbacks,
+            # rather than replaying four full path traversals for each pin.
+            logs = [call for call in calls.call_args_list if call.args[1] == "log"]
+            self.assertEqual(len(logs), 8)
+            self.assertEqual(sum(last in call.args for call in logs), 4)
+            # Same proved chain can answer existing ancestry checks without
+            # spawning merge-base. Compare all directions, including off-spine.
+            expected_ancestry = {(older, newer): subprocess.run(
+                ["git", "-C", str(self.root), "merge-base", "--is-ancestor", older, newer],
+                capture_output=True).returncode == 0
+                for older in pins for newer in pins}
+            with patch.object(v3.subprocess, "run", wraps=v3.subprocess.run) as called:
+                actual_ancestry = {(older, newer): v3._is_ancestor(self.root, older, newer)
+                    for older in pins for newer in pins}
+                self.assertEqual(actual_ancestry, expected_ancestry)
+                self.assertEqual(called.call_count, len(pins)**2 - (len(pins)-1)**2)
+
     def test_scoped_git_reads_do_not_cache_mutable_authority_or_ttl(self):
         self.ingest_commit()
         receipt_path = self.root / v3.RECEIPTS / Path(self.candidate_relative).name

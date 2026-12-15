@@ -95,7 +95,20 @@ class _GitReadSession:
         # Private read-only decoded manifest inputs, not acceptance results.
         self.decoded_manifests = OrderedDict()
         self.history = OrderedDict()
+        # One bounded full first-parent spine and immutable path histories.
+        # A query from an ancestor on that spine is precisely a suffix of
+        # the same first-parent path query from HEAD (not a second authority).
+        self.first_parent_positions = None
+        self.first_parent_paths = OrderedDict()
+        self.first_parent_path_entries = 0
         self.ancestors = set()
+        # Exact immutable original issuance, not current eligibility or a
+        # receipt acceptance verdict. Every consumer still checks its own
+        # committed row, receipt, current policy, clock and binding.
+        self.original_issuance_proofs = OrderedDict()
+        self.ready_batch_authority = OrderedDict()
+        self.ready_batch_inputs = OrderedDict()
+        self.ready_batch_bytes = 0
 
     def blob(self, commit, path):
         if self.broken:
@@ -250,13 +263,80 @@ def _immutable_manifest_history(root, commit, *args):
     return session.history[args]
 
 
+def _first_parent_path_history(root, rev, path, *, snapshot=None):
+    """Reuse exact Git first-parent path history across different start pins.
+
+    A single-parent traversal's suffix at a proved spine member is identical
+    to starting at that member. Keep Git's own path/pickaxe selection, ordering
+    and merge semantics; never infer path changes from snapshot labels or
+    timestamps. Outside a bounded complete spine, run the original query.
+    """
+    args = ("log", "--first-parent", "--format=%H")
+    if snapshot is not None:
+        args += ("-S", snapshot)
+
+    def direct():
+        return _immutable_manifest_history(
+            root, rev, *args, rev, "--", str(path)).decode().splitlines()
+
+    session = (_read_session(root)
+               if re.fullmatch(r"[a-f0-9]{40}", str(rev)) else None)
+    if session is None:
+        return direct()
+    if session.first_parent_positions is None:
+        # Shallow boundaries and off-spine commits retain the original
+        # reader. Bound the spine to 65536 commits, with an overflow sentinel.
+        session.first_parent_positions = {}
+        try:
+            if _git(root, "rev-parse", "--is-shallow-repository").decode().strip() == "false":
+                chain = _git(root, "rev-list", "--first-parent", "--max-count=65537",
+                             session.head).decode().splitlines()
+                if (0 < len(chain) <= 65536 and chain[0] == session.head
+                        and len(chain) == len(set(chain))
+                        and all(re.fullmatch(r"[a-f0-9]{40}", sha) for sha in chain)):
+                    session.first_parent_positions = {sha: i for i, sha in enumerate(chain)}
+        except (ValueError, OSError):
+            pass
+    positions = session.first_parent_positions
+    if rev not in positions:
+        return direct()
+    key = (str(path), snapshot)
+    cache = session.first_parent_paths
+    if key in cache:
+        cache.move_to_end(key)
+        history = cache[key]
+    else:
+        try:
+            history = tuple(_git(root, *args, session.head, "--", str(path)).decode().splitlines())
+            # Never slice an unexpected result (e.g. unavailable object or
+            # off-spine history); defer to the original exact start pin.
+            if (any(sha not in positions for sha in history)
+                    or any(positions[a] >= positions[b] for a, b in zip(history, history[1:]))):
+                return direct()
+        except (ValueError, OSError):
+            return direct()
+        cache[key] = history
+        session.first_parent_path_entries += len(history)
+        while len(cache) > 256 or session.first_parent_path_entries > 65536:
+            _, discarded = cache.popitem(last=False)
+            session.first_parent_path_entries -= len(discarded)
+    start = positions[rev]
+    return [sha for sha in history if positions[sha] >= start]
+
+
 def _is_ancestor(root, older, newer):
     if not re.fullmatch(r"[a-f0-9]{40}", str(older)) or not re.fullmatch(r"[a-f0-9]{40}", str(newer)):
         return False
     session = _read_session(root)
     key = (older, newer)
-    if session is not None and key in session.ancestors:
-        return True
+    if session is not None:
+        # A complete immutable first-parent chain already proves ancestry
+        # for any two members. Off-chain history still needs merge-base.
+        positions = session.first_parent_positions or {}
+        if older in positions and newer in positions:
+            return positions[older] >= positions[newer]
+        if key in session.ancestors:
+            return True
     accepted = subprocess.run(
         ["git", "-C", str(root), "merge-base", "--is-ancestor", older, newer],
         capture_output=True, check=False,
@@ -476,9 +556,7 @@ def historical_assignment(root, *, current_commit, prior_commit, snapshot, appid
         root, source_commit=current_commit, _reuse_immutable=_reuse_immutable)
     if not _is_ancestor(root, prior_commit, current_commit):
         raise ValueError("V3 historical authority is not in source history")
-    commits = _immutable_manifest_history(
-        root, prior_commit, "log", "--first-parent", "--format=%H", "-S", snapshot,
-        prior_commit, "--", str(MANIFEST)).decode().splitlines()
+    commits = _first_parent_path_history(root, prior_commit, MANIFEST, snapshot=snapshot)
     for commit in commits:
         try:
             original, original_sha = _current_manifest(
@@ -544,6 +622,36 @@ def issue_original_issuance(root, *, before, snapshot, appid, title, when):
 
 
 def original_issuance(root, *, candidate_commit, candidate_path, table, snapshot, source_commit):
+    """Reuse only an exact successful immutable issuance proof in one read scope."""
+    session = (_read_session(root)
+               if isinstance(candidate_commit, str) and re.fullmatch(r"[a-f0-9]{40}", candidate_commit)
+               and isinstance(source_commit, str) and re.fullmatch(r"[a-f0-9]{40}", source_commit)
+               and isinstance(candidate_path, Path) and isinstance(table, dict)
+               and isinstance(snapshot, str) and SNAPSHOT.fullmatch(snapshot) else None)
+    if session is None:
+        return _replay_original_issuance(root, candidate_commit=candidate_commit,
+            candidate_path=candidate_path, table=table, snapshot=snapshot, source_commit=source_commit)
+    try:
+        key = (candidate_commit, str(candidate_path), table_sha256(table), snapshot, source_commit)
+        hash(key)
+    except (ValueError, KeyError, TypeError, OSError):
+        # Keep the original fail-closed behavior for malformed inputs.
+        return _replay_original_issuance(root, candidate_commit=candidate_commit,
+            candidate_path=candidate_path, table=table, snapshot=snapshot, source_commit=source_commit)
+    if key in session.original_issuance_proofs:
+        session.original_issuance_proofs.move_to_end(key)
+        # Do not let a caller mutate the shared proof.
+        return dict(session.original_issuance_proofs[key])
+    proof = _replay_original_issuance(root, candidate_commit=candidate_commit,
+        candidate_path=candidate_path, table=table, snapshot=snapshot, source_commit=source_commit)
+    if proof:
+        session.original_issuance_proofs[key] = dict(proof)
+        if len(session.original_issuance_proofs) > 4096:
+            session.original_issuance_proofs.popitem(last=False)
+    return proof
+
+
+def _replay_original_issuance(root, *, candidate_commit, candidate_path, table, snapshot, source_commit):
     """Replay only positively durable original issuance, using immutable Git.
     Existing legacy compatible receipts without this metadata are not changed.
     """
@@ -558,9 +666,13 @@ def original_issuance(root, *, candidate_commit, candidate_path, table, snapshot
         if _git(root, "log", "--first-parent", "--diff-filter=A", "-1", "--format=%H",
                 source_commit, "--", str(candidate_path)).decode().strip() != candidate_commit:
             return None
-        msg = _git(root, "show", "-s", "--format=%B", candidate_commit).decode().splitlines()
-        email = _git(root, "show", "-s", "--format=%ae", candidate_commit).decode().strip()
-        when = _valid_time(_git(root, "show", "-s", "--format=%cI", candidate_commit).decode().strip())
+        # One exact immutable commit read supplies all three existing checks.
+        # Do not start separate Git processes for author, clock and trailer.
+        email, clock, body = _git(root, "show", "-s",
+            "--format=%ae%x00%cI%x00%B", candidate_commit).decode().split("\0", 2)
+        msg = body.splitlines()
+        email = email.strip()
+        when = _valid_time(clock.strip())
         if when is None:
             return None
         appid, title = table["steam_appid"], table["title"]
@@ -986,7 +1098,8 @@ def inspect_accepted(record, *, repo_root=ROOT, now=None, expected_appid=None,
         if (not proof or proof != receipt["original_issuance"] or generated is None
                 or generated < _valid_time(proof["issued_at_utc"])):
             raise ValueError("V3 original issuance proof mismatch")
-        head = _git(root, "rev-parse", "HEAD").decode().strip()
+        session = _read_session(root)
+        head = session.head if session is not None else _git(root, "rev-parse", "HEAD").decode().strip()
         if not _is_ancestor(root, source_commit, head):
             raise ValueError("V3 original issuance source is not committed ancestry")
         owner_commit = proof["pin"]
