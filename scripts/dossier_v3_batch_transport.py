@@ -363,20 +363,21 @@ def original_publication_issuance(root, pin, before, original, order, when):
         return {}
 
 
-def _ready_batch_replay_inputs(root, origin, before, batch_path, snapshot, pin, sha):
-    """Common committed Ready/batch inputs, independently proved once per scope.
+def _ready_batch_authority(root, origin, before, batch_path, snapshot, pin, sha):
+    """Common committed Ready authority, independently proved once per scope.
 
     Only called AFTER immutable_origin verified the batch at this candidate's
     own parent. Distinct candidate parents, current receipt checks and mutable
-    working files are never substituted. The cache is private to this read
-    scope and only stores positively proved Ready inputs.
+    working files are never substituted. Cache only the small positive Ready
+    proof; do not retain full decoded work manifests or mutable eligibility.
     """
     session = (canonical._read_session(root)
                if SHA.fullmatch(origin) and SHA.fullmatch(before) else None)
     key = (origin, before, str(batch_path), snapshot, pin, sha)
-    if session is not None and key in session.ready_batch_inputs:
-        session.ready_batch_inputs.move_to_end(key)
-        return session.ready_batch_inputs[key][0]
+    if session is not None and key in session.ready_batch_authority:
+        session.ready_batch_authority.move_to_end(key)
+        when, ready = session.ready_batch_authority[key]
+        return when, None, None, ready
     if pin not in canonical._immutable_manifest_history(root, before, "rev-list",
             "--first-parent", before).decode().splitlines():
         raise ValueError("Original batch pin is not pre-publication main history")
@@ -385,6 +386,20 @@ def _ready_batch_replay_inputs(root, origin, before, batch_path, snapshot, pin, 
     if when is None or original["snapshot_id"] != snapshot:
         raise ValueError("Original batch authority mismatch")
     ready = original_ready_issuance(root, pin, before, original, order, when)
+    if session is not None and ready:
+        session.ready_batch_authority[key] = (when, ready)
+        if len(session.ready_batch_authority) > 256:
+            session.ready_batch_authority.popitem(last=False)
+    return when, original, order, ready
+
+
+def _original_batch_rows(root, origin, batch_path, sha):
+    """Index the same immutable bytes once; retain all matching duplicate rows."""
+    session = canonical._read_session(root) if SHA.fullmatch(origin) else None
+    key = (origin, str(batch_path), sha)
+    if session is not None and key in session.ready_batch_inputs:
+        session.ready_batch_inputs.move_to_end(key)
+        return session.ready_batch_inputs[key][0]
     raw = at(root, origin, batch_path)
     rows = {}
     for line in checked_rows(raw, sha):
@@ -394,17 +409,14 @@ def _ready_batch_replay_inputs(root, origin, before, batch_path, snapshot, pin, 
             continue
         if isinstance(row, dict) and isinstance(row.get("steam_appid"), str):
             rows.setdefault(row["steam_appid"], []).append(row)
-    result = (when, original, order, ready, rows)
-    # Bound decoded immutable batch inputs. Invalid/unknown Ready is not
-    # cached; existing publication fallback must establish its own proof.
-    if session is not None and ready and len(raw) <= 2 * 1024 * 1024:
+    if session is not None and len(raw) <= 2 * 1024 * 1024:
         size = len(raw)
-        session.ready_batch_inputs[key] = (result, size)
+        session.ready_batch_inputs[key] = (rows, size)
         session.ready_batch_bytes += size
         while session.ready_batch_bytes > 16 * 1024 * 1024 or len(session.ready_batch_inputs) > 64:
             _, (_, removed) = session.ready_batch_inputs.popitem(last=False)
             session.ready_batch_bytes -= removed
-    return result
+    return rows
 
 
 def ready_candidate_proof(root, candidate_commit, candidate_path, table, batch_path):
@@ -414,16 +426,21 @@ def ready_candidate_proof(root, candidate_commit, candidate_path, table, batch_p
     # Keep the distinct per-candidate historical file integrity gate. Reusing
     # an earlier batch origin without this check could hide an intervening edit.
     origin, before = immutable_origin(root, parent, batch_path)
-    when, original, order, ready, rows = _ready_batch_replay_inputs(
+    when, original, order, ready = _ready_batch_authority(
         root, origin, before, batch_path, snapshot, pin, sha)
     appid, title = table["steam_appid"], table["title"]
-    publication = {} if ready.get("items", {}).get(appid) == title else original_publication_issuance(
-        root, pin, before, original, order, when)
+    if ready.get("items", {}).get(appid) == title:
+        publication = {}
+    else:
+        if original is None:
+            original, order = view(root, pin)
+        publication = original_publication_issuance(root, pin, before, original, order, when)
     if ((ready.get("items", {}).get(appid) != title
              and publication.get("items", {}).get(appid) != title)
             or candidate_path != Path(canonical.candidate_path(appid, snapshot))):
         raise ValueError("Missing exact originally issued batch identity")
     # Exact per-App row identity, including duplicate detection, stays mandatory.
+    rows = _original_batch_rows(root, origin, batch_path, sha)
     if rows.get(appid, []) != [table]:
         raise ValueError("Original batch row does not match canonical candidate")
     if ready.get("items", {}).get(appid) == title:
