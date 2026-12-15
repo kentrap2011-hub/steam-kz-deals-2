@@ -325,5 +325,208 @@ class GitFixture(unittest.TestCase):
         self.assertEqual(p["batch_sha256"],replay["batch_sha256"])
 
 
+
+def run_history_scaling(out):
+    """One-off Dec15 proof/census diagnostic, not another recurring unit suite.
+
+    Actual canonical writer and committed Ready/JSONL evidence in a disposable
+    full-history Git repository. Eight distinct unrelated accepted games per
+    archive unit; fixed current scope of two previously accepted games. The
+    current measurement worktree is detached from the growing archive branch.
+    This measures the Dossier proof/census/category paths, not full-site 10x
+    production capacity. Only the existing fixture's owner/event gates are
+    mocked; every writer, provenance and category algorithm remains real.
+    """
+    import hashlib
+    import resource
+    import time
+    from collections import Counter
+    import dossier_review_category as category
+    import site_v3_statistics as statistics
+
+    fixture = GitFixture("test_transport_recovery_does_not_duplicate_commits")
+    fixture.setUp()
+    try:
+        base = datetime.now(timezone.utc).replace(microsecond=0) - timedelta(hours=2)
+        fixed_ids = ("1", "3")
+        fixed_rows = [{"appid": aid, "title": "Game " + aid} for aid in fixed_ids]
+        fixture.original_plan(base)
+        template = dict(fixture.manifest)
+        fixed_snapshot = fixture.snap
+
+        def accept_batch(publish, appids):
+            stage_clock = publish + timedelta(seconds=1)
+            with patch.dict(os.environ, {"GIT_AUTHOR_DATE": stage_clock.isoformat(),
+                                          "GIT_COMMITTER_DATE": stage_clock.isoformat()}):
+                plan = fixture.publish_original(publish)
+            assert [r["assigned_appid"] for r in plan["rows"] if r["state"] == "staged"] == list(appids), plan
+            with patch.object(canonical, "require", return_value={}):
+                for aid in appids:
+                    canonical.ingest_one(fixture.root, Path(canonical.candidate_path(aid, fixture.snap)),
+                                         now=publish + timedelta(seconds=2))
+            fixture.git("add", "--", str(canonical.STORE), str(canonical.RECEIPTS))
+            fixture.commit_at("data(v3): accept exact committed one-table candidates",
+                              publish + timedelta(seconds=3))
+
+        accept_batch(base + timedelta(minutes=3), fixed_ids)
+        fixed_paths = [canonical.STORE / Path(canonical.candidate_path(aid, fixed_snapshot)).name
+                       for aid in fixed_ids]
+        monitor = base + timedelta(minutes=5)
+        measure_clock = base + timedelta(hours=1)
+        current_stamp = measure_clock - timedelta(minutes=1)
+        current_snapshot = hashlib.sha256(b"synthetic-fixed-current-scope").hexdigest()
+        current_manifest = {**template, "snapshot_id": current_snapshot, "items": fixed_rows,
+                            "prepared_required_items": fixed_rows, "eligible_scope_count": 2,
+                            "prepared_at_utc": current_stamp.isoformat(),
+                            "prepared_for_date": current_stamp.date().isoformat()}
+        baseline_digest = None
+        results = []
+        out.mkdir(parents=True, exist_ok=True)
+
+        def observation(aid, stamp):
+            return {"appid": aid, "source": category.SOURCE, "review_score": 5,
+                    "review_count": 100, "observed_at_utc": stamp.isoformat()}
+
+        def write_at(root, path, doc):
+            target = root / path
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(json.dumps(doc, ensure_ascii=False) + "\n", encoding="utf-8")
+
+        def measure(fn):
+            git_count = Counter()
+            json_count = Counter()
+            original_popen = subprocess.Popen.__init__
+            original_loads = json.loads
+            def count_popen(self, *args, **kwargs):
+                cmd = args[0] if args else kwargs.get("args")
+                if isinstance(cmd, (list, tuple)) and cmd and str(cmd[0]) == "git":
+                    git_count["processes"] += 1
+                return original_popen(self, *args, **kwargs)
+            def count_loads(value, *args, **kwargs):
+                json_count["calls"] += 1
+                if isinstance(value, bytes):
+                    json_count["bytes"] += len(value)
+                elif isinstance(value, str):
+                    json_count["characters"] += len(value)
+                return original_loads(value, *args, **kwargs)
+            with patch.object(subprocess.Popen, "__init__", count_popen), \
+                 patch.object(json, "loads", count_loads), \
+                 patch.object(canonical, "_replay_original_issuance", wraps=canonical._replay_original_issuance) as replay, \
+                 patch.object(batch, "original_ready_issuance", wraps=batch.original_ready_issuance) as ready:
+                started = time.perf_counter()
+                value = fn()
+                elapsed = time.perf_counter() - started
+                return value, {"seconds": round(elapsed, 6), "git_processes": git_count["processes"],
+                               "json_loads": json_count["calls"], "json_bytes": json_count["bytes"],
+                               "json_characters": json_count["characters"],
+                               "issuance_replays": replay.call_count, "ready_replays": ready.call_count,
+                               "rss_highwater_kib": resource.getrusage(resource.RUSAGE_SELF).ru_maxrss}
+
+        for unit in range(1, 11):
+            stamp = base + timedelta(minutes=6 + 3 * unit)
+            appids = [str(100000 + (unit - 1) * 8 + n) for n in range(1, 9)]
+            rows = [{"appid": aid, "title": "Game " + aid} for aid in appids]
+            fixture.snap = hashlib.sha256(f"synthetic-archive-{unit}".encode()).hexdigest()
+            fixture.manifest = {**template, "snapshot_id": fixture.snap, "items": rows,
+                                "prepared_required_items": rows, "eligible_scope_count": len(rows),
+                                "prepared_at_utc": stamp.isoformat(),
+                                "prepared_for_date": stamp.date().isoformat()}
+            fixture.put(canonical.MANIFEST, fixture.manifest)
+            fixture.projection(fixture.manifest, rows)
+            # Unique real-format observations across each historical source;
+            # fixed games share a consistent first monitoring observation.
+            fixture.put(category.INDEX, {"source_updated_at_utc": stamp.isoformat(),
+                "item_count": len(rows) + 2, category.FIELD: {
+                    **{aid: observation(aid, stamp) for aid in appids},
+                    **{aid: observation(aid, monitor) for aid in fixed_ids}}})
+            fixture.git("add", "--", str(canonical.MANIFEST), str(batch.PROJECTION), str(category.INDEX))
+            fixture.pin = fixture.commit_at("synthetic archive manifest and native observations", stamp)
+            fixture.put(batch.READY, {"schema": "DOSSIER-V3-RESUME-READY-V1", "owner": "github_control_plane",
+                "mode": "explicit_owner_test_only", "status": "ready", "pin": fixture.pin,
+                "snapshot": fixture.snap, "source_manifest_blob_sha": fixture.git(
+                    "rev-parse", fixture.pin + ":" + str(canonical.MANIFEST)),
+                "generated_at_utc": (stamp + timedelta(seconds=1)).isoformat(),
+                "eligible_count": len(rows), "assignment_count": len(rows), "ordered_items": rows})
+            fixture.git("add", "--", str(batch.READY))
+            fixture.commit_at("data(v3): publish GitHub-validated RESUME assignment", stamp + timedelta(seconds=2))
+            fixture.raw = ("\n".join(line(aid) for aid in appids) + "\n").encode()
+            fixture.path = batch.BATCH_DIR + "/" + fixture.snap + "/" + fixture.pin + "--" + batch.digest(fixture.raw) + ".jsonl"
+            accept_batch(stamp + timedelta(seconds=3), appids)
+
+            if unit not in (1, 2, 5, 10):
+                continue
+            archive_head = fixture.git("rev-parse", "HEAD")
+            for native in (False, True):
+                with tempfile.TemporaryDirectory(prefix="v3-history-measure-") as directory:
+                    work = Path(directory) / "work"
+                    fixture.git("worktree", "add", "--detach", str(work), archive_head)
+                    try:
+                        write_at(work, canonical.MANIFEST, current_manifest)
+                        manifest_blob = batch.git_text(work, "hash-object", str(work / canonical.MANIFEST))
+                        write_at(work, batch.PROJECTION, {"schema": "DOSSIER-V3-MANUAL-WORK-V1",
+                            "owner": "github_control_plane", "snapshot_id": current_snapshot,
+                            "source_manifest_blob_sha": manifest_blob, "source_required_count": 2,
+                            "counts": {"historical_ordinary_reuse": 2}, "work_count": 0,
+                            "status": "scope_exhausted", "ordered_items": []})
+                        index = {"source_updated_at_utc": current_stamp.isoformat(), "item_count": 2}
+                        if native:
+                            index[category.FIELD] = {aid: observation(aid, current_stamp) for aid in fixed_ids}
+                        write_at(work, category.INDEX, index)
+                        batch.git(work, "add", "--", str(canonical.MANIFEST), str(batch.PROJECTION), str(category.INDEX))
+                        with patch.dict(os.environ, {"GIT_AUTHOR_DATE": current_stamp.isoformat(),
+                                                      "GIT_COMMITTER_DATE": current_stamp.isoformat()}):
+                            batch.git(work, "commit", "-qm", "synthetic fixed current scope")
+                        head = batch.git_text(work, "rev-parse", "HEAD")
+                        def fixed_proofs():
+                            with canonical._read_only_git_scope():
+                                proofs = [canonical.inspect_accepted(canonical._record_from_path(work, path),
+                                    repo_root=work, now=measure_clock, stage="reader")
+                                    for path in fixed_paths]
+                                repeat = [canonical.inspect_accepted(canonical._record_from_path(work, path),
+                                    repo_root=work, now=measure_clock, stage="reader")
+                                    for path in fixed_paths]
+                                assert proofs == repeat
+                                return proofs
+                        with patch.object(canonical, "require", return_value={}), \
+                             patch.object(canonical, "enabled", return_value=True):
+                            proofs, proof_metrics = measure(fixed_proofs)
+                            census, census_metrics = measure(lambda: statistics.build(
+                                work, now=measure_clock, reuse_archived_writer_receipts=True))
+                        digest = canonical.table_sha256(proofs)
+                        if baseline_digest is None:
+                            baseline_digest = digest
+                        assert digest == baseline_digest, "unrelated archive changed fixed accepted proofs"
+                        assert proof_metrics["issuance_replays"] == 2 and proof_metrics["ready_replays"] == 1, proof_metrics
+                        assert census["dossier_v3_current_total"] == 2
+                        assert census["dossier_v3_current_accepted_count"] == 0
+                        assert census["dossier_v3_other_snapshots_accepted_count"] == 2 + 8 * unit
+                        assert census["dossier_v3_queue_progress"]["ready"] == 2
+                        def categories():
+                            history = category.CategoryHistory(work, measure_clock)
+                            return [history.evidence(aid, category.utc(proof["doc"]["generated_at_utc"]),
+                                    receipt=proof["receipt"]) for aid, proof in zip(fixed_ids, proofs)]
+                        evidence, category_metrics = measure(categories)
+                        if native:
+                            assert all(e and not e["changed"] and
+                                       e["baseline"]["kind"] == "first_monitoring_observation" for e in evidence), evidence
+                        else:
+                            assert evidence == [None, None], evidence
+                        result = {"archive_multiplier": unit, "unrelated_accepted": 8 * unit,
+                            "fixed_relevant_accepted": 2, "current_scope": 2, "native_current": native,
+                            "first_parent_depth": int(batch.git_text(work, "rev-list", "--first-parent", "--count", head)),
+                            "proof_digest": digest, "fixed_proofs": proof_metrics,
+                            "full_archive_census": census_metrics, "category_history": category_metrics,
+                            "category_known_count": sum(e is not None for e in evidence),
+                            "historical_accepted": census["dossier_v3_other_snapshots_accepted_count"]}
+                        print("VISUAL_HISTORY_SCALING_RESULT", json.dumps(result, sort_keys=True), flush=True)
+                        results.append(result)
+                        (out / "scaling.json").write_text(json.dumps(results, indent=2, sort_keys=True), encoding="utf-8")
+                    finally:
+                        fixture.git("worktree", "remove", "--force", str(work))
+        assert len(results) == 8
+    finally:
+        fixture.doCleanups()
+
+
 if __name__=="__main__":
     unittest.main()
