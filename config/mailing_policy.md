@@ -72,6 +72,30 @@ Cache hit возможен только при совпадении:
 
 Canonical scope `game_and_independent_sub_without_standalone_dlc_v1` uses one complete KZ games sale partition `category1=998` (discount >=50%, price >0 <=4500 KZT), including independent `Sub_` package identities. The standalone DLC relation lane is explicitly disabled: zero `appdetails` parent or child calls and zero standalone DLC candidates. This is an intentional user-approved source-scope change, not a failed relation lookup: `relation_complete=null`, `scope_complete=true` only for the **new** games/Sub scope. `category1=21` and broad `category1=996` remain forbidden. Steam review/quality gates and the family/Deep top-100 semantics are unchanged. Verified package contents, which may include DLC members, remain in their separate source path. Future owned-game DLC lookup requires its own approved policy change; historical semantic caches are not removed. A fresh current source generation and matching downstream publication are required before declaring production cutover successful.
 
+## Additive game ownership refresh (owner decision 2026-12-15)
+
+The existing pre-AI commercial producer uses the owner-approved minimized
+`config/steam_owned_library.json`. Before a new verified commercial source
+is collected, its existing workflow may obtain the owner-confirmed KentRAP
+game list via Steam Web API (ResolveVanityURL + GetOwnedGames, excluding
+played free games, with repository secret STEAM_API_KEY). This is an additive
+positive-evidence refresh only: union the returned AppIDs with previously
+known AppIDs, preserve every existing AppID and PackageID, never infer
+nonownership from absence, and never replace the manual package/DLC evidence.
+The manual export's observation date remains unchanged; separate exact
+effective-snapshot hash, last successful API observation, account binding
+digest and cumulative API-added AppIDs are stored in
+`data/production/pre_ai/steam_owned_api_refresh.json`, with incomplete coverage
+explicit. Missing credentials, unavailable or malformed responses, identity
+mismatch or invalid prior provenance preserve the last valid list. No
+same-source refresh, independent writer, scheduler, retries, or new DLC lane.
+Only the existing early atomic commercial commit may persist the refreshed
+list and its provenance together with the bound commercial projections.
+Append-only intentionally does not auto-remove refunded/revoked/expired
+licenses; owner correction requires explicit reconciliation. No completeness
+or checkout-verified price claim. Purchase V3 exclusion and mixed-bundle
+semantics are unchanged.
+
 ## Historical targeted current-sale DLC lane (superseded in active paid discovery)
 
 The earlier `eligible_base_targeted_dlc_and_independent_sub_v3` scope traversed the same games/Sub partition and fetched parent-linked DLC `appdetails` for eligible bases. This path is retained only for historical diagnosis and future DLC-specific tests, and is **not** part of active paid source completeness after 2026-11-09.
