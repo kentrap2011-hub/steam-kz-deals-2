@@ -317,21 +317,13 @@ jobs:
 
   # One-task-only acceptance proof. Never runs on main or from a production event.
   full-build-rehearsal:
-    if: github.event_name == 'pull_request' && github.head_ref == 'fix/site-visual-build-recurrent-timeout-20261212-01'
+    if: github.event_name == 'pull_request' && (github.head_ref == 'fix/site-visual-build-recurrent-timeout-20261212-01' || github.head_ref == 'fix/site-visual-history-scaling-regression-20261215-01')
     runs-on: ubuntu-latest
     timeout-minutes: ${{ matrix.budget }}
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - mode: incident-baseline
-            budget: 15
-          - mode: incident-optimized
-            budget: 8
-          - mode: current-a
-            budget: 8
-          - mode: current-b
-            budget: 8
+        include: ${{ fromJSON(github.head_ref == 'fix/site-visual-history-scaling-regression-20261215-01' && '[{"mode":"history-success-a","budget":15},{"mode":"history-success-b","budget":15},{"mode":"history-success-profile","budget":15},{"mode":"history-early-a","budget":15},{"mode":"history-early-b","budget":15},{"mode":"history-early-profile","budget":15},{"mode":"history-incident-a","budget":15},{"mode":"history-incident-b","budget":15},{"mode":"history-incident-profile","budget":15},{"mode":"history-success-original","budget":15},{"mode":"history-early-original","budget":15}]' || '[{"mode":"incident-baseline","budget":15},{"mode":"incident-optimized","budget":8},{"mode":"current-a","budget":8},{"mode":"current-b","budget":8}]') }}
     steps:
       - uses: actions/checkout@v4
         with:
