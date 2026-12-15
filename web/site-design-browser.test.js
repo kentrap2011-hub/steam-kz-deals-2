@@ -608,8 +608,8 @@ async function browserRun(mode,w,h,port){
         await call('Page.navigate',{url:'http://127.0.0.1:'+port+'/after-age/index.html'});
         await poll(()=>evaluate("typeof items!=='undefined'&&items.length===100&&items.every(g=>g.purchase_snapshot_stale)&&!!document.querySelector('#homeView:not(.hidden) .home-hero')"),'exact Dec 15 historical catalogue');
         assert.match(await evaluate(field('freshness')),/Устаревший рейтинг.*цены исторические/);
-        const dateLabel=await evaluate("new Intl.DateTimeFormat('ru-RU',{dateStyle:'short',timeStyle:'short'}).format(new Date("+JSON.stringify(ageSource)+"))");
-        assert(dateLabel);
+        const dateLabel=await evaluate("new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}).format(new Date("+JSON.stringify(ageSource)+"))");
+        assert((await evaluate(field('freshness'))).includes(dateLabel));
         await evaluate("document.querySelector('.tab[data-tab=catalog]').click()");
         assert.equal(await evaluate("document.querySelectorAll('#catalogList .list-card').length"),100);
         await evaluate("document.querySelector('#catalogList [data-focus]').click()");
