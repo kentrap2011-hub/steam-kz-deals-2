@@ -32,43 +32,43 @@
   "minimum_discount_percent": 50,
   "raw_source_top_n": null,
   "filtering_funnel": {
-    "source_reported_rows": 8062,
-    "source_rows_seen": 8062,
-    "parsed_rows": 8062,
+    "source_reported_rows": 7782,
+    "source_rows_seen": 7782,
+    "parsed_rows": 7782,
     "removed_non_paid_or_missing_price": 0,
-    "removed_discount_below_50": 2587,
+    "removed_discount_below_50": 2505,
     "removed_price_above_4500": 0,
     "removed_obvious_extras": 1,
     "removed_software_only": 4,
-    "removed_obscure_low_signal": 1372,
-    "base_candidates_entering_lightweight_suitability": 4071,
-    "eligible_suitable_base_games": 508,
+    "removed_obscure_low_signal": 1296,
+    "base_candidates_entering_lightweight_suitability": 3949,
+    "eligible_suitable_base_games": 500,
     "dlc_identified_from_admitted_bases": 0,
     "dlc_admitted_after_price_discount": 0,
     "dlc_rejected_after_price_discount": 0,
     "bundle_offers_seen": 27,
     "bundle_offers_surviving_cheap_gate": 27,
     "bundle_offers_admitted": 27,
-    "eligible_rows_before_partition_dedupe": 4098,
-    "unique_eligible_after_partition_dedupe": 4098,
-    "eligible_paid_rows_after_targeted_dlc": 4098,
-    "review_candidate_items": 4071,
-    "review_candidate_appids": 4071,
-    "broad_shortlist_items": 1173,
-    "paid_shortlist_items": 535,
+    "eligible_rows_before_partition_dedupe": 3976,
+    "unique_eligible_after_partition_dedupe": 3976,
+    "eligible_paid_rows_after_targeted_dlc": 3976,
+    "review_candidate_items": 3949,
+    "review_candidate_appids": 3949,
+    "broad_shortlist_items": 1150,
+    "paid_shortlist_items": 527,
     "last_known_good_dropped_by_current_paid_gate": 0
   },
-  "item_count": 535,
+  "item_count": 527,
   "chunk_size": 50,
   "chunk_count": 11,
   "chunk_pattern": "data/production/shortlist/chunk_NNN.tsv",
-  "source_total": 8062,
+  "source_total": 7782,
   "source_complete": true,
   "source_status": "complete",
   "source_has_known_gaps": false,
   "known_catalog_gap_count": 0,
   "source_coverage_ratio": 1.0,
-  "source_updated_at_utc": "2026-12-14T20:16:32.690579+00:00",
+  "source_updated_at_utc": "2026-12-15T20:14:31.984899+00:00",
   "needs_tuning": false,
   "review_selection_rule": "global_count_and_global_or_russian_rating",
   "review_count_basis": "global",
@@ -98,8 +98,8 @@
       "appid": "241260",
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
-      "review_count": 7215,
-      "observed_at_utc": "2026-12-14T20:16:08.820339+00:00",
+      "review_count": 7219,
+      "observed_at_utc": "2026-12-15T20:14:09.149176+00:00",
       "review_score_label": "Очень положительные"
     },
     "48190": {
@@ -107,15 +107,15 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 25521,
-      "observed_at_utc": "2026-12-14T20:16:23.353444+00:00",
+      "observed_at_utc": "2026-12-15T20:14:23.933986+00:00",
       "review_score_label": "Очень положительные"
     },
     "1466640": {
       "appid": "1466640",
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
-      "review_count": 22547,
-      "observed_at_utc": "2026-12-14T20:16:00.766753+00:00",
+      "review_count": 22551,
+      "observed_at_utc": "2026-12-15T20:14:01.319581+00:00",
       "review_score_label": "Очень положительные"
     },
     "33230": {
@@ -123,7 +123,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 58830,
-      "observed_at_utc": "2026-12-14T20:16:16.694475+00:00",
+      "observed_at_utc": "2026-12-15T20:14:15.793863+00:00",
       "review_score_label": "Очень положительные"
     },
     "243970": {
@@ -131,7 +131,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 5123,
-      "observed_at_utc": "2026-12-14T20:16:08.820339+00:00",
+      "observed_at_utc": "2026-12-15T20:14:09.149176+00:00",
       "review_score_label": "Очень положительные"
     },
     "475150": {
@@ -139,23 +139,23 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 26049,
-      "observed_at_utc": "2026-12-14T20:16:23.353444+00:00",
+      "observed_at_utc": "2026-12-15T20:14:22.572657+00:00",
       "review_score_label": "Очень положительные"
     },
     "2825530": {
       "appid": "2825530",
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
-      "review_count": 4916,
-      "observed_at_utc": "2026-12-14T20:16:12.714056+00:00",
+      "review_count": 4950,
+      "observed_at_utc": "2026-12-15T20:14:13.184666+00:00",
       "review_score_label": "Очень положительные"
     },
     "40300": {
       "appid": "40300",
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
-      "review_count": 7967,
-      "observed_at_utc": "2026-12-14T20:16:20.664795+00:00",
+      "review_count": 7969,
+      "observed_at_utc": "2026-12-15T20:14:19.907718+00:00",
       "review_score_label": "Очень положительные"
     },
     "65540": {
@@ -163,7 +163,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 13330,
-      "observed_at_utc": "2026-12-14T20:16:28.675360+00:00",
+      "observed_at_utc": "2026-12-15T20:14:27.872923+00:00",
       "review_score_label": "Очень положительные"
     },
     "39510": {
@@ -171,23 +171,23 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 12840,
-      "observed_at_utc": "2026-12-14T20:16:19.352327+00:00",
+      "observed_at_utc": "2026-12-15T20:14:19.907718+00:00",
       "review_score_label": "Очень положительные"
     },
     "780310": {
       "appid": "780310",
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
-      "review_count": 22491,
-      "observed_at_utc": "2026-12-14T20:16:29.977755+00:00",
+      "review_count": 22506,
+      "observed_at_utc": "2026-12-15T20:14:29.239144+00:00",
       "review_score_label": "Очень положительные"
     },
     "2114740": {
       "appid": "2114740",
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
-      "review_count": 17813,
-      "observed_at_utc": "2026-12-14T20:16:06.126762+00:00",
+      "review_count": 17908,
+      "observed_at_utc": "2026-12-15T20:14:06.520809+00:00",
       "review_score_label": "Очень положительные"
     },
     "2753900": {
@@ -195,7 +195,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 9536,
-      "observed_at_utc": "2026-12-14T20:16:12.714056+00:00",
+      "observed_at_utc": "2026-12-15T20:14:11.858489+00:00",
       "review_score_label": "Очень положительные"
     },
     "351970": {
@@ -203,7 +203,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 7209,
-      "observed_at_utc": "2026-12-14T20:16:17.950551+00:00",
+      "observed_at_utc": "2026-12-15T20:14:17.131338+00:00",
       "review_score_label": "Очень положительные"
     },
     "1343240": {
@@ -211,7 +211,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 8498,
-      "observed_at_utc": "2026-12-14T20:15:59.453706+00:00",
+      "observed_at_utc": "2026-12-15T20:14:00.032969+00:00",
       "review_score_label": "Очень положительные"
     },
     "350640": {
@@ -219,15 +219,15 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 12141,
-      "observed_at_utc": "2026-12-14T20:16:17.950551+00:00",
+      "observed_at_utc": "2026-12-15T20:14:17.131338+00:00",
       "review_score_label": "Очень положительные"
     },
     "678960": {
       "appid": "678960",
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
-      "review_count": 46723,
-      "observed_at_utc": "2026-12-14T20:16:28.675360+00:00",
+      "review_count": 46714,
+      "observed_at_utc": "2026-12-15T20:14:27.872923+00:00",
       "review_score_label": "Очень положительные"
     },
     "12320": {
@@ -235,7 +235,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 4034,
-      "observed_at_utc": "2026-12-14T20:15:58.021674+00:00",
+      "observed_at_utc": "2026-12-15T20:13:58.500358+00:00",
       "review_score_label": "Очень положительные"
     },
     "942970": {
@@ -243,15 +243,15 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 9,
       "review_count": 31288,
-      "observed_at_utc": "2026-12-14T20:16:31.343691+00:00",
+      "observed_at_utc": "2026-12-15T20:14:30.608369+00:00",
       "review_score_label": "Крайне положительные"
     },
     "704850": {
       "appid": "704850",
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
-      "review_count": 37793,
-      "observed_at_utc": "2026-12-14T20:16:28.675360+00:00",
+      "review_count": 37795,
+      "observed_at_utc": "2026-12-15T20:14:27.872923+00:00",
       "review_score_label": "Очень положительные"
     },
     "462780": {
@@ -259,7 +259,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 14272,
-      "observed_at_utc": "2026-12-14T20:16:23.353444+00:00",
+      "observed_at_utc": "2026-12-15T20:14:22.572657+00:00",
       "review_score_label": "Очень положительные"
     },
     "108710": {
@@ -267,7 +267,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 47111,
-      "observed_at_utc": "2026-12-14T20:15:55.143011+00:00",
+      "observed_at_utc": "2026-12-15T20:13:55.723989+00:00",
       "review_score_label": "Очень положительные"
     },
     "388410": {
@@ -275,7 +275,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 6,
       "review_count": 16604,
-      "observed_at_utc": "2026-12-14T20:16:19.352327+00:00",
+      "observed_at_utc": "2026-12-15T20:14:18.534879+00:00",
       "review_score_label": "В основном положительные"
     },
     "582160": {
@@ -283,7 +283,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 121386,
-      "observed_at_utc": "2026-12-14T20:16:27.407414+00:00",
+      "observed_at_utc": "2026-12-15T20:14:26.565056+00:00",
       "review_score_label": "Очень положительные"
     },
     "775500": {
@@ -291,7 +291,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 13832,
-      "observed_at_utc": "2026-12-14T20:16:29.977755+00:00",
+      "observed_at_utc": "2026-12-15T20:14:29.239144+00:00",
       "review_score_label": "Очень положительные"
     },
     "367500": {
@@ -299,7 +299,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 37810,
-      "observed_at_utc": "2026-12-14T20:16:17.950551+00:00",
+      "observed_at_utc": "2026-12-15T20:14:18.534879+00:00",
       "review_score_label": "Очень положительные"
     },
     "589360": {
@@ -307,31 +307,31 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 8133,
-      "observed_at_utc": "2026-12-14T20:16:27.407414+00:00",
+      "observed_at_utc": "2026-12-15T20:14:26.565056+00:00",
       "review_score_label": "Очень положительные"
     },
     "443810": {
       "appid": "443810",
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
-      "review_count": 9219,
-      "observed_at_utc": "2026-12-14T20:16:22.016195+00:00",
+      "review_count": 9220,
+      "observed_at_utc": "2026-12-15T20:14:21.180529+00:00",
       "review_score_label": "Очень положительные"
     },
     "8850": {
       "appid": "8850",
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
-      "review_count": 11555,
-      "observed_at_utc": "2026-12-14T20:16:31.343691+00:00",
+      "review_count": 11573,
+      "observed_at_utc": "2026-12-15T20:14:30.608369+00:00",
       "review_score_label": "Очень положительные"
     },
     "761620": {
       "appid": "761620",
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
-      "review_count": 6961,
-      "observed_at_utc": "2026-12-14T20:16:29.977755+00:00",
+      "review_count": 6971,
+      "observed_at_utc": "2026-12-15T20:14:29.239144+00:00",
       "review_score_label": "Очень положительные"
     },
     "859570": {
@@ -339,7 +339,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 14971,
-      "observed_at_utc": "2026-12-14T20:16:31.343691+00:00",
+      "observed_at_utc": "2026-12-15T20:14:30.608369+00:00",
       "review_score_label": "Очень положительные"
     },
     "290300": {
@@ -347,15 +347,15 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 7291,
-      "observed_at_utc": "2026-12-14T20:16:14.025141+00:00",
+      "observed_at_utc": "2026-12-15T20:14:13.184666+00:00",
       "review_score_label": "Очень положительные"
     },
     "774361": {
       "appid": "774361",
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
-      "review_count": 56227,
-      "observed_at_utc": "2026-12-14T20:16:29.977755+00:00",
+      "review_count": 56374,
+      "observed_at_utc": "2026-12-15T20:14:29.239144+00:00",
       "review_score_label": "Очень положительные"
     },
     "792300": {
@@ -363,7 +363,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 10616,
-      "observed_at_utc": "2026-12-14T20:16:29.977755+00:00",
+      "observed_at_utc": "2026-12-15T20:14:29.239144+00:00",
       "review_score_label": "Очень положительные"
     },
     "1681430": {
@@ -371,15 +371,15 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 29468,
-      "observed_at_utc": "2026-12-14T20:16:02.142704+00:00",
+      "observed_at_utc": "2026-12-15T20:14:02.564902+00:00",
       "review_score_label": "Очень положительные"
     },
     "534380": {
       "appid": "534380",
       "source": "storebrowse_summary_filtered",
       "review_score": 6,
-      "review_count": 168177,
-      "observed_at_utc": "2026-12-14T20:16:26.139110+00:00",
+      "review_count": 168319,
+      "observed_at_utc": "2026-12-15T20:14:25.149041+00:00",
       "review_score_label": "В основном положительные"
     },
     "870780": {
@@ -387,7 +387,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 53711,
-      "observed_at_utc": "2026-12-14T20:16:31.343691+00:00",
+      "observed_at_utc": "2026-12-15T20:14:30.608369+00:00",
       "review_score_label": "Очень положительные"
     },
     "1332720": {
@@ -395,23 +395,23 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 6815,
-      "observed_at_utc": "2026-12-14T20:15:59.453706+00:00",
+      "observed_at_utc": "2026-12-15T20:14:00.032969+00:00",
       "review_score_label": "Очень положительные"
     },
     "409710": {
       "appid": "409710",
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
-      "review_count": 53747,
-      "observed_at_utc": "2026-12-14T20:16:20.664795+00:00",
+      "review_count": 53851,
+      "observed_at_utc": "2026-12-15T20:14:19.907718+00:00",
       "review_score_label": "Очень положительные"
     },
     "22180": {
       "appid": "22180",
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
-      "review_count": 3866,
-      "observed_at_utc": "2026-12-14T20:16:07.543201+00:00",
+      "review_count": 3868,
+      "observed_at_utc": "2026-12-15T20:14:06.520809+00:00",
       "review_score_label": "Очень положительные"
     },
     "258520": {
@@ -419,15 +419,15 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 6876,
-      "observed_at_utc": "2026-12-14T20:16:11.433706+00:00",
+      "observed_at_utc": "2026-12-15T20:14:10.517092+00:00",
       "review_score_label": "Очень положительные"
     },
     "15100": {
       "appid": "15100",
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
-      "review_count": 24253,
-      "observed_at_utc": "2026-12-14T20:16:00.766753+00:00",
+      "review_count": 24256,
+      "observed_at_utc": "2026-12-15T20:14:01.319581+00:00",
       "review_score_label": "Очень положительные"
     },
     "451020": {
@@ -435,7 +435,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 5620,
-      "observed_at_utc": "2026-12-14T20:16:22.016195+00:00",
+      "observed_at_utc": "2026-12-15T20:14:22.572657+00:00",
       "review_score_label": "Очень положительные"
     },
     "45740": {
@@ -443,15 +443,15 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 6,
       "review_count": 6296,
-      "observed_at_utc": "2026-12-14T20:16:23.353444+00:00",
+      "observed_at_utc": "2026-12-15T20:14:22.572657+00:00",
       "review_score_label": "В основном положительные"
     },
     "222480": {
       "appid": "222480",
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
-      "review_count": 12025,
-      "observed_at_utc": "2026-12-14T20:16:07.543201+00:00",
+      "review_count": 12027,
+      "observed_at_utc": "2026-12-15T20:14:07.870955+00:00",
       "review_score_label": "Очень положительные"
     },
     "287290": {
@@ -459,23 +459,23 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 6,
       "review_count": 25812,
-      "observed_at_utc": "2026-12-14T20:16:12.714056+00:00",
+      "observed_at_utc": "2026-12-15T20:14:13.184666+00:00",
       "review_score_label": "В основном положительные"
     },
     "1622910": {
       "appid": "1622910",
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
-      "review_count": 11797,
-      "observed_at_utc": "2026-12-14T20:16:02.142704+00:00",
+      "review_count": 11802,
+      "observed_at_utc": "2026-12-15T20:14:02.564902+00:00",
       "review_score_label": "Очень положительные"
     },
     "1199030": {
       "appid": "1199030",
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
-      "review_count": 7645,
-      "observed_at_utc": "2026-12-14T20:15:58.021674+00:00",
+      "review_count": 7647,
+      "observed_at_utc": "2026-12-15T20:13:57.038909+00:00",
       "review_score_label": "Очень положительные"
     },
     "622650": {
@@ -483,7 +483,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 26911,
-      "observed_at_utc": "2026-12-14T20:16:27.407414+00:00",
+      "observed_at_utc": "2026-12-15T20:14:26.565056+00:00",
       "review_score_label": "Очень положительные"
     },
     "12200": {
@@ -491,7 +491,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 38416,
-      "observed_at_utc": "2026-12-14T20:15:58.021674+00:00",
+      "observed_at_utc": "2026-12-15T20:13:58.500358+00:00",
       "review_score_label": "Очень положительные"
     },
     "1601570": {
@@ -499,7 +499,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 16125,
-      "observed_at_utc": "2026-12-14T20:16:02.142704+00:00",
+      "observed_at_utc": "2026-12-15T20:14:01.319581+00:00",
       "review_score_label": "Очень положительные"
     },
     "67370": {
@@ -507,15 +507,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 8362,
-      "observed_at_utc": "2026-12-14T20:16:28.675360+00:00",
-      "review_score_label": "Очень положительные"
-    },
-    "1659040": {
-      "appid": "1659040",
-      "source": "storebrowse_summary_filtered",
-      "review_score": 8,
-      "review_count": 62123,
-      "observed_at_utc": "2026-12-14T20:16:02.142704+00:00",
+      "observed_at_utc": "2026-12-15T20:14:27.872923+00:00",
       "review_score_label": "Очень положительные"
     },
     "214730": {
@@ -523,15 +515,15 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 5904,
-      "observed_at_utc": "2026-12-14T20:16:06.126762+00:00",
+      "observed_at_utc": "2026-12-15T20:14:06.520809+00:00",
       "review_score_label": "Очень положительные"
     },
     "22100": {
       "appid": "22100",
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
-      "review_count": 5343,
-      "observed_at_utc": "2026-12-14T20:16:07.543201+00:00",
+      "review_count": 5342,
+      "observed_at_utc": "2026-12-15T20:14:06.520809+00:00",
       "review_score_label": "Очень положительные"
     },
     "48720": {
@@ -539,15 +531,15 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 11268,
-      "observed_at_utc": "2026-12-14T20:16:24.681837+00:00",
+      "observed_at_utc": "2026-12-15T20:14:23.933986+00:00",
       "review_score_label": "Очень положительные"
     },
     "305620": {
       "appid": "305620",
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
-      "review_count": 112545,
-      "observed_at_utc": "2026-12-14T20:16:15.333890+00:00",
+      "review_count": 112553,
+      "observed_at_utc": "2026-12-15T20:14:14.592751+00:00",
       "review_score_label": "Очень положительные"
     },
     "619820": {
@@ -555,15 +547,15 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 5940,
-      "observed_at_utc": "2026-12-14T20:16:27.407414+00:00",
+      "observed_at_utc": "2026-12-15T20:14:26.565056+00:00",
       "review_score_label": "Очень положительные"
     },
     "2186680": {
       "appid": "2186680",
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
-      "review_count": 35843,
-      "observed_at_utc": "2026-12-14T20:16:06.126762+00:00",
+      "review_count": 35915,
+      "observed_at_utc": "2026-12-15T20:14:06.520809+00:00",
       "review_score_label": "Очень положительные"
     },
     "320300": {
@@ -571,7 +563,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 12072,
-      "observed_at_utc": "2026-12-14T20:16:15.333890+00:00",
+      "observed_at_utc": "2026-12-15T20:14:15.793863+00:00",
       "review_score_label": "Очень положительные"
     },
     "645630": {
@@ -579,7 +571,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 48487,
-      "observed_at_utc": "2026-12-14T20:16:28.675360+00:00",
+      "observed_at_utc": "2026-12-15T20:14:27.872923+00:00",
       "review_score_label": "Очень положительные"
     },
     "367450": {
@@ -587,15 +579,15 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 17213,
-      "observed_at_utc": "2026-12-14T20:16:17.950551+00:00",
+      "observed_at_utc": "2026-12-15T20:14:18.534879+00:00",
       "review_score_label": "Очень положительные"
     },
     "2187290": {
       "appid": "2187290",
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
-      "review_count": 11610,
-      "observed_at_utc": "2026-12-14T20:16:06.126762+00:00",
+      "review_count": 11612,
+      "observed_at_utc": "2026-12-15T20:14:06.520809+00:00",
       "review_score_label": "Очень положительные"
     },
     "1244460": {
@@ -603,7 +595,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 39982,
-      "observed_at_utc": "2026-12-14T20:15:58.021674+00:00",
+      "observed_at_utc": "2026-12-15T20:13:58.500358+00:00",
       "review_score_label": "Очень положительные"
     },
     "110800": {
@@ -611,7 +603,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 31559,
-      "observed_at_utc": "2026-12-14T20:15:56.607330+00:00",
+      "observed_at_utc": "2026-12-15T20:13:57.038909+00:00",
       "review_score_label": "Очень положительные"
     },
     "372360": {
@@ -619,7 +611,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 4398,
-      "observed_at_utc": "2026-12-14T20:16:17.950551+00:00",
+      "observed_at_utc": "2026-12-15T20:14:18.534879+00:00",
       "review_score_label": "Очень положительные"
     },
     "2521380": {
@@ -627,7 +619,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 3085,
-      "observed_at_utc": "2026-12-14T20:16:10.077189+00:00",
+      "observed_at_utc": "2026-12-15T20:14:10.517092+00:00",
       "review_score_label": "Очень положительные"
     },
     "939850": {
@@ -635,7 +627,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 6,
       "review_count": 9379,
-      "observed_at_utc": "2026-12-14T20:16:31.343691+00:00",
+      "observed_at_utc": "2026-12-15T20:14:30.608369+00:00",
       "review_score_label": "В основном положительные"
     },
     "525480": {
@@ -643,7 +635,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 3547,
-      "observed_at_utc": "2026-12-14T20:16:26.139110+00:00",
+      "observed_at_utc": "2026-12-15T20:14:25.149041+00:00",
       "review_score_label": "Очень положительные"
     },
     "750130": {
@@ -651,15 +643,15 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 6,
       "review_count": 5553,
-      "observed_at_utc": "2026-12-14T20:16:29.977755+00:00",
+      "observed_at_utc": "2026-12-15T20:14:29.239144+00:00",
       "review_score_label": "В основном положительные"
     },
     "1371720": {
       "appid": "1371720",
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
-      "review_count": 3045,
-      "observed_at_utc": "2026-12-14T20:15:59.453706+00:00",
+      "review_count": 3046,
+      "observed_at_utc": "2026-12-15T20:14:00.032969+00:00",
       "review_score_label": "Очень положительные"
     },
     "738540": {
@@ -667,15 +659,15 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 3815,
-      "observed_at_utc": "2026-12-14T20:16:28.675360+00:00",
+      "observed_at_utc": "2026-12-15T20:14:29.239144+00:00",
       "review_score_label": "Очень положительные"
     },
     "40390": {
       "appid": "40390",
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
-      "review_count": 3569,
-      "observed_at_utc": "2026-12-14T20:16:20.664795+00:00",
+      "review_count": 3571,
+      "observed_at_utc": "2026-12-15T20:14:19.907718+00:00",
       "review_score_label": "Очень положительные"
     },
     "39500": {
@@ -683,7 +675,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 9217,
-      "observed_at_utc": "2026-12-14T20:16:19.352327+00:00",
+      "observed_at_utc": "2026-12-15T20:14:19.907718+00:00",
       "review_score_label": "Очень положительные"
     },
     "411300": {
@@ -691,15 +683,15 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 6,
       "review_count": 12481,
-      "observed_at_utc": "2026-12-14T20:16:20.664795+00:00",
+      "observed_at_utc": "2026-12-15T20:14:19.907718+00:00",
       "review_score_label": "В основном положительные"
     },
     "201870": {
       "appid": "201870",
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
-      "review_count": 19606,
-      "observed_at_utc": "2026-12-14T20:16:04.758487+00:00",
+      "review_count": 19605,
+      "observed_at_utc": "2026-12-15T20:14:05.170398+00:00",
       "review_score_label": "Очень положительные"
     },
     "311560": {
@@ -707,23 +699,23 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 21832,
-      "observed_at_utc": "2026-12-14T20:16:15.333890+00:00",
+      "observed_at_utc": "2026-12-15T20:14:14.592751+00:00",
       "review_score_label": "Очень положительные"
     },
     "1373960": {
       "appid": "1373960",
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
-      "review_count": 7382,
-      "observed_at_utc": "2026-12-14T20:15:59.453706+00:00",
+      "review_count": 7400,
+      "observed_at_utc": "2026-12-15T20:14:00.032969+00:00",
       "review_score_label": "Очень положительные"
     },
     "1592290": {
       "appid": "1592290",
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
-      "review_count": 1602,
-      "observed_at_utc": "2026-12-14T20:16:02.142704+00:00",
+      "review_count": 1603,
+      "observed_at_utc": "2026-12-15T20:14:01.319581+00:00",
       "review_score_label": "Очень положительные"
     },
     "1087760": {
@@ -731,7 +723,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 4946,
-      "observed_at_utc": "2026-12-14T20:15:55.143011+00:00",
+      "observed_at_utc": "2026-12-15T20:13:55.723989+00:00",
       "review_score_label": "Очень положительные"
     },
     "205650": {
@@ -739,7 +731,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 3283,
-      "observed_at_utc": "2026-12-14T20:16:06.126762+00:00",
+      "observed_at_utc": "2026-12-15T20:14:05.170398+00:00",
       "review_score_label": "Очень положительные"
     },
     "606280": {
@@ -747,7 +739,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 6,
       "review_count": 12704,
-      "observed_at_utc": "2026-12-14T20:16:27.407414+00:00",
+      "observed_at_utc": "2026-12-15T20:14:26.565056+00:00",
       "review_score_label": "В основном положительные"
     },
     "2525380": {
@@ -755,23 +747,23 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 1591,
-      "observed_at_utc": "2026-12-14T20:16:10.077189+00:00",
+      "observed_at_utc": "2026-12-15T20:14:10.517092+00:00",
       "review_score_label": "Очень положительные"
     },
     "952060": {
       "appid": "952060",
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
-      "review_count": 93052,
-      "observed_at_utc": "2026-12-14T20:16:31.343691+00:00",
+      "review_count": 93229,
+      "observed_at_utc": "2026-12-15T20:14:31.891627+00:00",
       "review_score_label": "Очень положительные"
     },
     "812140": {
       "appid": "812140",
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
-      "review_count": 174711,
-      "observed_at_utc": "2026-12-14T20:16:29.977755+00:00",
+      "review_count": 174821,
+      "observed_at_utc": "2026-12-15T20:14:29.239144+00:00",
       "review_score_label": "Очень положительные"
     },
     "1118240": {
@@ -779,15 +771,15 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 4610,
-      "observed_at_utc": "2026-12-14T20:15:56.607330+00:00",
+      "observed_at_utc": "2026-12-15T20:13:57.038909+00:00",
       "review_score_label": "Очень положительные"
     },
     "359320": {
       "appid": "359320",
       "source": "storebrowse_summary_filtered",
       "review_score": 6,
-      "review_count": 83382,
-      "observed_at_utc": "2026-12-14T20:16:17.950551+00:00",
+      "review_count": 83401,
+      "observed_at_utc": "2026-12-15T20:14:17.131338+00:00",
       "review_score_label": "В основном положительные"
     },
     "339340": {
@@ -795,7 +787,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 15006,
-      "observed_at_utc": "2026-12-14T20:16:16.694475+00:00",
+      "observed_at_utc": "2026-12-15T20:14:17.131338+00:00",
       "review_score_label": "Очень положительные"
     },
     "289650": {
@@ -803,7 +795,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 6,
       "review_count": 80301,
-      "observed_at_utc": "2026-12-14T20:16:14.025141+00:00",
+      "observed_at_utc": "2026-12-15T20:14:13.184666+00:00",
       "review_score_label": "В основном положительные"
     },
     "368500": {
@@ -811,7 +803,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 31628,
-      "observed_at_utc": "2026-12-14T20:16:17.950551+00:00",
+      "observed_at_utc": "2026-12-15T20:14:18.534879+00:00",
       "review_score_label": "Очень положительные"
     },
     "1609080": {
@@ -819,23 +811,23 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 4583,
-      "observed_at_utc": "2026-12-14T20:16:02.142704+00:00",
+      "observed_at_utc": "2026-12-15T20:14:02.564902+00:00",
       "review_score_label": "Очень положительные"
     },
     "4249110": {
       "appid": "4249110",
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
-      "review_count": 2524,
-      "observed_at_utc": "2026-12-14T20:16:20.664795+00:00",
+      "review_count": 2527,
+      "observed_at_utc": "2026-12-15T20:14:21.180529+00:00",
       "review_score_label": "Очень положительные"
     },
     "4249120": {
       "appid": "4249120",
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
-      "review_count": 2760,
-      "observed_at_utc": "2026-12-14T20:16:20.664795+00:00",
+      "review_count": 2765,
+      "observed_at_utc": "2026-12-15T20:14:21.180529+00:00",
       "review_score_label": "Очень положительные"
     },
     "606150": {
@@ -843,7 +835,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 17457,
-      "observed_at_utc": "2026-12-14T20:16:27.407414+00:00",
+      "observed_at_utc": "2026-12-15T20:14:26.565056+00:00",
       "review_score_label": "Очень положительные"
     },
     "331600": {
@@ -851,7 +843,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 6,
       "review_count": 8517,
-      "observed_at_utc": "2026-12-14T20:16:16.694475+00:00",
+      "observed_at_utc": "2026-12-15T20:14:15.793863+00:00",
       "review_score_label": "В основном положительные"
     },
     "815370": {
@@ -859,7 +851,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 82081,
-      "observed_at_utc": "2026-12-14T20:16:29.977755+00:00",
+      "observed_at_utc": "2026-12-15T20:14:29.239144+00:00",
       "review_score_label": "Очень положительные"
     },
     "2478970": {
@@ -867,15 +859,15 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 7099,
-      "observed_at_utc": "2026-12-14T20:16:10.077189+00:00",
+      "observed_at_utc": "2026-12-15T20:14:09.149176+00:00",
       "review_score_label": "Очень положительные"
     },
     "489630": {
       "appid": "489630",
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
-      "review_count": 8235,
-      "observed_at_utc": "2026-12-14T20:16:24.681837+00:00",
+      "review_count": 8237,
+      "observed_at_utc": "2026-12-15T20:14:23.933986+00:00",
       "review_score_label": "Очень положительные"
     },
     "1282100": {
@@ -883,7 +875,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 47449,
-      "observed_at_utc": "2026-12-14T20:15:58.021674+00:00",
+      "observed_at_utc": "2026-12-15T20:13:58.500358+00:00",
       "review_score_label": "Очень положительные"
     },
     "544750": {
@@ -891,7 +883,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 9855,
-      "observed_at_utc": "2026-12-14T20:16:26.139110+00:00",
+      "observed_at_utc": "2026-12-15T20:14:26.565056+00:00",
       "review_score_label": "Очень положительные"
     },
     "25900": {
@@ -899,7 +891,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 3360,
-      "observed_at_utc": "2026-12-14T20:16:11.433706+00:00",
+      "observed_at_utc": "2026-12-15T20:14:10.517092+00:00",
       "review_score_label": "Очень положительные"
     },
     "330020": {
@@ -907,7 +899,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 18666,
-      "observed_at_utc": "2026-12-14T20:16:16.694475+00:00",
+      "observed_at_utc": "2026-12-15T20:14:15.793863+00:00",
       "review_score_label": "Очень положительные"
     },
     "710920": {
@@ -915,23 +907,15 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 10532,
-      "observed_at_utc": "2026-12-14T20:16:28.675360+00:00",
+      "observed_at_utc": "2026-12-15T20:14:27.872923+00:00",
       "review_score_label": "Очень положительные"
     },
     "428660": {
       "appid": "428660",
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
-      "review_count": 7617,
-      "observed_at_utc": "2026-12-14T20:16:22.016195+00:00",
-      "review_score_label": "Очень положительные"
-    },
-    "1229240": {
-      "appid": "1229240",
-      "source": "storebrowse_summary_filtered",
-      "review_score": 8,
-      "review_count": 7910,
-      "observed_at_utc": "2026-12-14T20:15:58.021674+00:00",
+      "review_count": 7619,
+      "observed_at_utc": "2026-12-15T20:14:21.180529+00:00",
       "review_score_label": "Очень положительные"
     },
     "855740": {
@@ -939,7 +923,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 4710,
-      "observed_at_utc": "2026-12-14T20:16:29.977755+00:00",
+      "observed_at_utc": "2026-12-15T20:14:30.608369+00:00",
       "review_score_label": "Очень положительные"
     },
     "462770": {
@@ -947,7 +931,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 8437,
-      "observed_at_utc": "2026-12-14T20:16:23.353444+00:00",
+      "observed_at_utc": "2026-12-15T20:14:22.572657+00:00",
       "review_score_label": "Очень положительные"
     },
     "617290": {
@@ -955,23 +939,23 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 47738,
-      "observed_at_utc": "2026-12-14T20:16:27.407414+00:00",
+      "observed_at_utc": "2026-12-15T20:14:26.565056+00:00",
       "review_score_label": "Очень положительные"
     },
     "15620": {
       "appid": "15620",
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
-      "review_count": 8226,
-      "observed_at_utc": "2026-12-14T20:16:00.766753+00:00",
+      "review_count": 8228,
+      "observed_at_utc": "2026-12-15T20:14:01.319581+00:00",
       "review_score_label": "Очень положительные"
     },
     "637090": {
       "appid": "637090",
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
-      "review_count": 23180,
-      "observed_at_utc": "2026-12-14T20:16:27.407414+00:00",
+      "review_count": 23177,
+      "observed_at_utc": "2026-12-15T20:14:27.872923+00:00",
       "review_score_label": "Очень положительные"
     },
     "1446780": {
@@ -979,15 +963,15 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 82315,
-      "observed_at_utc": "2026-12-14T20:16:00.766753+00:00",
+      "observed_at_utc": "2026-12-15T20:14:00.032969+00:00",
       "review_score_label": "Очень положительные"
     },
     "434650": {
       "appid": "434650",
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
-      "review_count": 18488,
-      "observed_at_utc": "2026-12-14T20:16:22.016195+00:00",
+      "review_count": 18492,
+      "observed_at_utc": "2026-12-15T20:14:21.180529+00:00",
       "review_score_label": "Очень положительные"
     },
     "785740": {
@@ -995,7 +979,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 6,
       "review_count": 5376,
-      "observed_at_utc": "2026-12-14T20:16:29.977755+00:00",
+      "observed_at_utc": "2026-12-15T20:14:29.239144+00:00",
       "review_score_label": "В основном положительные"
     },
     "1763250": {
@@ -1003,23 +987,23 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 6,
       "review_count": 3906,
-      "observed_at_utc": "2026-12-14T20:16:03.455081+00:00",
+      "observed_at_utc": "2026-12-15T20:14:03.785809+00:00",
       "review_score_label": "В основном положительные"
     },
     "21690": {
       "appid": "21690",
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
-      "review_count": 50421,
-      "observed_at_utc": "2026-12-14T20:16:06.126762+00:00",
+      "review_count": 50431,
+      "observed_at_utc": "2026-12-15T20:14:06.520809+00:00",
       "review_score_label": "Очень положительные"
     },
     "493520": {
       "appid": "493520",
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
-      "review_count": 46586,
-      "observed_at_utc": "2026-12-14T20:16:24.681837+00:00",
+      "review_count": 46591,
+      "observed_at_utc": "2026-12-15T20:14:23.933986+00:00",
       "review_score_label": "Очень положительные"
     },
     "626690": {
@@ -1027,39 +1011,39 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 6,
       "review_count": 15486,
-      "observed_at_utc": "2026-12-14T20:16:27.407414+00:00",
+      "observed_at_utc": "2026-12-15T20:14:26.565056+00:00",
       "review_score_label": "В основном положительные"
     },
     "867210": {
       "appid": "867210",
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
-      "review_count": 12301,
-      "observed_at_utc": "2026-12-14T20:16:31.343691+00:00",
+      "review_count": 12302,
+      "observed_at_utc": "2026-12-15T20:14:30.608369+00:00",
       "review_score_label": "Очень положительные"
     },
     "2221490": {
       "appid": "2221490",
       "source": "storebrowse_summary_filtered",
       "review_score": 6,
-      "review_count": 35122,
-      "observed_at_utc": "2026-12-14T20:16:07.543201+00:00",
+      "review_count": 35127,
+      "observed_at_utc": "2026-12-15T20:14:07.870955+00:00",
       "review_score_label": "В основном положительные"
     },
     "8870": {
       "appid": "8870",
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
-      "review_count": 110382,
-      "observed_at_utc": "2026-12-14T20:16:31.343691+00:00",
+      "review_count": 110393,
+      "observed_at_utc": "2026-12-15T20:14:30.608369+00:00",
       "review_score_label": "Очень положительные"
     },
     "2683150": {
       "appid": "2683150",
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
-      "review_count": 8949,
-      "observed_at_utc": "2026-12-14T20:16:11.433706+00:00",
+      "review_count": 8952,
+      "observed_at_utc": "2026-12-15T20:14:11.858489+00:00",
       "review_score_label": "Очень положительные"
     },
     "349040": {
@@ -1067,7 +1051,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 72660,
-      "observed_at_utc": "2026-12-14T20:16:17.950551+00:00",
+      "observed_at_utc": "2026-12-15T20:14:17.131338+00:00",
       "review_score_label": "Очень положительные"
     },
     "1350650": {
@@ -1075,7 +1059,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 9,
       "review_count": 17513,
-      "observed_at_utc": "2026-12-14T20:15:59.453706+00:00",
+      "observed_at_utc": "2026-12-15T20:14:00.032969+00:00",
       "review_score_label": "Крайне положительные"
     },
     "3244220": {
@@ -1083,7 +1067,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 19219,
-      "observed_at_utc": "2026-12-14T20:16:16.694475+00:00",
+      "observed_at_utc": "2026-12-15T20:14:15.793863+00:00",
       "review_score_label": "Очень положительные"
     },
     "323470": {
@@ -1091,7 +1075,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 17717,
-      "observed_at_utc": "2026-12-14T20:16:15.333890+00:00",
+      "observed_at_utc": "2026-12-15T20:14:15.793863+00:00",
       "review_score_label": "Очень положительные"
     },
     "6220": {
@@ -1099,7 +1083,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 6020,
-      "observed_at_utc": "2026-12-14T20:16:27.407414+00:00",
+      "observed_at_utc": "2026-12-15T20:14:26.565056+00:00",
       "review_score_label": "Очень положительные"
     },
     "200170": {
@@ -1107,7 +1091,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 5682,
-      "observed_at_utc": "2026-12-14T20:16:04.758487+00:00",
+      "observed_at_utc": "2026-12-15T20:14:05.170398+00:00",
       "review_score_label": "Очень положительные"
     },
     "12360": {
@@ -1115,23 +1099,23 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 7035,
-      "observed_at_utc": "2026-12-14T20:15:58.021674+00:00",
+      "observed_at_utc": "2026-12-15T20:13:58.500358+00:00",
       "review_score_label": "Очень положительные"
     },
     "493340": {
       "appid": "493340",
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
-      "review_count": 59581,
-      "observed_at_utc": "2026-12-14T20:16:24.681837+00:00",
+      "review_count": 59584,
+      "observed_at_utc": "2026-12-15T20:14:23.933986+00:00",
       "review_score_label": "Очень положительные"
     },
     "1372110": {
       "appid": "1372110",
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
-      "review_count": 15213,
-      "observed_at_utc": "2026-12-14T20:15:59.453706+00:00",
+      "review_count": 15290,
+      "observed_at_utc": "2026-12-15T20:14:00.032969+00:00",
       "review_score_label": "Очень положительные"
     },
     "1061090": {
@@ -1139,15 +1123,15 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 12507,
-      "observed_at_utc": "2026-12-14T20:15:55.143011+00:00",
+      "observed_at_utc": "2026-12-15T20:13:55.723989+00:00",
       "review_score_label": "Очень положительные"
     },
     "454650": {
       "appid": "454650",
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
-      "review_count": 45835,
-      "observed_at_utc": "2026-12-14T20:16:22.016195+00:00",
+      "review_count": 45840,
+      "observed_at_utc": "2026-12-15T20:14:22.572657+00:00",
       "review_score_label": "Очень положительные"
     },
     "1227890": {
@@ -1155,7 +1139,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 24496,
-      "observed_at_utc": "2026-12-14T20:15:58.021674+00:00",
+      "observed_at_utc": "2026-12-15T20:13:58.500358+00:00",
       "review_score_label": "Очень положительные"
     },
     "1949030": {
@@ -1163,7 +1147,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 2719,
-      "observed_at_utc": "2026-12-14T20:16:04.758487+00:00",
+      "observed_at_utc": "2026-12-15T20:14:05.170398+00:00",
       "review_score_label": "Очень положительные"
     },
     "1402110": {
@@ -1171,7 +1155,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 3086,
-      "observed_at_utc": "2026-12-14T20:15:59.453706+00:00",
+      "observed_at_utc": "2026-12-15T20:14:00.032969+00:00",
       "review_score_label": "Очень положительные"
     },
     "482400": {
@@ -1179,7 +1163,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 10010,
-      "observed_at_utc": "2026-12-14T20:16:23.353444+00:00",
+      "observed_at_utc": "2026-12-15T20:14:23.933986+00:00",
       "review_score_label": "Очень положительные"
     },
     "1386900": {
@@ -1187,7 +1171,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 2542,
-      "observed_at_utc": "2026-12-14T20:15:59.453706+00:00",
+      "observed_at_utc": "2026-12-15T20:14:00.032969+00:00",
       "review_score_label": "Очень положительные"
     },
     "840720": {
@@ -1195,7 +1179,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 1747,
-      "observed_at_utc": "2026-12-14T20:16:29.977755+00:00",
+      "observed_at_utc": "2026-12-15T20:14:30.608369+00:00",
       "review_score_label": "Очень положительные"
     },
     "1293160": {
@@ -1203,15 +1187,15 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 7661,
-      "observed_at_utc": "2026-12-14T20:15:58.021674+00:00",
+      "observed_at_utc": "2026-12-15T20:13:58.500358+00:00",
       "review_score_label": "Очень положительные"
     },
     "1123050": {
       "appid": "1123050",
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
-      "review_count": 4732,
-      "observed_at_utc": "2026-12-14T20:15:56.607330+00:00",
+      "review_count": 4733,
+      "observed_at_utc": "2026-12-15T20:13:57.038909+00:00",
       "review_score_label": "Очень положительные"
     },
     "1376200": {
@@ -1219,23 +1203,23 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 4102,
-      "observed_at_utc": "2026-12-14T20:15:59.453706+00:00",
+      "observed_at_utc": "2026-12-15T20:14:00.032969+00:00",
       "review_score_label": "Очень положительные"
     },
     "1721060": {
       "appid": "1721060",
       "source": "storebrowse_summary_filtered",
       "review_score": 6,
-      "review_count": 3166,
-      "observed_at_utc": "2026-12-14T20:16:02.142704+00:00",
+      "review_count": 3167,
+      "observed_at_utc": "2026-12-15T20:14:02.564902+00:00",
       "review_score_label": "В основном положительные"
     },
     "2523770": {
       "appid": "2523770",
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
-      "review_count": 2340,
-      "observed_at_utc": "2026-12-14T20:16:10.077189+00:00",
+      "review_count": 2352,
+      "observed_at_utc": "2026-12-15T20:14:10.517092+00:00",
       "review_score_label": "Очень положительные"
     },
     "1158890": {
@@ -1243,7 +1227,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 1966,
-      "observed_at_utc": "2026-12-14T20:15:56.607330+00:00",
+      "observed_at_utc": "2026-12-15T20:13:57.038909+00:00",
       "review_score_label": "Очень положительные"
     },
     "2183650": {
@@ -1251,7 +1235,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 1796,
-      "observed_at_utc": "2026-12-14T20:16:06.126762+00:00",
+      "observed_at_utc": "2026-12-15T20:14:06.520809+00:00",
       "review_score_label": "Очень положительные"
     },
     "1220150": {
@@ -1259,7 +1243,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 1930,
-      "observed_at_utc": "2026-12-14T20:15:58.021674+00:00",
+      "observed_at_utc": "2026-12-15T20:13:58.500358+00:00",
       "review_score_label": "Очень положительные"
     },
     "260730": {
@@ -1267,7 +1251,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 2142,
-      "observed_at_utc": "2026-12-14T20:16:11.433706+00:00",
+      "observed_at_utc": "2026-12-15T20:14:10.517092+00:00",
       "review_score_label": "Очень положительные"
     },
     "39540": {
@@ -1275,7 +1259,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 2443,
-      "observed_at_utc": "2026-12-14T20:16:19.352327+00:00",
+      "observed_at_utc": "2026-12-15T20:14:19.907718+00:00",
       "review_score_label": "Очень положительные"
     },
     "1266700": {
@@ -1283,7 +1267,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 6,
       "review_count": 2322,
-      "observed_at_utc": "2026-12-14T20:15:58.021674+00:00",
+      "observed_at_utc": "2026-12-15T20:13:58.500358+00:00",
       "review_score_label": "В основном положительные"
     },
     "1286990": {
@@ -1291,7 +1275,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 2136,
-      "observed_at_utc": "2026-12-14T20:15:58.021674+00:00",
+      "observed_at_utc": "2026-12-15T20:13:58.500358+00:00",
       "review_score_label": "Очень положительные"
     },
     "1337890": {
@@ -1299,15 +1283,15 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 1758,
-      "observed_at_utc": "2026-12-14T20:15:59.453706+00:00",
+      "observed_at_utc": "2026-12-15T20:14:00.032969+00:00",
       "review_score_label": "Очень положительные"
     },
     "1458140": {
       "appid": "1458140",
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
-      "review_count": 22061,
-      "observed_at_utc": "2026-12-14T20:16:00.766753+00:00",
+      "review_count": 22066,
+      "observed_at_utc": "2026-12-15T20:14:00.032969+00:00",
       "review_score_label": "Очень положительные"
     },
     "431710": {
@@ -1315,7 +1299,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 453,
-      "observed_at_utc": "2026-12-14T20:16:22.016195+00:00",
+      "observed_at_utc": "2026-12-15T20:14:21.180529+00:00",
       "review_score_label": "Очень положительные"
     },
     "439250": {
@@ -1323,7 +1307,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 358,
-      "observed_at_utc": "2026-12-14T20:16:22.016195+00:00",
+      "observed_at_utc": "2026-12-15T20:14:21.180529+00:00",
       "review_score_label": "Очень положительные"
     },
     "446640": {
@@ -1331,31 +1315,23 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 361,
-      "observed_at_utc": "2026-12-14T20:16:22.016195+00:00",
+      "observed_at_utc": "2026-12-15T20:14:21.180529+00:00",
       "review_score_label": "Очень положительные"
     },
     "2259310": {
       "appid": "2259310",
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
-      "review_count": 1293,
-      "observed_at_utc": "2026-12-14T20:16:07.543201+00:00",
+      "review_count": 1294,
+      "observed_at_utc": "2026-12-15T20:14:07.870955+00:00",
       "review_score_label": "Очень положительные"
     },
     "1373510": {
       "appid": "1373510",
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
-      "review_count": 1651,
-      "observed_at_utc": "2026-12-14T20:15:59.453706+00:00",
-      "review_score_label": "Очень положительные"
-    },
-    "333980": {
-      "appid": "333980",
-      "source": "storebrowse_summary_filtered",
-      "review_score": 8,
-      "review_count": 3079,
-      "observed_at_utc": "2026-12-14T20:16:16.694475+00:00",
+      "review_count": 1656,
+      "observed_at_utc": "2026-12-15T20:14:00.032969+00:00",
       "review_score_label": "Очень положительные"
     },
     "230070": {
@@ -1363,7 +1339,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 3615,
-      "observed_at_utc": "2026-12-14T20:16:07.543201+00:00",
+      "observed_at_utc": "2026-12-15T20:14:07.870955+00:00",
       "review_score_label": "Очень положительные"
     },
     "1710170": {
@@ -1371,15 +1347,15 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 2460,
-      "observed_at_utc": "2026-12-14T20:16:02.142704+00:00",
+      "observed_at_utc": "2026-12-15T20:14:02.564902+00:00",
       "review_score_label": "Очень положительные"
     },
     "381210": {
       "appid": "381210",
       "source": "storebrowse_summary_filtered",
       "review_score": 6,
-      "review_count": 682782,
-      "observed_at_utc": "2026-12-14T20:16:19.352327+00:00",
+      "review_count": 682675,
+      "observed_at_utc": "2026-12-15T20:14:18.534879+00:00",
       "review_score_label": "В основном положительные"
     },
     "3298940": {
@@ -1387,23 +1363,15 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 1476,
-      "observed_at_utc": "2026-12-14T20:16:16.694475+00:00",
+      "observed_at_utc": "2026-12-15T20:14:15.793863+00:00",
       "review_score_label": "Очень положительные"
     },
     "1570330": {
       "appid": "1570330",
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
-      "review_count": 1529,
-      "observed_at_utc": "2026-12-14T20:16:00.766753+00:00",
-      "review_score_label": "Очень положительные"
-    },
-    "1939560": {
-      "appid": "1939560",
-      "source": "storebrowse_summary_filtered",
-      "review_score": 8,
-      "review_count": 2745,
-      "observed_at_utc": "2026-12-14T20:16:04.758487+00:00",
+      "review_count": 1530,
+      "observed_at_utc": "2026-12-15T20:14:01.319581+00:00",
       "review_score_label": "Очень положительные"
     },
     "4249130": {
@@ -1411,7 +1379,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 1051,
-      "observed_at_utc": "2026-12-14T20:16:20.664795+00:00",
+      "observed_at_utc": "2026-12-15T20:14:21.180529+00:00",
       "review_score_label": "Очень положительные"
     },
     "4249140": {
@@ -1419,7 +1387,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 810,
-      "observed_at_utc": "2026-12-14T20:16:20.664795+00:00",
+      "observed_at_utc": "2026-12-15T20:14:21.180529+00:00",
       "review_score_label": "Очень положительные"
     },
     "866570": {
@@ -1427,7 +1395,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 1890,
-      "observed_at_utc": "2026-12-14T20:16:31.343691+00:00",
+      "observed_at_utc": "2026-12-15T20:14:30.608369+00:00",
       "review_score_label": "Очень положительные"
     },
     "899440": {
@@ -1435,7 +1403,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 7798,
-      "observed_at_utc": "2026-12-14T20:16:31.343691+00:00",
+      "observed_at_utc": "2026-12-15T20:14:30.608369+00:00",
       "review_score_label": "Очень положительные"
     },
     "461950": {
@@ -1443,7 +1411,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 4891,
-      "observed_at_utc": "2026-12-14T20:16:23.353444+00:00",
+      "observed_at_utc": "2026-12-15T20:14:22.572657+00:00",
       "review_score_label": "Очень положительные"
     },
     "396900": {
@@ -1451,23 +1419,23 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 3719,
-      "observed_at_utc": "2026-12-14T20:16:19.352327+00:00",
+      "observed_at_utc": "2026-12-15T20:14:19.907718+00:00",
       "review_score_label": "Очень положительные"
     },
     "698670": {
       "appid": "698670",
       "source": "storebrowse_summary_filtered",
       "review_score": 6,
-      "review_count": 15249,
-      "observed_at_utc": "2026-12-14T20:16:28.675360+00:00",
+      "review_count": 15241,
+      "observed_at_utc": "2026-12-15T20:14:27.872923+00:00",
       "review_score_label": "В основном положительные"
     },
     "438490": {
       "appid": "438490",
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
-      "review_count": 3540,
-      "observed_at_utc": "2026-12-14T20:16:22.016195+00:00",
+      "review_count": 3541,
+      "observed_at_utc": "2026-12-15T20:14:21.180529+00:00",
       "review_score_label": "Очень положительные"
     },
     "755500": {
@@ -1475,7 +1443,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 6,
       "review_count": 4998,
-      "observed_at_utc": "2026-12-14T20:16:29.977755+00:00",
+      "observed_at_utc": "2026-12-15T20:14:29.239144+00:00",
       "review_score_label": "В основном положительные"
     },
     "1058450": {
@@ -1483,7 +1451,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 3181,
-      "observed_at_utc": "2026-12-14T20:15:55.143011+00:00",
+      "observed_at_utc": "2026-12-15T20:13:55.723989+00:00",
       "review_score_label": "Очень положительные"
     },
     "798460": {
@@ -1491,23 +1459,23 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 4080,
-      "observed_at_utc": "2026-12-14T20:16:29.977755+00:00",
+      "observed_at_utc": "2026-12-15T20:14:29.239144+00:00",
       "review_score_label": "Очень положительные"
     },
     "3020": {
       "appid": "3020",
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
-      "review_count": 3822,
-      "observed_at_utc": "2026-12-14T20:16:14.025141+00:00",
+      "review_count": 3823,
+      "observed_at_utc": "2026-12-15T20:14:14.592751+00:00",
       "review_score_label": "Очень положительные"
     },
     "21980": {
       "appid": "21980",
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
-      "review_count": 4465,
-      "observed_at_utc": "2026-12-14T20:16:07.543201+00:00",
+      "review_count": 4464,
+      "observed_at_utc": "2026-12-15T20:14:06.520809+00:00",
       "review_score_label": "Очень положительные"
     },
     "445190": {
@@ -1515,23 +1483,23 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 3318,
-      "observed_at_utc": "2026-12-14T20:16:22.016195+00:00",
+      "observed_at_utc": "2026-12-15T20:14:21.180529+00:00",
       "review_score_label": "Очень положительные"
     },
     "221040": {
       "appid": "221040",
       "source": "storebrowse_summary_filtered",
       "review_score": 6,
-      "review_count": 53070,
-      "observed_at_utc": "2026-12-14T20:16:07.543201+00:00",
+      "review_count": 53097,
+      "observed_at_utc": "2026-12-15T20:14:06.520809+00:00",
       "review_score_label": "В основном положительные"
     },
     "1527950": {
       "appid": "1527950",
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
-      "review_count": 32866,
-      "observed_at_utc": "2026-12-14T20:16:00.766753+00:00",
+      "review_count": 32927,
+      "observed_at_utc": "2026-12-15T20:14:01.319581+00:00",
       "review_score_label": "Очень положительные"
     },
     "780290": {
@@ -1539,23 +1507,23 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 13754,
-      "observed_at_utc": "2026-12-14T20:16:29.977755+00:00",
+      "observed_at_utc": "2026-12-15T20:14:29.239144+00:00",
       "review_score_label": "Очень положительные"
     },
     "586140": {
       "appid": "586140",
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
-      "review_count": 9969,
-      "observed_at_utc": "2026-12-14T20:16:27.407414+00:00",
+      "review_count": 10092,
+      "observed_at_utc": "2026-12-15T20:14:26.565056+00:00",
       "review_score_label": "Очень положительные"
     },
     "1198970": {
       "appid": "1198970",
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
-      "review_count": 1760,
-      "observed_at_utc": "2026-12-14T20:15:58.021674+00:00",
+      "review_count": 1764,
+      "observed_at_utc": "2026-12-15T20:13:57.038909+00:00",
       "review_score_label": "Очень положительные"
     },
     "2218400": {
@@ -1563,7 +1531,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 3008,
-      "observed_at_utc": "2026-12-14T20:16:07.543201+00:00",
+      "observed_at_utc": "2026-12-15T20:14:06.520809+00:00",
       "review_score_label": "Очень положительные"
     },
     "1360000": {
@@ -1571,7 +1539,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 6643,
-      "observed_at_utc": "2026-12-14T20:15:59.453706+00:00",
+      "observed_at_utc": "2026-12-15T20:14:00.032969+00:00",
       "review_score_label": "Очень положительные"
     },
     "1129580": {
@@ -1579,7 +1547,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 43932,
-      "observed_at_utc": "2026-12-14T20:15:56.607330+00:00",
+      "observed_at_utc": "2026-12-15T20:13:57.038909+00:00",
       "review_score_label": "Очень положительные"
     },
     "407130": {
@@ -1587,23 +1555,23 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 8934,
-      "observed_at_utc": "2026-12-14T20:16:20.664795+00:00",
+      "observed_at_utc": "2026-12-15T20:14:19.907718+00:00",
       "review_score_label": "Очень положительные"
     },
     "431240": {
       "appid": "431240",
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
-      "review_count": 51397,
-      "observed_at_utc": "2026-12-14T20:16:22.016195+00:00",
+      "review_count": 51413,
+      "observed_at_utc": "2026-12-15T20:14:21.180529+00:00",
       "review_score_label": "Очень положительные"
     },
     "699170": {
       "appid": "699170",
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
-      "review_count": 5030,
-      "observed_at_utc": "2026-12-14T20:16:28.675360+00:00",
+      "review_count": 5029,
+      "observed_at_utc": "2026-12-15T20:14:27.872923+00:00",
       "review_score_label": "Очень положительные"
     },
     "7830": {
@@ -1611,15 +1579,15 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 3331,
-      "observed_at_utc": "2026-12-14T20:16:29.977755+00:00",
+      "observed_at_utc": "2026-12-15T20:14:29.239144+00:00",
       "review_score_label": "Очень положительные"
     },
     "70600": {
       "appid": "70600",
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
-      "review_count": 4356,
-      "observed_at_utc": "2026-12-14T20:16:28.675360+00:00",
+      "review_count": 4355,
+      "observed_at_utc": "2026-12-15T20:14:27.872923+00:00",
       "review_score_label": "Очень положительные"
     },
     "250400": {
@@ -1627,7 +1595,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 14004,
-      "observed_at_utc": "2026-12-14T20:16:10.077189+00:00",
+      "observed_at_utc": "2026-12-15T20:14:10.517092+00:00",
       "review_score_label": "Очень положительные"
     },
     "242860": {
@@ -1635,7 +1603,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 29003,
-      "observed_at_utc": "2026-12-14T20:16:08.820339+00:00",
+      "observed_at_utc": "2026-12-15T20:14:09.149176+00:00",
       "review_score_label": "Очень положительные"
     },
     "327030": {
@@ -1643,7 +1611,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 10580,
-      "observed_at_utc": "2026-12-14T20:16:16.694475+00:00",
+      "observed_at_utc": "2026-12-15T20:14:15.793863+00:00",
       "review_score_label": "Очень положительные"
     },
     "1084160": {
@@ -1651,23 +1619,23 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 11479,
-      "observed_at_utc": "2026-12-14T20:15:55.143011+00:00",
+      "observed_at_utc": "2026-12-15T20:13:55.723989+00:00",
       "review_score_label": "Очень положительные"
     },
     "648350": {
       "appid": "648350",
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
-      "review_count": 48395,
-      "observed_at_utc": "2026-12-14T20:16:28.675360+00:00",
+      "review_count": 48394,
+      "observed_at_utc": "2026-12-15T20:14:27.872923+00:00",
       "review_score_label": "Очень положительные"
     },
     "686810": {
       "appid": "686810",
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
-      "review_count": 100491,
-      "observed_at_utc": "2026-12-14T20:16:28.675360+00:00",
+      "review_count": 100517,
+      "observed_at_utc": "2026-12-15T20:14:27.872923+00:00",
       "review_score_label": "Очень положительные"
     },
     "952040": {
@@ -1675,7 +1643,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 6347,
-      "observed_at_utc": "2026-12-14T20:16:31.343691+00:00",
+      "observed_at_utc": "2026-12-15T20:14:31.891627+00:00",
       "review_score_label": "Очень положительные"
     },
     "1483870": {
@@ -1683,15 +1651,15 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 31760,
-      "observed_at_utc": "2026-12-14T20:16:00.766753+00:00",
+      "observed_at_utc": "2026-12-15T20:14:01.319581+00:00",
       "review_score_label": "Очень положительные"
     },
     "39680": {
       "appid": "39680",
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
-      "review_count": 3619,
-      "observed_at_utc": "2026-12-14T20:16:19.352327+00:00",
+      "review_count": 3620,
+      "observed_at_utc": "2026-12-15T20:14:19.907718+00:00",
       "review_score_label": "Очень положительные"
     },
     "1202900": {
@@ -1699,7 +1667,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 9752,
-      "observed_at_utc": "2026-12-14T20:15:58.021674+00:00",
+      "observed_at_utc": "2026-12-15T20:13:58.500358+00:00",
       "review_score_label": "Очень положительные"
     },
     "1785150": {
@@ -1707,7 +1675,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 10949,
-      "observed_at_utc": "2026-12-14T20:16:03.455081+00:00",
+      "observed_at_utc": "2026-12-15T20:14:03.785809+00:00",
       "review_score_label": "Очень положительные"
     },
     "1509510": {
@@ -1715,23 +1683,23 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 7821,
-      "observed_at_utc": "2026-12-14T20:16:00.766753+00:00",
+      "observed_at_utc": "2026-12-15T20:14:01.319581+00:00",
       "review_score_label": "Очень положительные"
     },
     "228380": {
       "appid": "228380",
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
-      "review_count": 31683,
-      "observed_at_utc": "2026-12-14T20:16:07.543201+00:00",
+      "review_count": 31687,
+      "observed_at_utc": "2026-12-15T20:14:07.870955+00:00",
       "review_score_label": "Очень положительные"
     },
     "633230": {
       "appid": "633230",
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
-      "review_count": 42633,
-      "observed_at_utc": "2026-12-14T20:16:27.407414+00:00",
+      "review_count": 42635,
+      "observed_at_utc": "2026-12-15T20:14:26.565056+00:00",
       "review_score_label": "Очень положительные"
     },
     "788100": {
@@ -1739,7 +1707,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 19737,
-      "observed_at_utc": "2026-12-14T20:16:29.977755+00:00",
+      "observed_at_utc": "2026-12-15T20:14:29.239144+00:00",
       "review_score_label": "Очень положительные"
     },
     "1286580": {
@@ -1747,7 +1715,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 5137,
-      "observed_at_utc": "2026-12-14T20:15:58.021674+00:00",
+      "observed_at_utc": "2026-12-15T20:13:58.500358+00:00",
       "review_score_label": "Очень положительные"
     },
     "2591280": {
@@ -1755,23 +1723,23 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 5728,
-      "observed_at_utc": "2026-12-14T20:16:11.433706+00:00",
+      "observed_at_utc": "2026-12-15T20:14:10.517092+00:00",
       "review_score_label": "Очень положительные"
     },
     "987840": {
       "appid": "987840",
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
-      "review_count": 5258,
-      "observed_at_utc": "2026-12-14T20:16:32.602566+00:00",
+      "review_count": 5260,
+      "observed_at_utc": "2026-12-15T20:14:31.891627+00:00",
       "review_score_label": "Очень положительные"
     },
     "1498570": {
       "appid": "1498570",
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
-      "review_count": 8609,
-      "observed_at_utc": "2026-12-14T20:16:00.766753+00:00",
+      "review_count": 8611,
+      "observed_at_utc": "2026-12-15T20:14:01.319581+00:00",
       "review_score_label": "Очень положительные"
     },
     "1556790": {
@@ -1779,15 +1747,15 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 14609,
-      "observed_at_utc": "2026-12-14T20:16:00.766753+00:00",
+      "observed_at_utc": "2026-12-15T20:14:01.319581+00:00",
       "review_score_label": "Очень положительные"
     },
     "492720": {
       "appid": "492720",
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
-      "review_count": 20091,
-      "observed_at_utc": "2026-12-14T20:16:24.681837+00:00",
+      "review_count": 20093,
+      "observed_at_utc": "2026-12-15T20:14:23.933986+00:00",
       "review_score_label": "Очень положительные"
     },
     "234670": {
@@ -1795,23 +1763,23 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 10799,
-      "observed_at_utc": "2026-12-14T20:16:08.820339+00:00",
+      "observed_at_utc": "2026-12-15T20:14:07.870955+00:00",
       "review_score_label": "Очень положительные"
     },
     "1149620": {
       "appid": "1149620",
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
-      "review_count": 24180,
-      "observed_at_utc": "2026-12-14T20:15:56.607330+00:00",
+      "review_count": 24184,
+      "observed_at_utc": "2026-12-15T20:13:57.038909+00:00",
       "review_score_label": "Очень положительные"
     },
     "1137300": {
       "appid": "1137300",
       "source": "storebrowse_summary_filtered",
       "review_score": 6,
-      "review_count": 4282,
-      "observed_at_utc": "2026-12-14T20:15:56.607330+00:00",
+      "review_count": 4283,
+      "observed_at_utc": "2026-12-15T20:13:57.038909+00:00",
       "review_score_label": "В основном положительные"
     },
     "618970": {
@@ -1819,15 +1787,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 751,
-      "observed_at_utc": "2026-12-14T20:16:27.407414+00:00",
-      "review_score_label": "Очень положительные"
-    },
-    "2142160": {
-      "appid": "2142160",
-      "source": "storebrowse_summary_filtered",
-      "review_score": 8,
-      "review_count": 917,
-      "observed_at_utc": "2026-12-14T20:16:06.126762+00:00",
+      "observed_at_utc": "2026-12-15T20:14:26.565056+00:00",
       "review_score_label": "Очень положительные"
     },
     "1243850": {
@@ -1835,7 +1795,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 3291,
-      "observed_at_utc": "2026-12-14T20:15:58.021674+00:00",
+      "observed_at_utc": "2026-12-15T20:13:58.500358+00:00",
       "review_score_label": "Очень положительные"
     },
     "1092140": {
@@ -1843,7 +1803,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 494,
-      "observed_at_utc": "2026-12-14T20:15:55.143011+00:00",
+      "observed_at_utc": "2026-12-15T20:13:55.723989+00:00",
       "review_score_label": "Очень положительные"
     },
     "1046790": {
@@ -1851,7 +1811,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 555,
-      "observed_at_utc": "2026-12-14T20:15:55.143011+00:00",
+      "observed_at_utc": "2026-12-15T20:13:55.723989+00:00",
       "review_score_label": "Очень положительные"
     },
     "999220": {
@@ -1859,7 +1819,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 6,
       "review_count": 7997,
-      "observed_at_utc": "2026-12-14T20:16:32.602566+00:00",
+      "observed_at_utc": "2026-12-15T20:14:31.891627+00:00",
       "review_score_label": "В основном положительные"
     },
     "460960": {
@@ -1867,7 +1827,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 531,
-      "observed_at_utc": "2026-12-14T20:16:23.353444+00:00",
+      "observed_at_utc": "2026-12-15T20:14:22.572657+00:00",
       "review_score_label": "Очень положительные"
     },
     "275570": {
@@ -1875,7 +1835,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 467,
-      "observed_at_utc": "2026-12-14T20:16:12.714056+00:00",
+      "observed_at_utc": "2026-12-15T20:14:11.858489+00:00",
       "review_score_label": "Очень положительные"
     },
     "1536470": {
@@ -1883,7 +1843,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 422,
-      "observed_at_utc": "2026-12-14T20:16:00.766753+00:00",
+      "observed_at_utc": "2026-12-15T20:14:01.319581+00:00",
       "review_score_label": "Очень положительные"
     },
     "292930": {
@@ -1891,7 +1851,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 1193,
-      "observed_at_utc": "2026-12-14T20:16:14.025141+00:00",
+      "observed_at_utc": "2026-12-15T20:14:13.184666+00:00",
       "review_score_label": "Очень положительные"
     },
     "286460": {
@@ -1899,7 +1859,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 602,
-      "observed_at_utc": "2026-12-14T20:16:12.714056+00:00",
+      "observed_at_utc": "2026-12-15T20:14:13.184666+00:00",
       "review_score_label": "Очень положительные"
     },
     "286480": {
@@ -1907,7 +1867,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 452,
-      "observed_at_utc": "2026-12-14T20:16:12.714056+00:00",
+      "observed_at_utc": "2026-12-15T20:14:13.184666+00:00",
       "review_score_label": "Очень положительные"
     },
     "1033950": {
@@ -1915,7 +1875,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 704,
-      "observed_at_utc": "2026-12-14T20:15:55.143011+00:00",
+      "observed_at_utc": "2026-12-15T20:13:55.723989+00:00",
       "review_score_label": "Очень положительные"
     },
     "460430": {
@@ -1923,7 +1883,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 1314,
-      "observed_at_utc": "2026-12-14T20:16:23.353444+00:00",
+      "observed_at_utc": "2026-12-15T20:14:22.572657+00:00",
       "review_score_label": "Очень положительные"
     },
     "1041720": {
@@ -1931,7 +1891,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 6,
       "review_count": 6424,
-      "observed_at_utc": "2026-12-14T20:15:55.143011+00:00",
+      "observed_at_utc": "2026-12-15T20:13:55.723989+00:00",
       "review_score_label": "В основном положительные"
     },
     "2356560": {
@@ -1939,7 +1899,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 1691,
-      "observed_at_utc": "2026-12-14T20:16:08.820339+00:00",
+      "observed_at_utc": "2026-12-15T20:14:07.870955+00:00",
       "review_score_label": "Очень положительные"
     },
     "1194630": {
@@ -1947,7 +1907,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 6,
       "review_count": 7342,
-      "observed_at_utc": "2026-12-14T20:15:56.607330+00:00",
+      "observed_at_utc": "2026-12-15T20:13:57.038909+00:00",
       "review_score_label": "В основном положительные"
     },
     "2695430": {
@@ -1955,7 +1915,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 924,
-      "observed_at_utc": "2026-12-14T20:16:11.433706+00:00",
+      "observed_at_utc": "2026-12-15T20:14:11.858489+00:00",
       "review_score_label": "Очень положительные"
     },
     "1243220": {
@@ -1963,7 +1923,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 397,
-      "observed_at_utc": "2026-12-14T20:15:58.021674+00:00",
+      "observed_at_utc": "2026-12-15T20:13:58.500358+00:00",
       "review_score_label": "Очень положительные"
     },
     "252890": {
@@ -1971,7 +1931,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 306,
-      "observed_at_utc": "2026-12-14T20:16:10.077189+00:00",
+      "observed_at_utc": "2026-12-15T20:14:10.517092+00:00",
       "review_score_label": "Очень положительные"
     },
     "209230": {
@@ -1979,7 +1939,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 788,
-      "observed_at_utc": "2026-12-14T20:16:06.126762+00:00",
+      "observed_at_utc": "2026-12-15T20:14:06.520809+00:00",
       "review_score_label": "Очень положительные"
     },
     "11190": {
@@ -1987,7 +1947,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 1247,
-      "observed_at_utc": "2026-12-14T20:15:56.607330+00:00",
+      "observed_at_utc": "2026-12-15T20:13:57.038909+00:00",
       "review_score_label": "Очень положительные"
     },
     "34410": {
@@ -1995,7 +1955,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 429,
-      "observed_at_utc": "2026-12-14T20:16:16.694475+00:00",
+      "observed_at_utc": "2026-12-15T20:14:17.131338+00:00",
       "review_score_label": "Очень положительные"
     },
     "813540": {
@@ -2003,7 +1963,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 322,
-      "observed_at_utc": "2026-12-14T20:16:29.977755+00:00",
+      "observed_at_utc": "2026-12-15T20:14:29.239144+00:00",
       "review_score_label": "Очень положительные"
     },
     "289180": {
@@ -2011,7 +1971,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 429,
-      "observed_at_utc": "2026-12-14T20:16:14.025141+00:00",
+      "observed_at_utc": "2026-12-15T20:14:13.184666+00:00",
       "review_score_label": "Очень положительные"
     },
     "2633640": {
@@ -2019,7 +1979,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 1002,
-      "observed_at_utc": "2026-12-14T20:16:11.433706+00:00",
+      "observed_at_utc": "2026-12-15T20:14:11.858489+00:00",
       "review_score_label": "Очень положительные"
     },
     "3800": {
@@ -2027,7 +1987,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 436,
-      "observed_at_utc": "2026-12-14T20:16:19.352327+00:00",
+      "observed_at_utc": "2026-12-15T20:14:18.534879+00:00",
       "review_score_label": "Очень положительные"
     },
     "1300": {
@@ -2035,7 +1995,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 1161,
-      "observed_at_utc": "2026-12-14T20:15:58.021674+00:00",
+      "observed_at_utc": "2026-12-15T20:13:58.500358+00:00",
       "review_score_label": "Очень положительные"
     },
     "760410": {
@@ -2043,15 +2003,15 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 822,
-      "observed_at_utc": "2026-12-14T20:16:29.977755+00:00",
+      "observed_at_utc": "2026-12-15T20:14:29.239144+00:00",
       "review_score_label": "Очень положительные"
     },
     "239200": {
       "appid": "239200",
       "source": "storebrowse_summary_filtered",
       "review_score": 5,
-      "review_count": 7352,
-      "observed_at_utc": "2026-12-14T20:16:08.820339+00:00",
+      "review_count": 7351,
+      "observed_at_utc": "2026-12-15T20:14:09.149176+00:00",
       "review_score_label": "Смешанные"
     },
     "1137350": {
@@ -2059,7 +2019,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 632,
-      "observed_at_utc": "2026-12-14T20:15:56.607330+00:00",
+      "observed_at_utc": "2026-12-15T20:13:57.038909+00:00",
       "review_score_label": "Очень положительные"
     },
     "2304440": {
@@ -2067,7 +2027,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 343,
-      "observed_at_utc": "2026-12-14T20:16:07.543201+00:00",
+      "observed_at_utc": "2026-12-15T20:14:07.870955+00:00",
       "review_score_label": "Очень положительные"
     },
     "1811040": {
@@ -2075,7 +2035,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 1399,
-      "observed_at_utc": "2026-12-14T20:16:03.455081+00:00",
+      "observed_at_utc": "2026-12-15T20:14:03.785809+00:00",
       "review_score_label": "Очень положительные"
     },
     "736810": {
@@ -2083,7 +2043,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 307,
-      "observed_at_utc": "2026-12-14T20:16:28.675360+00:00",
+      "observed_at_utc": "2026-12-15T20:14:29.239144+00:00",
       "review_score_label": "Очень положительные"
     },
     "1273560": {
@@ -2091,7 +2051,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 498,
-      "observed_at_utc": "2026-12-14T20:15:58.021674+00:00",
+      "observed_at_utc": "2026-12-15T20:13:58.500358+00:00",
       "review_score_label": "Очень положительные"
     },
     "2487060": {
@@ -2099,7 +2059,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 767,
-      "observed_at_utc": "2026-12-14T20:16:10.077189+00:00",
+      "observed_at_utc": "2026-12-15T20:14:09.149176+00:00",
       "review_score_label": "Очень положительные"
     },
     "567130": {
@@ -2107,7 +2067,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 346,
-      "observed_at_utc": "2026-12-14T20:16:27.407414+00:00",
+      "observed_at_utc": "2026-12-15T20:14:26.565056+00:00",
       "review_score_label": "Очень положительные"
     },
     "336610": {
@@ -2115,7 +2075,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 553,
-      "observed_at_utc": "2026-12-14T20:16:16.694475+00:00",
+      "observed_at_utc": "2026-12-15T20:14:17.131338+00:00",
       "review_score_label": "Очень положительные"
     },
     "3900380": {
@@ -2123,7 +2083,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 397,
-      "observed_at_utc": "2026-12-14T20:16:19.352327+00:00",
+      "observed_at_utc": "2026-12-15T20:14:18.534879+00:00",
       "review_score_label": "Очень положительные"
     },
     "1824960": {
@@ -2131,7 +2091,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 699,
-      "observed_at_utc": "2026-12-14T20:16:03.455081+00:00",
+      "observed_at_utc": "2026-12-15T20:14:03.785809+00:00",
       "review_score_label": "Очень положительные"
     },
     "2419090": {
@@ -2139,7 +2099,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 1185,
-      "observed_at_utc": "2026-12-14T20:16:08.820339+00:00",
+      "observed_at_utc": "2026-12-15T20:14:09.149176+00:00",
       "review_score_label": "Очень положительные"
     },
     "2840210": {
@@ -2147,7 +2107,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 599,
-      "observed_at_utc": "2026-12-14T20:16:12.714056+00:00",
+      "observed_at_utc": "2026-12-15T20:14:13.184666+00:00",
       "review_score_label": "Очень положительные"
     },
     "2479740": {
@@ -2155,7 +2115,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 624,
-      "observed_at_utc": "2026-12-14T20:16:10.077189+00:00",
+      "observed_at_utc": "2026-12-15T20:14:09.149176+00:00",
       "review_score_label": "Очень положительные"
     },
     "1116230": {
@@ -2163,23 +2123,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 506,
-      "observed_at_utc": "2026-12-14T20:15:56.607330+00:00",
-      "review_score_label": "Очень положительные"
-    },
-    "1918450": {
-      "appid": "1918450",
-      "source": "storebrowse_summary_filtered",
-      "review_score": 6,
-      "review_count": 603,
-      "observed_at_utc": "2026-12-14T20:16:04.758487+00:00",
-      "review_score_label": "В основном положительные"
-    },
-    "1270210": {
-      "appid": "1270210",
-      "source": "storebrowse_summary_filtered",
-      "review_score": 8,
-      "review_count": 416,
-      "observed_at_utc": "2026-12-14T20:15:58.021674+00:00",
+      "observed_at_utc": "2026-12-15T20:13:57.038909+00:00",
       "review_score_label": "Очень положительные"
     },
     "2580020": {
@@ -2187,7 +2131,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 1133,
-      "observed_at_utc": "2026-12-14T20:16:11.433706+00:00",
+      "observed_at_utc": "2026-12-15T20:14:10.517092+00:00",
       "review_score_label": "Очень положительные"
     },
     "2336440": {
@@ -2195,7 +2139,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 425,
-      "observed_at_utc": "2026-12-14T20:16:08.820339+00:00",
+      "observed_at_utc": "2026-12-15T20:14:07.870955+00:00",
       "review_score_label": "Очень положительные"
     },
     "2219890": {
@@ -2203,7 +2147,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 310,
-      "observed_at_utc": "2026-12-14T20:16:07.543201+00:00",
+      "observed_at_utc": "2026-12-15T20:14:06.520809+00:00",
       "review_score_label": "Очень положительные"
     },
     "1378040": {
@@ -2211,7 +2155,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 338,
-      "observed_at_utc": "2026-12-14T20:15:59.453706+00:00",
+      "observed_at_utc": "2026-12-15T20:14:00.032969+00:00",
       "review_score_label": "Очень положительные"
     },
     "1823930": {
@@ -2219,7 +2163,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 2680,
-      "observed_at_utc": "2026-12-14T20:16:03.455081+00:00",
+      "observed_at_utc": "2026-12-15T20:14:03.785809+00:00",
       "review_score_label": "Очень положительные"
     },
     "940710": {
@@ -2227,7 +2171,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 1578,
-      "observed_at_utc": "2026-12-14T20:16:31.343691+00:00",
+      "observed_at_utc": "2026-12-15T20:14:30.608369+00:00",
       "review_score_label": "Очень положительные"
     },
     "600090": {
@@ -2235,15 +2179,15 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 2743,
-      "observed_at_utc": "2026-12-14T20:16:27.407414+00:00",
+      "observed_at_utc": "2026-12-15T20:14:26.565056+00:00",
       "review_score_label": "Очень положительные"
     },
     "1149460": {
       "appid": "1149460",
       "source": "storebrowse_summary_filtered",
       "review_score": 6,
-      "review_count": 57512,
-      "observed_at_utc": "2026-12-14T20:15:56.607330+00:00",
+      "review_count": 57531,
+      "observed_at_utc": "2026-12-15T20:13:57.038909+00:00",
       "review_score_label": "В основном положительные"
     },
     "7800": {
@@ -2251,7 +2195,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 1836,
-      "observed_at_utc": "2026-12-14T20:16:29.977755+00:00",
+      "observed_at_utc": "2026-12-15T20:14:29.239144+00:00",
       "review_score_label": "Очень положительные"
     },
     "252170": {
@@ -2259,7 +2203,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 6,
       "review_count": 205,
-      "observed_at_utc": "2026-12-14T20:16:10.077189+00:00",
+      "observed_at_utc": "2026-12-15T20:14:10.517092+00:00",
       "review_score_label": "В основном положительные"
     },
     "680360": {
@@ -2267,7 +2211,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 1976,
-      "observed_at_utc": "2026-12-14T20:16:28.675360+00:00",
+      "observed_at_utc": "2026-12-15T20:14:27.872923+00:00",
       "review_score_label": "Очень положительные"
     },
     "580200": {
@@ -2275,7 +2219,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 2924,
-      "observed_at_utc": "2026-12-14T20:16:27.407414+00:00",
+      "observed_at_utc": "2026-12-15T20:14:26.565056+00:00",
       "review_score_label": "Очень положительные"
     },
     "1092660": {
@@ -2283,7 +2227,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 6,
       "review_count": 6676,
-      "observed_at_utc": "2026-12-14T20:15:55.143011+00:00",
+      "observed_at_utc": "2026-12-15T20:13:55.723989+00:00",
       "review_score_label": "В основном положительные"
     },
     "1150530": {
@@ -2291,7 +2235,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 2962,
-      "observed_at_utc": "2026-12-14T20:15:56.607330+00:00",
+      "observed_at_utc": "2026-12-15T20:13:57.038909+00:00",
       "review_score_label": "Очень положительные"
     },
     "265550": {
@@ -2299,7 +2243,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 6,
       "review_count": 13984,
-      "observed_at_utc": "2026-12-14T20:16:11.433706+00:00",
+      "observed_at_utc": "2026-12-15T20:14:11.858489+00:00",
       "review_score_label": "В основном положительные"
     },
     "1048100": {
@@ -2307,7 +2251,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 6,
       "review_count": 2775,
-      "observed_at_utc": "2026-12-14T20:15:55.143011+00:00",
+      "observed_at_utc": "2026-12-15T20:13:55.723989+00:00",
       "review_score_label": "В основном положительные"
     },
     "858820": {
@@ -2315,7 +2259,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 6,
       "review_count": 17526,
-      "observed_at_utc": "2026-12-14T20:16:31.343691+00:00",
+      "observed_at_utc": "2026-12-15T20:14:30.608369+00:00",
       "review_score_label": "В основном положительные"
     },
     "677160": {
@@ -2323,7 +2267,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 6,
       "review_count": 9160,
-      "observed_at_utc": "2026-12-14T20:16:28.675360+00:00",
+      "observed_at_utc": "2026-12-15T20:14:27.872923+00:00",
       "review_score_label": "В основном положительные"
     },
     "55140": {
@@ -2331,7 +2275,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 2931,
-      "observed_at_utc": "2026-12-14T20:16:27.407414+00:00",
+      "observed_at_utc": "2026-12-15T20:14:26.565056+00:00",
       "review_score_label": "Очень положительные"
     },
     "215160": {
@@ -2339,7 +2283,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 1584,
-      "observed_at_utc": "2026-12-14T20:16:06.126762+00:00",
+      "observed_at_utc": "2026-12-15T20:14:06.520809+00:00",
       "review_score_label": "Очень положительные"
     },
     "817540": {
@@ -2347,7 +2291,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 2005,
-      "observed_at_utc": "2026-12-14T20:16:29.977755+00:00",
+      "observed_at_utc": "2026-12-15T20:14:29.239144+00:00",
       "review_score_label": "Очень положительные"
     },
     "1231990": {
@@ -2355,7 +2299,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 6,
       "review_count": 1941,
-      "observed_at_utc": "2026-12-14T20:15:58.021674+00:00",
+      "observed_at_utc": "2026-12-15T20:13:58.500358+00:00",
       "review_score_label": "В основном положительные"
     },
     "311290": {
@@ -2363,7 +2307,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 6,
       "review_count": 5823,
-      "observed_at_utc": "2026-12-14T20:16:15.333890+00:00",
+      "observed_at_utc": "2026-12-15T20:14:14.592751+00:00",
       "review_score_label": "В основном положительные"
     },
     "320240": {
@@ -2371,7 +2315,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 6,
       "review_count": 11250,
-      "observed_at_utc": "2026-12-14T20:16:15.333890+00:00",
+      "observed_at_utc": "2026-12-15T20:14:15.793863+00:00",
       "review_score_label": "В основном положительные"
     },
     "1310410": {
@@ -2379,7 +2323,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 6,
       "review_count": 3457,
-      "observed_at_utc": "2026-12-14T20:15:59.453706+00:00",
+      "observed_at_utc": "2026-12-15T20:13:58.500358+00:00",
       "review_score_label": "В основном положительные"
     },
     "687800": {
@@ -2387,7 +2331,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 1697,
-      "observed_at_utc": "2026-12-14T20:16:28.675360+00:00",
+      "observed_at_utc": "2026-12-15T20:14:27.872923+00:00",
       "review_score_label": "Очень положительные"
     },
     "746580": {
@@ -2395,15 +2339,15 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 2337,
-      "observed_at_utc": "2026-12-14T20:16:29.977755+00:00",
+      "observed_at_utc": "2026-12-15T20:14:29.239144+00:00",
       "review_score_label": "Очень положительные"
     },
     "1436700": {
       "appid": "1436700",
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
-      "review_count": 2584,
-      "observed_at_utc": "2026-12-14T20:16:00.766753+00:00",
+      "review_count": 2585,
+      "observed_at_utc": "2026-12-15T20:14:00.032969+00:00",
       "review_score_label": "Очень положительные"
     },
     "1684170": {
@@ -2411,7 +2355,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 1798,
-      "observed_at_utc": "2026-12-14T20:16:02.142704+00:00",
+      "observed_at_utc": "2026-12-15T20:14:02.564902+00:00",
       "review_score_label": "Очень положительные"
     },
     "2564520": {
@@ -2419,15 +2363,15 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 801,
-      "observed_at_utc": "2026-12-14T20:16:11.433706+00:00",
+      "observed_at_utc": "2026-12-15T20:14:10.517092+00:00",
       "review_score_label": "Очень положительные"
     },
     "648410": {
       "appid": "648410",
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
-      "review_count": 4336,
-      "observed_at_utc": "2026-12-14T20:16:28.675360+00:00",
+      "review_count": 4334,
+      "observed_at_utc": "2026-12-15T20:14:27.872923+00:00",
       "review_score_label": "Очень положительные"
     },
     "1656780": {
@@ -2435,7 +2379,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 6,
       "review_count": 4666,
-      "observed_at_utc": "2026-12-14T20:16:02.142704+00:00",
+      "observed_at_utc": "2026-12-15T20:14:02.564902+00:00",
       "review_score_label": "В основном положительные"
     },
     "2750000": {
@@ -2443,7 +2387,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 898,
-      "observed_at_utc": "2026-12-14T20:16:12.714056+00:00",
+      "observed_at_utc": "2026-12-15T20:14:11.858489+00:00",
       "review_score_label": "Очень положительные"
     },
     "940910": {
@@ -2451,15 +2395,15 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 1845,
-      "observed_at_utc": "2026-12-14T20:16:31.343691+00:00",
+      "observed_at_utc": "2026-12-15T20:14:30.608369+00:00",
       "review_score_label": "Очень положительные"
     },
     "1605220": {
       "appid": "1605220",
       "source": "storebrowse_summary_filtered",
       "review_score": 6,
-      "review_count": 11660,
-      "observed_at_utc": "2026-12-14T20:16:02.142704+00:00",
+      "review_count": 11663,
+      "observed_at_utc": "2026-12-15T20:14:01.319581+00:00",
       "review_score_label": "В основном положительные"
     },
     "2249160": {
@@ -2467,7 +2411,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 2769,
-      "observed_at_utc": "2026-12-14T20:16:07.543201+00:00",
+      "observed_at_utc": "2026-12-15T20:14:07.870955+00:00",
       "review_score_label": "Очень положительные"
     },
     "2181720": {
@@ -2475,7 +2419,15 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 1848,
-      "observed_at_utc": "2026-12-14T20:16:06.126762+00:00",
+      "observed_at_utc": "2026-12-15T20:14:06.520809+00:00",
+      "review_score_label": "Очень положительные"
+    },
+    "1920480": {
+      "appid": "1920480",
+      "source": "storebrowse_summary_filtered",
+      "review_score": 8,
+      "review_count": 1573,
+      "observed_at_utc": "2026-12-15T20:14:05.170398+00:00",
       "review_score_label": "Очень положительные"
     },
     "2438680": {
@@ -2483,15 +2435,15 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 929,
-      "observed_at_utc": "2026-12-14T20:16:08.820339+00:00",
+      "observed_at_utc": "2026-12-15T20:14:09.149176+00:00",
       "review_score_label": "Очень положительные"
     },
     "452060": {
       "appid": "452060",
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
-      "review_count": 3441,
-      "observed_at_utc": "2026-12-14T20:16:22.016195+00:00",
+      "review_count": 3442,
+      "observed_at_utc": "2026-12-15T20:14:22.572657+00:00",
       "review_score_label": "Очень положительные"
     },
     "618140": {
@@ -2499,7 +2451,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 3282,
-      "observed_at_utc": "2026-12-14T20:16:27.407414+00:00",
+      "observed_at_utc": "2026-12-15T20:14:26.565056+00:00",
       "review_score_label": "Очень положительные"
     },
     "438480": {
@@ -2507,7 +2459,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 3588,
-      "observed_at_utc": "2026-12-14T20:16:22.016195+00:00",
+      "observed_at_utc": "2026-12-15T20:14:21.180529+00:00",
       "review_score_label": "Очень положительные"
     },
     "893680": {
@@ -2515,15 +2467,15 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 4760,
-      "observed_at_utc": "2026-12-14T20:16:31.343691+00:00",
+      "observed_at_utc": "2026-12-15T20:14:30.608369+00:00",
       "review_score_label": "Очень положительные"
     },
     "64000": {
       "appid": "64000",
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
-      "review_count": 4061,
-      "observed_at_utc": "2026-12-14T20:16:27.407414+00:00",
+      "review_count": 4059,
+      "observed_at_utc": "2026-12-15T20:14:27.872923+00:00",
       "review_score_label": "Очень положительные"
     },
     "363930": {
@@ -2531,15 +2483,15 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 4414,
-      "observed_at_utc": "2026-12-14T20:16:17.950551+00:00",
+      "observed_at_utc": "2026-12-15T20:14:18.534879+00:00",
       "review_score_label": "Очень положительные"
     },
     "425220": {
       "appid": "425220",
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
-      "review_count": 3757,
-      "observed_at_utc": "2026-12-14T20:16:20.664795+00:00",
+      "review_count": 3758,
+      "observed_at_utc": "2026-12-15T20:14:21.180529+00:00",
       "review_score_label": "Очень положительные"
     },
     "1267540": {
@@ -2547,7 +2499,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 6,
       "review_count": 3946,
-      "observed_at_utc": "2026-12-14T20:15:58.021674+00:00",
+      "observed_at_utc": "2026-12-15T20:13:58.500358+00:00",
       "review_score_label": "В основном положительные"
     },
     "985830": {
@@ -2555,7 +2507,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 6,
       "review_count": 5095,
-      "observed_at_utc": "2026-12-14T20:16:32.602566+00:00",
+      "observed_at_utc": "2026-12-15T20:14:31.891627+00:00",
       "review_score_label": "В основном положительные"
     },
     "270850": {
@@ -2563,7 +2515,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 4051,
-      "observed_at_utc": "2026-12-14T20:16:11.433706+00:00",
+      "observed_at_utc": "2026-12-15T20:14:11.858489+00:00",
       "review_score_label": "Очень положительные"
     },
     "571260": {
@@ -2571,7 +2523,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 3387,
-      "observed_at_utc": "2026-12-14T20:16:27.407414+00:00",
+      "observed_at_utc": "2026-12-15T20:14:26.565056+00:00",
       "review_score_label": "Очень положительные"
     },
     "742300": {
@@ -2579,7 +2531,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 4417,
-      "observed_at_utc": "2026-12-14T20:16:29.977755+00:00",
+      "observed_at_utc": "2026-12-15T20:14:29.239144+00:00",
       "review_score_label": "Очень положительные"
     },
     "1043260": {
@@ -2587,7 +2539,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 3863,
-      "observed_at_utc": "2026-12-14T20:15:55.143011+00:00",
+      "observed_at_utc": "2026-12-15T20:13:55.723989+00:00",
       "review_score_label": "Очень положительные"
     },
     "243800": {
@@ -2595,7 +2547,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 3097,
-      "observed_at_utc": "2026-12-14T20:16:08.820339+00:00",
+      "observed_at_utc": "2026-12-15T20:14:09.149176+00:00",
       "review_score_label": "Очень положительные"
     },
     "22600": {
@@ -2603,7 +2555,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 3390,
-      "observed_at_utc": "2026-12-14T20:16:07.543201+00:00",
+      "observed_at_utc": "2026-12-15T20:14:07.870955+00:00",
       "review_score_label": "Очень положительные"
     },
     "678900": {
@@ -2611,7 +2563,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 6,
       "review_count": 3507,
-      "observed_at_utc": "2026-12-14T20:16:28.675360+00:00",
+      "observed_at_utc": "2026-12-15T20:14:27.872923+00:00",
       "review_score_label": "В основном положительные"
     },
     "978520": {
@@ -2619,7 +2571,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 6,
       "review_count": 3959,
-      "observed_at_utc": "2026-12-14T20:16:32.602566+00:00",
+      "observed_at_utc": "2026-12-15T20:14:31.891627+00:00",
       "review_score_label": "В основном положительные"
     },
     "736820": {
@@ -2627,15 +2579,15 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 6,
       "review_count": 5053,
-      "observed_at_utc": "2026-12-14T20:16:28.675360+00:00",
+      "observed_at_utc": "2026-12-15T20:14:29.239144+00:00",
       "review_score_label": "В основном положительные"
     },
     "3027930": {
       "appid": "3027930",
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
-      "review_count": 3087,
-      "observed_at_utc": "2026-12-14T20:16:14.025141+00:00",
+      "review_count": 3094,
+      "observed_at_utc": "2026-12-15T20:14:14.592751+00:00",
       "review_score_label": "Очень положительные"
     },
     "233470": {
@@ -2643,7 +2595,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 4588,
-      "observed_at_utc": "2026-12-14T20:16:08.820339+00:00",
+      "observed_at_utc": "2026-12-15T20:14:07.870955+00:00",
       "review_score_label": "Очень положительные"
     },
     "1590910": {
@@ -2651,15 +2603,15 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 3857,
-      "observed_at_utc": "2026-12-14T20:16:02.142704+00:00",
+      "observed_at_utc": "2026-12-15T20:14:01.319581+00:00",
       "review_score_label": "Очень положительные"
     },
     "1205970": {
       "appid": "1205970",
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
-      "review_count": 4822,
-      "observed_at_utc": "2026-12-14T20:15:58.021674+00:00",
+      "review_count": 4830,
+      "observed_at_utc": "2026-12-15T20:13:58.500358+00:00",
       "review_score_label": "Очень положительные"
     },
     "494840": {
@@ -2667,7 +2619,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 25996,
-      "observed_at_utc": "2026-12-14T20:16:24.681837+00:00",
+      "observed_at_utc": "2026-12-15T20:14:23.933986+00:00",
       "review_score_label": "Очень положительные"
     },
     "466560": {
@@ -2675,7 +2627,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 54767,
-      "observed_at_utc": "2026-12-14T20:16:23.353444+00:00",
+      "observed_at_utc": "2026-12-15T20:14:22.572657+00:00",
       "review_score_label": "Очень положительные"
     },
     "1432860": {
@@ -2683,7 +2635,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 6,
       "review_count": 22399,
-      "observed_at_utc": "2026-12-14T20:15:59.453706+00:00",
+      "observed_at_utc": "2026-12-15T20:14:00.032969+00:00",
       "review_score_label": "В основном положительные"
     },
     "272510": {
@@ -2691,15 +2643,15 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 7284,
-      "observed_at_utc": "2026-12-14T20:16:12.714056+00:00",
+      "observed_at_utc": "2026-12-15T20:14:11.858489+00:00",
       "review_score_label": "Очень положительные"
     },
     "333420": {
       "appid": "333420",
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
-      "review_count": 12548,
-      "observed_at_utc": "2026-12-14T20:16:16.694475+00:00",
+      "review_count": 12558,
+      "observed_at_utc": "2026-12-15T20:14:15.793863+00:00",
       "review_score_label": "Очень положительные"
     },
     "979110": {
@@ -2707,7 +2659,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 10704,
-      "observed_at_utc": "2026-12-14T20:16:32.602566+00:00",
+      "observed_at_utc": "2026-12-15T20:14:31.891627+00:00",
       "review_score_label": "Очень положительные"
     },
     "628070": {
@@ -2715,7 +2667,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 3808,
-      "observed_at_utc": "2026-12-14T20:16:27.407414+00:00",
+      "observed_at_utc": "2026-12-15T20:14:26.565056+00:00",
       "review_score_label": "Очень положительные"
     },
     "2756770": {
@@ -2723,15 +2675,15 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 4100,
-      "observed_at_utc": "2026-12-14T20:16:12.714056+00:00",
+      "observed_at_utc": "2026-12-15T20:14:11.858489+00:00",
       "review_score_label": "Очень положительные"
     },
     "1949190": {
       "appid": "1949190",
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
-      "review_count": 4907,
-      "observed_at_utc": "2026-12-14T20:16:04.758487+00:00",
+      "review_count": 4911,
+      "observed_at_utc": "2026-12-15T20:14:05.170398+00:00",
       "review_score_label": "Очень положительные"
     },
     "3533100": {
@@ -2739,7 +2691,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 3056,
-      "observed_at_utc": "2026-12-14T20:16:17.950551+00:00",
+      "observed_at_utc": "2026-12-15T20:14:17.131338+00:00",
       "review_score_label": "Очень положительные"
     },
     "1721110": {
@@ -2747,7 +2699,7 @@
       "source": "storebrowse_summary_filtered",
       "review_score": 8,
       "review_count": 5234,
-      "observed_at_utc": "2026-12-14T20:16:03.455081+00:00",
+      "observed_at_utc": "2026-12-15T20:14:02.564902+00:00",
       "review_score_label": "Очень положительные"
     }
   },
@@ -2762,18 +2714,18 @@
     ]
   },
   "reason_counts": {
-    "strong_fit": 289,
-    "strong_niche_fit": 201,
-    "exceptional_discount": 246,
-    "mainstream_quality": 227,
+    "strong_fit": 285,
+    "strong_niche_fit": 196,
+    "exceptional_discount": 243,
+    "mainstream_quality": 225,
     "recent_fit": 31,
-    "very_high_rating": 170,
+    "very_high_rating": 168,
     "high_confidence_adjacent": 26,
     "current_discounted_multi_game_package": 27,
     "substantive_content": 4
   },
   "partial_publish_summary": {
-    "processed_successfully": 4098,
+    "processed_successfully": 3976,
     "problematic_games": 4,
     "problematic_catalog_segments": 0,
     "problematic_system_state": 0,
