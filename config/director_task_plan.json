@@ -2,7 +2,7 @@
   "schema_version": 1,
   "contract": "DIRECTOR-FORWARD-TASK-REGISTRY-V1",
   "source_board": "DIRECTOR_TASK_BOARD.md",
-  "last_curated_on": "2026-12-14",
+  "last_curated_on": "2026-12-15",
   "maintenance": "Director and task tooling must update this canonical forward registry together with the Board's forward sections. Publication validates current Board forward references and the Deep dependency map; historical accepted sections are not current state. Every changed item must receive its actual updated_at_utc timestamp (ISO UTC).",
   "items": [
     {
@@ -4860,40 +4860,61 @@
       "id": "nightly-collector-github-only-reliability-recon-01",
       "title": "Надёжный ночной сбор скидок исключительно средствами GitHub",
       "goal": "Найти минимальное надёжное решение пропусков и задержек запуска внутри GitHub с защитой от повторного сбора, без внешнего посредника.",
-      "status": "active",
+      "status": "complete",
       "effort": "средняя",
       "effort_reason": "Адресное исследование штатных триггеров GitHub, текущих событий, допуска одного цикла и реальных ограничений доставки.",
       "urgency": "высокая",
       "urgency_reason": "Ночной запуск повторно отсутствует, сайт перестаёт показывать скидки после устаревания коммерческих данных.",
       "task_file": "WORKER_TASK_NIGHTLY_COLLECTOR_GITHUB_ONLY_RELIABILITY_RECON_01.md",
-      "worker_slot": "ЧАТ 2",
+      "worker_slot": null,
       "order": null,
       "depends_on": [
         "nightly-collector-reliable-trigger-alternatives-recon-01"
       ],
       "blocker": "",
-      "updated_on": "2026-12-14",
-      "updated_at_utc": "2026-12-14T03:48:42.492Z",
-      "recent_completion": false
+      "updated_on": "2026-12-15",
+      "updated_at_utc": "2026-12-15T04:03:49.306Z",
+      "recent_completion": true
     },
     {
       "id": "dossier-review-category-refresh-policy-01",
       "title": "Dossier: обновление только при изменении общей категории отзывов Steam",
       "goal": "Заменить 20-дневное обновление на подтверждённое изменение общей категории отзывов, убрать ненужные повторы из очереди, сохранить приём уже выполненных разборов.",
-      "status": "active",
+      "status": "complete",
       "effort": "высокая",
       "effort_reason": "Сверка существующих коммерческих данных, исторических категорий, фиксированной очереди и совместимости канонического приёма при смене политики.",
       "urgency": "высокая",
       "urgency_reason": "Рост числа принятых Dossier при периодическом обновлении создаёт избыточную работу; текущие ручные задания и результаты нельзя потерять.",
       "task_file": "WORKER_TASK_DOSSIER_REVIEW_CATEGORY_REFRESH_POLICY_01.md",
-      "worker_slot": "ЧАТ 1",
+      "worker_slot": null,
       "order": null,
       "depends_on": [
         "dossier-deep-lite-refresh-policy-bundle-reuse-01"
       ],
       "blocker": "",
-      "updated_on": "2026-12-14",
-      "updated_at_utc": "2026-12-14T06:53:06.932Z",
+      "updated_on": "2026-12-15",
+      "updated_at_utc": "2026-12-15T04:03:49.306Z",
+      "recent_completion": true
+    },
+    {
+      "id": "site-visual-history-scaling-regression-20261215-01",
+      "title": "Сборка сайта: регрессия скорости и масштабирование истории Dossier/Deep Lite",
+      "goal": "Доказать причину замедления и устранить повторную обработку истории с проверкой роста архива, без изменения правил и лимитов.",
+      "status": "active",
+      "effort": "высокая",
+      "effort_reason": "Сопоставимое профилирование реальных данных, полная сборка и измерения роста архива, безопасная оптимизация проверок.",
+      "urgency": "критическая",
+      "urgency_reason": "Сбор скидок успешен, но полная сборка сайта отменяется и актуальная витрина не публикуется.",
+      "task_file": "WORKER_TASK_SITE_VISUAL_HISTORY_SCALING_REGRESSION_20261215_01.md",
+      "worker_slot": "ЧАТ 2",
+      "order": null,
+      "depends_on": [
+        "site-visual-build-recurrent-timeout-20261212-01",
+        "dossier-review-category-refresh-policy-01"
+      ],
+      "blocker": "",
+      "updated_on": "2026-12-15",
+      "updated_at_utc": "2026-12-15T04:03:49.306Z",
       "recent_completion": false
     }
   ]
