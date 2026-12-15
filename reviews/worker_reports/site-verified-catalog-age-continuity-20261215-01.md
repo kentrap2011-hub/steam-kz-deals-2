@@ -1,0 +1,31 @@
+# CHAT 2 — verified catalogue age continuity
+
+Task: site-verified-catalog-age-continuity-20261215-01. Registration #989, exact task HEAD e5b183147bf323aa0026dd50cdbcbe3d82fb756e. Source branch based on main d388f2e8fb969644c24a64b2ea039ffd4c1791ce. State: IMPLEMENTED, source acceptance requires exact-HEAD CI and Director decision; live publication not claimed.
+
+## Root cause and evidence
+The first rejecting gate was validatedPurchaseCatalog in web/progressive-personalization-ui.js: available V3 was rejected solely at now - source stamp > 18h. Producer build and deploy succeeded. Original immutable fixture f109fca29316b424d3e0cf03301fb31cd4b0b85d:data/production/visual/current.json, blob b39b240af95c0900fe59b89913207fdee55770d6, original seal 5f5929ca9cc2d6c6355f01a7f847041956e55d5a66ae2bf94d0bac77d4485fa3. Source 2026-12-14T20:16:32.690579Z; producer verification 2026-12-15T10:20:16.928845Z. All 100 V3 offers have known expiry, none expired at incident 16:57 UTC.
+
+Executed old and new actual JS selection on pinned original response using independent SHA-256 implementation (standard abc test vector verified); canonical view digest exactly matched the producer seal. Counts measured before/after:
+
+| Clock UTC | Old | New | New mode |
+|---|---:|---:|---|
+| 15 Dec 14:16:32.689 |100|100|current|
+| 15 Dec 14:16:32.690 |100|100|current|
+| 15 Dec 14:16:32.691 |0|100|historical|
+| 15 Dec 16:57 (20:57 Samara)|0|100|historical|
+| 15 Dec 20:16:32.690 (24h)|0|99|historical|
+| 16 Dec 20:16:32.690 (48h, missed next collection)|0|83|historical|
+| 23 Dec 18:00 (last known expiry)|0|0|valid historical empty|
+
+Browser millisecond precision used. Original rank/identity retained; historical flags correct. Exact chronology and negative/browser test additions committed after this positive replay; full CI not represented as executed here.
+
+## Implementation and authority
+- Canonical site resilience contract distinguishes producer input freshness from read-only age continuity; purchase V3 config itself unchanged so original binding is not invalidated.
+- New age-only route checks the exact existing producer seal over original V3 response bytes, preserving Python number lexemes when sorting JSON keys. SHA-256 integrity verification only, no commercial/semantic scoring or new fetch. Proof bound to exact parsed snapshot and frozen view/status; source equality, commercial digests, bindings shape, ordered original verification timestamps and original 18h verification limit required. Existing producer verification owns compatibility and trusted publication; browser does not invent a seal or replace material/deploy checks. Missing WebCrypto or exact response proof fails closed for this new route.
+- Existing current and explicitly producer-authorized stale presentation paths and catalogue structural checks are unchanged. Reuse stale labels and expiry guard; exclude unknown expiry in aged route; explicit historical empty message. No V2 fallback. No producer/config binding, ranking, schedule, collector, workflow, data or ownership change. No direct main write, production dispatch, deploy or self-merge.
+- Existing response clone provides original bytes; normal bootstrap acknowledgement remains in use. No new network request. Additional one-time integrity parsing/hashing cost not benchmarked.
+- Node regression pins actual Git blob, verifies exact before/at/after counts, original ranks/date/labels, rejects malformed/missing proof, changed identity/digest/binding, wrong/future timestamps, unavailable and incompatible view; synthetic cases exercise unknown/expired offers and fresh replacement. Existing Chromium regression serves exact pinned bytes and checks 100/99/0 cards and historical labels/date.
+- Existing producer freshness and deploy material/receipt checks remain unchanged. Mandatory existing CI, including exact Chromium, must pass on final source HEAD; full browser/producer/deploy CI and ordinary live post-merge publication not yet verified by worker.
+
+## Handoff
+Director: verify registration, source diff and exact final HEAD CI, accept only within task scope; ordinary post-merge publication evidence required separately. No independent dispatch or next task. CURRENT_TASK not changed while registration pending.
