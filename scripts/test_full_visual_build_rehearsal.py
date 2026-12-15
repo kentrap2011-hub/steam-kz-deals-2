@@ -53,6 +53,28 @@ HISTORY_CASES["history-success-original"] = (
 HISTORY_CASES["history-early-original"] = (
     HISTORY_PINS["early"], "2026-12-14T18:50:33+00:00", False)
 
+# Baselines already measured at exact diagnostic HEAD e701ef00 in
+# run 49460790996. Do not spend every subsequent CI run recomputing them.
+# Full comparison contains every offer/card, giveaway, status and quarantine,
+# not a selected-field projection; original receipt/material checks stay live.
+HISTORY_BASELINE_SHA256 = {
+    "success": "f8cb5d1c4eef7db940abde1e49d544ae1143c788db69fe44ae6c279af7305977",
+    "early": "f681f448f0bb6ea294329ce6f8bdf007da11f806ae58c1487de8e3d5e89343ef",
+    "incident": "6c002a4d9b31efa5506478de2b8bbc65f7da154958a10d54dbdd7056fbd255ef",
+}
+HISTORY_OPTIMIZED = {
+    f"history-opt-{name}-{sample}": name
+    for name, samples in (("success", ("a",)), ("early", ("a",)),
+                          ("incident", ("a", "b", "profile")))
+    for sample in samples
+}
+for mode, name in HISTORY_OPTIMIZED.items():
+    HISTORY_CASES[mode] = (HISTORY_PINS[name], HISTORY_COMMON_CLOCK, mode.endswith("-profile"))
+HISTORY_RUNTIME = (
+    "scripts/dossier_v3_canonical.py",
+    "scripts/dossier_v3_batch_transport.py",
+)
+
 # Separate instrumented cold sample: no verdict/authority or validation
 # changes. Its timings must never be mixed with uninstrumented samples.
 HISTORY_PROFILE = r'''
@@ -269,7 +291,8 @@ def run(mode, out):
     checkout_sha = git(checkout, "rev-parse", "HEAD")
     history_case = HISTORY_CASES.get(mode)
     frozen = mode.startswith("incident-") or history_case is not None
-    baseline = mode == "incident-baseline" or history_case is not None
+    history_optimized = mode in HISTORY_OPTIMIZED
+    baseline = mode == "incident-baseline" or (history_case is not None and not history_optimized)
     source = history_case[0] if history_case else INCIDENT if frozen else checkout_sha
     clock = history_case[1] if history_case else CLOCK
     instrumented = bool(history_case and history_case[2])
@@ -299,8 +322,9 @@ def run(mode, out):
         if frozen and not baseline:
             # Only the actual changed producer files, not newer main data or
             # historical semantic receipts, are overlaid on the incident.
-            git(work, "restore", "--source=" + checkout_sha, "--", *RUNTIME, env=env)
-            git(work, "add", "--", *RUNTIME, env=env)
+            runtime = HISTORY_RUNTIME if history_optimized else RUNTIME
+            git(work, "restore", "--source=" + checkout_sha, "--", *runtime, env=env)
+            git(work, "add", "--", *runtime, env=env)
             git(work, "commit", "-m", "Isolated incident source optimization overlay", env=env)
             git(work, "push", "origin", "HEAD:main", env=env)
         prepared = git(work, "rev-parse", "HEAD", env=env)
@@ -432,7 +456,12 @@ def run(mode, out):
                 assert result["profile_files"], "No targeted Python process profile captured"
         write_json(out/"result.json", result)
         print("FULL_VISUAL_REHEARSAL_RESULT", json.dumps(result, sort_keys=True), flush=True)
-        if not baseline:
+        if history_optimized:
+            expected = HISTORY_BASELINE_SHA256[HISTORY_OPTIMIZED[mode]]
+            actual = result["comparison_sha256"]
+            print("VISUAL_HISTORY_EXACT_PARITY", mode, actual, expected, flush=True)
+            assert actual == expected, ("unapproved same-source output delta", mode, actual, expected)
+        if not baseline and not instrumented:
             assert elapsed <= 420, ("no margin for full eight-minute job", elapsed)
 
 def compare_lite_cards(before, after):
