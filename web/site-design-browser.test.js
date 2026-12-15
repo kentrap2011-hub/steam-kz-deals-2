@@ -10,9 +10,8 @@ const {spawn,spawnSync}=require('node:child_process');
 const root=path.resolve(__dirname,'..'),base=path.resolve(process.argv[2]||'baseline-source'),out=path.resolve(process.argv[3]||'design-evidence');
 const chrome=process.env.CHROME_BIN||['google-chrome','chromium','chromium-browser'].find(x=>spawnSync(x,['--version'],{stdio:'ignore'}).status===0);
 assert(chrome,'Chromium required');
-const ageReplay=spawnSync('git',['show','f109fca29316b424d3e0cf03301fb31cd4b0b85d:data/production/visual/current.json'],{cwd:root,maxBuffer:16*1024*1024});
-assert.equal(ageReplay.status,0,String(ageReplay.stderr));
-const ageVisual=ageReplay.stdout;
+const {readVerifiedDec15Fixture}=require('./purchase-v3-test-fixture.cjs');
+const ageVisual=Buffer.from(readVerifiedDec15Fixture(),'utf8');
 const ageSource=JSON.parse(ageVisual).purchase_v3_view.source_mailing_updated_at_utc;
 const actualVisual=fs.readFileSync(path.join(base,'data/production/visual/current.json'));
 // Replay the same actual source with the producer, never the browser. No disk/state writes.
