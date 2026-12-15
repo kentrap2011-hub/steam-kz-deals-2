@@ -329,8 +329,14 @@ def _is_ancestor(root, older, newer):
         return False
     session = _read_session(root)
     key = (older, newer)
-    if session is not None and key in session.ancestors:
-        return True
+    if session is not None:
+        # A complete immutable first-parent chain already proves ancestry
+        # for any two members. Off-chain history still needs merge-base.
+        positions = session.first_parent_positions or {}
+        if older in positions and newer in positions:
+            return positions[older] >= positions[newer]
+        if key in session.ancestors:
+            return True
     accepted = subprocess.run(
         ["git", "-C", str(root), "merge-base", "--is-ancestor", older, newer],
         capture_output=True, check=False,
