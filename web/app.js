@@ -164,7 +164,12 @@ function deadlineText(value){
   return `⏱ До ${fmtDate(value)} · осталось ${days} дн.`;
 }
 function purchaseUnavailable(){return !progressiveUi().purchaseRankingStatus(data).available}
-function purchaseEmptyMessage(normal){return purchaseUnavailable()?'Рейтинг временно недоступен.':normal}
+function purchaseEmptyMessage(normal){
+  const status=progressiveUi().purchaseRankingStatus(data);
+  if(!status.available)return 'Рейтинг временно недоступен.';
+  if(status.stale&&status.count===0)return 'В историческом снимке не осталось предложений с известным неистёкшим сроком скидки.';
+  return normal;
+}
 function sourceLabel(){
   const status=progressiveUi().purchaseRankingStatus(data);
   const stamp=status.timestamp?new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}).format(new Date(status.timestamp)):'';
@@ -633,7 +638,15 @@ async function init(){
     .catch(()=>null);
   try{
     const res=await fetch(DATA_URL,{cache:'no-store'});if(!res.ok)throw new Error('data');
-    data=await res.json();
+    // Preserve the bootstrap's json() render acknowledgement. The clone is the
+    // same already-fetched response, including the existing local-cache route.
+    // Finish the exact seal check before acknowledging delivery to bootstrap.
+    let verifiedPayload=null;
+    try{
+      if(typeof res.clone==='function')verifiedPayload=await progressiveUi().parseVerifiedPurchasePayload(await res.clone().text());
+    }catch{}
+    const loadedPayload=await res.json();
+    data=verifiedPayload??loadedPayload;
     siteStatus=await statusPromise;
     // The deploy staging layer may omit a broken optional giveaway presentation.
     // Source data/current.json stays byte-identical to its signed canonical input.
