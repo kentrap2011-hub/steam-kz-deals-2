@@ -51,6 +51,10 @@ on:
       - "scripts/test_site_v3_statistics.py"
       - "scripts/test_site_publication_resilience.py"
       - "scripts/test_commercial_dossier_failure_isolation.py"
+      - "scripts/refresh_steam_owned_library.py"
+      - "scripts/test_steam_owned_library_refresh.py"
+      - "scripts/persist_pre_ai_commercial.sh"
+      - ".github/workflows/build-pre-ai-store-snapshot.yml"
       - "scripts/progressive_visual_activation_routing.py"
       - "scripts/test_progressive_visual_activation_routing.py"
       - "scripts/refresh_visual_commercial_fields.py"
@@ -126,6 +130,7 @@ jobs:
           python scripts/test_site_v3_statistics.py
           python scripts/test_progressive_visual_activation_routing.py
           python scripts/test_commercial_dossier_failure_isolation.py
+          python scripts/test_steam_owned_library_refresh.py
           python scripts/test_progressive_personalization.py
           node web/progressive-personalization-ui.test.js
           python scripts/test_progressive_profile_content_dates.py
