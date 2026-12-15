@@ -137,7 +137,7 @@ def file_exists(root, rev, path):
 
 
 def immutable_origin(root, rev, path):
-    history = git_text(root, "log", "--first-parent", "--format=%H", rev, "--", str(path)).splitlines()
+    history = canonical._first_parent_path_history(root, rev, path)
     if len(history) != 1 or not SHA.fullmatch(history[0]):
         raise ValueError("Batch or outcome file was not immutable create-only")
     origin = history[0]
