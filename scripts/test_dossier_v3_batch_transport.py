@@ -152,7 +152,8 @@ class GitFixture(unittest.TestCase):
                 "pin":self.pin,"snapshot":self.snap,"source_manifest_blob_sha":self.git(
                     "rev-parse",self.pin+":"+str(canonical.MANIFEST)),
                 "generated_at_utc":(at+timedelta(minutes=1)).isoformat(),
-                "eligible_count":3,"assignment_count":3,"ordered_items":self.manifest["items"]})
+                "eligible_count":len(self.manifest["items"]),
+                "assignment_count":len(self.manifest["items"]),"ordered_items":self.manifest["items"]})
             self.git("add","--",str(batch.READY))
             self.commit_at("data(v3): publish GitHub-validated RESUME assignment",at+timedelta(minutes=2))
         self.path=batch.BATCH_DIR+"/"+self.snap+"/"+self.pin+"--"+batch.digest(self.raw)+".jsonl"
@@ -326,16 +327,21 @@ class GitFixture(unittest.TestCase):
 
 
 
-def run_history_scaling(out):
+def run_history_scaling(out, *, production_scale=False):
     """One-off Dec15 proof/census diagnostic, not another recurring unit suite.
 
     Actual canonical writer and committed Ready/JSONL evidence in a disposable
-    full-history Git repository. Eight distinct unrelated accepted games per
-    archive unit; fixed current scope of two previously accepted games. The
-    current measurement worktree is detached from the growing archive branch.
-    This measures the Dossier proof/census/category paths, not full-site 10x
-    production capacity. Only the existing fixture's owner/event gates are
-    mocked; every writer, provenance and category algorithm remains real.
+    full-history Git repository. Small mode uses eight unrelated accepted
+    games per unit and two relevant games. Production-sized mode targets
+    1520 unrelated accepted games per unit (38 valid batches of 40), matching
+    the incident archive magnitude of 1513, with 40 fixed relevant games.
+    The eight-minute rehearsal job is unchanged. Stop generation early if its
+    300-second resource budget is reached, measure the exact last boundary
+    and explicitly report incomplete targets, never extrapolate a 10x pass.
+    The current measurement worktree is detached from the growing archive.
+    This measures actual Dossier proof/census/category paths, not full-site
+    capacity. Only the existing fixture's owner/event gates are mocked;
+    every writer, provenance and category algorithm remains real.
     """
     import hashlib
     import resource
@@ -348,8 +354,21 @@ def run_history_scaling(out):
     fixture.setUp()
     try:
         base = datetime.now(timezone.utc).replace(microsecond=0) - timedelta(hours=2)
-        fixed_ids = ("1", "3")
+        fixed_ids = tuple(str(i) for i in range(1, 41)) if production_scale else ("1", "3")
         fixed_rows = [{"appid": aid, "title": "Game " + aid} for aid in fixed_ids]
+        scope_count = len(fixed_ids)
+        batch_size = 40 if production_scale else 8
+        batches_per_unit = 38 if production_scale else 1
+        targets = {batches_per_unit * multiplier: multiplier for multiplier in (1, 2, 5, 10)}
+        start_generation = time.monotonic()
+        generation_deadline = start_generation + 300
+        completed_targets = []
+        last_batch_seconds = 0.0
+        stop_reason = "completed"
+        if production_scale:
+            fixture.manifest["items"] = fixed_rows
+            fixture.manifest["prepared_required_items"] = fixed_rows
+            fixture.raw = ("\n".join(line(aid) for aid in fixed_ids) + "\n").encode()
         fixture.original_plan(base)
         template = dict(fixture.manifest)
         fixed_snapshot = fixture.snap
@@ -372,11 +391,11 @@ def run_history_scaling(out):
         fixed_paths = [canonical.STORE / Path(canonical.candidate_path(aid, fixed_snapshot)).name
                        for aid in fixed_ids]
         monitor = base + timedelta(minutes=5)
-        measure_clock = base + timedelta(hours=1)
+        measure_clock = base + timedelta(minutes=90 if production_scale else 60)
         current_stamp = measure_clock - timedelta(minutes=1)
         current_snapshot = hashlib.sha256(b"synthetic-fixed-current-scope").hexdigest()
         current_manifest = {**template, "snapshot_id": current_snapshot, "items": fixed_rows,
-                            "prepared_required_items": fixed_rows, "eligible_scope_count": 2,
+                            "prepared_required_items": fixed_rows, "eligible_scope_count": scope_count,
                             "prepared_at_utc": current_stamp.isoformat(),
                             "prepared_for_date": current_stamp.date().isoformat()}
         baseline_digest = None
@@ -422,9 +441,12 @@ def run_history_scaling(out):
                                "issuance_replays": replay.call_count, "ready_replays": ready.call_count,
                                "rss_highwater_kib": resource.getrusage(resource.RUSAGE_SELF).ru_maxrss}
 
-        for unit in range(1, 11):
-            stamp = base + timedelta(minutes=6 + 3 * unit)
-            appids = [str(100000 + (unit - 1) * 8 + n) for n in range(1, 9)]
+        for unit in range(1, max(targets) + 1):
+            batch_start = time.monotonic()
+            stamp = (base + timedelta(minutes=6, seconds=8 * unit) if production_scale
+                     else base + timedelta(minutes=6 + 3 * unit))
+            appids = [str(100000 + (unit - 1) * batch_size + n)
+                      for n in range(1, batch_size + 1)]
             rows = [{"appid": aid, "title": "Game " + aid} for aid in appids]
             fixture.snap = hashlib.sha256(f"synthetic-archive-{unit}".encode()).hexdigest()
             fixture.manifest = {**template, "snapshot_id": fixture.snap, "items": rows,
@@ -436,7 +458,7 @@ def run_history_scaling(out):
             # Unique real-format observations across each historical source;
             # fixed games share a consistent first monitoring observation.
             fixture.put(category.INDEX, {"source_updated_at_utc": stamp.isoformat(),
-                "item_count": len(rows) + 2, category.FIELD: {
+                "item_count": len(rows) + scope_count, category.FIELD: {
                     **{aid: observation(aid, stamp) for aid in appids},
                     **{aid: observation(aid, monitor) for aid in fixed_ids}}})
             fixture.git("add", "--", str(canonical.MANIFEST), str(batch.PROJECTION), str(category.INDEX))
@@ -453,8 +475,15 @@ def run_history_scaling(out):
             fixture.path = batch.BATCH_DIR + "/" + fixture.snap + "/" + fixture.pin + "--" + batch.digest(fixture.raw) + ".jsonl"
             accept_batch(stamp + timedelta(seconds=3), appids)
 
-            if unit not in (1, 2, 5, 10):
+            last_batch_seconds = time.monotonic() - batch_start
+            stop = (production_scale and unit < max(targets) and
+                    time.monotonic() + max(5, 2 * last_batch_seconds) >= generation_deadline)
+            if stop:
+                stop_reason = "generation_resource_budget"
+            if unit not in targets and not stop:
                 continue
+            if unit in targets:
+                completed_targets.append(targets[unit])
             archive_head = fixture.git("rev-parse", "HEAD")
             for native in (False, True):
                 with tempfile.TemporaryDirectory(prefix="v3-history-measure-") as directory:
@@ -465,10 +494,10 @@ def run_history_scaling(out):
                         manifest_blob = batch.git_text(work, "hash-object", str(work / canonical.MANIFEST))
                         write_at(work, batch.PROJECTION, {"schema": "DOSSIER-V3-MANUAL-WORK-V1",
                             "owner": "github_control_plane", "snapshot_id": current_snapshot,
-                            "source_manifest_blob_sha": manifest_blob, "source_required_count": 2,
-                            "counts": {"historical_ordinary_reuse": 2}, "work_count": 0,
+                            "source_manifest_blob_sha": manifest_blob, "source_required_count": scope_count,
+                            "counts": {"historical_ordinary_reuse": scope_count}, "work_count": 0,
                             "status": "scope_exhausted", "ordered_items": []})
-                        index = {"source_updated_at_utc": current_stamp.isoformat(), "item_count": 2}
+                        index = {"source_updated_at_utc": current_stamp.isoformat(), "item_count": scope_count}
                         if native:
                             index[category.FIELD] = {aid: observation(aid, current_stamp) for aid in fixed_ids}
                         write_at(work, category.INDEX, index)
@@ -496,11 +525,11 @@ def run_history_scaling(out):
                         if baseline_digest is None:
                             baseline_digest = digest
                         assert digest == baseline_digest, "unrelated archive changed fixed accepted proofs"
-                        assert proof_metrics["issuance_replays"] == 2 and proof_metrics["ready_replays"] == 1, proof_metrics
-                        assert census["dossier_v3_current_total"] == 2
+                        assert proof_metrics["issuance_replays"] == scope_count and proof_metrics["ready_replays"] == 1, proof_metrics
+                        assert census["dossier_v3_current_total"] == scope_count
                         assert census["dossier_v3_current_accepted_count"] == 0
-                        assert census["dossier_v3_other_snapshots_accepted_count"] == 2 + 8 * unit
-                        assert census["dossier_v3_queue_progress"]["ready"] == 2
+                        assert census["dossier_v3_other_snapshots_accepted_count"] == scope_count + batch_size * unit
+                        assert census["dossier_v3_queue_progress"]["ready"] == scope_count
                         def categories():
                             history = category.CategoryHistory(work, measure_clock)
                             return [history.evidence(aid, category.utc(proof["doc"]["generated_at_utc"]),
@@ -510,9 +539,11 @@ def run_history_scaling(out):
                             assert all(e and not e["changed"] and
                                        e["baseline"]["kind"] == "first_monitoring_observation" for e in evidence), evidence
                         else:
-                            assert evidence == [None, None], evidence
-                        result = {"archive_multiplier": unit, "unrelated_accepted": 8 * unit,
-                            "fixed_relevant_accepted": 2, "current_scope": 2, "native_current": native,
+                            assert evidence == [None] * scope_count, evidence
+                        result = {"archive_multiplier": unit / batches_per_unit,
+                            "target_reached": targets.get(unit), "production_sized_fixture": production_scale,
+                            "unrelated_accepted": batch_size * unit,
+                            "fixed_relevant_accepted": scope_count, "current_scope": scope_count, "native_current": native,
                             "first_parent_depth": int(batch.git_text(work, "rev-list", "--first-parent", "--count", head)),
                             "proof_digest": digest, "fixed_proofs": proof_metrics,
                             "full_archive_census": census_metrics, "category_history": category_metrics,
@@ -523,7 +554,23 @@ def run_history_scaling(out):
                         (out / "scaling.json").write_text(json.dumps(results, indent=2, sort_keys=True), encoding="utf-8")
                     finally:
                         fixture.git("worktree", "remove", "--force", str(work))
-        assert len(results) == 8
+            if stop:
+                break
+        assert results and len(results) % 2 == 0
+        if not production_scale:
+            assert len(results) == 8 and completed_targets == [1, 2, 5, 10]
+        boundary = {"production_sized_fixture": production_scale,
+                    "archive_unit_records": batch_size * batches_per_unit,
+                    "target_multipliers": [1, 2, 5, 10],
+                    "completed_targets": completed_targets,
+                    "measured_unrelated_records": results[-1]["unrelated_accepted"],
+                    "measured_multiplier": results[-1]["archive_multiplier"],
+                    "fixed_relevant_accepted": scope_count,
+                    "stop_reason": stop_reason,
+                    "generation_and_measurement_seconds": round(time.monotonic()-start_generation, 3),
+                    "all_targets_completed": completed_targets == [1, 2, 5, 10]}
+        (out / "scaling-boundary.json").write_text(json.dumps(boundary, indent=2, sort_keys=True), encoding="utf-8")
+        print("VISUAL_HISTORY_SCALING_BOUNDARY", json.dumps(boundary, sort_keys=True), flush=True)
     finally:
         fixture.doCleanups()
 
