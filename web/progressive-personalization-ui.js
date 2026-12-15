@@ -60,6 +60,126 @@
     return [...(items||[])].sort((a,b)=>compareGames(a,b,urgencyFirst));
   }
 
+  // A producer seal is a digest of Python's sorted compact JSON. Preserve number
+  // lexemes (e.g. 1.0 versus 1) from the exact response instead of hashing the
+  // lossy JavaScript reserialization. Only the V3 view is canonicalized.
+  const verifiedAvailableViews=new WeakMap();
+  function canonicalPurchaseView(raw){
+    const tokens=/"(?:\\[\s\S]|[^"\\])*"|[{}\[\],:]|[^{}\[\],:\s]+/g;
+    const take=()=>tokens.exec(raw)?.[0];
+    const expect=token=>{if(take()!==token)throw new Error('invalid view JSON')};
+    function keyOrder(a,b){
+      const x=Array.from(a),y=Array.from(b);
+      for(let i=0;i<Math.min(x.length,y.length);i++){
+        const d=x[i].codePointAt(0)-y[i].codePointAt(0);if(d)return d;
+      }
+      return x.length-y.length;
+    }
+    function keyOf(token){
+      if(!token||token[0]!=='"')throw new Error('invalid view key');
+      return JSON.parse(token);
+    }
+    function skip(first){
+      if(first===undefined)throw new Error('missing view value');
+      if(first!=='{'&&first!=='[')return;
+      let depth=1;
+      while(depth){
+        const t=take();if(t===undefined)throw new Error('truncated view');
+        if(t==='{'||t==='[')depth++;
+        else if(t==='}'||t===']')depth--;
+      }
+    }
+    function canonical(first){
+      if(first===undefined)throw new Error('missing view value');
+      if(first==='{'){
+        const members=[],seen=new Set();
+        let k=take();
+        if(k==='}')return '{}';
+        while(true){
+          const key=keyOf(k);
+          if(seen.has(key))throw new Error('duplicate view key');
+          seen.add(key);expect(':');
+          members.push([key,k+':'+canonical(take())]);
+          const end=take();if(end==='}')break;
+          if(end!==',')throw new Error('invalid view object');
+          k=take();
+        }
+        members.sort((a,b)=>keyOrder(a[0],b[0]));
+        return '{'+members.map(x=>x[1]).join(',')+'}';
+      }
+      if(first==='['){
+        const rows=[];let t=take();
+        if(t===']')return '[]';
+        while(true){
+          rows.push(canonical(t));
+          const end=take();if(end===']')break;
+          if(end!==',')throw new Error('invalid view array');
+          t=take();
+        }
+        return '['+rows.join(',')+']';
+      }
+      return first;
+    }
+    expect('{');
+    const seen=new Set();let result=null,k=take();
+    if(k==='}')return null;
+    while(true){
+      const key=keyOf(k);
+      if(seen.has(key))throw new Error('duplicate payload key');
+      seen.add(key);expect(':');
+      const first=take();
+      if(key==='purchase_v3_view')result=canonical(first);
+      else skip(first);
+      const end=take();if(end==='}')break;
+      if(end!==',')throw new Error('invalid payload object');
+      k=take();
+    }
+    return result;
+  }
+  async function sha256View(text){
+    const bytes=await globalThis.crypto.subtle.digest('SHA-256',new TextEncoder().encode(text));
+    return Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join('');
+  }
+  // One read-only verification of the already fetched response; no lookup or
+  // ranking work. A browser without an exact proof must not extend availability.
+  async function parseVerifiedPurchasePayload(raw,digest=sha256View){
+    const payload=JSON.parse(raw);
+    const status=payload?.purchase_v3_status,v=payload?.purchase_v3_view;
+    if(status?.status!=='available'||!v||!(/^[0-9a-f]{64}$/.test(status.verified_view_sha256||'')))return payload;
+    try{
+      const canonical=canonicalPurchaseView(raw);
+      if(canonical!==null&&await digest(canonical)===status.verified_view_sha256){
+        // This is the exact read-only parsed snapshot, not an alternate view.
+        const freeze=value=>{
+          if(value&&typeof value==='object'&&!Object.isFrozen(value)){
+            for(const child of Object.values(value))freeze(child);
+            Object.freeze(value);
+          }
+        };
+        freeze(v);freeze(status);
+        verifiedAvailableViews.set(payload,{view:v,status});
+      }
+    }catch{
+      // Missing crypto, malformed material or digest mismatch: no extension.
+    }
+    return payload;
+  }
+  function sealedAvailableView(payload,now,stamp){
+    const v=payload.purchase_v3_view,status=payload.purchase_v3_status;
+    const proof=verifiedAvailableViews.get(payload);
+    const verified=Date.parse(status.verified_at_utc);
+    const observed=Date.parse(v.commercial_observed_at_utc);
+    const semantic=Date.parse(v.semantic_snapshot_at_utc);
+    return proof?.view===v&&proof.status===status&&
+      status.source_mailing_updated_at_utc===v.source_mailing_updated_at_utc&&
+      [stamp,observed,semantic,verified,now].every(Number.isFinite)&&
+      stamp<=observed&&observed<=semantic&&semantic<=verified&&verified<=now&&
+      verified-stamp<=18*3600000&&
+      ['source_observation_sha256','source_sale_sha256'].every(k=>/^[0-9a-f]{64}$/.test(v[k]||''))&&
+      v.bindings&&typeof v.bindings==='object'&&!Array.isArray(v.bindings)&&
+      Object.keys(v.bindings).length>0&&Object.values(v.bindings).every(x=>typeof x==='string'&&/^[0-9a-f]{64}$/.test(x));
+  }
+
   // Validate exactly one producer-published catalogue atomically, then hide known expired rows.
   function validatedPurchaseCatalog(payload,now=Date.now()){
     const v=payload?.purchase_v3_view;
@@ -68,14 +188,18 @@
     const status=payload?.purchase_v3_status;
     const stale=status?.status==='stale';
     const verified=Date.parse(status?.verified_at_utc);
-    const historical=stale&&status.prices_historical===true&&
+    const producerHistorical=stale&&status.prices_historical===true&&
       status.source_mailing_updated_at_utc===v?.source_mailing_updated_at_utc&&
       /^[0-9a-f]{64}$/.test(status.verified_view_sha256||'')&&
       Number.isFinite(verified)&&stamp<=verified&&verified<=now&&verified-stamp<=18*3600000;
-    if((status?.status!=='available'&&!historical)||v?.mode!=='optional_purchase_ranking_v3'||
+    const aged=now-stamp>18*3600000;
+    const agedAvailable=status?.status==='available'&&aged&&v?.source_mailing_updated_at_utc===source&&
+      sealedAvailableView(payload,now,stamp);
+    const historical=producerHistorical||agedAvailable;
+    if((status?.status!=='available'&&!producerHistorical)||v?.mode!=='optional_purchase_ranking_v3'||
        v.publication_allowed!==true||
        !(v.canonical_v2_retained===true||(v.canonical_v2_retained===false&&v.ranking_authority==='PURCHASE-V3-ONLY-V1'))||
-       (!historical&&(v.source_mailing_updated_at_utc!==source||now-stamp>18*3600000))||
+       (!producerHistorical&&(v.source_mailing_updated_at_utc!==source||(aged&&!agedAvailable)))||
        !Number.isFinite(stamp)||!Number.isFinite(now)||stamp>now||
        !Array.isArray(v.items)||!Array.isArray(v.catalog_items)||!v.items.length||v.items.length>100||
        v.item_count!==v.items.length||v.catalog_items.length!==v.items.length)return null;
@@ -111,7 +235,7 @@
     const lastSource=payload?.commercial_source_mailing_updated_at_utc||payload?.source_mailing_updated_at_utc;
     const source=rows!==null?stamp:lastSource;
     const timestamp=typeof source==='string'&&Number.isFinite(Date.parse(source))&&Date.parse(source)<=now?source:null;
-    return {available:rows!==null, stale:rows!==null&&payload?.purchase_v3_status?.status==='stale', timestamp, count:rows?.length??0};
+    return {available:rows!==null, stale:rows!==null&&(payload?.purchase_v3_status?.status==='stale'||now-Date.parse(stamp)>18*3600000), timestamp, count:rows?.length??0};
   }
 
   // Catalogue-only presentation order. Never mutate the published rank or feed queue.
@@ -741,5 +865,5 @@
     ];
   }
 
-  return {CATALOG_SORTS,catalogSortOptions,currentPersonalScore,personalScoreLabel,catalogSortMode,catalogCanonicalPosition,catalogMetric,sortCatalog,catalogSortHint,catalogMetricLabel,tierOf,rankingStageOf,rankingStageRank,urgencyOf,stageScore,compareGames,selectCatalogItems,purchaseRankingStatus,sortItems,saleEndTimeMs,hasKnownExpiredSale,filterActiveSaleItems,cursorForVisibleIds,stageIndicators,formatLastWriteAt,quarantineRows,selectStatisticsStatus,statisticsSections};
+  return {CATALOG_SORTS,catalogSortOptions,currentPersonalScore,personalScoreLabel,catalogSortMode,catalogCanonicalPosition,catalogMetric,sortCatalog,catalogSortHint,catalogMetricLabel,tierOf,rankingStageOf,rankingStageRank,urgencyOf,stageScore,compareGames,parseVerifiedPurchasePayload,selectCatalogItems,purchaseRankingStatus,sortItems,saleEndTimeMs,hasKnownExpiredSale,filterActiveSaleItems,cursorForVisibleIds,stageIndicators,formatLastWriteAt,quarantineRows,selectStatisticsStatus,statisticsSections};
 });
