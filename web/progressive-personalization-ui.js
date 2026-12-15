@@ -164,13 +164,23 @@
     }
     return payload;
   }
+  function sealTime(value){
+    const m=typeof value==='string'&&value.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.\d{1,6})?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)$/);
+    if(!m)return NaN;
+    const [,ys,ms,ds,hs,mins,ss]=m;
+    const y=+ys,month=+ms,day=+ds;
+    const days=[31,(y%4===0&&(y%100!==0||y%400===0))?29:28,31,30,31,30,31,31,30,31,30,31];
+    if(month<1||month>12||day<1||day>days[month-1]||+hs>23||+mins>59||+ss>59)return NaN;
+    return Date.parse(value);
+  }
   function sealedAvailableView(payload,now,stamp){
     const v=payload.purchase_v3_view,status=payload.purchase_v3_status;
     const proof=verifiedAvailableViews.get(payload);
-    const verified=Date.parse(status.verified_at_utc);
-    const observed=Date.parse(v.commercial_observed_at_utc);
-    const semantic=Date.parse(v.semantic_snapshot_at_utc);
-    return proof?.view===v&&proof.status===status&&
+    const verified=sealTime(status.verified_at_utc);
+    const observed=sealTime(v.commercial_observed_at_utc);
+    const semantic=sealTime(v.semantic_snapshot_at_utc);
+    return proof?.view===v&&proof.status===status&&status.prices_historical!==true&&
+      stamp===sealTime(v.source_mailing_updated_at_utc)&&
       status.source_mailing_updated_at_utc===v.source_mailing_updated_at_utc&&
       [stamp,observed,semantic,verified,now].every(Number.isFinite)&&
       stamp<=observed&&observed<=semantic&&semantic<=verified&&verified<=now&&
