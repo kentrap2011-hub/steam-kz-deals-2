@@ -29,3 +29,8 @@ Browser millisecond precision used. Original rank/identity retained; historical 
 
 ## Handoff
 Director: verify registration, source diff and exact final HEAD CI, accept only within task scope; ordinary post-merge publication evidence required separately. No independent dispatch or next task. CURRENT_TASK not changed while registration pending.
+
+## CI follow-up (15 Dec 2026)
+Source PR #991 first HEAD cf793d3704f4b6c271ed06ec9406265da3d91a0a: 7/10 workflows green. Site deploy isolation (49603987853) passed, including the new exact incident Node regression in full-depth checkout. Deep mirror (49603987894) and both jobs of browser Deep feed refresh (49603988125) failed before the new assertions because their shallow checkout did not contain the pinned historical commit. Corrected shared test-only fixture loader in web/purchase-v3-test-fixture.cjs: use local Git material when present, otherwise one bounded fetch of exact immutable commit from the same origin; verify original blob in both cases. Node and Chromium tests share it. No workflow or production fetch change.
+Package-value workflow 49603988009 validate job passed, but shadow-v3 job failed in existing live optimized collection audit: collect_in_existing_step returned unavailable / ValueError, not the new browser assertion. No collector, scoring or commercial bindings modified. Causal independence is not established by baseline replay; retain this as a separate unresolved CI failure if it persists. Do not waive it or alter CI scope.
+Exact HEAD after test correction c3fc2dd0005c014f6b7a2734abd28b37dd19aca6 had new PR checks queued/running. Any later report-only HEAD still requires exact CI confirmation. Registration #989 still open with unchanged task pin, so no main handoff writes.
