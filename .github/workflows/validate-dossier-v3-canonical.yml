@@ -119,6 +119,14 @@ jobs:
           # A fixed real historical incident, not the floating checkout data.
           incident=08c7cad7c718fb33e391a427eb51fae42d60e693
           git fetch --no-tags --depth=256 origin "$incident"
+          # The 13 accepted Sep-Oct OLD Dossiers in this frozen regression
+          # require the exact #371 compatible historical prompt. A shallow
+          # checkout does not guarantee that its independent commit exists.
+          # Fetch only the existing immutable proof dependency, not new data.
+          legacy_prompt_pin=5a296a98b256ea32ea1e0eb6e7d05b64ebefffc3
+          if ! git cat-file -e "${legacy_prompt_pin}^{commit}" 2>/dev/null; then
+            git fetch --no-tags --depth=1 origin "$legacy_prompt_pin"
+          fi
           fixture=$(mktemp -d)
           trap 'git worktree remove --force "$fixture"' EXIT
           git worktree add --detach "$fixture" "$incident"
