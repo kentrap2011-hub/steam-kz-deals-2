@@ -1,19 +1,6 @@
 {
   "active": true,
-  "blocked": [
-    {
-      "appid": "1668190",
-      "reason": "immutable_existing_result_not_current_compatible"
-    },
-    {
-      "appid": "1328350",
-      "reason": "immutable_existing_result_not_current_compatible"
-    },
-    {
-      "appid": "1062160",
-      "reason": "immutable_existing_result_not_current_compatible"
-    }
-  ],
+  "blocked": [],
   "bundle_analysis_scope": {
     "appids": [
       "1004370",
@@ -1347,214 +1334,235 @@
     ]
   },
   "contract": "DEEP-LITE-WORK-V1",
-  "eligible_backfill_sha256": "e4115a2ac570809547b451f25f1a6aa02893eb283a2d9b59e1541a319f19f586",
+  "eligible_backfill_sha256": "2b47a3b2a0d8a24d6b311601fd1d97126a40ac8d221947a1254841ee7474399b",
   "items": [
     {
-      "appid": "3868310",
-      "authorization_id": "6e82cae8ea163e2bf0e53a9ce4ab765a6f1e6076c2abe5f4d5c50172961b9112",
-      "candidate_context_sha256": "e2ebba01922432d61434909664e53ba1d91b9ec02b4f70882110121debda95ce",
-      "dossier_content_sha256": "baf49c811e3f761c2fa3eb0cb5a4150ced710cc422b71797137af23e74c85cf6",
-      "dossier_path": "data/cache/dossier_v3/App_3868310--a4094df38c1077b1acc763db477eeced77ea5950a2661a90254d0820cf60868a.json",
-      "family_id": "game:3868310",
-      "item_id": "de671c0c2c7b48559f23d8ca33987d76856e41a0c5546161ff726511b084069e",
+      "appid": "1190000",
+      "authorization_id": "2cc938759d6033e6ad33e785ace8d1ccbbc9a9f961f88f1151c47bfe8ab19b32",
+      "candidate_context_sha256": "5911e5f21925f51c22f462b3064a5af222fb53642432a82887435fc352fdd1a9",
+      "dossier_content_sha256": "56851f9831716de322f72f0e5f1f35c4ae9a2e6c5129eaecc208ef04d53eabeb",
+      "dossier_path": "data/cache/dossier_v3/App_1190000--b5b0848872e7c393af1a1ad13764d536ded1613becbb154da9071e158cc60139.json",
+      "family_id": "game:1190000",
+      "item_id": "25557f5e6a6547f4c3f1ff5b0e6a99971c11b2910be9f8ba861b58d01442e431",
       "profile_pin_sha256": "665d378ec876491b6011510c92aaf6f450ed1996d7782587b17c1594ee3baa4d",
       "profile_semantic_sha256": "e6707301a97255e94a76753d281344f880249de1c7949400fa1c23205ad16288",
       "semantic_generation_id": "8bd572aefa5ba0000ed427445514a2893acee95b7dd1bf870072debc73f660e5",
       "semantic_input": {
         "bundle_members": [],
         "core_fit_count": 0,
-        "fit_tags": [],
-        "release_date": null,
+        "fit_tags": [
+          "Singleplayer"
+        ],
+        "release_date": "11 Aug, 2021",
         "release_year": null,
         "semantic_condition": {
           "ai_condition": "taste_subject_include_controls_purchase_family",
           "base_appids": [
-            "3868310"
+            "1190000"
           ],
           "requires_ai_base_support": false
         },
-        "short_description": "A cozy garbage-cleaning simulator. Dig through the dump, find ultra-rare collectible cards, rescue tangled birds, and relax.",
-        "title": "My Wife Threw Out My Card Collection (So I Bought a Dump to Find Them All) ⭐"
+        "short_description": "Work your way to a service empire. Get your hands dirty in a highly realistic simulation game that pays major attention to details. Pay a visit to a new Auction house and buy cars in various conditions. Expand your range of services by investing in a new work space and equipment.",
+        "title": "Car Mechanic Simulator 2021"
       },
-      "submission_path": "data/ai_inbox/deep_lite/results/de671c0c2c7b48559f23d8ca33987d76856e41a0c5546161ff726511b084069e.json",
-      "taste_fingerprint": "4d68dae392dc9a34a46a69c7c93e4862a2d195cb66c69942e25acbf70c672c8d",
-      "taste_subject_key": "App_3868310",
-      "title": "My Wife Threw Out My Card Collection (So I Bought a Dump to Find Them All) ⭐",
-      "work_id": "c49812cabb06aed977e92487f98492fe0daef25a301e73f412a24649ccba9f5c"
+      "submission_path": "data/ai_inbox/deep_lite/results/25557f5e6a6547f4c3f1ff5b0e6a99971c11b2910be9f8ba861b58d01442e431.json",
+      "taste_fingerprint": "512d9bf33061287bb6bcbb774b66fa5790f0d12438c8e35855269a8e15e702c6",
+      "taste_subject_key": "App_1190000",
+      "title": "Car Mechanic Simulator 2021",
+      "work_id": "8aaf2b1707882a720e324f234766c8b2d63f0f467815afbfe9dbb23a30db53e7"
     },
     {
-      "appid": "3885590",
-      "authorization_id": "18821e9d211b6438c0bf19f7dac178bd60be224d0ebe75c81bd89c7441926b80",
-      "candidate_context_sha256": "9e20302158cf3b63175f2c7ef7be927625bb9fed16936f53f4a54241307646a3",
-      "dossier_content_sha256": "c42b08fda315ac0b0e85b1282b048139178b519d7fa9dd368a6069272c65fe7f",
-      "dossier_path": "data/cache/dossier_v3/App_3885590--a4094df38c1077b1acc763db477eeced77ea5950a2661a90254d0820cf60868a.json",
-      "family_id": "game:3885590",
-      "item_id": "f35549fef4b27de788f875f2b14f5f351d1524d6f673fef3f28c9d517127e606",
+      "appid": "985830",
+      "authorization_id": "58a35a47df91ab302426fbfaeaea1444abd894d98b52c5b6447bb9f644cadd3e",
+      "candidate_context_sha256": "b533a25ffd7f0f76b6805099e68f89eddd69c9e87587767d823fe153715b8166",
+      "dossier_content_sha256": "4b217af6b1bf9a938ccdd7e409077c4271218393e7aae737b401660303da7a97",
+      "dossier_path": "data/cache/dossier_v3/App_985830--b5b0848872e7c393af1a1ad13764d536ded1613becbb154da9071e158cc60139.json",
+      "family_id": "game:985830",
+      "item_id": "a9f08cd52ccb64377208945c7245b9ec775fcb1e41ee6fd908b84e4a07115c63",
       "profile_pin_sha256": "665d378ec876491b6011510c92aaf6f450ed1996d7782587b17c1594ee3baa4d",
       "profile_semantic_sha256": "e6707301a97255e94a76753d281344f880249de1c7949400fa1c23205ad16288",
       "semantic_generation_id": "8bd572aefa5ba0000ed427445514a2893acee95b7dd1bf870072debc73f660e5",
       "semantic_input": {
         "bundle_members": [],
         "core_fit_count": 0,
-        "fit_tags": [],
-        "release_date": null,
+        "fit_tags": [
+          "Action"
+        ],
+        "release_date": "5 Oct, 2021",
         "release_year": null,
         "semantic_condition": {
           "ai_condition": "taste_subject_include_controls_purchase_family",
           "base_appids": [
-            "3885590"
+            "985830"
           ],
           "requires_ai_base_support": false
         },
-        "short_description": "Welcome to the world of The Coma 3: Bloodlines. In this realm of shadows rumors and urban legends become reality, and danger lurks around every corner. If a living intruder dies here, their body will be severed from their spirit and never wake again ...",
-        "title": "The Coma 3: Bloodlines"
+        "short_description": "Become a demonic priestess of lust and use her unique skills to take revenge on your enemies.\r\nRegain your kingdom making hell tremble under your hooves! Leave no one alive if they won't bend the knee.",
+        "title": "SUCCUBUS"
       },
-      "submission_path": "data/ai_inbox/deep_lite/results/f35549fef4b27de788f875f2b14f5f351d1524d6f673fef3f28c9d517127e606.json",
-      "taste_fingerprint": "18790f829ee8e8b43d4333121573e214e4d237461a281e1e595b849a1b9c1109",
-      "taste_subject_key": "App_3885590",
-      "title": "The Coma 3: Bloodlines",
-      "work_id": "17fad80bbd57f6cceaca0b2487f342544c8c969ab1976c0112ac0562a4bbe6b1"
+      "submission_path": "data/ai_inbox/deep_lite/results/a9f08cd52ccb64377208945c7245b9ec775fcb1e41ee6fd908b84e4a07115c63.json",
+      "taste_fingerprint": "2fd293ebb4f62a2be290e884117aa4fb0fb4333fff1e77d192dc72e71cdac76f",
+      "taste_subject_key": "App_985830",
+      "title": "SUCCUBUS",
+      "work_id": "3034e1046829bbe5808ab43670adc3381d96753c0433762a40cfa3ed25ebf879"
     },
     {
-      "appid": "3891470",
-      "authorization_id": "c7f878c26e64f3cfdbec38d7759002591f62b876b6eb205114f8f0a1cf270bed",
-      "candidate_context_sha256": "e7337bd5113fc571aa02bcf53533bf0d7e42666e559a3f232f1559c842c1041c",
-      "dossier_content_sha256": "2d9b4e012e7346b21f5239a0a9ea49acd354224b8270cfafc045b6d75bfcbe68",
-      "dossier_path": "data/cache/dossier_v3/App_3891470--a4094df38c1077b1acc763db477eeced77ea5950a2661a90254d0820cf60868a.json",
-      "family_id": "game:3891470",
-      "item_id": "d2599a69243be0d7ddbfc41d9f7673ffa34ab70c4a31f19e38f7b1ca4fda157a",
+      "appid": "645630",
+      "authorization_id": "534364ae0adccf8df272440a07054e1cef2b790509b30fdaf3761b696d5cc878",
+      "candidate_context_sha256": "aee8864e3bce8fae531ed266fa61c063f32b618fb859355f824c139d32870145",
+      "dossier_content_sha256": "a3c6af6a17999b9d2d90523f478ec4cb0a8d347cbb89b0f693e1e9976e54ca51",
+      "dossier_path": "data/cache/dossier_v3/App_645630--b5b0848872e7c393af1a1ad13764d536ded1613becbb154da9071e158cc60139.json",
+      "family_id": "game:645630",
+      "item_id": "e85363ea18fa1cedce6d64472449132d06a8cc2dd8967cb11f223c6552b33435",
       "profile_pin_sha256": "665d378ec876491b6011510c92aaf6f450ed1996d7782587b17c1594ee3baa4d",
       "profile_semantic_sha256": "e6707301a97255e94a76753d281344f880249de1c7949400fa1c23205ad16288",
       "semantic_generation_id": "8bd572aefa5ba0000ed427445514a2893acee95b7dd1bf870072debc73f660e5",
       "semantic_input": {
         "bundle_members": [],
         "core_fit_count": 0,
-        "fit_tags": [],
-        "release_date": null,
+        "fit_tags": [
+          "Singleplayer"
+        ],
+        "release_date": "28 Jul, 2017",
         "release_year": null,
         "semantic_condition": {
           "ai_condition": "taste_subject_include_controls_purchase_family",
           "base_appids": [
-            "3891470"
+            "645630"
           ],
           "requires_ai_base_support": false
         },
-        "short_description": "Build and run your own construction supply store from the ground up! Arrange products, keep shelves stocked, serve customers, manage employees, set prices and expand your store. Grow from a small shop into a thriving business and make your store the go-to place for builders!",
-        "title": "Construction Store Simulator"
+        "short_description": "Build and expand your repair service empire in this incredibly detailed and highly realistic simulation game, where attention to car detail is astonishing. Find classic, unique cars in the new Barn Find module and Junkyard module. You can even add your self-made car in the Car Editor.",
+        "title": "Car Mechanic Simulator 2018"
       },
-      "submission_path": "data/ai_inbox/deep_lite/results/d2599a69243be0d7ddbfc41d9f7673ffa34ab70c4a31f19e38f7b1ca4fda157a.json",
-      "taste_fingerprint": "29c902a5217e23bb56f3a8b1ac87f18f4c023fef28c6e4bb20795c933c1b0ba5",
-      "taste_subject_key": "App_3891470",
-      "title": "Construction Store Simulator",
-      "work_id": "2bc0d600d2bfed638d11bd8896dbee20d9078503266cd032278dd3fb5556d704"
+      "submission_path": "data/ai_inbox/deep_lite/results/e85363ea18fa1cedce6d64472449132d06a8cc2dd8967cb11f223c6552b33435.json",
+      "taste_fingerprint": "2bf370cec25e1e6ead277a8b935f46e1970a2c49175a07c3154f195b43884f85",
+      "taste_subject_key": "App_645630",
+      "title": "Car Mechanic Simulator 2018",
+      "work_id": "12f4f3aaf138e0395f6b41cfbeb495ba119cb8b9c0c64bc068f8b016a459decb"
     },
     {
-      "appid": "3892270",
-      "authorization_id": "11dcf0eeb2764c1e215368e30190fd6869d70c051f2255dac4cb1fe78068746d",
-      "candidate_context_sha256": "fa1d0fc729df0c101703d8a53ac7e3ea86f62b3c883fc6f2aa509a33c7ac8759",
-      "dossier_content_sha256": "0e769d9acd26610d17b5e605b407163926c829ee0e21917708f8f9eacec3584c",
-      "dossier_path": "data/cache/dossier_v3/App_3892270--a4094df38c1077b1acc763db477eeced77ea5950a2661a90254d0820cf60868a.json",
-      "family_id": "game:3892270",
-      "item_id": "4fb6a2e4bf2e480e517833277dbc128d74d59c12d789b5c30ed1a5de801a8a31",
+      "appid": "704850",
+      "authorization_id": "8422a2088ec8c8da5418fd9da87a9b1b0af70b5841bab7685bcf789d5b7e2c0c",
+      "candidate_context_sha256": "2f8693af7870df0515e8a0795525115489545f7cf464a7b145d966eab46df9e8",
+      "dossier_content_sha256": "447c0490514bf38151a4c1e3a804a49c105183ae05501088456dcc219f0c6f3a",
+      "dossier_path": "data/cache/dossier_v3/App_704850--b5b0848872e7c393af1a1ad13764d536ded1613becbb154da9071e158cc60139.json",
+      "family_id": "game:704850",
+      "item_id": "2c384be5034aa047ef5d6dda74480c63b2b4bdf9819ac50a975fe7007433e604",
       "profile_pin_sha256": "665d378ec876491b6011510c92aaf6f450ed1996d7782587b17c1594ee3baa4d",
       "profile_semantic_sha256": "e6707301a97255e94a76753d281344f880249de1c7949400fa1c23205ad16288",
       "semantic_generation_id": "8bd572aefa5ba0000ed427445514a2893acee95b7dd1bf870072debc73f660e5",
       "semantic_input": {
         "bundle_members": [],
-        "core_fit_count": 0,
-        "fit_tags": [],
-        "release_date": null,
+        "core_fit_count": 3,
+        "fit_tags": [
+          "Crime",
+          "Open World",
+          "Singleplayer",
+          "Stealth"
+        ],
+        "release_date": "9 Nov, 2018",
         "release_year": null,
         "semantic_condition": {
           "ai_condition": "taste_subject_include_controls_purchase_family",
           "base_appids": [
-            "3892270"
+            "704850"
           ],
           "requires_ai_base_support": false
         },
-        "short_description": "An online 1-6 player co-op \"casino crawler\" where you and your friends share one bank account and one massive debt. Gamble, buy sketchy items, make terrible decisions, and climb an ominous casino tower to hit your loan shark’s daily quota in 5 minutes - or face the consequences.",
-        "title": "Gamble With Your Friends"
+        "short_description": "Become the best thief. Gather intel, steal things and sell them to buy hi-tech equipment. Do everything that a real thief does.",
+        "title": "Thief Simulator"
       },
-      "submission_path": "data/ai_inbox/deep_lite/results/4fb6a2e4bf2e480e517833277dbc128d74d59c12d789b5c30ed1a5de801a8a31.json",
-      "taste_fingerprint": "a8e34e2fe0cdea38d237fa4d924f739b97db233fd815834eef12bb2d62f06f06",
-      "taste_subject_key": "App_3892270",
-      "title": "Gamble With Your Friends",
-      "work_id": "ea712461c566d78c5e0ac807a818d0a834ff98364a0b84f2318b16c180cd52ef"
+      "submission_path": "data/ai_inbox/deep_lite/results/2c384be5034aa047ef5d6dda74480c63b2b4bdf9819ac50a975fe7007433e604.json",
+      "taste_fingerprint": "38591beb430d514b43ba90de19077c1edfa2adedba0cb9e52fc8c38f738d2817",
+      "taste_subject_key": "App_704850",
+      "title": "Thief Simulator",
+      "work_id": "8a08b913f1255638b6f06874cdb1e2452c3f3fd3729045b0fec3220d961ebc77"
     },
     {
-      "appid": "3896300",
-      "authorization_id": "28ce3cdc191591f57c205479e2ffc3d7c31a0281675ee616c82babe3dd1def66",
-      "candidate_context_sha256": "9df05df76fb70659592c3fd9e29150c938dbd5a07823d086f0eb6883fc5dab43",
-      "dossier_content_sha256": "160e3ed91fba01bef976c1eb7bd0ad85cb784bf23da72e511697c521a8462a64",
-      "dossier_path": "data/cache/dossier_v3/App_3896300--a4094df38c1077b1acc763db477eeced77ea5950a2661a90254d0820cf60868a.json",
-      "family_id": "game:3896300",
-      "item_id": "9562fbb1f39c9697f6906802717667ed55fc4b0780e3ec7ed37a87bc2c63955e",
+      "appid": "1332720",
+      "authorization_id": "34f24217d14dac9eb9d8d4686a3765ca3e4154c3428ebf8f7b0c6d7d6f6de47e",
+      "candidate_context_sha256": "fd6183656e6317641bf5bdd8b52f2ccd73d96dde4037eb05239d46b9955072e7",
+      "dossier_content_sha256": "bb4e79eb625bccb26336c0abdee5f0cb663836531436769bdffb956b1b2f0018",
+      "dossier_path": "data/cache/dossier_v3/App_1332720--b5b0848872e7c393af1a1ad13764d536ded1613becbb154da9071e158cc60139.json",
+      "family_id": "game:1332720",
+      "item_id": "5c1971ab8b45cb067162def07fe92f335be6df9ac1bd44435355b0061f5b01d6",
       "profile_pin_sha256": "665d378ec876491b6011510c92aaf6f450ed1996d7782587b17c1594ee3baa4d",
       "profile_semantic_sha256": "e6707301a97255e94a76753d281344f880249de1c7949400fa1c23205ad16288",
       "semantic_generation_id": "8bd572aefa5ba0000ed427445514a2893acee95b7dd1bf870072debc73f660e5",
       "semantic_input": {
         "bundle_members": [],
-        "core_fit_count": 0,
-        "fit_tags": [],
-        "release_date": null,
+        "core_fit_count": 2,
+        "fit_tags": [
+          "Action",
+          "Adventure",
+          "Crime",
+          "Singleplayer",
+          "Stealth"
+        ],
+        "release_date": "4 Oct, 2023",
         "release_year": null,
         "semantic_condition": {
           "ai_condition": "taste_subject_include_controls_purchase_family",
           "base_appids": [
-            "3896300"
+            "1332720"
           ],
           "requires_ai_base_support": false
         },
-        "short_description": "You tried to escape prison but got caught. Instead of prison, they gave you a debt. Manage a toll booth on a desert highway. Check passports, take payments, and decide who passes. Grow fruit, mix mocktails, sell drinks, and dodge the cops. The only way to earn freedom is by paying off your debt.",
-        "title": "Toll Booth Simulator"
+        "short_description": "The door to your robber’s career is waiting! Just crowbar the lock off and force your way through the threshold. Learn skills, collect tools and become a master of the thieving trade!",
+        "title": "Thief Simulator 2"
       },
-      "submission_path": "data/ai_inbox/deep_lite/results/9562fbb1f39c9697f6906802717667ed55fc4b0780e3ec7ed37a87bc2c63955e.json",
-      "taste_fingerprint": "69d171b37a4b9a09c4712b7499f8ef48b3c3d1537b6dcccb039b8eba59221bb8",
-      "taste_subject_key": "App_3896300",
-      "title": "Toll Booth Simulator",
-      "work_id": "323b278ef1b5597bf0a2ee68555c4509b88ddfe991c427dc8ab9160df2c7f0d7"
+      "submission_path": "data/ai_inbox/deep_lite/results/5c1971ab8b45cb067162def07fe92f335be6df9ac1bd44435355b0061f5b01d6.json",
+      "taste_fingerprint": "d35387f505147fc551aada259f6edd3a5f743c526ca425c20d0c1c5f37cd7fbc",
+      "taste_subject_key": "App_1332720",
+      "title": "Thief Simulator 2",
+      "work_id": "14ae4be8bd43080e31698eea1d2f4e39a98814beada605d98e362724b9d1c46f"
     },
     {
-      "appid": "3928950",
-      "authorization_id": "b4357d66e7af2070ee5d4e805c71a236f80869d1287088c3269cef6a7c21f051",
-      "candidate_context_sha256": "a5daad02b4f7ab440c1a77f55a9b02314e508ba8119108365bbb39454d4de296",
-      "dossier_content_sha256": "5620ac19d322caceaa79b96279968cfd557823e56865d055e27419db7949b68e",
-      "dossier_path": "data/cache/dossier_v3/App_3928950--a4094df38c1077b1acc763db477eeced77ea5950a2661a90254d0820cf60868a.json",
-      "family_id": "game:3928950",
-      "item_id": "b4340cc22e474843393fc219447de3d0110eb34c0823f0ed6a85d726f30bfc5e",
+      "appid": "1373960",
+      "authorization_id": "ca54280bbff069d1d05b1f718c1699e2f8d748f36725c476d716dd03d13660c9",
+      "candidate_context_sha256": "66613ca07b550ef2aba83213e2df95db9a2415b17ca08f03e770647cf327143f",
+      "dossier_content_sha256": "9d3752641a03aa81d6fcec03443e0ee134775ebab20dab4733ce4c74b3957cb0",
+      "dossier_path": "data/cache/dossier_v3/App_1373960--b5b0848872e7c393af1a1ad13764d536ded1613becbb154da9071e158cc60139.json",
+      "family_id": "game:1373960",
+      "item_id": "229f463aa9d81195cd56e068720ebf1f57cd0c632d3054e453a5e1b416bd5c33",
       "profile_pin_sha256": "665d378ec876491b6011510c92aaf6f450ed1996d7782587b17c1594ee3baa4d",
       "profile_semantic_sha256": "e6707301a97255e94a76753d281344f880249de1c7949400fa1c23205ad16288",
       "semantic_generation_id": "8bd572aefa5ba0000ed427445514a2893acee95b7dd1bf870072debc73f660e5",
       "semantic_input": {
         "bundle_members": [],
-        "core_fit_count": 0,
-        "fit_tags": [],
-        "release_date": null,
+        "core_fit_count": 3,
+        "fit_tags": [
+          "Horror",
+          "Story Rich",
+          "Third Person"
+        ],
+        "release_date": "2 May, 2024",
         "release_year": null,
         "semantic_condition": {
           "ai_condition": "taste_subject_include_controls_purchase_family",
           "base_appids": [
-            "3928950"
+            "1373960"
           ],
           "requires_ai_base_support": false
         },
-        "short_description": "1,000,000 rubber ducks have been dumped deep in a mountain forest. Alone. Scared. Squeaky. Ship every last duck downstream for cash. Start with your bare hands and scale up with new tools and upgrades to increase your duck harvesting power!",
-        "title": "Duckload"
+        "short_description": "Play a third-person, story-driven game set in alternative Russia at the turn of the XIX century where religious visions clash with harsh reality. INDIKA tells the story of a young nun who sets off on a journey of self-discovery with the most unusual companion by her side, the devil himself.",
+        "title": "INDIKA"
       },
-      "submission_path": "data/ai_inbox/deep_lite/results/b4340cc22e474843393fc219447de3d0110eb34c0823f0ed6a85d726f30bfc5e.json",
-      "taste_fingerprint": "c1f186e36b4b339638155a7ff8051e88684bc230549ffb28e783cd0b7afdd220",
-      "taste_subject_key": "App_3928950",
-      "title": "Duckload",
-      "work_id": "6832f2fca3402b0917222b8d4898b1c51ee1a38d5b1b8df1ae10f8dcfd83bef7"
+      "submission_path": "data/ai_inbox/deep_lite/results/229f463aa9d81195cd56e068720ebf1f57cd0c632d3054e453a5e1b416bd5c33.json",
+      "taste_fingerprint": "9f68ba50d6453d547925a4715784b8f9cd4bf3bcf62832639f6577bfc7aa617b",
+      "taste_subject_key": "App_1373960",
+      "title": "INDIKA",
+      "work_id": "e982436a7215afe0ce51647bbebb8a088f3d28d729f7aa3cd3fffac8a6e3710e"
     },
     {
-      "appid": "3930150",
-      "authorization_id": "b6f554d6234c1b8662106dae18f15fbf265f5ea87e12cf7c5c37eb8ab5bfafb9",
-      "candidate_context_sha256": "1e0a32a24966c3fcacda23255014a75e0e2dfb23645813564bf8363f4c327ad6",
-      "dossier_content_sha256": "f14d4d81554d045f26eef452a7caaa16e5a673cb8159ed39be8ee07d8f20a91d",
-      "dossier_path": "data/cache/dossier_v3/App_3930150--a4094df38c1077b1acc763db477eeced77ea5950a2661a90254d0820cf60868a.json",
-      "family_id": "game:3930150",
-      "item_id": "8469863e3296fd9d136943aa25243ae062ad05a3cff6d520c9d10b22039152ca",
+      "appid": "494840",
+      "authorization_id": "a43df3414248ecf41fb476450db2bf84b6bc5062c6e8af8b047c17637c5d7f24",
+      "candidate_context_sha256": "333ce2a31cccabb1143b1ff7fcd311a7aad2fa8134a590e41a6baa1a7f024db9",
+      "dossier_content_sha256": "34e4278393326b2cd9753e4b8fb4e7f440cda95c26582a7ab3bf4f51f77d8d0f",
+      "dossier_path": "data/cache/dossier_v3/App_494840--b5b0848872e7c393af1a1ad13764d536ded1613becbb154da9071e158cc60139.json",
+      "family_id": "game:494840",
+      "item_id": "7efbe5176970d0dd3b09a19a02d80a9daee4242ebba10f46900f1b0235563d68",
       "profile_pin_sha256": "665d378ec876491b6011510c92aaf6f450ed1996d7782587b17c1594ee3baa4d",
       "profile_semantic_sha256": "e6707301a97255e94a76753d281344f880249de1c7949400fa1c23205ad16288",
       "semantic_generation_id": "8bd572aefa5ba0000ed427445514a2893acee95b7dd1bf870072debc73f660e5",
@@ -1562,164 +1570,177 @@
         "bundle_members": [],
         "core_fit_count": 0,
         "fit_tags": [],
-        "release_date": null,
+        "release_date": "2 Aug, 2024",
         "release_year": null,
         "semantic_condition": {
           "ai_condition": "taste_subject_include_controls_purchase_family",
           "base_appids": [
-            "3930150"
+            "494840"
           ],
           "requires_ai_base_support": false
         },
-        "short_description": "Your toilet - your rules. Clean, charge fees, kick out freeloaders. Turn a filthy restroom into a royal, automated empire in a short, funny, and absurd simulator that knows exactly what kind of nonsense it is 🚽🧻",
-        "title": "Mr Toilet"
+        "short_description": "UBOAT is a simulator of a submarine from WWII era. It is a survival sandbox with crew management mechanics while its primary theme is life of German sailors. The boat is their home, but it can become their grave at any time.",
+        "title": "UBOAT"
       },
-      "submission_path": "data/ai_inbox/deep_lite/results/8469863e3296fd9d136943aa25243ae062ad05a3cff6d520c9d10b22039152ca.json",
-      "taste_fingerprint": "4f44e471078eddf17302ddec870ad20f184e6a133dc83b8906faffe6a0889a72",
-      "taste_subject_key": "App_3930150",
-      "title": "Mr Toilet",
-      "work_id": "8ac08bf58d0cedd045cdb28cbebb5070bd3f75ec7e0a8c4d7f04f91f4f805dd3"
+      "submission_path": "data/ai_inbox/deep_lite/results/7efbe5176970d0dd3b09a19a02d80a9daee4242ebba10f46900f1b0235563d68.json",
+      "taste_fingerprint": "6c937cef1254973788b75f8dad051f5e5c01bbc923fa640819717bd522ad6e68",
+      "taste_subject_key": "App_494840",
+      "title": "UBOAT",
+      "work_id": "792b0726fa898ed66738734bd1a5ec7d753c2e3c11eb0ed103a7776d31f0bff5"
     },
     {
-      "appid": "3937230",
-      "authorization_id": "e3fabec483bcd9c2c7e3935f81b6c072b999c38e0f2f6e4de7871673f4227156",
-      "candidate_context_sha256": "f09ab3220c4e46f5872b4b06c53fa578d3641306ac75623f62a8538f43a91fd7",
-      "dossier_content_sha256": "911f92ededd8a81cd403bb427fb08adb78072f8618b8de1bf55086fff0709c3a",
-      "dossier_path": "data/cache/dossier_v3/App_3937230--a4094df38c1077b1acc763db477eeced77ea5950a2661a90254d0820cf60868a.json",
-      "family_id": "game:3937230",
-      "item_id": "df834c66ccbfa8a4e818a207f7b9fc378e2db12e4044d63e44706da546b20607",
+      "appid": "606150",
+      "authorization_id": "14a1d92331c1adbd7c98f9f737497b7f478d8fa950e8024029c8701ccfb8b901",
+      "candidate_context_sha256": "ce9e9bd264ce1e0e0940045d6311d4e4e8f40f5b693c37644c970848c568f09a",
+      "dossier_content_sha256": "e03c732086e67bc02bcbc22837d4e8a3d84bc5640858f06b34653495e510edb2",
+      "dossier_path": "data/cache/dossier_v3/App_606150--b5b0848872e7c393af1a1ad13764d536ded1613becbb154da9071e158cc60139.json",
+      "family_id": "game:606150",
+      "item_id": "6b6c3e0df7024e78e56860306d967375c1cfa047d48ab455de40b58f2bda493d",
       "profile_pin_sha256": "665d378ec876491b6011510c92aaf6f450ed1996d7782587b17c1594ee3baa4d",
       "profile_semantic_sha256": "e6707301a97255e94a76753d281344f880249de1c7949400fa1c23205ad16288",
       "semantic_generation_id": "8bd572aefa5ba0000ed427445514a2893acee95b7dd1bf870072debc73f660e5",
       "semantic_input": {
         "bundle_members": [],
-        "core_fit_count": 0,
-        "fit_tags": [],
-        "release_date": null,
+        "core_fit_count": 1,
+        "fit_tags": [
+          "Hack and Slash",
+          "RPG"
+        ],
+        "release_date": "29 May, 2018",
         "release_year": null,
         "semantic_condition": {
           "ai_condition": "taste_subject_include_controls_purchase_family",
           "base_appids": [
-            "3937230"
+            "606150"
           ],
           "requires_ai_base_support": false
         },
-        "short_description": "Build your own cleaning empire! Unlock tools, take on bigger jobs, and clean your way to fame and fortune in this unique cleaning simulator.",
-        "title": "House Cleaner Simulator"
+        "short_description": "Moonlighter is an Action RPG with rogue-lite elements that demonstrates two sides of the coin – revealing everyday routines of Will, an adventurous shopkeeper that secretly dreams of becoming a hero.",
+        "title": "Moonlighter"
       },
-      "submission_path": "data/ai_inbox/deep_lite/results/df834c66ccbfa8a4e818a207f7b9fc378e2db12e4044d63e44706da546b20607.json",
-      "taste_fingerprint": "9b25f3582e7edf12159807ff800724fbb392690a539cfb24799d9774686211d2",
-      "taste_subject_key": "App_3937230",
-      "title": "House Cleaner Simulator",
-      "work_id": "0e58abf82fe38575afb026f755b8343b5acb831636f022221791568777f6a4b9"
+      "submission_path": "data/ai_inbox/deep_lite/results/6b6c3e0df7024e78e56860306d967375c1cfa047d48ab455de40b58f2bda493d.json",
+      "taste_fingerprint": "9bbda072328957a31b2a11cb44bfd6942d42d659f2212d8d5afbaf0531bd4037",
+      "taste_subject_key": "App_606150",
+      "title": "Moonlighter",
+      "work_id": "a2ebf7364be9e95dd23af3173a5f36f561b703ac9b333f19ed645f32c310e1eb"
     },
     {
-      "appid": "3939700",
-      "authorization_id": "942448b4cdac7694803763341259ee91c00796243f0b075bd32d68d06cd4cccf",
-      "candidate_context_sha256": "9fbf5048e8ca9e335bc8bb2be841d03e8b3b0a1ecf547fb0b81cea3c2b58263f",
-      "dossier_content_sha256": "38da91e34c6eff4072d137335f577bac7d748ed36071803ed36b51b53fa06ee1",
-      "dossier_path": "data/cache/dossier_v3/App_3939700--a4094df38c1077b1acc763db477eeced77ea5950a2661a90254d0820cf60868a.json",
-      "family_id": "game:3939700",
-      "item_id": "ce8c4c77f617b613bf8e92c51766b0e81374ff05cd74306662bfdea400ec66b7",
+      "appid": "673130",
+      "authorization_id": "f69806ee0e288ad1eaa4edbc5141d17af6c2929012ea7e5109cbb167ecd5e512",
+      "candidate_context_sha256": "f42b8b7cc19ffb704955278b7ace99fa31d98154ffb52734d7a2dbcbd9fdeaca",
+      "dossier_content_sha256": "3c46ccce7842a9edbced3326798855cb044ab67701bd4cb1bfad25b656c66bf6",
+      "dossier_path": "data/cache/dossier_v3/App_673130--b5b0848872e7c393af1a1ad13764d536ded1613becbb154da9071e158cc60139.json",
+      "family_id": "game:673130",
+      "item_id": "0d8976b4edcbc00b47f879a5fae18487c09d784420c5b52eecfe8b42eb4ec27b",
       "profile_pin_sha256": "665d378ec876491b6011510c92aaf6f450ed1996d7782587b17c1594ee3baa4d",
       "profile_semantic_sha256": "e6707301a97255e94a76753d281344f880249de1c7949400fa1c23205ad16288",
       "semantic_generation_id": "8bd572aefa5ba0000ed427445514a2893acee95b7dd1bf870072debc73f660e5",
       "semantic_input": {
         "bundle_members": [],
-        "core_fit_count": 0,
-        "fit_tags": [],
-        "release_date": null,
+        "core_fit_count": 1,
+        "fit_tags": [
+          "Sci-fi"
+        ],
+        "release_date": "20 Jun, 2019",
         "release_year": null,
         "semantic_condition": {
           "ai_condition": "taste_subject_include_controls_purchase_family",
           "base_appids": [
-            "3939700"
+            "673130"
           ],
           "requires_ai_base_support": false
         },
-        "short_description": "Scavenge the beach and run a cozy trinket shop by the sea! Find hidden treasures or trash, clean and repair your finds, put them up for sale, and upgrade your workshop. Dig deeper and faster to make more money and buy back the beach from the greedy hotel.",
-        "title": "Treasure Beach"
+        "short_description": "A retro FPS for the ages! Once branded a HERETIC. Now YOU have been chosen as our champion! Reclaim our sacred weapons. Take back our ancient lands. If you can stand... AMID EVIL.",
+        "title": "AMID EVIL"
       },
-      "submission_path": "data/ai_inbox/deep_lite/results/ce8c4c77f617b613bf8e92c51766b0e81374ff05cd74306662bfdea400ec66b7.json",
-      "taste_fingerprint": "397d178220eb218b4d1140d54a8d8a09f1f6fa7add62a5b49a4251e013e8d670",
-      "taste_subject_key": "App_3939700",
-      "title": "Treasure Beach",
-      "work_id": "820a1261c59bdaeac8f3a86a621280063adcc338c7fe20ae933817e546818df4"
+      "submission_path": "data/ai_inbox/deep_lite/results/0d8976b4edcbc00b47f879a5fae18487c09d784420c5b52eecfe8b42eb4ec27b.json",
+      "taste_fingerprint": "8d584856858d5df636a22c5a38f702c174ca67bc9ddb6e4d7ab245dc72340c16",
+      "taste_subject_key": "App_673130",
+      "title": "AMID EVIL",
+      "work_id": "e1c3d5eb5db6e8f892392d335173cdc4214ae58579ba34c43e3ccd3b844fcb6f"
     },
     {
-      "appid": "3948580",
-      "authorization_id": "2c019e654e263d110136ce3306c8366c35bbb4caef9ea42394eda7507e456503",
-      "candidate_context_sha256": "4e25f9a4ea98ea0633f5ca59f49b0074efaf791b84a95b695d94056c53407859",
-      "dossier_content_sha256": "7a6c8d49727d2a892ac8530aa3002a7b6b803dec8d6603fcc065ce7f22ed4228",
-      "dossier_path": "data/cache/dossier_v3/App_3948580--a4094df38c1077b1acc763db477eeced77ea5950a2661a90254d0820cf60868a.json",
-      "family_id": "game:3948580",
-      "item_id": "b0ab686aeafd62ea61d66098d793d78c30d93eacdf8a4dc78a09ed6c4ed7c750",
+      "appid": "461950",
+      "authorization_id": "de1e60c874f15c585e738e568277dec7a23f3832f261227275fd21af1fe8f362",
+      "candidate_context_sha256": "cfe674fd2b07467b2717ca5fc89052d8dd6f92c0d180adecdc2ba7fd94f0ed5b",
+      "dossier_content_sha256": "ae318b122e1899588bf0bd6a875e83e4193645c7840c971f44e3a757aed2929c",
+      "dossier_path": "data/cache/dossier_v3/App_461950--b5b0848872e7c393af1a1ad13764d536ded1613becbb154da9071e158cc60139.json",
+      "family_id": "game:461950",
+      "item_id": "b278d76b17e03b3315cc0cdf6ef6752528fe8a1b5b31f04916eaa1985c15f9a2",
       "profile_pin_sha256": "665d378ec876491b6011510c92aaf6f450ed1996d7782587b17c1594ee3baa4d",
       "profile_semantic_sha256": "e6707301a97255e94a76753d281344f880249de1c7949400fa1c23205ad16288",
       "semantic_generation_id": "8bd572aefa5ba0000ed427445514a2893acee95b7dd1bf870072debc73f660e5",
       "semantic_input": {
         "bundle_members": [],
-        "core_fit_count": 0,
-        "fit_tags": [],
-        "release_date": null,
+        "core_fit_count": 1,
+        "fit_tags": [
+          "Adventure",
+          "Crime"
+        ],
+        "release_date": "30 Mar, 2017",
         "release_year": null,
         "semantic_condition": {
           "ai_condition": "taste_subject_include_controls_purchase_family",
           "base_appids": [
-            "3948580"
+            "461950"
           ],
           "requires_ai_base_support": false
         },
-        "short_description": "UPGRADE YOUR BALLS! Roguelike meets Plinko! Every choice is a strategy; every run is a unique challenge. Build your deck to tame the balls to your will. Take your chance, craft your fate, and cash in!",
-        "title": "Plinbo: Roguelike Plinko"
+        "short_description": "A retro, pixel art style adventure in New York, inspired by ’80s cop shows. You are Jack Kelly and you’ve been framed for murder. Now as a regular beat cop you have to find out, who did that. Expect thick crime story, a lot of black humour and all the other things you can find on the streets of Brooklyn. Ah, and don’t forget about writing tickets, or you’ll get kicked out of the force!",
+        "title": "Beat Cop"
       },
-      "submission_path": "data/ai_inbox/deep_lite/results/b0ab686aeafd62ea61d66098d793d78c30d93eacdf8a4dc78a09ed6c4ed7c750.json",
-      "taste_fingerprint": "dbbcab9bda60144d1bae6889009e40a8d8b471ec3c74f302d3968613bc1935b1",
-      "taste_subject_key": "App_3948580",
-      "title": "Plinbo: Roguelike Plinko",
-      "work_id": "5810e42ee89d723b3fb5eaf409a46c5e42f78ffe9a1aa5041c5dd9ddbd473fed"
+      "submission_path": "data/ai_inbox/deep_lite/results/b278d76b17e03b3315cc0cdf6ef6752528fe8a1b5b31f04916eaa1985c15f9a2.json",
+      "taste_fingerprint": "b858e7c6cc489f77c3a38bb2e1fbd3f04a3706d3b71e7abd71dc5d00a86bc26e",
+      "taste_subject_key": "App_461950",
+      "title": "Beat Cop",
+      "work_id": "f4b37752aca681930eacb00a04222935f07126bdb9d7ff2985bfdef9dbfb6c02"
     },
     {
-      "appid": "3967130",
-      "authorization_id": "077b514f50eb8af7f9ed2beced213032d8cb674e4cfb0678ea7855de4d47abec",
-      "candidate_context_sha256": "11b7b8f749704050cfbb86e38ac40173813ed85ac21de8df7500fac7716251df",
-      "dossier_content_sha256": "a98b7037dbc6ca26e123d3d0e3dd5241c309c7b90f803aff4f0f88afafd07150",
-      "dossier_path": "data/cache/dossier_v3/App_3967130--a4094df38c1077b1acc763db477eeced77ea5950a2661a90254d0820cf60868a.json",
-      "family_id": "game:3967130",
-      "item_id": "34ea712a62bd79f3d451ca638abc3ccf8bff89d6e6034ebe7b127cb2b56f8fc1",
+      "appid": "1811040",
+      "authorization_id": "9936d61781bf656ba2c133554e2542baba2c38d876eced66ef4ce13079187eb6",
+      "candidate_context_sha256": "d9ad175d25d0711f09de156d4e21c0c5ac128023505b3575b3adbc3c080c36cd",
+      "dossier_content_sha256": "27a795e7b6bf8eae938d6507982a7fc1ccb3f7ab2b7faffebdc163f04c1e484a",
+      "dossier_path": "data/cache/dossier_v3/App_1811040--b5b0848872e7c393af1a1ad13764d536ded1613becbb154da9071e158cc60139.json",
+      "family_id": "game:1811040",
+      "item_id": "63f98f165d50496fcd51929b232c102a1522da736034a29d6fa1b361bb18af31",
       "profile_pin_sha256": "665d378ec876491b6011510c92aaf6f450ed1996d7782587b17c1594ee3baa4d",
       "profile_semantic_sha256": "e6707301a97255e94a76753d281344f880249de1c7949400fa1c23205ad16288",
       "semantic_generation_id": "8bd572aefa5ba0000ed427445514a2893acee95b7dd1bf870072debc73f660e5",
       "semantic_input": {
         "bundle_members": [],
-        "core_fit_count": 0,
-        "fit_tags": [],
-        "release_date": null,
+        "core_fit_count": 2,
+        "fit_tags": [
+          "Adventure",
+          "Cinematic",
+          "Singleplayer",
+          "Story Rich"
+        ],
+        "release_date": "3 Aug, 2022",
         "release_year": null,
         "semantic_condition": {
           "ai_condition": "taste_subject_include_controls_purchase_family",
           "base_appids": [
-            "3967130"
+            "1811040"
           ],
           "requires_ai_base_support": false
         },
-        "short_description": "You've become the major of a town that... doesn't exist. Nobody lives here, the governor's stupid joke. It's time to get to work and turn this NOWHERE into a bustling metropolis. Mine coal, ore, and gold. Build houses, find oil, bring in new residents, create a paradise in the middle of nowhere.",
-        "title": "Wild West Miner Simulator"
+        "short_description": "South of the Circle is a deep narrative experience of the emerging relationship between Peter and Clara, Cambridge academics involved in a political conflict. The story focuses on promises made in between career and true love, where our choices burdened by our past seem to be illusory.",
+        "title": "South of the Circle"
       },
-      "submission_path": "data/ai_inbox/deep_lite/results/34ea712a62bd79f3d451ca638abc3ccf8bff89d6e6034ebe7b127cb2b56f8fc1.json",
-      "taste_fingerprint": "a23eb5d52c595c89efcf0133832ba2960b7be4c23d695c6a85ce6e0233f97324",
-      "taste_subject_key": "App_3967130",
-      "title": "Wild West Miner Simulator",
-      "work_id": "8a7bd9f69f8f7f9e935061db9219b16b42cc3a6def48ca663e706a597859ecba"
+      "submission_path": "data/ai_inbox/deep_lite/results/63f98f165d50496fcd51929b232c102a1522da736034a29d6fa1b361bb18af31.json",
+      "taste_fingerprint": "b6f21f7d43afc7c2f1e93c4fb1e540f2d92851ff2b2ba69e71b90fb17cdd57c9",
+      "taste_subject_key": "App_1811040",
+      "title": "South of the Circle",
+      "work_id": "3798da2748b05e4364e8c3d31af5f782e6d32b5982d666a9c1a69d8415989739"
     },
     {
-      "appid": "3975750",
-      "authorization_id": "a69a933f45c75818541280973cd1d043cdf7202b4579a66970ab6d0c25e1b8d3",
-      "candidate_context_sha256": "5d331f7520f26f933fc0af490df6b7d0bcad748726efffae2e7acf4c65323b88",
-      "dossier_content_sha256": "2ee8b06e9221752da21793688fbd55b733b69d64e7a076ece02f0936aff634b6",
-      "dossier_path": "data/cache/dossier_v3/App_3975750--a4094df38c1077b1acc763db477eeced77ea5950a2661a90254d0820cf60868a.json",
-      "family_id": "game:3975750",
-      "item_id": "f364108ebd54530700f77209ed3ac95868295a3c97de2fbb30715aacb450bb1f",
+      "appid": "1021100",
+      "authorization_id": "8cdd5a30cf4ec949902c450b850533eaf4464518495d48d0acc7b882ef5c143c",
+      "candidate_context_sha256": "78aee5ea8935dc811dd9c1935717190265aa7843c0acf3600e56343993412800",
+      "dossier_content_sha256": "5c9d82de868313fc8ff60673bdd234858817a670e3d9666f96b06bace1933a13",
+      "dossier_path": "data/cache/dossier_v3/App_1021100--b5b0848872e7c393af1a1ad13764d536ded1613becbb154da9071e158cc60139.json",
+      "family_id": "game:1021100",
+      "item_id": "bac6a51e9edcd59fbe9919c89b1cfd6ffbf61d84677f9fbdd57593c57cf5087c",
       "profile_pin_sha256": "665d378ec876491b6011510c92aaf6f450ed1996d7782587b17c1594ee3baa4d",
       "profile_semantic_sha256": "e6707301a97255e94a76753d281344f880249de1c7949400fa1c23205ad16288",
       "semantic_generation_id": "8bd572aefa5ba0000ed427445514a2893acee95b7dd1bf870072debc73f660e5",
@@ -1732,27 +1753,27 @@
         "semantic_condition": {
           "ai_condition": "taste_subject_include_controls_purchase_family",
           "base_appids": [
-            "3975750"
+            "1021100"
           ],
           "requires_ai_base_support": false
         },
-        "short_description": "Fend off brutal waves of demonic hordes in this epic fantasy tower defense survivors like! Hack and slash among the action or zoom to strategically control the battlefield. You are the city’s last line of defense, build your base, defend the gate!",
-        "title": "The Gate Must Stand"
+        "short_description": "When the harshness of the sea meets the cruelties of war, a challenge for perseverance makes itself known. Welcome to Aircraft Carrier Survival, a strategy game set in the Pacific Theater of World War II, where your prowess as a commander decides the fate of a naval behemoth.",
+        "title": "Aircraft Carrier Survival"
       },
-      "submission_path": "data/ai_inbox/deep_lite/results/f364108ebd54530700f77209ed3ac95868295a3c97de2fbb30715aacb450bb1f.json",
-      "taste_fingerprint": "6cdc5f2f3d7d227c0d1993a080aa0d046b56b4ea47297d705b4ab0ae73023ca6",
-      "taste_subject_key": "App_3975750",
-      "title": "The Gate Must Stand",
-      "work_id": "1bda299840c1ea97be31b02ee8fa4f8fb79d34fac326a8e12512c516c781db9b"
+      "submission_path": "data/ai_inbox/deep_lite/results/bac6a51e9edcd59fbe9919c89b1cfd6ffbf61d84677f9fbdd57593c57cf5087c.json",
+      "taste_fingerprint": "ede9055f99b9f833bb4bb915063295e23e75b998290150c06f19a469fd5833d3",
+      "taste_subject_key": "App_1021100",
+      "title": "Aircraft Carrier Survival",
+      "work_id": "41131a6f5f1bd679c944d38c85dea0360e6fe0b0629afffd31afd37344546e41"
     },
     {
-      "appid": "3997360",
-      "authorization_id": "d786f4a8f1ab7304bc7eaa99ca3ef56f44fafd57026d390cf14a98cc837c59c7",
-      "candidate_context_sha256": "e3d3c312d2e217b57b8c2c93fcb408fab083de13796998b42e0e34f63788b017",
-      "dossier_content_sha256": "24a290f683edb65afddf4c0054b093336b6babee7674d9bd081255f9d0ef5beb",
-      "dossier_path": "data/cache/dossier_v3/App_3997360--a4094df38c1077b1acc763db477eeced77ea5950a2661a90254d0820cf60868a.json",
-      "family_id": "game:3997360",
-      "item_id": "a4cb99a9c437b2f5dbe1669d98e72d7691060ef6a9ec7a3f192bfe785275afbc",
+      "appid": "1057580",
+      "authorization_id": "e9d23c8018387bbc3d66749acd8dbc57f9d29cae42aadd2f0e6f835a3e857ef9",
+      "candidate_context_sha256": "d8c19c26347c817d188c71cd68ebd1d10a7dd3575b69a76590b882476c121f43",
+      "dossier_content_sha256": "127599ebbb8637749ab40ee9160e5eae0a57f50dbcb0f8a72fe7041f6a106027",
+      "dossier_path": "data/cache/dossier_v3/App_1057580--b5b0848872e7c393af1a1ad13764d536ded1613becbb154da9071e158cc60139.json",
+      "family_id": "game:1057580",
+      "item_id": "128f9f0e088880753f905037fc41bb0346fde633bc5a7034b774c811310eee33",
       "profile_pin_sha256": "665d378ec876491b6011510c92aaf6f450ed1996d7782587b17c1594ee3baa4d",
       "profile_semantic_sha256": "e6707301a97255e94a76753d281344f880249de1c7949400fa1c23205ad16288",
       "semantic_generation_id": "8bd572aefa5ba0000ed427445514a2893acee95b7dd1bf870072debc73f660e5",
@@ -1765,27 +1786,27 @@
         "semantic_condition": {
           "ai_condition": "taste_subject_include_controls_purchase_family",
           "base_appids": [
-            "3997360"
+            "1057580"
           ],
           "requires_ai_base_support": false
         },
-        "short_description": "Enter Pawnbroker Simulator, where every deal, appraisal, and choice forges your path to pawn shop greatness. Sharpen your instincts, unlock new talents, craft a storefront that turns heads, offer high-stakes loans, and stay one step ahead of cunning thieves.",
-        "title": "Pawnbroker Simulator"
+        "short_description": "Take on the role of a manager in the most addictive simulation game - open the doors to your supermarket and build it from scratch, transforming a small shop into the ultimate supermarket!  Become a great manager and make your store outstanding.",
+        "title": "Shopkeeper: My First Supermarket"
       },
-      "submission_path": "data/ai_inbox/deep_lite/results/a4cb99a9c437b2f5dbe1669d98e72d7691060ef6a9ec7a3f192bfe785275afbc.json",
-      "taste_fingerprint": "2fed4c6dff636b93aa9e76ef269b1b6ee6d94006fa5bad66e334eb4350a1726a",
-      "taste_subject_key": "App_3997360",
-      "title": "Pawnbroker Simulator",
-      "work_id": "ec998c9943bb6bc724455a0c7f3e2dd519e23460ac31317e3c4898cd16c94c9c"
+      "submission_path": "data/ai_inbox/deep_lite/results/128f9f0e088880753f905037fc41bb0346fde633bc5a7034b774c811310eee33.json",
+      "taste_fingerprint": "b0956611a8053e721ac53da88853a8e5eb0b13651dc0c62d9d96834e8b70cd01",
+      "taste_subject_key": "App_1057580",
+      "title": "Shopkeeper: My First Supermarket",
+      "work_id": "d211868170b470485d63486715010ad78aa158aae3345e40e8adf8e2130ff8df"
     },
     {
-      "appid": "4069520",
-      "authorization_id": "7f5c9b178963040dd3173acd331fabbf3bb531197481ace5f2b5339665ee2a8b",
-      "candidate_context_sha256": "c64cb37bdec6e164c99c83a095c8b21634a7fd256f12fed9e4edb21a7d2e5109",
-      "dossier_content_sha256": "f91c2b0fc4670c12c65c2857f1a8bb70b66b59fa7c212960e57dc679c028c164",
-      "dossier_path": "data/cache/dossier_v3/App_4069520--a4094df38c1077b1acc763db477eeced77ea5950a2661a90254d0820cf60868a.json",
-      "family_id": "game:4069520",
-      "item_id": "19c0179cd0635eee45d6028925c84df20f6d16d76f47468d083bde4b918001d5",
+      "appid": "1078760",
+      "authorization_id": "0cd498ca524bf345131b382975b09d62f8dacca2dee7681bfc70eeedc90a18a2",
+      "candidate_context_sha256": "18bd58c82952503fca66a7ea844a4c66cd4d5f190e9be076d695de59ec93dbd1",
+      "dossier_content_sha256": "c4b46c4d5ebe8f771e1c075c4b70cc3afce586b0e117c4e1571a1286ee12d430",
+      "dossier_path": "data/cache/dossier_v3/App_1078760--b5b0848872e7c393af1a1ad13764d536ded1613becbb154da9071e158cc60139.json",
+      "family_id": "game:1078760",
+      "item_id": "87106ab49ccdb0f44b3b33f9f75877b1796b70bec9495185e445521b83f49259",
       "profile_pin_sha256": "665d378ec876491b6011510c92aaf6f450ed1996d7782587b17c1594ee3baa4d",
       "profile_semantic_sha256": "e6707301a97255e94a76753d281344f880249de1c7949400fa1c23205ad16288",
       "semantic_generation_id": "8bd572aefa5ba0000ed427445514a2893acee95b7dd1bf870072debc73f660e5",
@@ -1798,27 +1819,27 @@
         "semantic_condition": {
           "ai_condition": "taste_subject_include_controls_purchase_family",
           "base_appids": [
-            "4069520"
+            "1078760"
           ],
           "requires_ai_base_support": false
         },
-        "short_description": "An online 1-8 player golf game where everyone plays at the same time. Swing, shoot, sabotage, and finish first by any means necessary in a free-for-all rush to the hole.",
-        "title": "Super Battle Golf"
+        "short_description": "Become a motorbike mechanic and build your empire.\r\nBuy, repair, renovate, and create your own dreamed custom motorcycle.",
+        "title": "Motorcycle Mechanic Simulator 2021"
       },
-      "submission_path": "data/ai_inbox/deep_lite/results/19c0179cd0635eee45d6028925c84df20f6d16d76f47468d083bde4b918001d5.json",
-      "taste_fingerprint": "e57dce392c949ce262a5e2a42acb19519c89dccc25984b8274ae8058f3564d6d",
-      "taste_subject_key": "App_4069520",
-      "title": "Super Battle Golf",
-      "work_id": "ca016439c146c534a6621979dc12e3e864931d1dbc61d3136c0ce3bad18eebb7"
+      "submission_path": "data/ai_inbox/deep_lite/results/87106ab49ccdb0f44b3b33f9f75877b1796b70bec9495185e445521b83f49259.json",
+      "taste_fingerprint": "ad9d13391c5dcebce85005bdfee73b909d169b7f9c5123ccdc4264efadb7c6ed",
+      "taste_subject_key": "App_1078760",
+      "title": "Motorcycle Mechanic Simulator 2021",
+      "work_id": "216e26a287f6a7ef0ac4103745d2915786d9bf1cfa194482b8c9087a19d34f27"
     },
     {
-      "appid": "4078230",
-      "authorization_id": "a571443e0c761f29b69fb5c50593e2fe49af983b97a2750b37db19e69b93d27d",
-      "candidate_context_sha256": "a99b8b0399873fde261931ad3e026b622291e751cc18a1d2d348361651ddb542",
-      "dossier_content_sha256": "9865653d61eafee4ae516b04d60e6e415a5b0984d030f8a0a5b30382f908099e",
-      "dossier_path": "data/cache/dossier_v3/App_4078230--a4094df38c1077b1acc763db477eeced77ea5950a2661a90254d0820cf60868a.json",
-      "family_id": "game:4078230",
-      "item_id": "62a71f3755ef087dcc8b7399292cddf1f58bb3b0a39aebba12add969a4ccee06",
+      "appid": "1083300",
+      "authorization_id": "af54555cc88fc9f62104d3dc842a14ebb33d11a8e5dc50953936cace4182f72c",
+      "candidate_context_sha256": "270ccecf840adf6d2b4c820151b92cff72408de7ae0548ab06c55097273f52b8",
+      "dossier_content_sha256": "22c935d4161481baabb31f1dfc1e8a792a625d4669f6f375b9c50148d0523f9f",
+      "dossier_path": "data/cache/dossier_v3/App_1083300--b5b0848872e7c393af1a1ad13764d536ded1613becbb154da9071e158cc60139.json",
+      "family_id": "game:1083300",
+      "item_id": "bc114c33b3b40fe673b8483214c83138b6d71833e001399ce80a017c4cc745c7",
       "profile_pin_sha256": "665d378ec876491b6011510c92aaf6f450ed1996d7782587b17c1594ee3baa4d",
       "profile_semantic_sha256": "e6707301a97255e94a76753d281344f880249de1c7949400fa1c23205ad16288",
       "semantic_generation_id": "8bd572aefa5ba0000ed427445514a2893acee95b7dd1bf870072debc73f660e5",
@@ -1831,27 +1852,27 @@
         "semantic_condition": {
           "ai_condition": "taste_subject_include_controls_purchase_family",
           "base_appids": [
-            "4078230"
+            "1083300"
           ],
           "requires_ai_base_support": false
         },
-        "short_description": "You've landed a job at a courier company, but your boss has to leave town. Now you're the boss. Deliver packages, sign new contracts, expand your office, buy new vehicles. Hire employees, set up parcel lockers around town, and create the most profitable courier company in the world. Simulation game.",
-        "title": "Parcel Delivery Simulator"
+        "short_description": "Drill Deal is a fun oil business simulator. Start from a single tiny rig and expand it to a large complex of connected platforms. Optimize & grow your business. Look out for threats like weather, terrorists, fire, and others. Take care of your working crews.",
+        "title": "Drill Deal – Oil Tycoon"
       },
-      "submission_path": "data/ai_inbox/deep_lite/results/62a71f3755ef087dcc8b7399292cddf1f58bb3b0a39aebba12add969a4ccee06.json",
-      "taste_fingerprint": "730604fb4d88ac3e85ac2418ffae45095cba5601e377b06709b3fe6c00a0acdc",
-      "taste_subject_key": "App_4078230",
-      "title": "Parcel Delivery Simulator",
-      "work_id": "8520765761fe4cb29f6322e7c3e7c3d8f87e6299eba400a8d0abc77ab174143d"
+      "submission_path": "data/ai_inbox/deep_lite/results/bc114c33b3b40fe673b8483214c83138b6d71833e001399ce80a017c4cc745c7.json",
+      "taste_fingerprint": "0e8e90e1f68407f43b03a6dd41d3e7cfbf749af33c934eec4add838871e24072",
+      "taste_subject_key": "App_1083300",
+      "title": "Drill Deal – Oil Tycoon",
+      "work_id": "af57c7c9b6379b4a8d1ce062bc29c1e1c18b7a76632b5b4de4ab6d27e7989b08"
     },
     {
-      "appid": "4132890",
-      "authorization_id": "1d1ab449577d7ebb76fc928a14750ef0669e01ea8f767455830c188dac262231",
-      "candidate_context_sha256": "831c7caf713b98487938d96388d210926048ae66f12a7ae65150e21fe2e9be01",
-      "dossier_content_sha256": "55520891496d83f593f400921b2f06fa90c8abc42a46053ff7b4521c90d5d690",
-      "dossier_path": "data/cache/dossier_v3/App_4132890--a4094df38c1077b1acc763db477eeced77ea5950a2661a90254d0820cf60868a.json",
-      "family_id": "game:4132890",
-      "item_id": "1b1c7fdba4adee3838a5745997f8c5dead3fa16af867c397dcf6b575a453399f",
+      "appid": "1088770",
+      "authorization_id": "9d846386c0076e239ae0a3ad5fd5e31c95d88521a30ab12fd97d608f109ad7a8",
+      "candidate_context_sha256": "a2bec046bc177f934545b04fcf2328779cf77474678043fff0fd228b4fbaecf1",
+      "dossier_content_sha256": "bc95394840f6add3663bcffbbfe8b2c507a4d7fbee57c3fdb676a6edcab2f1e8",
+      "dossier_path": "data/cache/dossier_v3/App_1088770--b5b0848872e7c393af1a1ad13764d536ded1613becbb154da9071e158cc60139.json",
+      "family_id": "game:1088770",
+      "item_id": "eb893a3e876e192a12d14a9623ee0320816d543fc6cf448b0d157827c2a67527",
       "profile_pin_sha256": "665d378ec876491b6011510c92aaf6f450ed1996d7782587b17c1594ee3baa4d",
       "profile_semantic_sha256": "e6707301a97255e94a76753d281344f880249de1c7949400fa1c23205ad16288",
       "semantic_generation_id": "8bd572aefa5ba0000ed427445514a2893acee95b7dd1bf870072debc73f660e5",
@@ -1864,27 +1885,27 @@
         "semantic_condition": {
           "ai_condition": "taste_subject_include_controls_purchase_family",
           "base_appids": [
-            "4132890"
+            "1088770"
           ],
           "requires_ai_base_support": false
         },
-        "short_description": "Fight through a train overtaken by monsters and survive Antarctica’s cold as paranormal special agent Doug Barker in this chilling single-player third-person survival horror roguelike.",
-        "title": "Fright Train"
+        "short_description": "Become a real car mechanic in a very realistic, highly detailed simulator in a fully VR World. REPAIR, PAINT, TUNING with dozens of different tools and almost thousands of parts. BUY old vehicles, restore them, and SELL them at a profit. DRIVE and test all rebuilt cars.",
+        "title": "Car Mechanic Simulator VR"
       },
-      "submission_path": "data/ai_inbox/deep_lite/results/1b1c7fdba4adee3838a5745997f8c5dead3fa16af867c397dcf6b575a453399f.json",
-      "taste_fingerprint": "a244b5fa2fd0a63d5a707df459e8cc56160a83b2c14d3e45749914cce9c5dce1",
-      "taste_subject_key": "App_4132890",
-      "title": "Fright Train",
-      "work_id": "e1a10563d961be6f195d609f6606f6cace9b38aa12d4770dc9d134a4051b6894"
+      "submission_path": "data/ai_inbox/deep_lite/results/eb893a3e876e192a12d14a9623ee0320816d543fc6cf448b0d157827c2a67527.json",
+      "taste_fingerprint": "d40497610ab0a59d9cba1b0143a6afa84a5351ead9bfbdedf94e70af96a067a3",
+      "taste_subject_key": "App_1088770",
+      "title": "Car Mechanic Simulator VR",
+      "work_id": "fe522a1e3a1777c0e4023a6e10f1f4712ede808a825592c8a371b0851a8ad956"
     },
     {
-      "appid": "4134650",
-      "authorization_id": "f8868fc42aae803f7e4a7157ddfc232bd51488e8dd3d942a569f74f03abe0d75",
-      "candidate_context_sha256": "4fee4ee1938790ab26a401b373b3f99531076ac84e9ad5cf18d686cc16d73143",
-      "dossier_content_sha256": "819b4ae3312a337080e2acbb96b74d801ebbcb7a3b5427908c0dbcaac4b0f277",
-      "dossier_path": "data/cache/dossier_v3/App_4134650--a4094df38c1077b1acc763db477eeced77ea5950a2661a90254d0820cf60868a.json",
-      "family_id": "game:4134650",
-      "item_id": "a5158ec699a138baf0748ce23ae1a00026799959a0a132c7ad078a28cb3288d9",
+      "appid": "1155870",
+      "authorization_id": "a09fab7d351c6ad5af8ede6212f92199a34cb7afb33a59b274b74b58c81f416b",
+      "candidate_context_sha256": "1c6a48babd69ac16d9e14cd9881bdacaedd381cd3b397b00e590e67719706ab8",
+      "dossier_content_sha256": "453ba637485bfa3fcf6ea881f23d2ea6935b7f1805cc651e2d43b7305e76b6c8",
+      "dossier_path": "data/cache/dossier_v3/App_1155870--b5b0848872e7c393af1a1ad13764d536ded1613becbb154da9071e158cc60139.json",
+      "family_id": "game:1155870",
+      "item_id": "bfae31c067c3f06dbc8e35194c550fd683dc218b22e61a156ffd9f20b5d5d48f",
       "profile_pin_sha256": "665d378ec876491b6011510c92aaf6f450ed1996d7782587b17c1594ee3baa4d",
       "profile_semantic_sha256": "e6707301a97255e94a76753d281344f880249de1c7949400fa1c23205ad16288",
       "semantic_generation_id": "8bd572aefa5ba0000ed427445514a2893acee95b7dd1bf870072debc73f660e5",
@@ -1897,27 +1918,27 @@
         "semantic_condition": {
           "ai_condition": "taste_subject_include_controls_purchase_family",
           "base_appids": [
-            "4134650"
+            "1155870"
           ],
           "requires_ai_base_support": false
         },
-        "short_description": "An incremental auto battler dungeon crawler where you build a synergized hero party to slay enemies and loot items. Unlock weapons with unique attack styles. Gear up your hero team and explore new dungeon rooms filled with enemies and legendary drops.",
-        "title": "Bones and Coins"
+        "short_description": "During WWII you are an American soldier who captured the german bunker in Normandy. You must defend it at all costs and survive this World War II. Complete missions, cook & shoot, search the bodies for medicines, ammo, and food to survive. WW2: Bunker Simulator is a mix of fps and simulator.",
+        "title": "WW2: Bunker Simulator"
       },
-      "submission_path": "data/ai_inbox/deep_lite/results/a5158ec699a138baf0748ce23ae1a00026799959a0a132c7ad078a28cb3288d9.json",
-      "taste_fingerprint": "d6cf57bab2cdb156aeb1d37778ce624f1ec75e49f0bded80923b983d97d24aca",
-      "taste_subject_key": "App_4134650",
-      "title": "Bones and Coins",
-      "work_id": "76353323f1d3cf6caa1f6cd5766379581c5dff923f8ecad265d9554abef53126"
+      "submission_path": "data/ai_inbox/deep_lite/results/bfae31c067c3f06dbc8e35194c550fd683dc218b22e61a156ffd9f20b5d5d48f.json",
+      "taste_fingerprint": "904372d1f72abce7214e4f87673aea2c38023d5cf2659d46ba3795b881553fca",
+      "taste_subject_key": "App_1155870",
+      "title": "WW2: Bunker Simulator",
+      "work_id": "bf3c8cd33b6cfc2542d0034cb1c1a3c689011a1de18ed8d3fe2d1c0cedc1195b"
     },
     {
-      "appid": "4149040",
-      "authorization_id": "403b0de8a601d26259b7c6352e641493c2deed951cdcb10c46ca2c60ff5a4114",
-      "candidate_context_sha256": "b80768fd09d45f81ecf312a60f350bf5b7447ee423518fe05e82299db9d97b48",
-      "dossier_content_sha256": "77644354ae53f1a8041850ecad771a8a1ff605da2c0b1abaa1119aeab07431b8",
-      "dossier_path": "data/cache/dossier_v3/App_4149040--a4094df38c1077b1acc763db477eeced77ea5950a2661a90254d0820cf60868a.json",
-      "family_id": "game:4149040",
-      "item_id": "7ca16169eac2e8054b5dd3fc896c2bd70810b2d32cbb811ddfc8217715e5c4c3",
+      "appid": "1159420",
+      "authorization_id": "499cffff5cc712cd9b035d912c1b1370c2a8ced67a1f8d78bc7247cb9adb27fc",
+      "candidate_context_sha256": "8d59a20d4df5f1f1047dfda33206b43fc6b7eda49f3ddcaff9f8cddadfc4ec47",
+      "dossier_content_sha256": "91db915fc997dd2b26938b9dd957802075e79a23fdbe9302c84129234692cfe4",
+      "dossier_path": "data/cache/dossier_v3/App_1159420--b5b0848872e7c393af1a1ad13764d536ded1613becbb154da9071e158cc60139.json",
+      "family_id": "game:1159420",
+      "item_id": "9a3bc06ffb529079dce66e1649b03b2a0ab318ecc15c078cecc7716e14e6a295",
       "profile_pin_sha256": "665d378ec876491b6011510c92aaf6f450ed1996d7782587b17c1594ee3baa4d",
       "profile_semantic_sha256": "e6707301a97255e94a76753d281344f880249de1c7949400fa1c23205ad16288",
       "semantic_generation_id": "8bd572aefa5ba0000ed427445514a2893acee95b7dd1bf870072debc73f660e5",
@@ -1930,27 +1951,27 @@
         "semantic_condition": {
           "ai_condition": "taste_subject_include_controls_purchase_family",
           "base_appids": [
-            "4149040"
+            "1159420"
           ],
           "requires_ai_base_support": false
         },
-        "short_description": "Drillbound is a short incremental game about mining your way to the planet’s core. Crush layers of rock, gather resources, upgrade your drill, and unlock powerful machines as you descend into the depths.",
-        "title": "Drillbound"
+        "short_description": "Robin Hood - Sherwood Builders is an action-adventure RPG with base-building elements, where you take on the role of a classic hero who stands up to the tyranny and injustice that haunts Sherwood. Fight, craft, steal, and of course help the local people grow and prosper.",
+        "title": "Robin Hood - Sherwood Builders"
       },
-      "submission_path": "data/ai_inbox/deep_lite/results/7ca16169eac2e8054b5dd3fc896c2bd70810b2d32cbb811ddfc8217715e5c4c3.json",
-      "taste_fingerprint": "f08ed03a50ed7e646011a60e29169cbe422bc34e28d1c88db57186062ede57f9",
-      "taste_subject_key": "App_4149040",
-      "title": "Drillbound",
-      "work_id": "b57fc7a5780a2f9d234adfd674037da12f10fb9a15a3d1410b1c59a63d518204"
+      "submission_path": "data/ai_inbox/deep_lite/results/9a3bc06ffb529079dce66e1649b03b2a0ab318ecc15c078cecc7716e14e6a295.json",
+      "taste_fingerprint": "9c2b3a7ca2cf484e5c850783c6ddd4a7cb3c1651e4486e6881200e13fd24f77b",
+      "taste_subject_key": "App_1159420",
+      "title": "Robin Hood - Sherwood Builders",
+      "work_id": "e6156fab2fde989ef2129b7a509890d5d1fa2cb1f5c75bb84788d618d284ce02"
     },
     {
-      "appid": "4164310",
-      "authorization_id": "30e62c06afa0d73df63ee5ae9010a411f65243b0670718ce907148cc1b4169c0",
-      "candidate_context_sha256": "9ec690656026d341c226792732574b6a3814df63e11793d66d0d1e3a3acfb7ea",
-      "dossier_content_sha256": "d3e116d6af06626fd20b15aa61210c2bad7b8d12cfaa4117c9d0a28ab33d84fa",
-      "dossier_path": "data/cache/dossier_v3/App_4164310--a4094df38c1077b1acc763db477eeced77ea5950a2661a90254d0820cf60868a.json",
-      "family_id": "game:4164310",
-      "item_id": "ecbb50d0903ef285c65ccd1340e34fb1b8f4d1d8dba0961030939f5a68273e26",
+      "appid": "1203670",
+      "authorization_id": "f4eebf1adb1f46b7a6740aef70ea999adaf77d1f56bd2de16d70007057a7b1c6",
+      "candidate_context_sha256": "320744b25f7b45e9bd51d32fd77ba08b729e0d28b673429ffd8df08fa9a53a67",
+      "dossier_content_sha256": "e8262785e2ef267ce653f76aa9255f793fdda5c1b5f75c052711925bdf468eff",
+      "dossier_path": "data/cache/dossier_v3/App_1203670--b5b0848872e7c393af1a1ad13764d536ded1613becbb154da9071e158cc60139.json",
+      "family_id": "game:1203670",
+      "item_id": "e1e5f4ebddfd81fe1bb4ab51416b89f449d57f18792f87d8fd4b509252308ff8",
       "profile_pin_sha256": "665d378ec876491b6011510c92aaf6f450ed1996d7782587b17c1594ee3baa4d",
       "profile_semantic_sha256": "e6707301a97255e94a76753d281344f880249de1c7949400fa1c23205ad16288",
       "semantic_generation_id": "8bd572aefa5ba0000ed427445514a2893acee95b7dd1bf870072debc73f660e5",
@@ -1963,27 +1984,27 @@
         "semantic_condition": {
           "ai_condition": "taste_subject_include_controls_purchase_family",
           "base_appids": [
-            "4164310"
+            "1203670"
           ],
           "requires_ai_base_support": false
         },
-        "short_description": "全网观看超 1 亿次！爆笑又上头的谐音梗猜词游戏。根据魔性的提示图片，大开脑洞，猜出那些离谱而不失合理的答案，并收获一条新鲜的烂梗~ 支持单人/多人游玩（2-8人联机），主线1000题+领域300题+工坊无限题！欢迎上传自己创作的题目，加入制造烂梗的行列，一起来折磨你的小伙伴吧~",
-        "title": "这是谐音梗"
+        "short_description": "Step into the boots of a demolition company owner. Accept and complete contracts to earn money, allowing you to buy new equipment and upgrade your business. Use powerful tools, from sledgehammers to giant excavators, and experience the realism of a true construction site, where every brick matters.",
+        "title": "Demolish & Build 3"
       },
-      "submission_path": "data/ai_inbox/deep_lite/results/ecbb50d0903ef285c65ccd1340e34fb1b8f4d1d8dba0961030939f5a68273e26.json",
-      "taste_fingerprint": "da7a083404761ea55c7fc079a5a28716606a87a6e9e7ca2213c09c8db817d44d",
-      "taste_subject_key": "App_4164310",
-      "title": "这是谐音梗",
-      "work_id": "6b24c6d1d9ecb905ed48a4e0b547f7564431eeb61055f0fbed0d27edd4650895"
+      "submission_path": "data/ai_inbox/deep_lite/results/e1e5f4ebddfd81fe1bb4ab51416b89f449d57f18792f87d8fd4b509252308ff8.json",
+      "taste_fingerprint": "584d54b07e3365b9069bcfb673e409f2185d43e364c4ec3d15af536fb9b4a97a",
+      "taste_subject_key": "App_1203670",
+      "title": "Demolish & Build 3",
+      "work_id": "6c6dc25cd83d94e362f7d8bcb8ee1f933c064ede64317870881a399765f6b9cb"
     },
     {
-      "appid": "4233940",
-      "authorization_id": "31a9b564a29363310cd6ca513a94da9cc1c819efd4fe72c5c7577d522879004f",
-      "candidate_context_sha256": "1baabffc1893b8f91e592de42255ea72f78fcf016f15c249ea0b67cef286b5cc",
-      "dossier_content_sha256": "c8a17d6a5ba665f237b521fcadc8484c4f4d9a05742d7fffd25588deb25cf590",
-      "dossier_path": "data/cache/dossier_v3/App_4233940--a4094df38c1077b1acc763db477eeced77ea5950a2661a90254d0820cf60868a.json",
-      "family_id": "game:4233940",
-      "item_id": "92425fc3edc128a5d12b372d5a680aa74eae4ebc6fb40c8bfa36de0d32a20a6a",
+      "appid": "1257280",
+      "authorization_id": "85e497e9aa372df51bfdd31be411c031e280a66f52a89f56c78ffacd2ee6b763",
+      "candidate_context_sha256": "e60523fabeee4a22cb3faa8240217901a665e0568f89f39d92896192cc4babb0",
+      "dossier_content_sha256": "28c922108f0d109b02b025f605da1ac057bd61b00c5d07e6f45c269dc4cf21fe",
+      "dossier_path": "data/cache/dossier_v3/App_1257280--b5b0848872e7c393af1a1ad13764d536ded1613becbb154da9071e158cc60139.json",
+      "family_id": "game:1257280",
+      "item_id": "23dcb08a49186e696acd6c76a9135e9ff091c2773f8f281e0433b9ef798875e7",
       "profile_pin_sha256": "665d378ec876491b6011510c92aaf6f450ed1996d7782587b17c1594ee3baa4d",
       "profile_semantic_sha256": "e6707301a97255e94a76753d281344f880249de1c7949400fa1c23205ad16288",
       "semantic_generation_id": "8bd572aefa5ba0000ed427445514a2893acee95b7dd1bf870072debc73f660e5",
@@ -1996,27 +2017,27 @@
         "semantic_condition": {
           "ai_condition": "taste_subject_include_controls_purchase_family",
           "base_appids": [
-            "4233940"
+            "1257280"
           ],
           "requires_ai_base_support": false
         },
-        "short_description": "A card game by the name of Magic Monsters is taking the country by storm. Itsuki Nakajou doesn't have many friends and isn't passionate about anything, but that all starts to change once he's introduced to the world of Magic Monsters.",
-        "title": "Hustle Battle: Card Gamers"
+        "short_description": "Monuments Renovator is a game in which you play the role of a professional monument renovator. You choose from among the world's greatest monuments, restore them to their former glory and learn about history and architecture.",
+        "title": "Monuments Renovator"
       },
-      "submission_path": "data/ai_inbox/deep_lite/results/92425fc3edc128a5d12b372d5a680aa74eae4ebc6fb40c8bfa36de0d32a20a6a.json",
-      "taste_fingerprint": "11948c6b127ba7d967420164fc9d4fe204aabfcf08e0b652de57f5e870577659",
-      "taste_subject_key": "App_4233940",
-      "title": "Hustle Battle: Card Gamers",
-      "work_id": "481741c8d322c8ff68e074e1c21e575ed8a9da5ea444429fb0242d78aefe1824"
+      "submission_path": "data/ai_inbox/deep_lite/results/23dcb08a49186e696acd6c76a9135e9ff091c2773f8f281e0433b9ef798875e7.json",
+      "taste_fingerprint": "09e7fbb01c234930dbd6ca3fce3a87f4cab185ee5516d1f3a4e124a8e99e92e7",
+      "taste_subject_key": "App_1257280",
+      "title": "Monuments Renovator",
+      "work_id": "f4f449997c80d8b1628cc0c6dafa96db43ce3bc93a48b81c86c17dbb9b2b9fe6"
     },
     {
-      "appid": "4246860",
-      "authorization_id": "8143a082798be1c03401fa956727b99e4cf20a2a26d1186f0c80bd44bc9ad3c1",
-      "candidate_context_sha256": "a41fcc51a0bb8d1d6ede8418915d306fef404165ce0caf01b820fc69e6ac6782",
-      "dossier_content_sha256": "82c4c70038e138ab9f145dd20ed2d899e9a1844998ea9c9db4b129d66f566c45",
-      "dossier_path": "data/cache/dossier_v3/App_4246860--a4094df38c1077b1acc763db477eeced77ea5950a2661a90254d0820cf60868a.json",
-      "family_id": "game:4246860",
-      "item_id": "4df1e0a51fab19be49cc582a38815f6499844e47d835f9d29d4d99b448287b4d",
+      "appid": "1279240",
+      "authorization_id": "c678d20d1eccea1a9bab750fe3c3f4154cdc4004136e9cef313f9f716b1f8c0d",
+      "candidate_context_sha256": "e235ecfbc24585f822c5a02c300c7a0bf2635b9e01b496713d0b2f645ec85b2a",
+      "dossier_content_sha256": "d89439d39d7fbcc103e8ec38375d5cfeb8950d289bc9a0f36aafcb54e2e8423e",
+      "dossier_path": "data/cache/dossier_v3/App_1279240--b5b0848872e7c393af1a1ad13764d536ded1613becbb154da9071e158cc60139.json",
+      "family_id": "game:1279240",
+      "item_id": "844ce5f98267e14211bbe63d0ab0fb6c97077bc3053ae2265f0bb48d0b6cbe18",
       "profile_pin_sha256": "665d378ec876491b6011510c92aaf6f450ed1996d7782587b17c1594ee3baa4d",
       "profile_semantic_sha256": "e6707301a97255e94a76753d281344f880249de1c7949400fa1c23205ad16288",
       "semantic_generation_id": "8bd572aefa5ba0000ed427445514a2893acee95b7dd1bf870072debc73f660e5",
@@ -2029,27 +2050,27 @@
         "semantic_condition": {
           "ai_condition": "taste_subject_include_controls_purchase_family",
           "base_appids": [
-            "4246860"
+            "1279240"
           ],
           "requires_ai_base_support": false
         },
-        "short_description": "You're a security officer deep within Area 51. Scan the staff, verify clearances, and decide who can enter the elevator and who absolutely mustn't leave. The deeper you go, the less certain you are that anyone standing before you is still human.",
-        "title": "Security 51"
+        "short_description": "Police Shootout is a new turn-based FPS game. Put on your uniform and get ready to respond the most surprising calls in your policeman’s career.  Solve cases and gain experience, but also find out why a good young policeman gave up his career in a big city and moved to a small town of San Adrino.",
+        "title": "Police Shootout"
       },
-      "submission_path": "data/ai_inbox/deep_lite/results/4df1e0a51fab19be49cc582a38815f6499844e47d835f9d29d4d99b448287b4d.json",
-      "taste_fingerprint": "3db708cbb32ca029edc1e65d2437cb141f9b11f7b5182de3d05474e2c191c181",
-      "taste_subject_key": "App_4246860",
-      "title": "Security 51",
-      "work_id": "07d5abf27d3abb70490da4df7b2c92681f8af66b924e3b8f9b360d3f8489ab15"
+      "submission_path": "data/ai_inbox/deep_lite/results/844ce5f98267e14211bbe63d0ab0fb6c97077bc3053ae2265f0bb48d0b6cbe18.json",
+      "taste_fingerprint": "c72a154e89723154610a9c673b16209ed1a3794706b412ba734aa11da51410a0",
+      "taste_subject_key": "App_1279240",
+      "title": "Police Shootout",
+      "work_id": "44d57bedb92a6fb726409e37cd7460b983e99155c9a1647ee2c5bc05a9d538de"
     },
     {
-      "appid": "4262310",
-      "authorization_id": "5b077112d05209de9a6860416f6dd0bff333e971a6adb400d5cb4b5d42894bd9",
-      "candidate_context_sha256": "3257be52866dff3e976a5bd6f18a2d192739a4958718a6f1698dfa31ab67fc77",
-      "dossier_content_sha256": "a7fb9e5ec335157f282ca1474e7908b9b2a26a8b7ef68e84ea922edc482295ee",
-      "dossier_path": "data/cache/dossier_v3/App_4262310--a4094df38c1077b1acc763db477eeced77ea5950a2661a90254d0820cf60868a.json",
-      "family_id": "game:4262310",
-      "item_id": "de02c1bc76283fea7a9128f7e3a61ff680f7b6f7ac1d37d462735973ad3e7a55",
+      "appid": "1286880",
+      "authorization_id": "473328b89bd06677dea03174a482340aadc2497deb269a10f7da69424eec61f7",
+      "candidate_context_sha256": "4b0aab8d52e2740c850f5753c2c9a7a3e7f69d80665200ee8e2be908426a4a65",
+      "dossier_content_sha256": "7b05c52cc164094f0b2ad166c21e3bf33a8dd6e57e4434e3a6561b1cb23478f4",
+      "dossier_path": "data/cache/dossier_v3/App_1286880--b5b0848872e7c393af1a1ad13764d536ded1613becbb154da9071e158cc60139.json",
+      "family_id": "game:1286880",
+      "item_id": "ca614c4fd167efe6c463c2176a78d60674758b586c4d962dc099551c203e392b",
       "profile_pin_sha256": "665d378ec876491b6011510c92aaf6f450ed1996d7782587b17c1594ee3baa4d",
       "profile_semantic_sha256": "e6707301a97255e94a76753d281344f880249de1c7949400fa1c23205ad16288",
       "semantic_generation_id": "8bd572aefa5ba0000ed427445514a2893acee95b7dd1bf870072debc73f660e5",
@@ -2062,27 +2083,27 @@
         "semantic_condition": {
           "ai_condition": "taste_subject_include_controls_purchase_family",
           "base_appids": [
-            "4262310"
+            "1286880"
           ],
           "requires_ai_base_support": false
         },
-        "short_description": "All Hail The Orb is a short, quirky pixel-art incremental game about powering a mysterious orb, summoning cultists, exploring a dungeon and slowly unlocking automation as devotion builds. The tone is light-hearted and a little silly with no fail states, relaxed pacing, and yes...many, many ducks.",
-        "title": "All Hail the Orb"
+        "short_description": "Visit the largest ship graveyard in the world. A dozen kilometers of beach filled with wrecks. Hundreds of ships wrecked on the coast. Thousands of tons of steel. Choose the most valuable ship for you and start the adventure. Play as one of the workers during the most dangerous work in the world!",
+        "title": "Ship Graveyard Simulator"
       },
-      "submission_path": "data/ai_inbox/deep_lite/results/de02c1bc76283fea7a9128f7e3a61ff680f7b6f7ac1d37d462735973ad3e7a55.json",
-      "taste_fingerprint": "e3f9e91fee3ba4daa76942596546b774fbbbffedd223841c58d5aaad005bf1a1",
-      "taste_subject_key": "App_4262310",
-      "title": "All Hail the Orb",
-      "work_id": "49066936af5deacba6f6a6e41c7ed96c7adbd746f40c12ba323ecf1469b9565c"
+      "submission_path": "data/ai_inbox/deep_lite/results/ca614c4fd167efe6c463c2176a78d60674758b586c4d962dc099551c203e392b.json",
+      "taste_fingerprint": "d90c6ff2cddf61511e392c883584e17f8d4f368c1a00521a5c8e57f5ec109425",
+      "taste_subject_key": "App_1286880",
+      "title": "Ship Graveyard Simulator",
+      "work_id": "461b2b9b6740f8f0944c4191e514896b46956de0be7f8cb718aa9df06f9a1d3d"
     },
     {
-      "appid": "4286120",
-      "authorization_id": "d05e78dc3d8d42eeb75a11005a008b976b6326a64e2cdcba0155a6c6d7cf3cca",
-      "candidate_context_sha256": "3cb4097297ffbcb248db50b30901d23d625b2123fff3d1cf29a00791d90d9f66",
-      "dossier_content_sha256": "aee1ca2c615311f7bb17b9d589d96107012c37b3644703889cb58be1b64da9fb",
-      "dossier_path": "data/cache/dossier_v3/App_4286120--a4094df38c1077b1acc763db477eeced77ea5950a2661a90254d0820cf60868a.json",
-      "family_id": "game:4286120",
-      "item_id": "2473e6b61f4530d9dbd1b2f18a6d3bfd857976fb4fc2cce26c8de251c6fe6e25",
+      "appid": "1304430",
+      "authorization_id": "16755b93c3b7579684cc84bf7b779197198495d21f9fb87ea1c1dd7027319901",
+      "candidate_context_sha256": "fa32004491d4cd532a55e0a11675f893378e3c4bd69adce34127cd5974187bda",
+      "dossier_content_sha256": "785a209d97028f35f8814baff04635b9ab89063a1700e44c35df17a3bd90ca2a",
+      "dossier_path": "data/cache/dossier_v3/App_1304430--b5b0848872e7c393af1a1ad13764d536ded1613becbb154da9071e158cc60139.json",
+      "family_id": "game:1304430",
+      "item_id": "86ff6d5dba6140525903aeb090fdbc7c8e4c2a10bbd77ffe2ee26c15a697330a",
       "profile_pin_sha256": "665d378ec876491b6011510c92aaf6f450ed1996d7782587b17c1594ee3baa4d",
       "profile_semantic_sha256": "e6707301a97255e94a76753d281344f880249de1c7949400fa1c23205ad16288",
       "semantic_generation_id": "8bd572aefa5ba0000ed427445514a2893acee95b7dd1bf870072debc73f660e5",
@@ -2095,27 +2116,27 @@
         "semantic_condition": {
           "ai_condition": "taste_subject_include_controls_purchase_family",
           "base_appids": [
-            "4286120"
+            "1304430"
           ],
           "requires_ai_base_support": false
         },
-        "short_description": "A PSX-style horror game where you manage a photo studio. Restock supplies, buy upgrades, photograph customers and print their order whilst encountering unexpected events.",
-        "title": "Photomaly"
+        "short_description": "Survival of your people - that's the only thing that matters. Become the leader of a newly founded Viking settlement and lead it to safety and glory. Gather, build, craft, hunt, raid and follow your Gods to endure hardships of nature and save your clan from violent destruction.",
+        "title": "Viking Frontiers"
       },
-      "submission_path": "data/ai_inbox/deep_lite/results/2473e6b61f4530d9dbd1b2f18a6d3bfd857976fb4fc2cce26c8de251c6fe6e25.json",
-      "taste_fingerprint": "f40a88b0112b249bfd83c2276180c41f17fe10dbbb38d17966e77834a737ba12",
-      "taste_subject_key": "App_4286120",
-      "title": "Photomaly",
-      "work_id": "bb49c6a0e905184bf332e8a230dd2c35a6d88b056d27bde873f8c7593bf6febf"
+      "submission_path": "data/ai_inbox/deep_lite/results/86ff6d5dba6140525903aeb090fdbc7c8e4c2a10bbd77ffe2ee26c15a697330a.json",
+      "taste_fingerprint": "b1c7bc92269a2d2018bd8dd8aca04bb47acf208caa5ecae0075b1c7b5380a5c4",
+      "taste_subject_key": "App_1304430",
+      "title": "Viking Frontiers",
+      "work_id": "97974f6736ff16aed2d57d59e4c5c7c2b1c6d4622b759c50761ac9e5fe709235"
     },
     {
-      "appid": "4294490",
-      "authorization_id": "dcaa133596f89426a71d2fc0a0c623328aa71b6d27909b682e25eccdc2151bcc",
-      "candidate_context_sha256": "803238c7cf714b0e4edd8cd693bc149df5b7d448cdbe9f28815880d8cf706671",
-      "dossier_content_sha256": "d487c25556ddd2adbdfed4cf2aa11b0bf99425cff89fcca40e59deba766a893c",
-      "dossier_path": "data/cache/dossier_v3/App_4294490--a4094df38c1077b1acc763db477eeced77ea5950a2661a90254d0820cf60868a.json",
-      "family_id": "game:4294490",
-      "item_id": "83ffa193146bc56cd422825bf5fa112dc86b763279f09d2eee2592e453ea76f2",
+      "appid": "1321450",
+      "authorization_id": "0b18f86bf59cfa112b7a2f67bac2cf861c73307629ea52bfbe254232399bf18e",
+      "candidate_context_sha256": "a7514cea041f78fd57b710a1cfaf009e82626c9839f2dbfdf1164b6bf291ec9d",
+      "dossier_content_sha256": "3a7a4462d80ad02285f68c41419366a40581518d79865d814e866beb1289e20a",
+      "dossier_path": "data/cache/dossier_v3/App_1321450--b5b0848872e7c393af1a1ad13764d536ded1613becbb154da9071e158cc60139.json",
+      "family_id": "game:1321450",
+      "item_id": "340695815c86388207dc70a568afbb351fac709b79607e95094f89f574925103",
       "profile_pin_sha256": "665d378ec876491b6011510c92aaf6f450ed1996d7782587b17c1594ee3baa4d",
       "profile_semantic_sha256": "e6707301a97255e94a76753d281344f880249de1c7949400fa1c23205ad16288",
       "semantic_generation_id": "8bd572aefa5ba0000ed427445514a2893acee95b7dd1bf870072debc73f660e5",
@@ -2128,27 +2149,27 @@
         "semantic_condition": {
           "ai_condition": "taste_subject_include_controls_purchase_family",
           "base_appids": [
-            "4294490"
+            "1321450"
           ],
           "requires_ai_base_support": false
         },
-        "short_description": "Clearing trash can feel even better when you not only make the world cleaner, but also find extra-rare cards that have suddenly increased in price! Rummage through garbage, fulfill the orders from the dump site owner, look for hidden treasures... and collect all the Kotámons!",
-        "title": "KOTAMON: My Sis Found A Super-Rare Card In Her Cereal Box, So I Became A Garbage Man To Find The Entire Collection And Earn $1,000,000"
+        "short_description": "From the THIEF SIMULATOR developers. It's the 80s. Steal VCRs, tapes, classic cars, and if you get caught, outrun the police!",
+        "title": "American Theft 80s"
       },
-      "submission_path": "data/ai_inbox/deep_lite/results/83ffa193146bc56cd422825bf5fa112dc86b763279f09d2eee2592e453ea76f2.json",
-      "taste_fingerprint": "d758d4a6da3906d9afea0ca2b6851116429bc2f2395bc4bd40272c8651fc6911",
-      "taste_subject_key": "App_4294490",
-      "title": "KOTAMON: My Sis Found A Super-Rare Card In Her Cereal Box, So I Became A Garbage Man To Find The Entire Collection And Earn $1,000,000",
-      "work_id": "4360885ae2c4a377a6f9b9e1452089a7d5933516a2647a80a72685897303928e"
+      "submission_path": "data/ai_inbox/deep_lite/results/340695815c86388207dc70a568afbb351fac709b79607e95094f89f574925103.json",
+      "taste_fingerprint": "16a00d94f05c912dfd671d36c375ecc7b12be3e8f0736638c650eafe9d1ae198",
+      "taste_subject_key": "App_1321450",
+      "title": "American Theft 80s",
+      "work_id": "7183793e68ba6a548257d874e746ff18aed6ddccc69ddb53d8ad6be6ff4a0d6c"
     },
     {
-      "appid": "4300090",
-      "authorization_id": "ef023010de5f2509265bc3f8e9b80682700098d29f26476c963f984d0c5420ef",
-      "candidate_context_sha256": "b484bbb5c96d74f5f7227fcb0e7e941093669cc4be941f528dfb804265f75218",
-      "dossier_content_sha256": "17244f507af98b40d4e3a7dbcc00338367a03f1db25cd63c30310f8ea1b53ab7",
-      "dossier_path": "data/cache/dossier_v3/App_4300090--a4094df38c1077b1acc763db477eeced77ea5950a2661a90254d0820cf60868a.json",
-      "family_id": "game:4300090",
-      "item_id": "7382d88e18f2fa713271fd4b24d83f92349e9be4c83bc54e5fc8890b12a0b459",
+      "appid": "1387500",
+      "authorization_id": "8e0aa2908919bdfad8465da1a4cb4aa65085ec96a3c95d7f2cae9ff24491eb7c",
+      "candidate_context_sha256": "a2cf2f020380914bb9e50a6bf7ca274a6e1cee6a04268d84eba850e5848f29a0",
+      "dossier_content_sha256": "987b344a36f06f89fb4287722a7743ce4e752b2429ddcc95236e5c054d2568c2",
+      "dossier_path": "data/cache/dossier_v3/App_1387500--b5b0848872e7c393af1a1ad13764d536ded1613becbb154da9071e158cc60139.json",
+      "family_id": "game:1387500",
+      "item_id": "6e539814b12874079ec246a956330578f135cd811842bf4224dcdf27c2c781b5",
       "profile_pin_sha256": "665d378ec876491b6011510c92aaf6f450ed1996d7782587b17c1594ee3baa4d",
       "profile_semantic_sha256": "e6707301a97255e94a76753d281344f880249de1c7949400fa1c23205ad16288",
       "semantic_generation_id": "8bd572aefa5ba0000ed427445514a2893acee95b7dd1bf870072debc73f660e5",
@@ -2161,27 +2182,27 @@
         "semantic_condition": {
           "ai_condition": "taste_subject_include_controls_purchase_family",
           "base_appids": [
-            "4300090"
+            "1387500"
           ],
           "requires_ai_base_support": false
         },
-        "short_description": "Feeling overwhelmed? Hi, I’m Molly. I help people sort their space, organize their belongings, and bring calm back into their lives. Let’s take it one object at a time and make everything feel neat again. Tell me your story. I’m here to listen.",
-        "title": "Neat!"
+        "short_description": "Service off-road vehicles and take them for a drive! Offroad Mechanic Simulator lets you modify many classic off-road vehicles and prepare them for daunting tasks that no normal car could ever hope to complete. Test your work and climb steep cliffs or drive through rivers and deep layers of mud.",
+        "title": "Offroad Mechanic Simulator"
       },
-      "submission_path": "data/ai_inbox/deep_lite/results/7382d88e18f2fa713271fd4b24d83f92349e9be4c83bc54e5fc8890b12a0b459.json",
-      "taste_fingerprint": "a45749865d554c2afe4c2157aadb9811f9edf62d1e1bbf5ba4d33155c1ad2fd5",
-      "taste_subject_key": "App_4300090",
-      "title": "Neat!",
-      "work_id": "4e5384b2b146ebb70097208564481d6eb6b1dfe145cadfd5a868dd9fb1519324"
+      "submission_path": "data/ai_inbox/deep_lite/results/6e539814b12874079ec246a956330578f135cd811842bf4224dcdf27c2c781b5.json",
+      "taste_fingerprint": "39c67c9bcc669a0c42cedbcf53ad40e921b1e5e6f17e6f4b6501f9cba1539f1a",
+      "taste_subject_key": "App_1387500",
+      "title": "Offroad Mechanic Simulator",
+      "work_id": "73bede2c87931a9364e35272661adf0a3566f45001a9e380971dd20a8d4060b6"
     },
     {
-      "appid": "4333200",
-      "authorization_id": "aa53a4ebfd461bdf29ca027b9104b0b21d2f9846867c9e9f625abca29f958917",
-      "candidate_context_sha256": "e425933b3375e066012b7107b7121b9f7fb79d7639a2db2a4fe0585d0fbbefa0",
-      "dossier_content_sha256": "ff3de6e9a60e40db017a70c6081da0b664056d1e63c4ebc0cba7d9e8b55063c2",
-      "dossier_path": "data/cache/dossier_v3/App_4333200--a4094df38c1077b1acc763db477eeced77ea5950a2661a90254d0820cf60868a.json",
-      "family_id": "game:4333200",
-      "item_id": "5f27a6f97f0daf6dc2d2b8f25feedda762ad129d369817d23ff54a99920923fd",
+      "appid": "1403740",
+      "authorization_id": "3b1ca5dc1bcd943fb7a55ee2e5bed043fb87626b19d8c48271e21628e6883155",
+      "candidate_context_sha256": "3dc9e032c4c998071c37719bb4836b2636a9cbcc18a8c2ed2d90f2eb7370c4e7",
+      "dossier_content_sha256": "6c25d1dd78bfc500a32e5873cd9d7a023774ed797a579aa156b996bef66a84b9",
+      "dossier_path": "data/cache/dossier_v3/App_1403740--b5b0848872e7c393af1a1ad13764d536ded1613becbb154da9071e158cc60139.json",
+      "family_id": "game:1403740",
+      "item_id": "922de98f57eedb0f4f05a277b95e2a15b8504fef50b914629ff929ea973dd6d4",
       "profile_pin_sha256": "665d378ec876491b6011510c92aaf6f450ed1996d7782587b17c1594ee3baa4d",
       "profile_semantic_sha256": "e6707301a97255e94a76753d281344f880249de1c7949400fa1c23205ad16288",
       "semantic_generation_id": "8bd572aefa5ba0000ed427445514a2893acee95b7dd1bf870072debc73f660e5",
@@ -2194,27 +2215,27 @@
         "semantic_condition": {
           "ai_condition": "taste_subject_include_controls_purchase_family",
           "base_appids": [
-            "4333200"
+            "1403740"
           ],
           "requires_ai_base_support": false
         },
-        "short_description": "Lost & Found is a standalone, short story game taking place aboard a 1960s transatlantic ship. Play as Sophie Roy in her new job as a stewardess, and help solve a curious series of thefts in this narrative-driven mystery set after the events of This Bed We Made.",
-        "title": "Lost & Found: A This Bed We Made Story"
+        "short_description": "Design your dream space station in Space Architect! Master the power of automation or 'hire' an army of crewmates to handle your ever-growing production. Mine asteroids, fabricate goods, and engage in interstellar trade to pay off the menacing Big Evil Corp. Will you thrive in the vastness of space?",
+        "title": "Space Architect"
       },
-      "submission_path": "data/ai_inbox/deep_lite/results/5f27a6f97f0daf6dc2d2b8f25feedda762ad129d369817d23ff54a99920923fd.json",
-      "taste_fingerprint": "b164d484d5d5c170104367500bb7d0196e889a9be20bce6e9d2a714822246182",
-      "taste_subject_key": "App_4333200",
-      "title": "Lost & Found: A This Bed We Made Story",
-      "work_id": "e4a4bca5fde8f68aa8b2849678948b05490d72eff85ca793c78157da0f53b686"
+      "submission_path": "data/ai_inbox/deep_lite/results/922de98f57eedb0f4f05a277b95e2a15b8504fef50b914629ff929ea973dd6d4.json",
+      "taste_fingerprint": "50af74d3b8a0a41f4addebacc8f25d18753a2994855d31da3c76bfa18399c4c4",
+      "taste_subject_key": "App_1403740",
+      "title": "Space Architect",
+      "work_id": "d28a954fdb4130a5aad181c4eb8aa8cb85b3a8071c7dd6abdee4efcc8f149e33"
     },
     {
-      "appid": "4338180",
-      "authorization_id": "16c07a4aaebf17beceb228d291f501e0fde36d2accfc91a343b2e7e046a30f80",
-      "candidate_context_sha256": "44d84a36716673beb125c47c182efe1ea6e5482a83e1593855bcedaa9910f9d4",
-      "dossier_content_sha256": "6f7af60751d17dd6e5bae899da9a960dd9c020e7d032cc8956817211a4feb20a",
-      "dossier_path": "data/cache/dossier_v3/App_4338180--a4094df38c1077b1acc763db477eeced77ea5950a2661a90254d0820cf60868a.json",
-      "family_id": "game:4338180",
-      "item_id": "5d8417485cba78dd39c2b56b5a4763d8f7315db172d363649f1f52d34372f9aa",
+      "appid": "1430760",
+      "authorization_id": "b4b7bc2387245458154cea9b938ea505c508cad7d7e7c372bf6a1c95a75e6d9b",
+      "candidate_context_sha256": "7dcd5190ce34d429a5f1245d405e53b9db64f69b4a30e42a9f6df815285a28f6",
+      "dossier_content_sha256": "5190cfc0cfd7319d1adda27617f3ab262cbbfcb5ee0b56db640a61ec9221ce63",
+      "dossier_path": "data/cache/dossier_v3/App_1430760--b5b0848872e7c393af1a1ad13764d536ded1613becbb154da9071e158cc60139.json",
+      "family_id": "game:1430760",
+      "item_id": "3be1f6cd2f5ed15fe86aabd998a450fd91a5edda8f6e9fbfee0e91849b9da48f",
       "profile_pin_sha256": "665d378ec876491b6011510c92aaf6f450ed1996d7782587b17c1594ee3baa4d",
       "profile_semantic_sha256": "e6707301a97255e94a76753d281344f880249de1c7949400fa1c23205ad16288",
       "semantic_generation_id": "8bd572aefa5ba0000ed427445514a2893acee95b7dd1bf870072debc73f660e5",
@@ -2227,27 +2248,27 @@
         "semantic_condition": {
           "ai_condition": "taste_subject_include_controls_purchase_family",
           "base_appids": [
-            "4338180"
+            "1430760"
           ],
           "requires_ai_base_support": false
         },
-        "short_description": "Buy, Decorate, Rent, Relax.\r\nStart with a tiny apartment, decorate cozy spaces, manage rentals and businesses, and rise from a poor neighborhood to the city’s most prestigious zones.\r\nA calming yet deep management experience where every room tells a story.",
-        "title": "Dearbnb"
+        "short_description": "Build beautiful aquariums, care for exotic marine life, complete creative customer jobs, and grow your own aquarium business into a world-class oceanarium in this relaxing sandbox simulation",
+        "title": "Aquarist"
       },
-      "submission_path": "data/ai_inbox/deep_lite/results/5d8417485cba78dd39c2b56b5a4763d8f7315db172d363649f1f52d34372f9aa.json",
-      "taste_fingerprint": "49ec41aaf66adc505325a3f3f6014c0081ea8f60e17625c758ad46f93dde0ce2",
-      "taste_subject_key": "App_4338180",
-      "title": "Dearbnb",
-      "work_id": "30f432430e0c6c64bb287fd04a5ce6db2ce6104ca2e0489ae6365de974448974"
+      "submission_path": "data/ai_inbox/deep_lite/results/3be1f6cd2f5ed15fe86aabd998a450fd91a5edda8f6e9fbfee0e91849b9da48f.json",
+      "taste_fingerprint": "6de96ee9cc3ec0d933e6b82876a37d6d90efb21486be073d28b29f87baabb247",
+      "taste_subject_key": "App_1430760",
+      "title": "Aquarist",
+      "work_id": "53769ea6282f2ae89185806f777067e3bc38564e4f6c20be90ac69c837843392"
     },
     {
-      "appid": "4353580",
-      "authorization_id": "1663f07109c4df6d009c01bdaca581265ae13dc06caeaf158717b133818b5419",
-      "candidate_context_sha256": "ebb91e3b5aa25a1641b9671e8e99e5714f69456a4c40e254a361d234bcf61b67",
-      "dossier_content_sha256": "78159ffaa3b8c209a5667110a0493e731340a193e2ee9e5dcaf17874d1814ef6",
-      "dossier_path": "data/cache/dossier_v3/App_4353580--a4094df38c1077b1acc763db477eeced77ea5950a2661a90254d0820cf60868a.json",
-      "family_id": "game:4353580",
-      "item_id": "8e8858da941c5788365eddc8695080986a14fe2353a7c334ced2d52345b78b90",
+      "appid": "1473260",
+      "authorization_id": "fc3bd3853b2bae3376b51dd2108ceac9e5932a8bc8b3512980f3d0dddb2ac325",
+      "candidate_context_sha256": "b233b21432ccb8920f9934aa1659be1e174145aec232735b3c7d20a73625e82e",
+      "dossier_content_sha256": "57ab82c37302e50af881e254a5350aa01893f425b2a2912f06f2ba7744d5c3e3",
+      "dossier_path": "data/cache/dossier_v3/App_1473260--b5b0848872e7c393af1a1ad13764d536ded1613becbb154da9071e158cc60139.json",
+      "family_id": "game:1473260",
+      "item_id": "1ff78b9a06df54b643e6b03a38dabcc4563bf893ae9419738ed810e1d5f41a3f",
       "profile_pin_sha256": "665d378ec876491b6011510c92aaf6f450ed1996d7782587b17c1594ee3baa4d",
       "profile_semantic_sha256": "e6707301a97255e94a76753d281344f880249de1c7949400fa1c23205ad16288",
       "semantic_generation_id": "8bd572aefa5ba0000ed427445514a2893acee95b7dd1bf870072debc73f660e5",
@@ -2260,27 +2281,27 @@
         "semantic_condition": {
           "ai_condition": "taste_subject_include_controls_purchase_family",
           "base_appids": [
-            "4353580"
+            "1473260"
           ],
           "requires_ai_base_support": false
         },
-        "short_description": "Discover and catch various species of fish as you travel up the Megami River in intense fishing battles, where timing and perseverance are key.",
-        "title": "Legend of the Master Baiter Origins: Gills Gone Wild"
+        "short_description": "Step into the grit of the early 20th-century oil boom. Build your drilling empire from the dirt up chop timber, maintain rusty machinery, and manage a rugged crew. Strike black gold, overcome ruthless crises, and turn raw earth into an unimaginable fortune. The rush begins now.",
+        "title": "Black Gold: Oil Drilling Simulator"
       },
-      "submission_path": "data/ai_inbox/deep_lite/results/8e8858da941c5788365eddc8695080986a14fe2353a7c334ced2d52345b78b90.json",
-      "taste_fingerprint": "fcfc76da7c1953fcc0f870050caa81417b2fe784d450567dbc52949c5f850f84",
-      "taste_subject_key": "App_4353580",
-      "title": "Legend of the Master Baiter Origins: Gills Gone Wild",
-      "work_id": "95e7c37bb83e9b43e594da630fe7d234aa8f958e04ac2d24f09f7318d443bab4"
+      "submission_path": "data/ai_inbox/deep_lite/results/1ff78b9a06df54b643e6b03a38dabcc4563bf893ae9419738ed810e1d5f41a3f.json",
+      "taste_fingerprint": "7f96efb6650eaefcefd606473b33f59c75421f8cfd49de916ab04204eff7ef8e",
+      "taste_subject_key": "App_1473260",
+      "title": "Black Gold: Oil Drilling Simulator",
+      "work_id": "f15af876e22b62854295a2152a29ab1cb779451bc68e166dff1502195721e4ca"
     },
     {
-      "appid": "4359360",
-      "authorization_id": "399ce8fbe9ea4e65f57ac5719b0ef882f2f2ae027933e2fa53c2f49d041f5ab7",
-      "candidate_context_sha256": "2c789cc2718c45e591173ccf25ebfdaafe826048f166efd61838fdbe8d4111b5",
-      "dossier_content_sha256": "c53aad66be3d36f2291f0348bed24805d95b029fd412127785c3cddd8ccd2cb0",
-      "dossier_path": "data/cache/dossier_v3/App_4359360--a4094df38c1077b1acc763db477eeced77ea5950a2661a90254d0820cf60868a.json",
-      "family_id": "game:4359360",
-      "item_id": "d66e348214b3ada9ff883eab27d66595ce94e464467ee192560dccd2413e4f3d",
+      "appid": "1573280",
+      "authorization_id": "e146bb3db01a4b778100dcd4063dd1c383c3eaa0faa5eefdbd0b6e10bff7ef14",
+      "candidate_context_sha256": "ec6b3e028ddea7ecac41cfebc02c57a31d35f9934027276588804e2a77e007aa",
+      "dossier_content_sha256": "95a5ec96d308f267f2d879f087928df78e5c6f4c994c147b6ed06a84b17254f6",
+      "dossier_path": "data/cache/dossier_v3/App_1573280--b5b0848872e7c393af1a1ad13764d536ded1613becbb154da9071e158cc60139.json",
+      "family_id": "game:1573280",
+      "item_id": "4b7fcb3e36bd93a8b3f3fa7432cd1247ef2cdc1e35ba82bb454838800d0c0e60",
       "profile_pin_sha256": "665d378ec876491b6011510c92aaf6f450ed1996d7782587b17c1594ee3baa4d",
       "profile_semantic_sha256": "e6707301a97255e94a76753d281344f880249de1c7949400fa1c23205ad16288",
       "semantic_generation_id": "8bd572aefa5ba0000ed427445514a2893acee95b7dd1bf870072debc73f660e5",
@@ -2293,27 +2314,27 @@
         "semantic_condition": {
           "ai_condition": "taste_subject_include_controls_purchase_family",
           "base_appids": [
-            "4359360"
+            "1573280"
           ],
           "requires_ai_base_support": false
         },
-        "short_description": "A shop keeper game where you run a small forge. Scavenge trash and combine it to craft over 10,000 absurd weapons like banana swords or frisbee shields, buy upgrades, unlock new recipes, and sell your bizarre creations to quirky customers like tie-wearing otters or spaghetti monsters.",
-        "title": "Scrappy Craft"
+        "short_description": "Build the new future of Europe! Flip, renovate, repair and rebuild places destroyed during World War 2. Get to know the history and stories of civilians. Play an immersive building simulator with grappling storytelling.",
+        "title": "WW2 Rebuilder"
       },
-      "submission_path": "data/ai_inbox/deep_lite/results/d66e348214b3ada9ff883eab27d66595ce94e464467ee192560dccd2413e4f3d.json",
-      "taste_fingerprint": "21ddac98fb6a130fbee9c7c339bff17594c791bc79a688f7e9a033b0b52784f9",
-      "taste_subject_key": "App_4359360",
-      "title": "Scrappy Craft",
-      "work_id": "7eec9c52a3cce341dbe152d4c078cbc6d812b87309534ffb67d31d8222daa418"
+      "submission_path": "data/ai_inbox/deep_lite/results/4b7fcb3e36bd93a8b3f3fa7432cd1247ef2cdc1e35ba82bb454838800d0c0e60.json",
+      "taste_fingerprint": "0d1d333be58ac87af0262ea4474a2b72a88c34343f68f9f73bfb2dcf383a1de0",
+      "taste_subject_key": "App_1573280",
+      "title": "WW2 Rebuilder",
+      "work_id": "8a883625a01d079b66ddd2e446b0d1df201a4037fd726a7f593ceca9370500c3"
     },
     {
-      "appid": "4374020",
-      "authorization_id": "0901184e456a73f4f9906566756c663c6d9665472fb5219f080f6d10fdaf40b2",
-      "candidate_context_sha256": "8e9f20d5aaf11bf2909d5d43d7d8424441958d2a7c679173104c0a421f9da316",
-      "dossier_content_sha256": "d3e8395fd0f57d80e48a0d6c4ebdca4b6339f9e1d1c408af329a31f8fc540fe1",
-      "dossier_path": "data/cache/dossier_v3/App_4374020--a4094df38c1077b1acc763db477eeced77ea5950a2661a90254d0820cf60868a.json",
-      "family_id": "game:4374020",
-      "item_id": "1c718847cdf78e11681d5c1249104de2a4ea87cc064053ce37b82101eee7a567",
+      "appid": "1588090",
+      "authorization_id": "67def1317c97819905b979fd56c5624518a776094fba4c925bd6f124530202be",
+      "candidate_context_sha256": "c3ad41d814e0e0b178ef4494c9d9f650e048e76f416b3fa286bc309084770860",
+      "dossier_content_sha256": "a7c2b8b86ef95fa598a0969f1e640cfb84d232230c61b5e820af01f1325fe2a0",
+      "dossier_path": "data/cache/dossier_v3/App_1588090--b5b0848872e7c393af1a1ad13764d536ded1613becbb154da9071e158cc60139.json",
+      "family_id": "game:1588090",
+      "item_id": "ad816d235b38294d55b58253c7d504ef7e066d2deeb85b5bb1001b4cd78dd450",
       "profile_pin_sha256": "665d378ec876491b6011510c92aaf6f450ed1996d7782587b17c1594ee3baa4d",
       "profile_semantic_sha256": "e6707301a97255e94a76753d281344f880249de1c7949400fa1c23205ad16288",
       "semantic_generation_id": "8bd572aefa5ba0000ed427445514a2893acee95b7dd1bf870072debc73f660e5",
@@ -2326,27 +2347,27 @@
         "semantic_condition": {
           "ai_condition": "taste_subject_include_controls_purchase_family",
           "base_appids": [
-            "4374020"
+            "1588090"
           ],
           "requires_ai_base_support": false
         },
-        "short_description": "GoGeez is an idle card game about collecting cute little chibi creatures, building your deck, and leveling up your cards. Discover powerful synergies, stack combos, and watch your numbers grow exponentially",
-        "title": "GoGeez"
+        "short_description": "Take your opportunity as a real Rally Mechanic. Overcome all the obstacles that the reckless racers throw at you - including unrepairable parts, time limitations and more. Take good care of your rally cars so that on the next special they will perform as good as if they came out of the factory.",
+        "title": "Rally Mechanic Simulator"
       },
-      "submission_path": "data/ai_inbox/deep_lite/results/1c718847cdf78e11681d5c1249104de2a4ea87cc064053ce37b82101eee7a567.json",
-      "taste_fingerprint": "e6b54ccc0accee278801f8f754a47b7dd2296ec251c6285a137ea0e25f12b025",
-      "taste_subject_key": "App_4374020",
-      "title": "GoGeez",
-      "work_id": "afa33f329288e39a83fde64d6aca6d8897bfb8f7b54943c304624802d19a8306"
+      "submission_path": "data/ai_inbox/deep_lite/results/ad816d235b38294d55b58253c7d504ef7e066d2deeb85b5bb1001b4cd78dd450.json",
+      "taste_fingerprint": "dc79494319cc14820fdb95d125f9a23bd3d2232555060a63ce866e3b37f9f9f3",
+      "taste_subject_key": "App_1588090",
+      "title": "Rally Mechanic Simulator",
+      "work_id": "87b2bb2c6e71e871c00761f6b05ec8d893c7b434fae5ee30fa33baf04ee88eeb"
     },
     {
-      "appid": "4422430",
-      "authorization_id": "0cac72e7070861911b6ffe6843fd6ca31b34ad0ab26466ab7010400cd3cc6787",
-      "candidate_context_sha256": "6eb94e23f7db7eb6d78438663b10a50f7c59150e67915af0880c144e1fbcbb68",
-      "dossier_content_sha256": "cf86ddfb7b8d6d66e63d403778e46371001e5897667221fe324acbeaeba7d804",
-      "dossier_path": "data/cache/dossier_v3/App_4422430--a4094df38c1077b1acc763db477eeced77ea5950a2661a90254d0820cf60868a.json",
-      "family_id": "game:4422430",
-      "item_id": "6ddd4ed23ac1abb6bb38f04620abfefab4817456d169d1d97fbdef4cb66c551c",
+      "appid": "1619310",
+      "authorization_id": "4cef6ca5fc34a7443cf304ee431557e5d605c4cccd4abba39c85f3e4a7a6ac6d",
+      "candidate_context_sha256": "1e03e880caeb56e59936902c70c418216379c3a0819d87924e840ed25c62c545",
+      "dossier_content_sha256": "d7b73addcc137140d4272f21968034bb39b810975123a8a7b41a05e71abbaa2a",
+      "dossier_path": "data/cache/dossier_v3/App_1619310--b5b0848872e7c393af1a1ad13764d536ded1613becbb154da9071e158cc60139.json",
+      "family_id": "game:1619310",
+      "item_id": "6820c34dc259ebc3655a4392afdd7e8cadda9f3af7f57f1d08a21da9658b032e",
       "profile_pin_sha256": "665d378ec876491b6011510c92aaf6f450ed1996d7782587b17c1594ee3baa4d",
       "profile_semantic_sha256": "e6707301a97255e94a76753d281344f880249de1c7949400fa1c23205ad16288",
       "semantic_generation_id": "8bd572aefa5ba0000ed427445514a2893acee95b7dd1bf870072debc73f660e5",
@@ -2359,27 +2380,27 @@
         "semantic_condition": {
           "ai_condition": "taste_subject_include_controls_purchase_family",
           "base_appids": [
-            "4422430"
+            "1619310"
           ],
           "requires_ai_base_support": false
         },
-        "short_description": "DAICE is a unique merge of turn-based dice-powered combat with inventory management, a roguelite where you control an evergrowing AI Core. Purchase and pilot unique spaceships, load your dice into weapons and systems, and unleash devastating combos  and shape your own strategy-driven story.",
-        "title": "DAICE"
+        "short_description": "Take charge of a SWAT unit as an elite operator. Command a specialized AI squad or team up in co-op to seize suspects, rescue civilians, and restore order. Study the briefing, kit out your team, and execute your plan with disciplined precision.",
+        "title": "SWAT Commander"
       },
-      "submission_path": "data/ai_inbox/deep_lite/results/6ddd4ed23ac1abb6bb38f04620abfefab4817456d169d1d97fbdef4cb66c551c.json",
-      "taste_fingerprint": "8c161b2c2d922f8d025b43e54086d3321041eef36a4a2b458cd0072ba4034f09",
-      "taste_subject_key": "App_4422430",
-      "title": "DAICE",
-      "work_id": "6c28b387b0e31b7f9241a41b1640eb1e087ac19a86c78247dc864473876389b1"
+      "submission_path": "data/ai_inbox/deep_lite/results/6820c34dc259ebc3655a4392afdd7e8cadda9f3af7f57f1d08a21da9658b032e.json",
+      "taste_fingerprint": "ad9b77358a093060d4e74c23407d0cae377ba98c76a7a3ec060c4f02a724ba0b",
+      "taste_subject_key": "App_1619310",
+      "title": "SWAT Commander",
+      "work_id": "c1a484226080aa64e6f3f17e6d0587b43daeee9d4f2cc91f442686172827379d"
     },
     {
-      "appid": "4442420",
-      "authorization_id": "7895affb4ae20a16c8806cac7185bdfdc943e50019cd14ff8399a8e00ccc5808",
-      "candidate_context_sha256": "605cbc163eacdce1396d02396abaf61eced5e4635b76ca025685294eacfa8714",
-      "dossier_content_sha256": "207c6046a79b2b621353b8087005b11983bf745ed79d85a97d084b08e1f74fbf",
-      "dossier_path": "data/cache/dossier_v3/App_4442420--a4094df38c1077b1acc763db477eeced77ea5950a2661a90254d0820cf60868a.json",
-      "family_id": "game:4442420",
-      "item_id": "1bea76bbb28b53f1edadd55ff9d9791113c954648d0e771a5706550d9337c6f5",
+      "appid": "1674200",
+      "authorization_id": "e1388153ddda1540bee99050097a1355603c6cf5b2677ba61097ec0b2e17a4da",
+      "candidate_context_sha256": "8bae084f9dc87ed5141e77ba2f48c058989d091da60f1b123e93a1f8fd0d006c",
+      "dossier_content_sha256": "b0ae32758f17dd95b4af55221b82ca238872a7ebcfaf5f70d264d709020d6ed6",
+      "dossier_path": "data/cache/dossier_v3/App_1674200--b5b0848872e7c393af1a1ad13764d536ded1613becbb154da9071e158cc60139.json",
+      "family_id": "game:1674200",
+      "item_id": "7e56065cfc92d58edf80bcbeeffd75cbc3528d7ecac51038a0c658a27386c436",
       "profile_pin_sha256": "665d378ec876491b6011510c92aaf6f450ed1996d7782587b17c1594ee3baa4d",
       "profile_semantic_sha256": "e6707301a97255e94a76753d281344f880249de1c7949400fa1c23205ad16288",
       "semantic_generation_id": "8bd572aefa5ba0000ed427445514a2893acee95b7dd1bf870072debc73f660e5",
@@ -2392,27 +2413,27 @@
         "semantic_condition": {
           "ai_condition": "taste_subject_include_controls_purchase_family",
           "base_appids": [
-            "4442420"
+            "1674200"
           ],
           "requires_ai_base_support": false
         },
-        "short_description": "A hacking sim that runs inside a fake desktop OS, with no menus laid over the top. You get a terminal, 72 hours, and one job: get into North Korea's missile network and send its rockets to the Moon instead of Seoul. Do it quietly and nobody ever finds out you were there.",
-        "title": "Black Box - Hacker Day One"
+        "short_description": "Step into the role of a gold prospector during the Alaskan gold rush and build your own empire from scratch. Mine resources, refine different forms of gold, and upgrade your tools to increase efficiency. Explore diverse mines, survive the harsh climate, and complete engaging story and side quests!",
+        "title": "Alaska Gold Fever"
       },
-      "submission_path": "data/ai_inbox/deep_lite/results/1bea76bbb28b53f1edadd55ff9d9791113c954648d0e771a5706550d9337c6f5.json",
-      "taste_fingerprint": "b15539435566255453868af3cca69ad15302be819bf340e9bb468ec2fa8d59d8",
-      "taste_subject_key": "App_4442420",
-      "title": "Black Box - Hacker Day One",
-      "work_id": "b9976ff449a344d32ca53fa72bdd99cb1bc57c3750fdad8b45f8d331ec71275b"
+      "submission_path": "data/ai_inbox/deep_lite/results/7e56065cfc92d58edf80bcbeeffd75cbc3528d7ecac51038a0c658a27386c436.json",
+      "taste_fingerprint": "14bdb146c70571e3a89122a6ab9f52efaddb148292d8661170b7a977a2fe8cca",
+      "taste_subject_key": "App_1674200",
+      "title": "Alaska Gold Fever",
+      "work_id": "be5ee284c78b3203d0329d70930d9541516004bed36d01d7949557faf9b8f685"
     },
     {
-      "appid": "4466850",
-      "authorization_id": "48225804cf02dbd42ab9a353f4961c17d9810a476f76c84c04f3dc066b1e0862",
-      "candidate_context_sha256": "830fca1771c4cce5b9bf9c8fddc11e3eadd1c8c2e2f14507a36b983edf963e30",
-      "dossier_content_sha256": "db219ad950f0564099bc3e3889599cde80ec4f320640763dc2675d2d1222aab6",
-      "dossier_path": "data/cache/dossier_v3/App_4466850--a4094df38c1077b1acc763db477eeced77ea5950a2661a90254d0820cf60868a.json",
-      "family_id": "game:4466850",
-      "item_id": "f2e90de0de3959b9500d2f07f84bfc39d0d2d6fc0d56d7f25d0a9e83687e0609",
+      "appid": "1714900",
+      "authorization_id": "73cc0b6c859f4e1b16872da3a5dcc8f1b7198e8b64f190a977712b0de0a47fe9",
+      "candidate_context_sha256": "335c51dad67bd4725f56c9063c551f8d0db9699658628ed96a034063945d3380",
+      "dossier_content_sha256": "098934c7bfcbcfdbbde20bed6226af4002e9c2d2cebdfa2d79ea5138687c3d39",
+      "dossier_path": "data/cache/dossier_v3/App_1714900--b5b0848872e7c393af1a1ad13764d536ded1613becbb154da9071e158cc60139.json",
+      "family_id": "game:1714900",
+      "item_id": "88222aa4f6b8a02b505cf60f06ef4bec0aaa9883c93f1e953c7961e3317fd070",
       "profile_pin_sha256": "665d378ec876491b6011510c92aaf6f450ed1996d7782587b17c1594ee3baa4d",
       "profile_semantic_sha256": "e6707301a97255e94a76753d281344f880249de1c7949400fa1c23205ad16288",
       "semantic_generation_id": "8bd572aefa5ba0000ed427445514a2893acee95b7dd1bf870072debc73f660e5",
@@ -2425,27 +2446,27 @@
         "semantic_condition": {
           "ai_condition": "taste_subject_include_controls_purchase_family",
           "base_appids": [
-            "4466850"
+            "1714900"
           ],
           "requires_ai_base_support": false
         },
-        "short_description": "Where is My Pet? is a hidden object, sorting, and animal game! Run your cozy shelter: place animals, sell them to loving homes, upgrade your shelter, build your dream house, and search the city for pets. Can you turn a shabby shelter into a profitable business?",
-        "title": "Where is My Pet?"
+        "short_description": "Pilot a dwarven mech and fly a dragon as you build and defend outposts across a shattered magical realm. Craft, explore, and survive the dangers of floating islands corrupted by the Taint in this action-packed survival RPG with base-building and co-op.",
+        "title": "First Dwarf"
       },
-      "submission_path": "data/ai_inbox/deep_lite/results/f2e90de0de3959b9500d2f07f84bfc39d0d2d6fc0d56d7f25d0a9e83687e0609.json",
-      "taste_fingerprint": "54adf9ea930c67376e7b9f6d6385626d633a19cb6522847889c74518ea594675",
-      "taste_subject_key": "App_4466850",
-      "title": "Where is My Pet?",
-      "work_id": "1cd8cc026f5d000e75685cbd83e8974564755635f7d8566d1c2d2cffdbc78d9d"
+      "submission_path": "data/ai_inbox/deep_lite/results/88222aa4f6b8a02b505cf60f06ef4bec0aaa9883c93f1e953c7961e3317fd070.json",
+      "taste_fingerprint": "dc47aa89b336ff6cd711f845787b15b472fd6a02107d199cb7f1b03a186e31f8",
+      "taste_subject_key": "App_1714900",
+      "title": "First Dwarf",
+      "work_id": "c93522d5c11f9de367c901ba5da0bbd4e02e3ae1854cfe97041f49c51b509a38"
     },
     {
-      "appid": "4514320",
-      "authorization_id": "90ee0d6d73efd55af5facd4f2410bc25b99b9fd05ea8497bb8416f3c461a913a",
-      "candidate_context_sha256": "670e27708f153a3cfec35cd8d1293721cdb00e9d54f50f7e604a74c861713708",
-      "dossier_content_sha256": "4e21b0fee3f9ba71b5f2bad3550c5370268036d06deda5d3b91fb77a5747e195",
-      "dossier_path": "data/cache/dossier_v3/App_4514320--a4094df38c1077b1acc763db477eeced77ea5950a2661a90254d0820cf60868a.json",
-      "family_id": "game:4514320",
-      "item_id": "d94fd73fcbd7fb4d65c1a9a5f158d6f2253ae08d4b7274e3f3ae79b07b578fd9",
+      "appid": "358190",
+      "authorization_id": "c5687b219a9a55bd470c6cae2c58b83783566a1aea10cea6030b804ec02747c8",
+      "candidate_context_sha256": "cfb4bc7a0fa7438a7c64dd279e2f13b57acb400d2872a39b56de0157cccaa7fc",
+      "dossier_content_sha256": "5d5a68ff8a6251231b1e2d2de6a6c02380f9f4f1b788f267db8084dada87fccc",
+      "dossier_path": "data/cache/dossier_v3/App_358190--b5b0848872e7c393af1a1ad13764d536ded1613becbb154da9071e158cc60139.json",
+      "family_id": "game:358190",
+      "item_id": "4a2439e5c2094641dc33f94b1658eecce989ad0b62f56b37bd7e2b942ae10f2e",
       "profile_pin_sha256": "665d378ec876491b6011510c92aaf6f450ed1996d7782587b17c1594ee3baa4d",
       "profile_semantic_sha256": "e6707301a97255e94a76753d281344f880249de1c7949400fa1c23205ad16288",
       "semantic_generation_id": "8bd572aefa5ba0000ed427445514a2893acee95b7dd1bf870072debc73f660e5",
@@ -2458,27 +2479,27 @@
         "semantic_condition": {
           "ai_condition": "taste_subject_include_controls_purchase_family",
           "base_appids": [
-            "4514320"
+            "358190"
           ],
           "requires_ai_base_support": false
         },
-        "short_description": "Boot a hacker's OS and breach the world's most secure networks. Scan, exploit real-world CVEs, crack credentials and social-engineer your targets — all from a living terminal. Stay a ghost or get traced. 100+ commands, 100+ missions, 5 endings. You're not playing a hacker. You ARE the operator.",
-        "title": "NETBREAK"
+        "short_description": "Wolfenstein 3D took you into the past, thrusting you into a world at war. Blake rockets you into the future where a sinister madman, using genetics to create an army of bizarre creatures, is waging war on Earth. Blake has more of everything! More action, more enemies, more levels, more firepower, more graphics, more animation, more pitfalls and more features. Like built-in auto-mapping, so you never have to worry about getting lost in the game.",
+        "title": "Blake Stone: Aliens of Gold"
       },
-      "submission_path": "data/ai_inbox/deep_lite/results/d94fd73fcbd7fb4d65c1a9a5f158d6f2253ae08d4b7274e3f3ae79b07b578fd9.json",
-      "taste_fingerprint": "33c6a2ae46eb823b48605ce123dba92f877904b7e0ca3d832c778199e0482508",
-      "taste_subject_key": "App_4514320",
-      "title": "NETBREAK",
-      "work_id": "84d5f1d5651f0f3db8849d1a0444b3666e48d425c7db25d85eabe32e8a599734"
+      "submission_path": "data/ai_inbox/deep_lite/results/4a2439e5c2094641dc33f94b1658eecce989ad0b62f56b37bd7e2b942ae10f2e.json",
+      "taste_fingerprint": "e81c080ba71a10c3c77073aeb5767143dbe6404762b4a4ba8bb9f28ee8283226",
+      "taste_subject_key": "App_358190",
+      "title": "Blake Stone: Aliens of Gold",
+      "work_id": "0578d945cb5d3654cb95054c52f246ac3f22376b717e754cfdc591db2b2fdee4"
     },
     {
-      "appid": "4573090",
-      "authorization_id": "82942f3ccdb7f74caa400b3bb44a12ed0a7a212252a1b6c52ec0af7db2e92586",
-      "candidate_context_sha256": "c2c537a71e08c213f0390f8837846dd58a30c2153d8d418d5ce4c30229dabfc4",
-      "dossier_content_sha256": "b859558d93463f9823c869bb00e2ebbc793cac30f7bb69e572a28ec31fc23d1c",
-      "dossier_path": "data/cache/dossier_v3/App_4573090--a4094df38c1077b1acc763db477eeced77ea5950a2661a90254d0820cf60868a.json",
-      "family_id": "game:4573090",
-      "item_id": "0d4f4429a15dcb2a6add6c0f0f00acdf5fe4d0e42b1519452840524e5d222c95",
+      "appid": "818520",
+      "authorization_id": "8d65140b875c217798a15a9f050c2ac49e8bfe09df1100de787722a6f2bd1468",
+      "candidate_context_sha256": "a44038d5d5e15ed017d684f6641bd3e109a2c8719210dfeeb37596cbfa16c788",
+      "dossier_content_sha256": "b9fdbfbf4addfacb6797a20d2cd0303ee481bf2e4de2b65af5cdcba2e0115b19",
+      "dossier_path": "data/cache/dossier_v3/App_818520--b5b0848872e7c393af1a1ad13764d536ded1613becbb154da9071e158cc60139.json",
+      "family_id": "game:818520",
+      "item_id": "0b5f9df9e7cc5d3597a37dabbfbfd35fcf4dfa8edaedb7dfe39cc390dd26acc2",
       "profile_pin_sha256": "665d378ec876491b6011510c92aaf6f450ed1996d7782587b17c1594ee3baa4d",
       "profile_semantic_sha256": "e6707301a97255e94a76753d281344f880249de1c7949400fa1c23205ad16288",
       "semantic_generation_id": "8bd572aefa5ba0000ed427445514a2893acee95b7dd1bf870072debc73f660e5",
@@ -2491,27 +2512,27 @@
         "semantic_condition": {
           "ai_condition": "taste_subject_include_controls_purchase_family",
           "base_appids": [
-            "4573090"
+            "818520"
           ],
           "requires_ai_base_support": false
         },
-        "short_description": "A cozy, chaotic idle-incremental clicker about growing a civilisation of tiny creatures called Pibbles in a giant tree, set in a post-human world.",
-        "title": "Pibcremental"
+        "short_description": "Builders of Egypt is a city-building economic strategy taking place in the Nile Valley. \r\nImmerse yourself in a world full of pyramids, where you will become a part of the ancient world. Create history, be history!",
+        "title": "Builders of Egypt"
       },
-      "submission_path": "data/ai_inbox/deep_lite/results/0d4f4429a15dcb2a6add6c0f0f00acdf5fe4d0e42b1519452840524e5d222c95.json",
-      "taste_fingerprint": "a1f5d21e90fb836ebf9244d42a08e906f4cad639d066aff7ab98d0ff3bb77a6d",
-      "taste_subject_key": "App_4573090",
-      "title": "Pibcremental",
-      "work_id": "8b716d92f97c9551c32b6a49a1a4b12bf5bb514b60328352db04b303d9088051"
+      "submission_path": "data/ai_inbox/deep_lite/results/0b5f9df9e7cc5d3597a37dabbfbfd35fcf4dfa8edaedb7dfe39cc390dd26acc2.json",
+      "taste_fingerprint": "4da8407d6c5bf2e71a4b254e931ebb6e92de09ddbbad95beeb4952f2d84a5850",
+      "taste_subject_key": "App_818520",
+      "title": "Builders of Egypt",
+      "work_id": "9ae7016072f521e281c21b83f3dca63da39f0dac750236d2f7e02542f9bcfb46"
     },
     {
-      "appid": "4589000",
-      "authorization_id": "31d6349d1ec2b335ca27a3bb06e637646cdbb317a182ebe6c038c4b1c384fd27",
-      "candidate_context_sha256": "7f249695cc1681a039df3914b6ef506abb2d7de3b359744d61acbd61bc4c30d6",
-      "dossier_content_sha256": "8d3cb9414d03589416ad31aec73c8fc8d65954085f44f27a363b997ae60eba49",
-      "dossier_path": "data/cache/dossier_v3/App_4589000--a4094df38c1077b1acc763db477eeced77ea5950a2661a90254d0820cf60868a.json",
-      "family_id": "game:4589000",
-      "item_id": "243481db190b5314cf08c46dfbfb73a81f6cdfce0b6aa7a036ce62f329cd2294",
+      "appid": "842180",
+      "authorization_id": "7a9e625aae05257d3ae62ac5f0d266872dbb04ee4166bcc7f743d0f55b0a0015",
+      "candidate_context_sha256": "e04a9fb3882dce2efe486b5ca3f4a33ed5c3a29382f8bd2bfb408f63f579b6b8",
+      "dossier_content_sha256": "8cf7cf882cc867e984f1ecb28ca849c01e4aa1c7088702d7c972e06fcccd0f96",
+      "dossier_path": "data/cache/dossier_v3/App_842180--b5b0848872e7c393af1a1ad13764d536ded1613becbb154da9071e158cc60139.json",
+      "family_id": "game:842180",
+      "item_id": "84c6fce898a3865fc094d8d0c486e89f5f70762fbe5d4a8e92256b41fb3427d1",
       "profile_pin_sha256": "665d378ec876491b6011510c92aaf6f450ed1996d7782587b17c1594ee3baa4d",
       "profile_semantic_sha256": "e6707301a97255e94a76753d281344f880249de1c7949400fa1c23205ad16288",
       "semantic_generation_id": "8bd572aefa5ba0000ed427445514a2893acee95b7dd1bf870072debc73f660e5",
@@ -2524,27 +2545,27 @@
         "semantic_condition": {
           "ai_condition": "taste_subject_include_controls_purchase_family",
           "base_appids": [
-            "4589000"
+            "842180"
           ],
           "requires_ai_base_support": false
         },
-        "short_description": "Every song you own is a level you haven't played yet. Drop any audio file and the game builds a first-person neon obstacle course from its beats, energy, and rhythm. Jump, slide, and strafe through your music. No music files? Fetch from Newgrounds directly! or build and share levels in the editor.",
-        "title": "Void Step"
+        "short_description": "Get a taste of prison life! Become a prison guard and deal with dangerous convicts. Prison management, lots of daily activities. Will you become the best guard in history? Or maybe you'll turn into the worst scumbag this Prison has ever seen?",
+        "title": "Prison Simulator"
       },
-      "submission_path": "data/ai_inbox/deep_lite/results/243481db190b5314cf08c46dfbfb73a81f6cdfce0b6aa7a036ce62f329cd2294.json",
-      "taste_fingerprint": "2cb7ab11b3f077920007c71a09d05205f26f4fd424a675f1c57d8dba155fc54e",
-      "taste_subject_key": "App_4589000",
-      "title": "Void Step",
-      "work_id": "7da349a4757ee1bfb64f2df3db06f0d8338981e4e896f1748f5f8433a4589679"
+      "submission_path": "data/ai_inbox/deep_lite/results/84c6fce898a3865fc094d8d0c486e89f5f70762fbe5d4a8e92256b41fb3427d1.json",
+      "taste_fingerprint": "453dbf1e9b76b31f1cdb6837959a6f0ffface0a8e45aa71f8318e30dd6376e83",
+      "taste_subject_key": "App_842180",
+      "title": "Prison Simulator",
+      "work_id": "638e1e0c8492704447b67891b400a52e5775b65509f556e206636c153492de25"
     },
     {
-      "appid": "4601470",
-      "authorization_id": "acc9d5dbc96620320a3e568e665c2e4921ee1025c86911d3705fba4b7e71be73",
-      "candidate_context_sha256": "aff1fb3d275f8a17e4f80bcc8f57fefe269e5fe8ccc428a3a3cdf155822ec4fe",
-      "dossier_content_sha256": "ac2031ac1d0193a2699277de1339a98e5055d03369fe1e13536275edd2792284",
-      "dossier_path": "data/cache/dossier_v3/App_4601470--a4094df38c1077b1acc763db477eeced77ea5950a2661a90254d0820cf60868a.json",
-      "family_id": "game:4601470",
-      "item_id": "5e236336ed824e802c51a45673364768657cec3ec3667a2160001fe03eb3b36f",
+      "appid": "844980",
+      "authorization_id": "8e18ceb8db2cc30a5861b9d80aaa595c1c637819e46e93b189a71acdb3a06eb6",
+      "candidate_context_sha256": "06afa8bb8a022bd1f478678d494e93c2d663cf3d09fe5680ebcb3f349f66d358",
+      "dossier_content_sha256": "6a5713d0b9e57638a927e516a0a950e1f93eddde36c69d3eb4543ff9f1d277e7",
+      "dossier_path": "data/cache/dossier_v3/App_844980--b5b0848872e7c393af1a1ad13764d536ded1613becbb154da9071e158cc60139.json",
+      "family_id": "game:844980",
+      "item_id": "ee6dd2cfc1f258add1b0aa7ec48c0b77a630a0f48fbe0f3f0f98b5145715e730",
       "profile_pin_sha256": "665d378ec876491b6011510c92aaf6f450ed1996d7782587b17c1594ee3baa4d",
       "profile_semantic_sha256": "e6707301a97255e94a76753d281344f880249de1c7949400fa1c23205ad16288",
       "semantic_generation_id": "8bd572aefa5ba0000ed427445514a2893acee95b7dd1bf870072debc73f660e5",
@@ -2557,27 +2578,27 @@
         "semantic_condition": {
           "ai_condition": "taste_subject_include_controls_purchase_family",
           "base_appids": [
-            "4601470"
+            "844980"
           ],
           "requires_ai_base_support": false
         },
-        "short_description": "You're a train conductor in a world that doesn't sleep anymore. People are losing their minds, and Wanderers hide among them. Your job sounds simple: get the train to the City, watch the passengers, and never forget that the train demands sacrifices.",
-        "title": "Going my way?"
+        "short_description": "Play as a fictional US president in this satirical narrative strategy! Lead Democrats or Republicans to make America great again. Again.",
+        "title": "I Am Your President"
       },
-      "submission_path": "data/ai_inbox/deep_lite/results/5e236336ed824e802c51a45673364768657cec3ec3667a2160001fe03eb3b36f.json",
-      "taste_fingerprint": "7319859da49b0ab73b8dc4289756d6606a3e5534b542ba91b0b331973c2af2da",
-      "taste_subject_key": "App_4601470",
-      "title": "Going my way?",
-      "work_id": "2b7d5ba033815ca70bc86d4abc7a98575fce2381dce15d5648a47f5403d57e82"
+      "submission_path": "data/ai_inbox/deep_lite/results/ee6dd2cfc1f258add1b0aa7ec48c0b77a630a0f48fbe0f3f0f98b5145715e730.json",
+      "taste_fingerprint": "37a092295587d2272b7a2743ba9d770a35d1b46655fa3741be2feea85ffd5251",
+      "taste_subject_key": "App_844980",
+      "title": "I Am Your President",
+      "work_id": "d327cd8a618c0581b47a8072858637191c4b7ab4b236f7dc5b9194eaf9e0344b"
     },
     {
-      "appid": "4614970",
-      "authorization_id": "0d531a7a20a178e77eff561b18ab316dffdfd5a30107d111799808f101154390",
-      "candidate_context_sha256": "e71d2de19eee8afe3df20aefe70aa5a9202fe528c57a96e95e9b7a17cff325ed",
-      "dossier_content_sha256": "d40c74d1347d4ad6ce62c0910b5254439cf8a5f0d73606561173911f0c916f4d",
-      "dossier_path": "data/cache/dossier_v3/App_4614970--a4094df38c1077b1acc763db477eeced77ea5950a2661a90254d0820cf60868a.json",
-      "family_id": "game:4614970",
-      "item_id": "7f589993062fcafd56ea10c0374b6f4688c19fb229e91a14486caf09085204c0",
+      "appid": "852220",
+      "authorization_id": "9e5d67e385e93c772a353ddbc93947fa9ce7505afb182015bc2dea0d3b009db5",
+      "candidate_context_sha256": "00a017c0888d2cadc0b409a5968996d4c507722436d626c0fdf386a9ed9f4856",
+      "dossier_content_sha256": "79c975dd4a551d3cdd39d45822018ca6e1f5b08e351589099101ae15c8bb3dc4",
+      "dossier_path": "data/cache/dossier_v3/App_852220--b5b0848872e7c393af1a1ad13764d536ded1613becbb154da9071e158cc60139.json",
+      "family_id": "game:852220",
+      "item_id": "08412d5faaa14c91d3ae13c43d657de4f84f27c358c95ed59829b3b3613f15d5",
       "profile_pin_sha256": "665d378ec876491b6011510c92aaf6f450ed1996d7782587b17c1594ee3baa4d",
       "profile_semantic_sha256": "e6707301a97255e94a76753d281344f880249de1c7949400fa1c23205ad16288",
       "semantic_generation_id": "8bd572aefa5ba0000ed427445514a2893acee95b7dd1bf870072debc73f660e5",
@@ -2590,22 +2611,88 @@
         "semantic_condition": {
           "ai_condition": "taste_subject_include_controls_purchase_family",
           "base_appids": [
-            "4614970"
+            "852220"
           ],
           "requires_ai_base_support": false
         },
-        "short_description": "A satisfying active plinko incremental where you drop and bounce fantastic creatures (tiny humans for starters) to clear pegs and earn a trillion $! Wacky balls, massive tech tree, total physics-based chaos, and a very chatty goblin shop owner.",
-        "title": "Plink Lab"
+        "short_description": "Become a journalist who researches old car accident cases. Help victims and perform first aid, obtain evidence and reconstruct the events to discover what really happened.",
+        "title": "Accident"
       },
-      "submission_path": "data/ai_inbox/deep_lite/results/7f589993062fcafd56ea10c0374b6f4688c19fb229e91a14486caf09085204c0.json",
-      "taste_fingerprint": "c1b4abecec3ac1b76ee61850fa316cb9be2c539c9c4ed64931ad3e5869fa87c7",
-      "taste_subject_key": "App_4614970",
-      "title": "Plink Lab",
-      "work_id": "7d69f26bf86fa2e07465e7a0b809c893cfd3e9ee846acccd49a2408b75c8533b"
+      "submission_path": "data/ai_inbox/deep_lite/results/08412d5faaa14c91d3ae13c43d657de4f84f27c358c95ed59829b3b3613f15d5.json",
+      "taste_fingerprint": "9cd88394f43df5637751ce161328ddbf8d78e31b7af02d68aff2ff94171bdb51",
+      "taste_subject_key": "App_852220",
+      "title": "Accident",
+      "work_id": "2da47f8c547cc98985263f8268c0191b53b53e7f69a9e06f5a6fbd6d338661e4"
+    },
+    {
+      "appid": "864680",
+      "authorization_id": "de1aa324af1ff5a96ef73b4f77440adf657abfdeab37cf6747e072135cfe912c",
+      "candidate_context_sha256": "72b30dd1fb1e77a80c54554275847bc2bac149cebfaf2a66abf3272bb2854c7f",
+      "dossier_content_sha256": "e8c11e7bb38ce75fcc6504684915c5d81c0947a708099984583f8bd66808d3ad",
+      "dossier_path": "data/cache/dossier_v3/App_864680--b5b0848872e7c393af1a1ad13764d536ded1613becbb154da9071e158cc60139.json",
+      "family_id": "game:864680",
+      "item_id": "dd27d1b34b4c0df82fc4bdfd23708a0ceed5fa0e8422b9cde1852680f0599536",
+      "profile_pin_sha256": "665d378ec876491b6011510c92aaf6f450ed1996d7782587b17c1594ee3baa4d",
+      "profile_semantic_sha256": "e6707301a97255e94a76753d281344f880249de1c7949400fa1c23205ad16288",
+      "semantic_generation_id": "8bd572aefa5ba0000ed427445514a2893acee95b7dd1bf870072debc73f660e5",
+      "semantic_input": {
+        "bundle_members": [],
+        "core_fit_count": 0,
+        "fit_tags": [],
+        "release_date": null,
+        "release_year": null,
+        "semantic_condition": {
+          "ai_condition": "taste_subject_include_controls_purchase_family",
+          "base_appids": [
+            "864680"
+          ],
+          "requires_ai_base_support": false
+        },
+        "short_description": "As an Engineer - crew member of one of the first Mars colonies - you are responsible for repairing and maintaining Mars Rovers. In this advanced simulator you will learn the internal details of various Mars Rovers and their components.",
+        "title": "Rover Mechanic Simulator"
+      },
+      "submission_path": "data/ai_inbox/deep_lite/results/dd27d1b34b4c0df82fc4bdfd23708a0ceed5fa0e8422b9cde1852680f0599536.json",
+      "taste_fingerprint": "5353f5c9c12a8b1448ca54b581bc17eb808ea97c5256db6de14187b0ba109a6c",
+      "taste_subject_key": "App_864680",
+      "title": "Rover Mechanic Simulator",
+      "work_id": "c40535f57122b1c6326c76e10a84979c713b61f97171c2ba98c250292e41b83d"
+    },
+    {
+      "appid": "992840",
+      "authorization_id": "c8479493f22c1a35ed7743fd22c9ee0a5e83855a1583f871957e64d9019d5e53",
+      "candidate_context_sha256": "2c0571135ba61d10a7399da81b443831708401179ce665ad78b9dc0be167ff17",
+      "dossier_content_sha256": "1d202b92a11d7bb7250353b33e628ff5e6c33d8684361a1d861a71f5064119d1",
+      "dossier_path": "data/cache/dossier_v3/App_992840--b5b0848872e7c393af1a1ad13764d536ded1613becbb154da9071e158cc60139.json",
+      "family_id": "game:992840",
+      "item_id": "8aac768afe3ebc1f2f97902445f8a6f4a473eeed03faea3a581dd4bd8e197283",
+      "profile_pin_sha256": "665d378ec876491b6011510c92aaf6f450ed1996d7782587b17c1594ee3baa4d",
+      "profile_semantic_sha256": "e6707301a97255e94a76753d281344f880249de1c7949400fa1c23205ad16288",
+      "semantic_generation_id": "8bd572aefa5ba0000ed427445514a2893acee95b7dd1bf870072debc73f660e5",
+      "semantic_input": {
+        "bundle_members": [],
+        "core_fit_count": 0,
+        "fit_tags": [],
+        "release_date": null,
+        "release_year": null,
+        "semantic_condition": {
+          "ai_condition": "taste_subject_include_controls_purchase_family",
+          "base_appids": [
+            "992840"
+          ],
+          "requires_ai_base_support": false
+        },
+        "short_description": "Build a local car wash into a massive detailing empire! Master advanced cleaning techniques with vibrant active foams, beat the clock for extra tips, and buy or lease new properties. Play it clean or risk everything with high-paying shady deals and secret backroom plantations.",
+        "title": "Car Wash Simulator"
+      },
+      "submission_path": "data/ai_inbox/deep_lite/results/8aac768afe3ebc1f2f97902445f8a6f4a473eeed03faea3a581dd4bd8e197283.json",
+      "taste_fingerprint": "28c1f2425b21cf070da5f905b9a4465b844f4610c73969603a9246498fba93ef",
+      "taste_subject_key": "App_992840",
+      "title": "Car Wash Simulator",
+      "work_id": "b00cafc4f12709d0abcdcca6ca1edc296b953a1572abeb26e353fab2d7e64e5b"
     }
   ],
-  "manual_manifest_id": "4110a4f525df7ee6ca037205e9cad1f5643a4e5c52ef28bcb18e799033273ce2",
-  "manual_submission_path": "data/ai_inbox/deep_lite/results/batch_4110a4f525df7ee6ca037205e9cad1f5643a4e5c52ef28bcb18e799033273ce2.json",
+  "manual_manifest_id": "ec85d91aba76a5de0c8e9e3cef78eec270a217f0070527d82d911f870a99758c",
+  "manual_submission_path": "data/ai_inbox/deep_lite/results/batch_ec85d91aba76a5de0c8e9e3cef78eec270a217f0070527d82d911f870a99758c.json",
   "mode": "production_active",
   "profile_pin": {
     "authority": "github_pre_semantic_immutable_live_profile",
@@ -3188,6 +3275,12 @@
       "title": "Destroy All Humans!"
     },
     {
+      "anchor_id": "lite:d74d98d72e2ed497732f15cd736be20e71a5dae861ee78018394aa1fc4e0c22c",
+      "fit_points": 38.43958333333334,
+      "source": "accepted_lite",
+      "title": "Turbo Overkill"
+    },
+    {
       "anchor_id": "lite:8d295c7891da6a0b9be636fb1bb38ea71265b52f976be42529792758178d0522",
       "fit_points": 38.43333333333334,
       "source": "accepted_lite",
@@ -3696,6 +3789,12 @@
       "fit_points": 36.24497549019608,
       "source": "accepted_lite",
       "title": "Super Meat Boy"
+    },
+    {
+      "anchor_id": "lite:243481db190b5314cf08c46dfbfb73a81f6cdfce0b6aa7a036ce62f329cd2294",
+      "fit_points": 36.24275428921569,
+      "source": "accepted_lite",
+      "title": "Void Step"
     },
     {
       "anchor_id": "lite:30a057126137bcb452cafe1dcaf78f730aa288c6d248d19441d328bde0843ef5",
@@ -4262,6 +4361,12 @@
       "title": "Propagation: Paradise Hotel"
     },
     {
+      "anchor_id": "lite:1b1c7fdba4adee3838a5745997f8c5dead3fa16af867c397dcf6b575a453399f",
+      "fit_points": 35.00514705882353,
+      "source": "accepted_lite",
+      "title": "Fright Train"
+    },
+    {
       "anchor_id": "lite:8ae81234080720dc43c1316e656f7edc49bac84b2d054d312329575f20e40cd9",
       "fit_points": 35.0,
       "source": "accepted_lite",
@@ -4394,6 +4499,12 @@
       "title": "Besiege"
     },
     {
+      "anchor_id": "lite:a52dac146b871a4c8493083fbf08b83352e2f472c78c85ebdee07f7fe2856415",
+      "fit_points": 34.424019607843135,
+      "source": "accepted_lite",
+      "title": "Poly Bridge 2"
+    },
+    {
       "anchor_id": "lite:cd085edc3afa1f4874120b5d730a67416aa87a7561ae2f16d7660cf6f928bfe3",
       "fit_points": 34.383333333333326,
       "source": "accepted_lite",
@@ -4428,6 +4539,12 @@
       "fit_points": 34.279411764705884,
       "source": "accepted_lite",
       "title": "Mini Settlers"
+    },
+    {
+      "anchor_id": "lite:6ddd4ed23ac1abb6bb38f04620abfefab4817456d169d1d97fbdef4cb66c551c",
+      "fit_points": 34.27426470588235,
+      "source": "accepted_lite",
+      "title": "DAICE"
     },
     {
       "anchor_id": "lite:59e22f445c8c0a52595619f994fbcbb6e4295da15147711d8984b7ffd20a9572",
@@ -5186,6 +5303,12 @@
       "title": "Rubber Bandits"
     },
     {
+      "anchor_id": "lite:19c0179cd0635eee45d6028925c84df20f6d16d76f47468d083bde4b918001d5",
+      "fit_points": 32.982930715460526,
+      "source": "accepted_lite",
+      "title": "Super Battle Golf"
+    },
+    {
       "anchor_id": "lite:542d16294d085414c14a94afa2fc26d5a68ac10f5278378b45b58b921e0630b4",
       "fit_points": 32.9765625,
       "source": "accepted_lite",
@@ -5322,6 +5445,12 @@
       "fit_points": 32.871217105263156,
       "source": "accepted_lite",
       "title": "Necrosmith 2"
+    },
+    {
+      "anchor_id": "lite:f364108ebd54530700f77209ed3ac95868295a3c97de2fbb30715aacb450bb1f",
+      "fit_points": 32.87092927631579,
+      "source": "accepted_lite",
+      "title": "The Gate Must Stand"
     },
     {
       "anchor_id": "lite:ea0069ee869ffdf8431d8c55ae592942558c001b9e798fcada2d6caa85432981",
@@ -5636,6 +5765,18 @@
       "title": "The Dark Pictures Anthology: Little Hope"
     },
     {
+      "anchor_id": "lite:f35549fef4b27de788f875f2b14f5f351d1524d6f673fef3f28c9d517127e606",
+      "fit_points": 32.378752436647176,
+      "source": "accepted_lite",
+      "title": "The Coma 3: Bloodlines"
+    },
+    {
+      "anchor_id": "lite:5e236336ed824e802c51a45673364768657cec3ec3667a2160001fe03eb3b36f",
+      "fit_points": 32.342592592592595,
+      "source": "accepted_lite",
+      "title": "Going my way?"
+    },
+    {
       "anchor_id": "lite:98fa9a98db5b3a41a287a9a87907c218ba4c8d0c269bebe90da3995fefc220f6",
       "fit_points": 32.306432748538015,
       "source": "accepted_lite",
@@ -5660,16 +5801,34 @@
       "title": "Paper Cut Mansion"
     },
     {
+      "anchor_id": "lite:5f27a6f97f0daf6dc2d2b8f25feedda762ad129d369817d23ff54a99920923fd",
+      "fit_points": 32.28460038986355,
+      "source": "accepted_lite",
+      "title": "Lost & Found: A This Bed We Made Story"
+    },
+    {
       "anchor_id": "lite:7c4a1bb5a5ba23488b23f8236e95fe76c75fd7cbb5611d6063b0d60af7fc550a",
       "fit_points": 32.279142300194934,
       "source": "accepted_lite",
       "title": "Assemble with Care"
     },
     {
+      "anchor_id": "lite:2473e6b61f4530d9dbd1b2f18a6d3bfd857976fb4fc2cce26c8de251c6fe6e25",
+      "fit_points": 32.27846003898635,
+      "source": "accepted_lite",
+      "title": "Photomaly"
+    },
+    {
       "anchor_id": "lite:b32ab92fb86d52703bb9944bfc734212100b964b8a36cfa2c79f31c76d6476d6",
       "fit_points": 32.27777777777778,
       "source": "accepted_lite",
       "title": "Lost But Found"
+    },
+    {
+      "anchor_id": "lite:4df1e0a51fab19be49cc582a38815f6499844e47d835f9d29d4d99b448287b4d",
+      "fit_points": 32.277095516569204,
+      "source": "accepted_lite",
+      "title": "Security 51"
     },
     {
       "anchor_id": "lite:0db65386dffcfa58920f58a6c5e155e5fbeb703ddc2523c1a902a69e7b487eae",
@@ -5688,6 +5847,24 @@
       "fit_points": 32.27368421052632,
       "source": "accepted_lite",
       "title": "Arctic Eggs"
+    },
+    {
+      "anchor_id": "lite:d66e348214b3ada9ff883eab27d66595ce94e464467ee192560dccd2413e4f3d",
+      "fit_points": 32.273001949317745,
+      "source": "accepted_lite",
+      "title": "Scrappy Craft"
+    },
+    {
+      "anchor_id": "lite:ce8c4c77f617b613bf8e92c51766b0e81374ff05cd74306662bfdea400ec66b7",
+      "fit_points": 32.272319688109164,
+      "source": "accepted_lite",
+      "title": "Treasure Beach"
+    },
+    {
+      "anchor_id": "lite:a4cb99a9c437b2f5dbe1669d98e72d7691060ef6a9ec7a3f192bfe785275afbc",
+      "fit_points": 32.27163742690059,
+      "source": "accepted_lite",
+      "title": "Pawnbroker Simulator"
     },
     {
       "anchor_id": "lite:93f687e3bdf9002ff9484e0e4abef036f715768668dcfc0b8a32e29a19184d66",
@@ -5972,6 +6149,12 @@
       "title": "Wrap House Simulator🌯"
     },
     {
+      "anchor_id": "lite:5d8417485cba78dd39c2b56b5a4763d8f7315db172d363649f1f52d34372f9aa",
+      "fit_points": 31.18362801535088,
+      "source": "accepted_lite",
+      "title": "Dearbnb"
+    },
+    {
       "anchor_id": "lite:b7816ce6a4dde3d467d0f54300e4c380b317ee6ea447d48622c6e4ff1a16b21e",
       "fit_points": 31.17120339912281,
       "source": "accepted_lite",
@@ -5982,6 +6165,12 @@
       "fit_points": 31.14635416666667,
       "source": "accepted_lite",
       "title": "Medieval Crafter: Blacksmith"
+    },
+    {
+      "anchor_id": "lite:34ea712a62bd79f3d451ca638abc3ccf8bff89d6e6034ebe7b127cb2b56f8fc1",
+      "fit_points": 31.14453125,
+      "source": "accepted_lite",
+      "title": "Wild West Miner Simulator"
     },
     {
       "anchor_id": "lite:16e577c10d36448b58b11d628a978cbb2151a4653cb5ff870b2ab3f08d205424",
@@ -6018,6 +6207,30 @@
       "fit_points": 31.10553042763158,
       "source": "accepted_lite",
       "title": "Takara Cards"
+    },
+    {
+      "anchor_id": "lite:7ca16169eac2e8054b5dd3fc896c2bd70810b2d32cbb811ddfc8217715e5c4c3",
+      "fit_points": 31.10545847039474,
+      "source": "accepted_lite",
+      "title": "Drillbound"
+    },
+    {
+      "anchor_id": "lite:b0ab686aeafd62ea61d66098d793d78c30d93eacdf8a4dc78a09ed6c4ed7c750",
+      "fit_points": 31.1053865131579,
+      "source": "accepted_lite",
+      "title": "Plinbo: Roguelike Plinko"
+    },
+    {
+      "anchor_id": "lite:92425fc3edc128a5d12b372d5a680aa74eae4ebc6fb40c8bfa36de0d32a20a6a",
+      "fit_points": 31.105314555921055,
+      "source": "accepted_lite",
+      "title": "Hustle Battle: Card Gamers"
+    },
+    {
+      "anchor_id": "lite:7f589993062fcafd56ea10c0374b6f4688c19fb229e91a14486caf09085204c0",
+      "fit_points": 31.105242598684214,
+      "source": "accepted_lite",
+      "title": "Plink Lab"
     },
     {
       "anchor_id": "lite:08605e638221412f62ec18f0707edc32d84a22de5880e54a46c928ae422d0f95",
@@ -6096,6 +6309,12 @@
       "fit_points": 30.861499451754387,
       "source": "accepted_lite",
       "title": "Pine Hearts"
+    },
+    {
+      "anchor_id": "lite:7382d88e18f2fa713271fd4b24d83f92349e9be4c83bc54e5fc8890b12a0b459",
+      "fit_points": 30.859436677631578,
+      "source": "accepted_lite",
+      "title": "Neat!"
     },
     {
       "anchor_id": "lite:3fed96d74da67a86db45710b23d1d006d60a5482bfbe88eeb6304dbad348204e",
@@ -6350,6 +6569,18 @@
       "title": "Hypnospace Outlaw"
     },
     {
+      "anchor_id": "lite:1bea76bbb28b53f1edadd55ff9d9791113c954648d0e771a5706550d9337c6f5",
+      "fit_points": 29.684758771929825,
+      "source": "accepted_lite",
+      "title": "Black Box - Hacker Day One"
+    },
+    {
+      "anchor_id": "lite:d94fd73fcbd7fb4d65c1a9a5f158d6f2253ae08d4b7274e3f3ae79b07b578fd9",
+      "fit_points": 29.683991228070173,
+      "source": "accepted_lite",
+      "title": "NETBREAK"
+    },
+    {
       "anchor_id": "lite:036fd2956d516a4d8861a21802f0bb2b91b4cd03b071c6243da7c2eb3650a508",
       "fit_points": 29.683223684210525,
       "source": "accepted_lite",
@@ -6468,6 +6699,12 @@
       "fit_points": 29.623355263157897,
       "source": "accepted_lite",
       "title": "Coffee Talk"
+    },
+    {
+      "anchor_id": "lite:64ed634027364fdf0db064a4faa357bfc187482b684260522d6aa7eba5fb950d",
+      "fit_points": 29.622203947368423,
+      "source": "accepted_lite",
+      "title": "Once Upon a Jester"
     },
     {
       "anchor_id": "lite:562a8bbd0c1e76fe29018993f30b1821fcb2f70be4a9cb4ed69a08a82d4efebe",
@@ -6770,10 +7007,22 @@
       "title": "House Flipper"
     },
     {
+      "anchor_id": "lite:d2599a69243be0d7ddbfc41d9f7673ffa34ab70c4a31f19e38f7b1ca4fda157a",
+      "fit_points": 28.29468887061403,
+      "source": "accepted_lite",
+      "title": "Construction Store Simulator"
+    },
+    {
       "anchor_id": "lite:fe7ad954eaada607be7dfeb5f03811fc5f86bb49068cc3734280c8da7c673ab6",
       "fit_points": 28.294640899122804,
       "source": "accepted_lite",
       "title": "Comic Book Store Simulator"
+    },
+    {
+      "anchor_id": "lite:8469863e3296fd9d136943aa25243ae062ad05a3cff6d520c9d10b22039152ca",
+      "fit_points": 28.294592927631577,
+      "source": "accepted_lite",
+      "title": "Mr Toilet"
     },
     {
       "anchor_id": "lite:a5daad511ef3c69dbe5de877f7df9f579e6a5a641843ec0302f1d60e336534d9",
@@ -6884,10 +7133,58 @@
       "title": "Lake"
     },
     {
+      "anchor_id": "lite:1c718847cdf78e11681d5c1249104de2a4ea87cc064053ce37b82101eee7a567",
+      "fit_points": 28.28514254385965,
+      "source": "accepted_lite",
+      "title": "GoGeez"
+    },
+    {
+      "anchor_id": "lite:0d4f4429a15dcb2a6add6c0f0f00acdf5fe4d0e42b1519452840524e5d222c95",
+      "fit_points": 28.284758771929827,
+      "source": "accepted_lite",
+      "title": "Pibcremental"
+    },
+    {
+      "anchor_id": "lite:b4340cc22e474843393fc219447de3d0110eb34c0823f0ed6a85d726f30bfc5e",
+      "fit_points": 28.284375,
+      "source": "accepted_lite",
+      "title": "Duckload"
+    },
+    {
+      "anchor_id": "lite:de671c0c2c7b48559f23d8ca33987d76856e41a0c5546161ff726511b084069e",
+      "fit_points": 28.283991228070175,
+      "source": "accepted_lite",
+      "title": "My Wife Threw Out My Card Collection (So I Bought a Dump to Find Them All) ⭐"
+    },
+    {
+      "anchor_id": "lite:83ffa193146bc56cd422825bf5fa112dc86b763279f09d2eee2592e453ea76f2",
+      "fit_points": 28.283607456140352,
+      "source": "accepted_lite",
+      "title": "KOTAMON: My Sis Found A Super-Rare Card In Her Cereal Box, So I Became A Garbage Man To Find The Entire Collection And Earn $1,000,000"
+    },
+    {
       "anchor_id": "lite:06cbc102ee7e963d806b751079bd4bc42ba8e7293ec8e4814b586fcfdb731e61",
       "fit_points": 28.283223684210526,
       "source": "accepted_lite",
       "title": "Treasure Hunter Simulator"
+    },
+    {
+      "anchor_id": "lite:8e8858da941c5788365eddc8695080986a14fe2353a7c334ced2d52345b78b90",
+      "fit_points": 28.28293585526316,
+      "source": "accepted_lite",
+      "title": "Legend of the Master Baiter Origins: Gills Gone Wild"
+    },
+    {
+      "anchor_id": "lite:f2e90de0de3959b9500d2f07f84bfc39d0d2d6fc0d56d7f25d0a9e83687e0609",
+      "fit_points": 28.28264802631579,
+      "source": "accepted_lite",
+      "title": "Where is My Pet?"
+    },
+    {
+      "anchor_id": "lite:df834c66ccbfa8a4e818a207f7b9fc378e2db12e4044d63e44706da546b20607",
+      "fit_points": 28.282360197368423,
+      "source": "accepted_lite",
+      "title": "House Cleaner Simulator"
     },
     {
       "anchor_id": "lite:ee3421f92501f3b574462752754227988e0e0207582616f25aa9aa5711448f82",
@@ -6978,6 +7275,18 @@
       "fit_points": 28.073684210526316,
       "source": "accepted_lite",
       "title": "Farmer's Dynasty - Final Harvest Edition"
+    },
+    {
+      "anchor_id": "lite:62a71f3755ef087dcc8b7399292cddf1f58bb3b0a39aebba12add969a4ccee06",
+      "fit_points": 28.06140350877193,
+      "source": "accepted_lite",
+      "title": "Parcel Delivery Simulator"
+    },
+    {
+      "anchor_id": "lite:9562fbb1f39c9697f6906802717667ed55fc4b0780e3ec7ed37a87bc2c63955e",
+      "fit_points": 28.049122807017543,
+      "source": "accepted_lite",
+      "title": "Toll Booth Simulator"
     },
     {
       "anchor_id": "lite:43bb67f7b2a4f598a9c7d16b4269c7cfb6112da6435ed3b9d3ab516b0edea8e9",
@@ -7136,10 +7445,22 @@
       "title": "MakeRoom"
     },
     {
+      "anchor_id": "lite:de02c1bc76283fea7a9128f7e3a61ff680f7b6f7ac1d37d462735973ad3e7a55",
+      "fit_points": 26.414670138888887,
+      "source": "accepted_lite",
+      "title": "All Hail the Orb"
+    },
+    {
       "anchor_id": "lite:3b9307bee5c9723dcd65ac2fcd52a0d39b8a95155f1be4566a26a9336a7c1fe7",
       "fit_points": 26.414062499999996,
       "source": "accepted_lite",
       "title": "Desktop Defender"
+    },
+    {
+      "anchor_id": "lite:a5158ec699a138baf0748ce23ae1a00026799959a0a132c7ad078a28cb3288d9",
+      "fit_points": 26.413454861111106,
+      "source": "accepted_lite",
+      "title": "Bones and Coins"
     },
     {
       "anchor_id": "lite:65bfa0c17d2ca25a41ca5a84334c1f3b51e23663202de76cf5c6cdb1bec20902",
@@ -7182,6 +7503,12 @@
       "fit_points": 25.58888888888889,
       "source": "accepted_lite",
       "title": "Cave Guessers"
+    },
+    {
+      "anchor_id": "lite:4fb6a2e4bf2e480e517833277dbc128d74d59c12d789b5c30ed1a5de801a8a31",
+      "fit_points": 25.491666666666667,
+      "source": "accepted_lite",
+      "title": "Gamble With Your Friends"
     },
     {
       "anchor_id": "lite:bb61069b295f48d8b4cb2e5033ce125bf4c85de3b2acc94a72481f788915839e",
@@ -7356,8 +7683,8 @@
   "reserved_batch": {
     "contract": "DEEP-LITE-RESERVED-BATCH-V1",
     "sequence": 1,
-    "source_pin": "3464691308032de10591bc30211c716c42385020",
-    "target_count": 38
+    "source_pin": "f6561522503b49cd4b0cef492aabfb4c766502e7",
+    "target_count": 40
   },
   "sale_episode_bindings": {
     "011123a7412594abfa4be6980a549305f3593771e8b09f1b26772a9b4bf3a1e9": {
@@ -10636,6 +10963,15 @@
       "episode_id": "21c6ffab45f0f4619d48cd49e814d7ad006b4e0e58c90b3f2db6c57c9cd51806",
       "protected_since_observed_at_utc": "2026-12-12T10:36:35.159015+00:00"
     },
+    "a52dac146b871a4c8493083fbf08b83352e2f472c78c85ebdee07f7fe2856415": {
+      "accepted_item_id": "a52dac146b871a4c8493083fbf08b83352e2f472c78c85ebdee07f7fe2856415",
+      "accepted_profile_semantic_sha256": "e6707301a97255e94a76753d281344f880249de1c7949400fa1c23205ad16288",
+      "appid": "1062160",
+      "contract": "DEEP-LITE-SALE-EPISODE-V1",
+      "current_observed_at_utc": "2026-12-14T20:17:48.879991+00:00",
+      "episode_id": "e76c8bbc3980fb3f5d9b2fca5854137cb044b6e884de8e36a67314815ecf6bb1",
+      "protected_since_observed_at_utc": "2026-12-14T20:17:48.879991+00:00"
+    },
     "a72193c173713e12108d879f1c5edd6a42ab77de5e8ea1b93982fed5053e5cdd": {
       "accepted_item_id": "a72193c173713e12108d879f1c5edd6a42ab77de5e8ea1b93982fed5053e5cdd",
       "accepted_profile_semantic_sha256": "84f356df7b07f8ce57585909bacf79407667cf040b4e2cdb698e565da27996da",
@@ -11680,6 +12016,15 @@
       "episode_id": "bc12a8803ad85cdaf5b1bf813d0a7b32956e8266101a6fc667a2474382a2910d",
       "protected_since_observed_at_utc": "2026-12-11T10:16:08.105172+00:00"
     },
+    "d74d98d72e2ed497732f15cd736be20e71a5dae861ee78018394aa1fc4e0c22c": {
+      "accepted_item_id": "d74d98d72e2ed497732f15cd736be20e71a5dae861ee78018394aa1fc4e0c22c",
+      "accepted_profile_semantic_sha256": "e6707301a97255e94a76753d281344f880249de1c7949400fa1c23205ad16288",
+      "appid": "1328350",
+      "contract": "DEEP-LITE-SALE-EPISODE-V1",
+      "current_observed_at_utc": "2026-12-14T20:17:48.879991+00:00",
+      "episode_id": "c6010d046d5f81ce4db87f49c9a2725d717fe4691de564a6b7ac1dac484e875b",
+      "protected_since_observed_at_utc": "2026-12-14T20:17:48.879991+00:00"
+    },
     "d75278f016b8c10ab86402996904d294fc9f5ceaf0e97641aa2c0ae1516abd59": {
       "accepted_item_id": "d75278f016b8c10ab86402996904d294fc9f5ceaf0e97641aa2c0ae1516abd59",
       "accepted_profile_semantic_sha256": "84f356df7b07f8ce57585909bacf79407667cf040b4e2cdb698e565da27996da",
@@ -12393,5 +12738,5 @@
     "taste_model_version": "taste-v3",
     "taste_semantics_sha256": "0dbcc4c167a995bf6505b4e1e361e38103c5eacb254a308b4ba6d5ae13eb2828"
   },
-  "source_work_sha256": "28c5b8fda188c674d8c9ed28bbbdf20d0ac403de4b68da197b5a9dbaf06ba09d"
+  "source_work_sha256": "ffd70a3acba37ba435fc1f999f8f5ea205c496fd08bae3920b7c0fb52f92a44b"
 }
