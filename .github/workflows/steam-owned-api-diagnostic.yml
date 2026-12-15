@@ -1,0 +1,75 @@
+name: Steam owned games API diagnostic
+on:
+  workflow_dispatch:
+permissions: {}
+jobs:
+  probe:
+    if: github.ref == 'refs/heads/main' && github.actor == github.repository_owner
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Check Steam API without exposing credentials or library
+        env:
+          STEAM_API_KEY: ${{ secrets.STEAM_API_KEY }}
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json, os, sys
+          import urllib.parse, urllib.request, urllib.error
+
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self, req, fp, code, msg, headers, newurl):
+                  return None
+
+          def stop(status):
+              print("STEAM_OWNED_PROBE=" + status)
+              sys.exit(1)
+
+          key = os.environ.get("STEAM_API_KEY", "").strip()
+          if not key:
+              stop("SECRET_MISSING")
+
+          opener = urllib.request.build_opener(NoRedirect())
+          def call(path, params, phase):
+              url = "https://api.steampowered.com/" + path + "?" + urllib.parse.urlencode({"key": key, **params})
+              try:
+                  with opener.open(url, timeout=20) as reply:
+                      raw = reply.read(4_000_001)
+                  if len(raw) > 4_000_000:
+                      stop(phase + "_OVERSIZE")
+                  value = json.loads(raw)
+                  if not isinstance(value, dict) or not isinstance(value.get("response"), dict):
+                      stop(phase + "_INVALID_RESPONSE")
+                  return value["response"]
+              except urllib.error.HTTPError as error:
+                  stop(phase + "_HTTP_" + str(error.code))
+              except (urllib.error.URLError, TimeoutError, OSError):
+                  stop(phase + "_NETWORK_ERROR")
+              except (ValueError, UnicodeError):
+                  stop(phase + "_INVALID_JSON")
+
+          identity = call("ISteamUser/ResolveVanityURL/v1/", {"vanityurl": "KentRAP"}, "IDENTITY")
+          sid = identity.get("steamid")
+          if identity.get("success") != 1 or not isinstance(sid, str) or not sid.isascii() or not sid.isdecimal() or len(sid) != 17:
+              stop("IDENTITY_UNRESOLVED")
+
+          response = call("IPlayerService/GetOwnedGames/v1/", {
+              "input_json": json.dumps({"steamid": sid, "include_appinfo": False, "include_played_free_games": False})
+          }, "LIBRARY")
+          rows, count = response.get("games"), response.get("game_count")
+          if not isinstance(rows, list) or type(count) is not int or count <= 0 or count != len(rows):
+              stop("LIBRARY_EMPTY_OR_UNAVAILABLE_OR_COUNT_MISMATCH")
+          if any(not isinstance(row, dict) or type(row.get("appid")) is not int or row["appid"] <= 0 for row in rows):
+              stop("LIBRARY_INVALID_APPID")
+          ids = {row["appid"] for row in rows}
+          if len(ids) != count:
+              stop("LIBRARY_DUPLICATE_APPID")
+          controls = {1282100: "REMNANT_II", 35700: "TRINE_1", 35720: "TRINE_2", 319910: "TRINE_3", 690640: "TRINE_4"}
+          print("GAME_COUNT=" + str(count))
+          for appid, label in controls.items():
+              print(label + "=" + ("PRESENT" if appid in ids else "NOT_RETURNED_UNKNOWN"))
+          if not set(controls).issubset(ids):
+              stop("CONTROL_COVERAGE_INCOMPLETE")
+          print("STEAM_OWNED_PROBE=CONTROLS_PRESENT")
+          print("NO_ENTITLEMENT_COMPLETENESS_CLAIM")
+          PY
