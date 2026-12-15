@@ -595,9 +595,13 @@ def _replay_original_issuance(root, *, candidate_commit, candidate_path, table, 
         if _git(root, "log", "--first-parent", "--diff-filter=A", "-1", "--format=%H",
                 source_commit, "--", str(candidate_path)).decode().strip() != candidate_commit:
             return None
-        msg = _git(root, "show", "-s", "--format=%B", candidate_commit).decode().splitlines()
-        email = _git(root, "show", "-s", "--format=%ae", candidate_commit).decode().strip()
-        when = _valid_time(_git(root, "show", "-s", "--format=%cI", candidate_commit).decode().strip())
+        # One exact immutable commit read supplies all three existing checks.
+        # Do not start separate Git processes for author, clock and trailer.
+        email, clock, body = _git(root, "show", "-s",
+            "--format=%ae%x00%cI%x00%B", candidate_commit).decode().split("\0", 2)
+        msg = body.splitlines()
+        email = email.strip()
+        when = _valid_time(clock.strip())
         if when is None:
             return None
         appid, title = table["steam_appid"], table["title"]
