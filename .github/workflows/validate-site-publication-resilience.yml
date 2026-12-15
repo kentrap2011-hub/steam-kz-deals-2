@@ -319,7 +319,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include: ${{ fromJSON(github.head_ref == 'fix/site-visual-history-scaling-regression-20261215-01' && '[{"mode":"history-opt-success-a","budget":8},{"mode":"history-opt-early-a","budget":8},{"mode":"history-opt-incident-a","budget":8},{"mode":"history-opt-incident-b","budget":8},{"mode":"history-opt-incident-profile","budget":15},{"mode":"current-a","budget":8},{"mode":"current-b","budget":8}]' || '[{"mode":"incident-baseline","budget":15},{"mode":"incident-optimized","budget":8},{"mode":"current-a","budget":8},{"mode":"current-b","budget":8}]') }}
+        include: ${{ fromJSON(github.head_ref == 'fix/site-visual-history-scaling-regression-20261215-01' && '[{"mode":"history-opt-success-a","budget":8},{"mode":"history-opt-early-a","budget":8},{"mode":"history-opt-incident-a","budget":8},{"mode":"history-opt-incident-b","budget":8},{"mode":"history-opt-incident-profile","budget":15},{"mode":"current-a","budget":8},{"mode":"current-b","budget":8},{"mode":"history-scaling","budget":8}]' || '[{"mode":"incident-baseline","budget":15},{"mode":"incident-optimized","budget":8},{"mode":"current-a","budget":8},{"mode":"current-b","budget":8}]') }}
     steps:
       - uses: actions/checkout@v4
         with:
