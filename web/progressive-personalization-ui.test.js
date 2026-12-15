@@ -1,7 +1,7 @@
 const assert=require('assert');
 const fs=require('fs');
 const ui=require('./progressive-personalization-ui.js');
-const {withV3Fixture}=require('./purchase-v3-test-fixture.cjs');
+const {withV3Fixture,readVerifiedDec15Fixture}=require('./purchase-v3-test-fixture.cjs');
 
 const deep60={id:'deep60',title:'Deep 60',analysis_state:'analyzed_fit',analysis_tier:1,ranking_stage:'deep_fit',ranking_stage_rank:1,total_score:60,priority_rank:1,sale_expiry_urgency_rank:2};
 const deep70={...deep60,id:'deep70',title:'Deep 70',total_score:70,priority_rank:1};
@@ -760,11 +760,8 @@ assert.deepStrictEqual(ui.selectCatalogItems(v3Day,Date.parse(v3Source)+18*36000
 
  // Replay exact original producer bytes, not a JSON.stringify approximation of Python floats.
 (async function verifiedCatalogueAgeContinuity(){
-  const {execFileSync}=require('node:child_process');
   const {createHash}=require('node:crypto');
-  const pin='f109fca29316b424d3e0cf03301fb31cd4b0b85d:data/production/visual/current.json';
-  assert.equal(execFileSync('git',['rev-parse',pin],{encoding:'utf8'}).trim(),'b39b240af95c0900fe59b89913207fdee55770d6');
-  const raw=execFileSync('git',['show',pin],{encoding:'utf8',maxBuffer:16*1024*1024});
+  const raw=readVerifiedDec15Fixture();
   const original=JSON.parse(raw),st=original.purchase_v3_status,v=original.purchase_v3_view;
   const hash=s=>createHash('sha256').update(s,'utf8').digest('hex');
   const parsed=await ui.parseVerifiedPurchasePayload(raw,hash);
