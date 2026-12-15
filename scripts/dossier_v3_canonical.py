@@ -100,6 +100,7 @@ class _GitReadSession:
         # receipt acceptance verdict. Every consumer still checks its own
         # committed row, receipt, current policy, clock and binding.
         self.original_issuance_proofs = OrderedDict()
+        self.ready_batch_authority = OrderedDict()
         self.ready_batch_inputs = OrderedDict()
         self.ready_batch_bytes = 0
 
@@ -557,7 +558,13 @@ def original_issuance(root, *, candidate_commit, candidate_path, table, snapshot
     if session is None:
         return _replay_original_issuance(root, candidate_commit=candidate_commit,
             candidate_path=candidate_path, table=table, snapshot=snapshot, source_commit=source_commit)
-    key = (candidate_commit, str(candidate_path), table_sha256(table), snapshot, source_commit)
+    try:
+        key = (candidate_commit, str(candidate_path), table_sha256(table), snapshot, source_commit)
+        hash(key)
+    except (ValueError, KeyError, TypeError, OSError):
+        # Keep the original fail-closed behavior for malformed inputs.
+        return _replay_original_issuance(root, candidate_commit=candidate_commit,
+            candidate_path=candidate_path, table=table, snapshot=snapshot, source_commit=source_commit)
     if key in session.original_issuance_proofs:
         session.original_issuance_proofs.move_to_end(key)
         # Do not let a caller mutate the shared proof.
