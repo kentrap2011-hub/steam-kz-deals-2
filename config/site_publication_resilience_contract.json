@@ -119,7 +119,14 @@
     "status_only_publication_may_reuse_last_canonical_visual": true,
     "status_only_publication_must_validate_exact_status_bindings": true,
     "global_integrity_failure_may_block_unsafe_visual_publish": true,
-    "global_status_integrity_failure_blocks_status_publish": true
+    "global_status_integrity_failure_blocks_status_publish": true,
+    "verified_purchase_catalogue_age_continuity": {
+      "producer_freshness_authority": "config/purchase_v3_publication.json#maximum_collection_age_hours",
+      "rule": "An available V3 view that ages past the producer freshness window may remain visible as historical only after exact verification of its original producer seal, matching source identity, bindings and valid verification chronology within that window. Age alone is not a material integrity defect.",
+      "historical_visibility": "Only offers with known future sale end; preserve published ranks, scores, identities and timestamps. Label original snapshot date, prices and ratings as historical; if no eligible offers remain show an honest historical empty state.",
+      "fail_closed": "Missing or invalid exact proof, incompatible view, mismatched source, invalid chronology, unavailable publication or invalid catalogue cannot enter the age-only historical route. No V2 fallback.",
+      "authority": "Read-only browser presentation; no new observation, publication, commercial or semantic calculation, or schedule."
+    }
   },
   "known_regression": {
     "title": "Tetris® Effect: Connected",
