@@ -358,6 +358,17 @@ class CanonicalV3Tests(unittest.TestCase):
             logs = [call for call in calls.call_args_list if call.args[1] == "log"]
             self.assertEqual(len(logs), 8)
             self.assertEqual(sum(last in call.args for call in logs), 4)
+            # Same proved chain can answer existing ancestry checks without
+            # spawning merge-base. Compare all directions, including off-spine.
+            expected_ancestry = {(older, newer): subprocess.run(
+                ["git", "-C", str(self.root), "merge-base", "--is-ancestor", older, newer],
+                capture_output=True).returncode == 0
+                for older in pins for newer in pins}
+            with patch.object(v3.subprocess, "run", wraps=v3.subprocess.run) as called:
+                actual_ancestry = {(older, newer): v3._is_ancestor(self.root, older, newer)
+                    for older in pins for newer in pins}
+                self.assertEqual(actual_ancestry, expected_ancestry)
+                self.assertEqual(called.call_count, len(pins)**2 - (len(pins)-1)**2)
 
     def test_scoped_git_reads_do_not_cache_mutable_authority_or_ttl(self):
         self.ingest_commit()
