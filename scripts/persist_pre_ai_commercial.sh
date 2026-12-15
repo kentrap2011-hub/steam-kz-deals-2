@@ -32,6 +32,14 @@ for path in data/production/pre_ai/purchase_v3_current_observations.json data/pr
   fi
 done
 
+# The refreshed effective ownership list is part of the exact commercial
+# binding. Publish its provenance and list with the sidecar, never separately.
+for path in config/steam_owned_library.json data/production/pre_ai/steam_owned_api_refresh.json; do
+  if [ -f "$path" ]; then
+    git add -- "$path"
+  fi
+done
+
 # Unexpected tracked changes must not be silently committed or stashed.
 if ! git diff --quiet; then
   git diff --name-only
