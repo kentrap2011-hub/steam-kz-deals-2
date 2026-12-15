@@ -219,6 +219,39 @@ class GitFixture(unittest.TestCase):
                 repo_root=self.root,stage="deep")
             self.assertEqual(historical["receipt"]["original_issuance"]["kind"],"ready_batch")
             self.assertEqual(accepted["receipt"]["original_issuance"]["kind"],"ready_batch")
+            # Real Git regression for the Dec15 repeated-proof hotspot. Two
+            # distinct original candidate commits share one immutable batch.
+            def args(record):
+                receipt=record["receipt"]
+                return dict(candidate_commit=receipt["candidate_origin_commit"],
+                    candidate_path=Path(receipt["candidate_path"]),
+                    table=record["doc"]["source_table"], snapshot=receipt["snapshot_id"],
+                    source_commit=receipt["source_commit"])
+            first, second=args(historical),args(accepted)
+            with patch.object(canonical,"_replay_original_issuance",wraps=canonical._replay_original_issuance) as replay, \
+                 patch.object(batch,"original_ready_issuance",wraps=batch.original_ready_issuance) as ready, \
+                 patch.object(batch,"checked_rows",wraps=batch.checked_rows) as rows:
+                with canonical._read_only_git_scope():
+                    proof=canonical.original_issuance(self.root,**first)
+                    self.assertEqual(proof,historical["receipt"]["original_issuance"])
+                    proof["pin"]="mutated caller copy"
+                    self.assertEqual(canonical.original_issuance(self.root,**first),
+                                     historical["receipt"]["original_issuance"])
+                    self.assertEqual(canonical.original_issuance(self.root,**second),
+                                     accepted["receipt"]["original_issuance"])
+                    self.assertEqual(canonical.original_issuance(self.root,**second),
+                                     accepted["receipt"]["original_issuance"])
+                    self.assertEqual((replay.call_count,ready.call_count,rows.call_count),(2,1,1))
+                    # Same candidate commits but different exact table bytes
+                    # must not inherit the cached positive proof.
+                    bad={**second,"table":{**second["table"],"positives":"changed evidence"}}
+                    self.assertIsNone(canonical.original_issuance(self.root,**bad))
+                    self.assertIsNone(canonical.original_issuance(self.root,**bad))
+                    self.assertEqual((replay.call_count,ready.call_count,rows.call_count),(4,1,1))
+                with canonical._read_only_git_scope():
+                    self.assertEqual(canonical.original_issuance(self.root,**second),
+                                     accepted["receipt"]["original_issuance"])
+                self.assertEqual((replay.call_count,ready.call_count,rows.call_count),(5,2,2))
             self.assertEqual(historical["receipt"]["superseded_by"]["receipt_path"],
                              (canonical.RECEIPTS/current.name).as_posix())
             self.assertTrue(canonical.is_superseded_history(self.root,archive))
