@@ -34,6 +34,119 @@ RUNTIME = (
     WORKFLOW,
 )
 RECEIPT = Path("/tmp/visual-freshness-receipt.json")
+
+# Dec15 incident: three immutable real input trees, same fixed clock.
+# Diagnostic baseline modes use the existing isolated baseline job allowance,
+# NOT the production budget or the optimized acceptance gate.
+HISTORY_COMMON_CLOCK = "2026-12-14T20:30:24+00:00"
+HISTORY_PINS = {
+    "success": "709f2059835ed4fa599dd1ca59ad60d9ef3f35c3",
+    "early": "776b5bedf616e825fa00423b352e3dfdf400e443",
+    "incident": "eacab81682bc4c812e5a5795ca6ca5a92abeb327",
+}
+HISTORY_CASES = {
+    f"history-{name}-{sample}": (pin, HISTORY_COMMON_CLOCK, sample == "profile")
+    for name, pin in HISTORY_PINS.items() for sample in ("a", "b", "profile")
+}
+HISTORY_CASES["history-success-original"] = (
+    HISTORY_PINS["success"], "2026-12-14T15:49:46+00:00", False)
+HISTORY_CASES["history-early-original"] = (
+    HISTORY_PINS["early"], "2026-12-14T18:50:33+00:00", False)
+
+# Separate instrumented cold sample: no verdict/authority or validation
+# changes. Its timings must never be mixed with uninstrumented samples.
+HISTORY_PROFILE = r'''
+import atexit
+import cProfile
+import json
+import os
+import pstats
+import resource
+import subprocess
+import sys
+from collections import Counter
+from pathlib import Path
+
+stage = Path(sys.argv[0]).name
+if stage in {"normalize_visual_media_urls.py", "build_final_visual_payload.py",
+             "build_site_status_verified.py", "build_site_status.py",
+             "isolate_site_publication_defects.py"}:
+    counters = Counter()
+    git_commands = Counter()
+    original_init = subprocess.Popen.__init__
+    original_output = subprocess.check_output
+    original_loads = json.loads
+    git_verbs = {"show", "log", "cat-file", "rev-parse", "merge-base",
+                 "ls-tree", "diff", "status", "hash-object", "rev-list"}
+
+    def git_command(args):
+        if not isinstance(args, (list, tuple)) or not args:
+            return None
+        if not isinstance(args[0], (str, bytes, os.PathLike)):
+            return None
+        if os.path.basename(os.fsdecode(args[0])) != "git":
+            return None
+        return next((str(x) for x in args[1:] if str(x) in git_verbs), "other")
+
+    def count_popen(self, *args, **kwargs):
+        verb = git_command(args[0] if args else kwargs.get("args"))
+        if verb:
+            git_commands[verb] += 1
+        return original_init(self, *args, **kwargs)
+
+    def count_output(*args, **kwargs):
+        value = original_output(*args, **kwargs)
+        if git_command(args[0] if args else kwargs.get("args")):
+            counters["git_check_output_bytes" if isinstance(value, bytes)
+                     else "git_check_output_chars"] += len(value)
+        return value
+
+    def count_loads(value, *args, **kwargs):
+        counters["json_loads"] += 1
+        if isinstance(value, (bytes, bytearray)):
+            counters["json_input_bytes"] += len(value)
+        elif isinstance(value, str):
+            counters["json_input_chars"] += len(value)
+        return original_loads(value, *args, **kwargs)
+
+    subprocess.Popen.__init__ = count_popen
+    subprocess.check_output = count_output
+    json.loads = count_loads
+    profile = cProfile.Profile()
+    profile.enable()
+
+    def save_history_profile():
+        profile.disable()
+        subprocess.Popen.__init__ = original_init
+        subprocess.check_output = original_output
+        json.loads = original_loads
+        stats = pstats.Stats(profile)
+        rows = [
+            {"file": Path(filename).name, "line": line, "function": name,
+             "primitive_calls": cc, "calls": nc, "self_seconds": tt,
+             "cumulative_seconds": ct}
+            for (filename, line, name), (cc, nc, tt, ct, callers) in stats.stats.items()
+            if "/scripts/" in filename or filename.startswith("scripts/")
+        ]
+        rows.sort(key=lambda row: row["cumulative_seconds"], reverse=True)
+        result = {
+            "stage": stage, "pid": os.getpid(),
+            "git_processes_by_command": dict(git_commands),
+            "counts": dict(counters),
+            "maxrss_self_kib": resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,
+            "maxrss_children_kib": resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss,
+            "profile_total_calls": stats.total_calls,
+            "project_functions": rows,
+        }
+        directory = Path(os.environ["VISUAL_HISTORY_PROFILE_DIR"])
+        path = directory / f"profile-{stage}-{os.getpid()}.json"
+        path.write_text(json.dumps(result, sort_keys=True), encoding="utf-8")
+        print("VISUAL_HISTORY_PROFILE", json.dumps({
+            **result, "project_functions": rows[:20]
+        }, sort_keys=True), flush=True)
+
+    atexit.register(save_history_profile)
+'''
 FROZEN_CLOCK = r'''
 import datetime as dt
 import urllib.request
@@ -154,9 +267,12 @@ def run(mode, out):
     started = time.monotonic()
     checkout = Path.cwd().resolve()
     checkout_sha = git(checkout, "rev-parse", "HEAD")
-    frozen = mode.startswith("incident-")
-    baseline = mode == "incident-baseline"
-    source = INCIDENT if frozen else checkout_sha
+    history_case = HISTORY_CASES.get(mode)
+    frozen = mode.startswith("incident-") or history_case is not None
+    baseline = mode == "incident-baseline" or history_case is not None
+    source = history_case[0] if history_case else INCIDENT if frozen else checkout_sha
+    clock = history_case[1] if history_case else CLOCK
+    instrumented = bool(history_case and history_case[2])
     env = local_environment()
     out.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="visual-rehearsal-") as directory:
@@ -171,10 +287,14 @@ def run(mode, out):
         git(work, "config", "user.name", "isolated-rehearsal", env=env)
         git(work, "config", "user.email", "rehearsal@example.invalid", env=env)
         if frozen:
-            env.update(GIT_AUTHOR_DATE=CLOCK, GIT_COMMITTER_DATE=CLOCK)
+            env.update(GIT_AUTHOR_DATE=clock, GIT_COMMITTER_DATE=clock)
             clock_dir = root / "clock"
             clock_dir.mkdir()
-            (clock_dir / "sitecustomize.py").write_text(FROZEN_CLOCK, encoding="utf-8")
+            customization = FROZEN_CLOCK.replace(CLOCK, clock)
+            if instrumented:
+                customization += "\n" + HISTORY_PROFILE
+                env["VISUAL_HISTORY_PROFILE_DIR"] = str(out)
+            (clock_dir / "sitecustomize.py").write_text(customization, encoding="utf-8")
             env["PYTHONPATH"] = str(clock_dir)
         if frozen and not baseline:
             # Only the actual changed producer files, not newer main data or
@@ -186,6 +306,24 @@ def run(mode, out):
         prepared = git(work, "rev-parse", "HEAD", env=env)
         assert git(work, "rev-parse", "HEAD:data", env=env) == git(work, "rev-parse", source+":data", env=env)
         input_trees = {p: git(work, "rev-parse", "HEAD:"+p, env=env) for p in ("data", "config")}
+        if history_case:
+            refs = {"success": HISTORY_PINS["success"], "early": HISTORY_PINS["early"],
+                    "incident": HISTORY_PINS["incident"],
+                    "pre982": "3b848e22e4c0fb78fefb96cc173ee4bfc552785a^1",
+                    "post982": "3b848e22e4c0fb78fefb96cc173ee4bfc552785a",
+                    "current": "2e5d35ccfec25a0a4c4be8551794409d12cbf420"}
+            trees = {name: {p: git(work, "rev-parse", ref+":"+p, env=env)
+                            for p in ("scripts", "config", "data")}
+                     for name, ref in refs.items()}
+            index = read_json(work/"data/production/shortlist/index.json")
+            print("VISUAL_HISTORY_FIXED_INPUT", json.dumps({
+                "mode": mode, "checkout": checkout_sha, "source": source,
+                "clock": clock, "instrumented": instrumented, "trees": trees,
+                "source_index_blob": git(work, "rev-parse", "HEAD:data/production/shortlist/index.json", env=env),
+                "source_index_rows": index.get("item_count"),
+                "native_observations": len(index.get("native_review_observations") or {}),
+                "commit_depth": int(git(work, "rev-list", "--first-parent", "--count", source, env=env)),
+            }, sort_keys=True), flush=True)
         # Never reuse stale temp outputs, even within a developer's local run.
         for p in (RECEIPT, Path("/tmp/visual-freshness-intent.json"),
                   Path("/tmp/full-visual-material-state.json"), Path("/tmp/history-ready")):
@@ -277,7 +415,7 @@ def run(mode, out):
         write_json(out/"comparison.json", comparison)
         write_json(out/"receipt.json", receipt)
         result = {"mode": mode, "checkout": checkout_sha, "input": source, "prepared": prepared,
-                  "input_trees": input_trees, "clock": CLOCK if frozen else None,
+                  "input_trees": input_trees, "clock": clock if frozen else None,
                   "mutable_http": "disabled" if frozen else "ordinary_read_only",
                   "shell_seconds": round(elapsed, 3),
                   "script_seconds": round(time.monotonic()-started, 3),
@@ -285,6 +423,13 @@ def run(mode, out):
                   "persisted_commit": local_tip, "fresh_build": fresh,
                   "receipt_outcome": receipt["outcome"], "receipt_reason": receipt.get("reason"),
                   "exact_material_verified": True}
+        if history_case:
+            import resource
+            result["instrumented"] = instrumented
+            result["maxrss_children_kib"] = resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss
+            if instrumented:
+                result["profile_files"] = sorted(p.name for p in out.glob("profile-*.json"))
+                assert result["profile_files"], "No targeted Python process profile captured"
         write_json(out/"result.json", result)
         print("FULL_VISUAL_REHEARSAL_RESULT", json.dumps(result, sort_keys=True), flush=True)
         if not baseline:
@@ -466,7 +611,7 @@ def run_refresh_policy_frozen():
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("--mode", choices=("incident-baseline", "incident-optimized", "current-a", "current-b"))
+    parser.add_argument("--mode", choices=("incident-baseline", "incident-optimized", "current-a", "current-b", *HISTORY_CASES))
     parser.add_argument("--out", type=Path)
     parser.add_argument("--compare", type=Path)
     parser.add_argument("--refresh-policy-frozen", action="store_true")
