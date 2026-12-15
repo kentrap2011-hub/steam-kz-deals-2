@@ -6,7 +6,7 @@ jobs:
   probe:
     if: github.ref == 'refs/heads/main' && github.actor == github.repository_owner
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    timeout-minutes: 5
     steps:
       - name: Check Steam API without exposing credentials or library
         env:
@@ -14,7 +14,7 @@ jobs:
         shell: bash
         run: |
           python3 - <<'PY'
-          import json, os, sys
+          import collections, hashlib, json, os, sys
           import urllib.parse, urllib.request, urllib.error
 
           class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -30,8 +30,9 @@ jobs:
               stop("SECRET_MISSING")
 
           opener = urllib.request.build_opener(NoRedirect())
-          def call(path, params, phase):
-              url = "https://api.steampowered.com/" + path + "?" + urllib.parse.urlencode({"key": key, **params})
+          def call(path, params, phase, authenticated=True):
+              query = {"key": key, **params} if authenticated else params
+              url = "https://api.steampowered.com/" + path + "?" + urllib.parse.urlencode(query)
               try:
                   with opener.open(url, timeout=20) as reply:
                       raw = reply.read(4_000_001)
@@ -72,4 +73,105 @@ jobs:
               stop("CONTROL_COVERAGE_INCOMPLETE")
           print("STEAM_OWNED_PROBE=CONTROLS_PRESENT")
           print("NO_ENTITLEMENT_COMPLETENESS_CLAIM")
+
+          # Compare the same account with the explicit free-play flag.
+          free = call("IPlayerService/GetOwnedGames/v1/", {
+              "input_json": json.dumps({"steamid": sid, "include_appinfo": False, "include_played_free_games": True})
+          }, "WITH_FREE")
+          free_rows, free_count = free.get("games"), free.get("game_count")
+          if (not isinstance(free_rows, list) or type(free_count) is not int
+                  or free_count <= 0 or len(free_rows) != free_count
+                  or any(not isinstance(row, dict) or type(row.get("appid")) is not int
+                         or row["appid"] <= 0 for row in free_rows)):
+              stop("WITH_FREE_INVALID_RESPONSE")
+          free_ids = {row["appid"] for row in free_rows}
+          if len(free_ids) != free_count:
+              stop("WITH_FREE_DUPLICATE_APPID")
+          if not ids.issubset(free_ids):
+              stop("WITH_FREE_NOT_SUPERSET")
+
+          # Read ONLY the existing owner-approved public snapshot at an immutable
+          # same-repository revision. No credentials sent to this host.
+          snapshot_url = ("https://raw.githubusercontent.com/kentrap2011-hub/steam-kz-deals-2/"
+                          "d388f2e8fb969644c24a64b2ea039ffd4c1791ce/config/steam_owned_library.json")
+          try:
+              with opener.open(snapshot_url, timeout=20) as reply:
+                  raw_snapshot = reply.read(100_001)
+              if len(raw_snapshot) > 100_000:
+                  stop("SNAPSHOT_OVERSIZE")
+              blob = hashlib.sha1(b"blob " + str(len(raw_snapshot)).encode("ascii") + b"\0" + raw_snapshot).hexdigest()
+              if blob != "c50d6d2dd30adf7bc12062542ccc7b4cf31e0909":
+                  stop("SNAPSHOT_HASH_MISMATCH")
+              snapshot = json.loads(raw_snapshot)
+          except (urllib.error.URLError, TimeoutError, OSError, ValueError, UnicodeError):
+              stop("SNAPSHOT_UNAVAILABLE")
+          if not isinstance(snapshot, dict) or snapshot.get("observed_date") != "2026-12-05":
+              stop("SNAPSHOT_INVALID_DATE")
+          old_rows = snapshot.get("rgOwnedApps")
+          old_packages = snapshot.get("rgOwnedPackages")
+          if (not isinstance(old_rows, list) or len(old_rows) != 168
+                  or any(type(a) is not int or a <= 0 for a in old_rows)
+                  or len(set(old_rows)) != len(old_rows)
+                  or not isinstance(old_packages, list) or len(old_packages) != 53
+                  or any(type(a) is not int or a <= 0 for a in old_packages)
+                  or len(set(old_packages)) != len(old_packages)):
+              stop("SNAPSHOT_INVALID_IDS")
+          old = set(old_rows)
+          missing = old - ids
+          print("OLD_APP_COUNT=" + str(len(old)))
+          print("OLD_PACKAGE_COUNT=" + str(len(old_packages)))
+          print("WITH_FREE_COUNT=" + str(free_count))
+          print("FREE_FLAG_ADDED_COUNT=" + str(len(free_ids - ids)))
+          print("OLD_INTERSECTION_COUNT=" + str(len(old & ids)))
+          print("NEW_API_ONLY_COUNT=" + str(len(ids - old)))
+          print("OLD_MISSING_STANDARD_COUNT=" + str(len(missing)))
+          print("OLD_MISSING_RECOVERED_WITH_FREE_COUNT=" + str(len(missing & free_ids)))
+          print("OLD_MISSING_BOTH_COUNT=" + str(len(old - free_ids)))
+
+          # Use existing project StoreBrowse route and public type mapping.
+          # Only IDs from the previously public snapshot are requested here.
+          # At most two calls, no API key. Missing/ambiguous type stays unknown.
+          type_names = {0: "game", 1: "demo", 2: "mod", 3: "movie", 4: "dlc",
+                        5: "guide", 6: "software", 7: "video", 8: "series",
+                        9: "episode", 10: "hardware", 11: "music", 12: "beta",
+                        13: "tool", 14: "advertising"}
+          ordered = sorted(missing)
+          types = {}
+          titles = {}
+          ambiguous = set()
+          for offset in range(0, len(ordered), 100):
+              batch = ordered[offset:offset+100]
+              request = {"ids": [{"appid": aid} for aid in batch],
+                         "context": {"language": "english", "country_code": "KZ", "steam_realm": 1},
+                         "data_request": {"include_basic_info": True}}
+              public = call("IStoreBrowseService/GetItems/v1/", {
+                  "input_json": json.dumps(request, separators=(",", ":"))
+              }, "PUBLIC_METADATA", authenticated=False)
+              items = public.get("store_items")
+              if not isinstance(items, list):
+                  stop("PUBLIC_METADATA_INVALID_RESPONSE")
+              for row in items:
+                  if not isinstance(row, dict):
+                      continue
+                  aid = row.get("id")
+                  if type(aid) is not int or aid not in batch or row.get("item_type") != 0:
+                      continue
+                  if aid in types:
+                      ambiguous.add(aid)
+                      continue
+                  raw_type = row.get("type")
+                  types[aid] = type_names.get(raw_type, "unknown") if type(raw_type) is int else "unknown"
+                  titles[aid] = row.get("name")
+          for aid in ambiguous:
+              types[aid] = "unknown"
+          for label, group in (("RECOVERED_BY_FREE_FLAG", missing & free_ids),
+                               ("ABSENT_BOTH", old - free_ids)):
+              counts = collections.Counter(types.get(a, "unknown") for a in group)
+              print(label + "_TYPE_COUNTS=" + json.dumps(dict(sorted(counts.items()))))
+              # IDs already public in the original snapshot; no new library
+              # membership list or Steam account identifier is printed.
+              print(label + "_CONFIRMED_GAME_APPIDS=" +
+                    json.dumps(sorted(a for a in group if types.get(a) == "game")))
+          print("STEAM_COVERAGE_DIAGNOSTIC=COMPLETE")
+          print("NO_SNAPSHOT_REPLACEMENT_OR_PRODUCTION_WRITE")
           PY
