@@ -95,6 +95,12 @@ class _GitReadSession:
         # Private read-only decoded manifest inputs, not acceptance results.
         self.decoded_manifests = OrderedDict()
         self.history = OrderedDict()
+        # One bounded full first-parent spine and immutable path histories.
+        # A query from an ancestor on that spine is precisely a suffix of
+        # the same first-parent path query from HEAD (not a second authority).
+        self.first_parent_positions = None
+        self.first_parent_paths = OrderedDict()
+        self.first_parent_path_entries = 0
         self.ancestors = set()
         # Exact immutable original issuance, not current eligibility or a
         # receipt acceptance verdict. Every consumer still checks its own
@@ -255,6 +261,67 @@ def _immutable_manifest_history(root, commit, *args):
     else:
         session.history.move_to_end(args)
     return session.history[args]
+
+
+def _first_parent_path_history(root, rev, path, *, snapshot=None):
+    """Reuse exact Git first-parent path history across different start pins.
+
+    A single-parent traversal's suffix at a proved spine member is identical
+    to starting at that member. Keep Git's own path/pickaxe selection, ordering
+    and merge semantics; never infer path changes from snapshot labels or
+    timestamps. Outside a bounded complete spine, run the original query.
+    """
+    args = ("log", "--first-parent", "--format=%H")
+    if snapshot is not None:
+        args += ("-S", snapshot)
+
+    def direct():
+        return _immutable_manifest_history(
+            root, rev, *args, rev, "--", str(path)).decode().splitlines()
+
+    session = (_read_session(root)
+               if re.fullmatch(r"[a-f0-9]{40}", str(rev)) else None)
+    if session is None:
+        return direct()
+    if session.first_parent_positions is None:
+        # Shallow boundaries and off-spine commits retain the original
+        # reader. Bound the spine to 65536 commits, with an overflow sentinel.
+        session.first_parent_positions = {}
+        try:
+            if _git(root, "rev-parse", "--is-shallow-repository").decode().strip() == "false":
+                chain = _git(root, "rev-list", "--first-parent", "--max-count=65537",
+                             session.head).decode().splitlines()
+                if (0 < len(chain) <= 65536 and chain[0] == session.head
+                        and len(chain) == len(set(chain))
+                        and all(re.fullmatch(r"[a-f0-9]{40}", sha) for sha in chain)):
+                    session.first_parent_positions = {sha: i for i, sha in enumerate(chain)}
+        except (ValueError, OSError):
+            pass
+    positions = session.first_parent_positions
+    if rev not in positions:
+        return direct()
+    key = (str(path), snapshot)
+    cache = session.first_parent_paths
+    if key in cache:
+        cache.move_to_end(key)
+        history = cache[key]
+    else:
+        try:
+            history = tuple(_git(root, *args, session.head, "--", str(path)).decode().splitlines())
+            # Never slice an unexpected result (e.g. unavailable object or
+            # off-spine history); defer to the original exact start pin.
+            if (any(sha not in positions for sha in history)
+                    or any(positions[a] >= positions[b] for a, b in zip(history, history[1:]))):
+                return direct()
+        except (ValueError, OSError):
+            return direct()
+        cache[key] = history
+        session.first_parent_path_entries += len(history)
+        while len(cache) > 256 or session.first_parent_path_entries > 65536:
+            _, discarded = cache.popitem(last=False)
+            session.first_parent_path_entries -= len(discarded)
+    start = positions[rev]
+    return [sha for sha in history if positions[sha] >= start]
 
 
 def _is_ancestor(root, older, newer):
@@ -483,9 +550,7 @@ def historical_assignment(root, *, current_commit, prior_commit, snapshot, appid
         root, source_commit=current_commit, _reuse_immutable=_reuse_immutable)
     if not _is_ancestor(root, prior_commit, current_commit):
         raise ValueError("V3 historical authority is not in source history")
-    commits = _immutable_manifest_history(
-        root, prior_commit, "log", "--first-parent", "--format=%H", "-S", snapshot,
-        prior_commit, "--", str(MANIFEST)).decode().splitlines()
+    commits = _first_parent_path_history(root, prior_commit, MANIFEST, snapshot=snapshot)
     for commit in commits:
         try:
             original, original_sha = _current_manifest(
