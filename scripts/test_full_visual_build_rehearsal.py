@@ -74,6 +74,18 @@ HISTORY_RUNTIME = (
     "scripts/dossier_v3_canonical.py",
     "scripts/dossier_v3_batch_transport.py",
 )
+# #982 was a genuine policy change as well as a performance change. Compare
+# both sides at the SAME immutable data tree and historical clock; the
+# before/after policy delta is diagnostic, not an optimization-parity waiver.
+POLICY_MERGE = "3b848e22e4c0fb78fefb96cc173ee4bfc552785a"
+POLICY_CLOCK = "2026-12-14T15:49:46+00:00"
+POLICY_CASES = {}
+for version, pin in (("pre982", POLICY_MERGE + "^1"),
+                     ("post982", POLICY_MERGE), ("current", POLICY_MERGE)):
+    for sample in ("a", "b", "profile"):
+        mode = f"history-policy-{version}-{sample}"
+        POLICY_CASES[mode] = version
+        HISTORY_CASES[mode] = (pin, POLICY_CLOCK, sample == "profile")
 
 # Separate instrumented cold sample: no verdict/authority or validation
 # changes. Its timings must never be mixed with uninstrumented samples.
@@ -292,8 +304,11 @@ def run(mode, out):
     history_case = HISTORY_CASES.get(mode)
     frozen = mode.startswith("incident-") or history_case is not None
     history_optimized = mode in HISTORY_OPTIMIZED
-    baseline = mode == "incident-baseline" or (history_case is not None and not history_optimized)
+    policy_case = POLICY_CASES.get(mode)
+    policy_optimized = policy_case == "current"
+    baseline = mode == "incident-baseline" or (history_case is not None and not (history_optimized or policy_optimized))
     source = history_case[0] if history_case else INCIDENT if frozen else checkout_sha
+    source = git(checkout, "rev-parse", source)
     clock = history_case[1] if history_case else CLOCK
     instrumented = bool(history_case and history_case[2])
     env = local_environment()
@@ -322,7 +337,8 @@ def run(mode, out):
         if frozen and not baseline:
             # Only the actual changed producer files, not newer main data or
             # historical semantic receipts, are overlaid on the incident.
-            runtime = HISTORY_RUNTIME if history_optimized else RUNTIME
+            runtime = (("scripts", "config", "web", WORKFLOW) if policy_optimized
+                       else HISTORY_RUNTIME if history_optimized else RUNTIME)
             git(work, "restore", "--source=" + checkout_sha, "--", *runtime, env=env)
             git(work, "add", "--", *runtime, env=env)
             git(work, "commit", "-m", "Isolated incident source optimization overlay", env=env)
@@ -330,6 +346,15 @@ def run(mode, out):
         prepared = git(work, "rev-parse", "HEAD", env=env)
         assert git(work, "rev-parse", "HEAD:data", env=env) == git(work, "rev-parse", source+":data", env=env)
         input_trees = {p: git(work, "rev-parse", "HEAD:"+p, env=env) for p in ("data", "config")}
+        if policy_case:
+            pre = git(work, "rev-parse", POLICY_MERGE+"^1:data", env=env)
+            post = git(work, "rev-parse", POLICY_MERGE+":data", env=env)
+            assert pre == post == input_trees["data"], "policy comparison data drift"
+            print("VISUAL_POLICY_COMMON_INPUT", json.dumps({
+                "version": policy_case, "source": source, "clock": clock,
+                "data_tree": pre, "runtime": {p: git(work, "rev-parse", "HEAD:"+p, env=env)
+                                            for p in ("scripts", "config", "web", WORKFLOW)}
+            }, sort_keys=True), flush=True)
         if history_case:
             refs = {"success": HISTORY_PINS["success"], "early": HISTORY_PINS["early"],
                     "incident": HISTORY_PINS["incident"],
@@ -447,6 +472,10 @@ def run(mode, out):
                   "persisted_commit": local_tip, "fresh_build": fresh,
                   "receipt_outcome": receipt["outcome"], "receipt_reason": receipt.get("reason"),
                   "exact_material_verified": True}
+        if policy_case:
+            result["policy_version"] = policy_case
+            result["runtime_trees"] = {p: git(work, "rev-parse", prepared+":"+p, env=env)
+                                       for p in ("scripts", "config", "web", WORKFLOW)}
         if history_case:
             import resource
             result["instrumented"] = instrumented
@@ -638,21 +667,218 @@ def run_refresh_policy_frozen():
             command(checkout, "git", "worktree", "remove", "--force", str(work), env=env)
 
 
+
+def run_history_regressions(mode):
+    """Reuse the original pinned negative/positive tests, with full Git history."""
+    root = Path.cwd().resolve()
+    env = local_environment()
+    if mode == "history-976":
+        command(root, "python", "scripts/test_deep_lite_last_accepted.py", "-v",
+                "SaleEpisode.test_frozen_bundle_refresh_policy_original_receipts",
+                "SaleEpisode.test_frozen_refresh_policy_census", env=env)
+    elif mode == "history-982":
+        env["DOSSIER_HISTORY_ACCEPTANCE"] = "1"
+        command(root, "python", "scripts/test_dossier_v3_manual_work.py", "-v",
+                "FrozenReviewCategoryRecon.test_frozen_original_legacy_acceptance_and_age_only_projection",
+                "FrozenReviewCategoryRecon.test_latest_prechange_scope_reconciliation", env=env)
+    else:
+        raise AssertionError(mode)
+
+
+def run_history_native_ablation(out):
+    """Counterfactual category-only comparison, never a new commercial source.
+
+    Real frozen Dec15 input with all 332 original observations versus the same
+    data with only that field absent, in a disposable local committed tree.
+    No full producer or material/receipt guard is bypassed: this intentionally
+    measures the manual Dossier projection component, not a publishable source.
+    """
+    checkout = Path.cwd().resolve()
+    tested = git(checkout, "rev-parse", "HEAD")
+    pin = HISTORY_PINS["incident"]
+    index_path = "data/production/shortlist/index.json"
+    out.mkdir(parents=True, exist_ok=True)
+    env = local_environment()
+    clock = HISTORY_COMMON_CLOCK
+    results = {}
+    worker = '''
+import hashlib
+import json
+from datetime import datetime, timezone
+from pathlib import Path
+import resource
+import subprocess
+import sys
+import time
+from unittest.mock import patch
+from collections import Counter
+import dossier_review_category as category
+from build_dossier_v3_manual_work import ROOT, build_projection
+
+def digest(value):
+    return hashlib.sha256(json.dumps(value, sort_keys=True, ensure_ascii=False,
+                                     separators=(",", ":")).encode()).hexdigest()
+
+git_count, json_count = Counter(), Counter()
+original_popen, original_loads = subprocess.Popen.__init__, json.loads
+original_init = category.CategoryHistory.__init__
+native_info = {}
+def count_popen(self, *args, **kwargs):
+    cmd = args[0] if args else kwargs.get("args")
+    if isinstance(cmd, (list, tuple)) and cmd and str(cmd[0]) == "git":
+        git_count["processes"] += 1
+    return original_popen(self, *args, **kwargs)
+def count_loads(value, *args, **kwargs):
+    json_count["calls"] += 1
+    if isinstance(value, bytes):
+        json_count["bytes"] += len(value)
+    elif isinstance(value, str):
+        json_count["characters"] += len(value)
+    return original_loads(value, *args, **kwargs)
+def count_history(self, *args, **kwargs):
+    stamp = time.perf_counter()
+    original_init(self, *args, **kwargs)
+    native_info.update(seconds=time.perf_counter()-stamp, current=len(self.current),
+                       historical_appids=len(self.history),
+                       observations=sum(len(v) for v in self.history.values()),
+                       conflicts=len(self.conflicts))
+with patch.object(subprocess.Popen, "__init__", count_popen), \\
+     patch.object(json, "loads", count_loads), \\
+     patch.object(category.CategoryHistory, "__init__", count_history):
+    start = time.perf_counter()
+    projection = build_projection(ROOT, now=datetime.now(timezone.utc))
+    elapsed = time.perf_counter()-start
+evidence = projection.get("review_category_evidence") or {}
+result = {"seconds": elapsed, "git_processes": dict(git_count),
+          "json_input": dict(json_count), "rss_kib": resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,
+          "source_manifest_blob_sha": projection["source_manifest_blob_sha"],
+          "source_required_count": projection["source_required_count"],
+          "counts": projection["counts"], "work_count": projection["work_count"],
+          "known": len(evidence), "baseline_kinds": dict(Counter(
+              e["baseline"]["kind"] for e in evidence.values())),
+          "changed_appids": sorted(a for a, e in evidence.items() if e["changed"]),
+          "pending": projection.get("review_category_pending_appids", []),
+          "history": native_info, "ordered_digest": digest(projection["ordered_items"]),
+          "pending_appids": sorted(x["appid"] for x in projection["ordered_items"])}
+Path(sys.argv[1]).write_text(json.dumps(result, sort_keys=True), encoding="utf-8")
+print("VISUAL_NATIVE_ABLATION_RESULT", json.dumps(result, sort_keys=True), flush=True)
+'''
+    with tempfile.TemporaryDirectory(prefix="native-history-ablation-") as td:
+        root = Path(td)
+        clock_dir = root / "clock"
+        clock_dir.mkdir()
+        (clock_dir / "sitecustomize.py").write_text(
+            FROZEN_CLOCK.replace(CLOCK, clock), encoding="utf-8")
+        script = root / "history-native-ablation.py"
+        script.write_text(worker, encoding="utf-8")
+        for native in (True, False):
+            label = "native" if native else "zero-field"
+            work = root / label
+            command(checkout, "git", "worktree", "add", "--detach", str(work), pin, env=env)
+            try:
+                git(work, "restore", "--source=" + tested, "--", *HISTORY_RUNTIME, env=env)
+                assert git(work, "rev-parse", "HEAD:data", env=env) == git(
+                    checkout, "rev-parse", pin+":data", env=env)
+                original = read_json(work / index_path)
+                assert len(original["native_review_observations"]) == 332
+                if not native:
+                    without = dict(original)
+                    del without["native_review_observations"]
+                    write_json(work / index_path, without)
+                    git(work, "add", "--", index_path, env=env)
+                    git(work, "-c", "user.name=Isolated category fixture", "-c",
+                        "user.email=fixture@example.invalid", "commit", "-m",
+                        "fixture: counterfactual absent native review observations",
+                        env=dict(env, GIT_AUTHOR_DATE=clock, GIT_COMMITTER_DATE=clock))
+                    assert git(work, "diff", "--name-only", pin, "HEAD", "--", "data", env=env) == index_path
+                    assert read_json(work / index_path) == without
+                output = out / (label + ".json")
+                command(work, "python", str(script), str(output),
+                        env=dict(env, PYTHONPATH=str(clock_dir)+os.pathsep+str(work/"scripts")))
+                results[label] = read_json(output)
+            finally:
+                command(checkout, "git", "worktree", "remove", "--force", str(work), env=env)
+    a, b = results["native"], results["zero-field"]
+    assert a["source_manifest_blob_sha"] == b["source_manifest_blob_sha"]
+    assert a["source_required_count"] == b["source_required_count"]
+    assert b["known"] == 0 and b["changed_appids"] == [] and b["history"] == {}
+    result = {"source": pin, "clock": clock, "tested": tested, "original_native_rows": 332,
+              "counterfactual_only": True, "native": a, "zero_field": b,
+              "new_pending": sorted(set(a["pending_appids"])-set(b["pending_appids"])),
+              "removed_pending": sorted(set(b["pending_appids"])-set(a["pending_appids"]))}
+    write_json(out/"ablation.json", result)
+    print("VISUAL_NATIVE_ABLATION_COMPLETE", json.dumps({
+        k:v for k,v in result.items() if k not in {"native", "zero_field"}}, sort_keys=True), flush=True)
+
+
+def compare_policy_history(root):
+    """Aggregate the same-input comparison; same-version frozen runs must agree."""
+    results = {}
+    for version in ("pre982", "post982", "current"):
+        samples = []
+        for sample in ("a", "b", "profile"):
+            mode = f"history-policy-{version}-{sample}"
+            directory = root / ("visual-rehearsal-" + mode)
+            row = read_json(directory/"result.json")
+            assert row["policy_version"] == version and row["clock"] == POLICY_CLOCK
+            assert row["exact_material_verified"]
+            comparison = read_json(directory/"comparison.json")
+            assert digest(comparison) == row["comparison_sha256"]
+            samples.append(row)
+        assert len({r["comparison_sha256"] for r in samples}) == 1, (version, "nondeterministic same-version replay")
+        assert len({digest(r["runtime_trees"]) for r in samples}) == 1
+        results[version] = samples
+    assert len({row["input_trees"]["data"] for samples in results.values() for row in samples}) == 1
+    comparisons = {v: read_json(root/("visual-rehearsal-history-policy-"+v+"-a")/"comparison.json")
+                   for v in results}
+    def delta(a, b):
+        fields = [k for k in sorted(a.keys() | b.keys()) if a.get(k) != b.get(k)]
+        return {"changed_sections": fields,
+                "card_count": [len(a["cards"]), len(b["cards"])],
+                "offer_count": [len(a["offers"]), len(b["offers"])],
+                "status_changed_fields": sorted(k for k in
+                    a["site_processing"].keys() | b["site_processing"].keys()
+                    if a["site_processing"].get(k) != b["site_processing"].get(k))}
+    report = {"clock": POLICY_CLOCK, "data_tree": results["pre982"][0]["input_trees"]["data"],
+              "samples": {v: [{"mode": r["mode"], "seconds": r["shell_seconds"],
+                               "rss_kib": r.get("maxrss_children_kib"),
+                               "sha256": r["comparison_sha256"], "steps": r["steps"]}
+                              for r in samples] for v,samples in results.items()},
+              "pre_to_post_policy_delta": delta(comparisons["pre982"], comparisons["post982"]),
+              "post_to_current_delta": delta(comparisons["post982"], comparisons["current"])}
+    print("VISUAL_POLICY_HISTORY_COMPARISON", json.dumps(report, sort_keys=True), flush=True)
+    # #982 changed policy, so pre/post need not have identical output. The
+    # current producer optimization is not allowed to introduce a new delta
+    # on the same compatible zero-field source.
+    assert not report["post_to_current_delta"]["changed_sections"], report["post_to_current_delta"]
+
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("--mode", choices=("incident-baseline", "incident-optimized", "current-a", "current-b", "history-scaling", *HISTORY_CASES))
+    parser.add_argument("--mode", choices=("incident-baseline", "incident-optimized", "current-a", "current-b",
+        "history-scaling", "history-scaling-production", "history-976", "history-982",
+        "history-native-ablation", *HISTORY_CASES))
     parser.add_argument("--out", type=Path)
     parser.add_argument("--compare", type=Path)
+    parser.add_argument("--compare-policy-history", type=Path)
     parser.add_argument("--refresh-policy-frozen", action="store_true")
     args = parser.parse_args()
     if args.refresh_policy_frozen:
         run_refresh_policy_frozen()
     elif args.compare:
         compare(args.compare.resolve())
-    elif args.mode == "history-scaling":
+    elif args.compare_policy_history:
+        compare_policy_history(args.compare_policy_history.resolve())
+    elif args.mode in {"history-976", "history-982"}:
+        run_history_regressions(args.mode)
+    elif args.mode == "history-native-ablation":
+        assert args.out
+        run_history_native_ablation(args.out.resolve())
+    elif args.mode in {"history-scaling", "history-scaling-production"}:
         assert args.out
         from test_dossier_v3_batch_transport import run_history_scaling
-        run_history_scaling(args.out.resolve())
+        run_history_scaling(args.out.resolve(), production_scale=args.mode.endswith("-production"))
     else:
         assert args.mode and args.out
         run(args.mode, args.out.resolve())
