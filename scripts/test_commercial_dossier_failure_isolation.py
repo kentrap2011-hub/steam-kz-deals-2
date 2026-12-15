@@ -90,6 +90,13 @@ def test_real_git_persistence_survives_later_dossier_error():
         ]
         for path in v3_paths:
             path.write_text("old\n", encoding="utf-8")
+        owner_paths = [
+            local / "config/steam_owned_library.json",
+            local / "data/production/pre_ai/steam_owned_api_refresh.json",
+        ]
+        for path in owner_paths:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text("old ownership\n", encoding="utf-8")
         dossier = local / "data/production/pre_ai/taste_steam_review_dossier_work.json"
         dossier.write_text('{"last_valid":"old"}\n', encoding="utf-8")
         git(local, "add", ".")
@@ -107,6 +114,8 @@ def test_real_git_persistence_survives_later_dossier_error():
         # files before the early commercial commit, while another writer advances main.
         for path in v3_paths:
             path.write_text("current V3 observation\n", encoding="utf-8")
+        for path in owner_paths:
+            path.write_text("current ownership\n", encoding="utf-8")
         other = base / "other"
         git(base, "clone", "--branch", "main", str(remote), str(other))
         git(other, "config", "user.name", "other")
@@ -121,6 +130,8 @@ def test_real_git_persistence_survives_later_dossier_error():
         assert git(local, "status", "--porcelain") == ""
         for path in v3_paths:
             assert git(local, "show", "origin/main:" + str(path.relative_to(local))) == "current V3 observation"
+        for path in owner_paths:
+            assert git(local, "show", "origin/main:" + str(path.relative_to(local))) == "current ownership"
         assert git(local, "show", "origin/main:unrelated.txt") == "concurrent write"
         # Another same-cycle invocation need not collect or commit again.
         repeat = subprocess.run(["bash", str(PERSIST)], cwd=local, text=True, capture_output=True)
