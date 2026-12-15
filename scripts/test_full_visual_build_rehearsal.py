@@ -640,7 +640,7 @@ def run_refresh_policy_frozen():
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("--mode", choices=("incident-baseline", "incident-optimized", "current-a", "current-b", *HISTORY_CASES))
+    parser.add_argument("--mode", choices=("incident-baseline", "incident-optimized", "current-a", "current-b", "history-scaling", *HISTORY_CASES))
     parser.add_argument("--out", type=Path)
     parser.add_argument("--compare", type=Path)
     parser.add_argument("--refresh-policy-frozen", action="store_true")
@@ -649,6 +649,10 @@ if __name__ == "__main__":
         run_refresh_policy_frozen()
     elif args.compare:
         compare(args.compare.resolve())
+    elif args.mode == "history-scaling":
+        assert args.out
+        from test_dossier_v3_batch_transport import run_history_scaling
+        run_history_scaling(args.out.resolve())
     else:
         assert args.mode and args.out
         run(args.mode, args.out.resolve())
