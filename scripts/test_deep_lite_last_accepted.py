@@ -1,5 +1,6 @@
 """Offline regression for historical publication; never mutate production."""
 import copy
+import os
 import unittest
 from functools import wraps
 from unittest.mock import patch
