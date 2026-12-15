@@ -553,8 +553,10 @@ def issue_original_issuance(root, *, before, snapshot, appid, title, when):
 def original_issuance(root, *, candidate_commit, candidate_path, table, snapshot, source_commit):
     """Reuse only an exact successful immutable issuance proof in one read scope."""
     session = (_read_session(root)
-               if re.fullmatch(r"[a-f0-9]{40}", str(candidate_commit))
-               and re.fullmatch(r"[a-f0-9]{40}", str(source_commit)) else None)
+               if isinstance(candidate_commit, str) and re.fullmatch(r"[a-f0-9]{40}", candidate_commit)
+               and isinstance(source_commit, str) and re.fullmatch(r"[a-f0-9]{40}", source_commit)
+               and isinstance(candidate_path, Path) and isinstance(table, dict)
+               and isinstance(snapshot, str) and SNAPSHOT.fullmatch(snapshot) else None)
     if session is None:
         return _replay_original_issuance(root, candidate_commit=candidate_commit,
             candidate_path=candidate_path, table=table, snapshot=snapshot, source_commit=source_commit)
