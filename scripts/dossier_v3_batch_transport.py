@@ -141,11 +141,16 @@ def immutable_origin(root, rev, path):
     if len(history) != 1 or not SHA.fullmatch(history[0]):
         raise ValueError("Batch or outcome file was not immutable create-only")
     origin = history[0]
-    parents = git_text(root, "rev-list", "--parents", "-n", "1", origin).split()
+    # The origin commit and its delta are shared by every row in the same
+    # historical batch. Reuse the existing exact immutable history reader;
+    # the distinct rev's path history, file mode and bytes remain checked.
+    parents = canonical._immutable_manifest_history(root, origin,
+        "rev-list", "--parents", "-n", "1", origin).decode().split()
     if len(parents) != 2:
         raise ValueError("Batch or outcome must be introduced by a single-parent commit")
     before = parents[1]
-    delta = git_text(root, "diff", "--name-status", before, origin)
+    delta = canonical._immutable_manifest_history(root, origin,
+        "diff", "--name-status", before, origin).decode().strip()
     if delta != "A\t" + str(path):
         raise ValueError("Batch or outcome introduction must add exactly its own file")
     mode = git_text(root, "ls-tree", rev, "--", str(path)).split()
