@@ -1,0 +1,24 @@
+# ЧАТ 1 — исключение купленных игр Steam из рекомендаций
+
+Repository: kentrap2011-hub/steam-kz-deals-2
+Base branch / source of truth: main
+Task ID: site-owned-steam-games-exclusion-20261215-01
+Mode: RECON + bounded IMPLEMENT
+Worker: НОВЫЙ ЧАТ — ЧАТ 1.
+
+Repository scope guard: do not search, read, modify or use any other repository unless separately explicitly authorized by owner. If a tool defaults to a different or ambiguous repository, stop and switch to the exact repository above. Public Steam sources for the owner-confirmed profile may be consulted read-only as needed; do not request credentials or assume another account is the owner.
+
+## Authorization and incident
+Owner on 2026-12-15 reported REMNANT II already purchased and answered «Да» to Director proposal to identify and fix why purchased games appear, check ownership-list freshness, exclusion mechanism and other owned games in the storefront. Fresh main visual generated 2026-12-15T10:20:00.466431Z includes game:1282100, App_1282100 Standard Edition, 282 RUB, priority_rank 20. Owner statement is confirmed for this exact AppID; actual ownership-source path, coverage and root cause not yet established. PR #985 merged and full visual data restored; do not redo performance optimization.
+
+## Scope / architecture
+Read START and relevant PROJECT_ROUTES, PROJECT_DECISIONS, mailing policy and execution/daily ownership contracts. STEAM-DLC-SCOPE-002 and separate planned owned-dlc task are not authorization to expand DLC discovery. GitHub remains sole deterministic owner of ownership-source processing, eligibility and published visual. Trace current owner-authorized Steam ownership source, availability, timestamps, account identity and semantics (owned vs wishlist, played, shared/free weekends, etc.), current filtering and first divergence; determine whether mechanism exists or is missing. Inspect exact AppID 1282100 and census other current published paid base-game cards against trustworthy available owner-specific ownership source. No unsupported assumptions about unowned games; if source inaccessible, stale, not authorized or missing, state exact blocker and unknowns. Do not invent access, require credentials, hardcode Remnant II, conflate ownership with taste or infer ownership from review/wishlist/playtime. If a trustworthy existing source and canonical policy permit, implement smallest systematic producer-side fix within approved purchased-base-game exclusion scope, reusing existing source and pipeline. If a new external data source, permission, recurring obligation, architecture, acquisition policy or semantic/product rule is needed, stop with NEEDS_OWNER_DECISION and one concrete option, no expansion or silent new dependency. No new standalone DLC search or changes to owned-dlc task. Preserve bundle/edition identities and legitimate unowned content, do not globally discard mixed bundles merely because one member is owned; if policy unclear report separately. Preserve ranking rules, current commercial truth, accepted Dossier/Deep Lite records and reservations, existing checks, network budgets and schedules. No browser-side business logic. No production dispatch, deploy, semantic runs, retries, direct main writes, new scheduler/queue, credentials or other project scope. Work in dedicated branch/PR; CURRENT_TASK.md may be updated only under normal protocol after registration merged, never overwrite unrelated work.
+
+## Acceptance
+1. Exact real incident evidence, owner-source freshness/identity and first divergence; count confirmed owned leaks among visible paid base games with exact AppIDs, unknown coverage separately. If no trustworthy ownership list, say so; don't claim exhaustive census.
+2. Regression demonstrating owned base AppID excluded and unowned eligible control retained; exact edition/offer matching; missing/stale/partial ownership cannot silently become proof of unowned; preserve current independent/mixed bundle behavior and standalone DLC policy. Existing source/ownership contract and GitHub-owned producer, no UI filter or one-off blacklist. Reproduce pinned incident and compare frozen output where feasible; report evidence limits.
+3. For bounded implementation, exact-HEAD mandatory CI green, material diff, tests and documented residual risk; no live claim before ordinary publication proof. If root cause cannot be safely fixed under existing authority, report only, with one concrete next decision. Do not self-merge.
+
+Report: reviews/worker_reports/site-owned-steam-games-exclusion-20261215-01.md
+Final status: PASS_FOR_DIRECTOR_MERGE / NEEDS_OWNER_DECISION / BLOCKED_EXTERNAL / BLOCKED_SAFETY / COMPLETE_NO_DEFECT (with evidence).
+Next step: Director evaluates exact report/source PR, scope and CI, accepts authorized bounded fix if all gates pass, or asks owner one necessary decision. No autonomous follow-up.

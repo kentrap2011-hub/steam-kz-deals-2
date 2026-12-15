@@ -4916,6 +4916,24 @@
       "updated_on": "2026-12-15",
       "updated_at_utc": "2026-12-15T04:03:49.306Z",
       "recent_completion": false
+    },
+    {
+      "id": "site-owned-steam-games-exclusion-20261215-01",
+      "title": "Исключить купленные игры Steam из рекомендаций",
+      "goal": "Установить причину появления REMNANT II и других купленных базовых игр, исправить подтверждённый системный дефект в существующем маршруте.",
+      "status": "active",
+      "effort": "средняя",
+      "effort_reason": "Проверка источника владения, фильтрации и регрессий на фактической витрине.",
+      "urgency": "высокая",
+      "urgency_reason": "Рекомендации на покупку уже приобретённых игр снижают полезность сайта.",
+      "task_file": "WORKER_TASK_SITE_OWNED_STEAM_GAMES_EXCLUSION_20261215_01.md",
+      "worker_slot": "ЧАТ 1",
+      "order": null,
+      "depends_on": [],
+      "blocker": "",
+      "updated_on": "2026-12-15",
+      "updated_at_utc": "2026-12-15T10:31:34.509Z",
+      "recent_completion": false
     }
   ]
 }
