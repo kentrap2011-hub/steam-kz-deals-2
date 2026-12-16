@@ -1,7 +1,7 @@
 const assert=require('assert');
 const fs=require('fs');
 const ui=require('./progressive-personalization-ui.js');
-const {withV3Fixture}=require('./purchase-v3-test-fixture.cjs');
+const {withV3Fixture,readVerifiedDec15Fixture}=require('./purchase-v3-test-fixture.cjs');
 
 const deep60={id:'deep60',title:'Deep 60',analysis_state:'analyzed_fit',analysis_tier:1,ranking_stage:'deep_fit',ranking_stage_rank:1,total_score:60,priority_rank:1,sale_expiry_urgency_rank:2};
 const deep70={...deep60,id:'deep70',title:'Deep 70',total_score:70,priority_rank:1};
@@ -756,3 +756,77 @@ assert.deepStrictEqual(ui.selectCatalogItems(v3Day,Date.parse(v3Source)+18*36000
   const rows=[{id:'z',title:'A',purchase_v3:{title:'Z'}},{id:'a',title:'Z',purchase_v3:{title:'A'}},{id:'b',title:'B',purchase_v3:{title:'a'}},{id:'m',purchase_v3:{}}];
   assert.deepEqual(ui.sortCatalog(rows,'title').map(g=>g.id),['a','b','z','m']);
 }
+
+
+ // Replay exact original producer bytes, not a JSON.stringify approximation of Python floats.
+(async function verifiedCatalogueAgeContinuity(){
+  const {createHash}=require('node:crypto');
+  const raw=readVerifiedDec15Fixture();
+  const original=JSON.parse(raw),st=original.purchase_v3_status,v=original.purchase_v3_view;
+  const hash=s=>createHash('sha256').update(s,'utf8').digest('hex');
+  const parsed=await ui.parseVerifiedPurchasePayload(raw,hash);
+  const boundary=Date.parse(v.source_mailing_updated_at_utc)+18*3600000;
+  const incident=Date.parse('2026-12-15T16:57:00Z');
+  const cases=[[boundary-1,100,false],[boundary,100,false],[boundary+1,100,true],[incident,100,true],[boundary+6*3600000,99,true],[boundary+30*3600000,83,true],[Date.parse('2026-12-23T18:00:00Z'),0,true]];
+  for(const [now,count,historical] of cases){
+    const rows=ui.selectCatalogItems(parsed,now),status=ui.purchaseRankingStatus(parsed,now);
+    assert.deepEqual(status,{available:true,stale:historical,timestamp:v.source_mailing_updated_at_utc,count});
+    assert.equal(rows.length,count);
+    for(const row of rows){
+      const originalCard=v.catalog_items.find(x=>x.id===row.id);
+      assert.deepEqual(row,historical?{...originalCard,purchase_snapshot_stale:true}:originalCard);
+      if(historical)assert.equal(ui.personalScoreLabel(row),'Личная оценка на дату снимка');
+    }
+  }
+  assert.deepEqual(parsed,original);
+  assert(Object.isFrozen(parsed.purchase_v3_view));
+  assert.equal(ui.purchaseRankingStatus(original,incident).available,false,'raw parse alone is not proof');
+  assert.equal(ui.purchaseRankingStatus({...parsed},incident).available,false,'proof is bound to the exact parsed payload');
+  const statusText=JSON.stringify(st);
+  assert(raw.includes(statusText));
+  const statusRaw=updates=>raw.replace(statusText,JSON.stringify({...st,...updates}));
+  const split=raw.indexOf('"purchase_v3_view":');
+  assert(split>=0);
+  const changeView=(from,to)=>raw.slice(0,split)+raw.slice(split).replace(from,to);
+  const binding=Object.values(v.bindings)[0],offer=v.items[0].offer_id;
+  const bad=[
+    statusRaw({verified_view_sha256:'0'.repeat(64)}),
+    statusRaw({verified_view_sha256:undefined}),
+    statusRaw({source_mailing_updated_at_utc:'2026-12-14T20:00:00Z'}),
+    statusRaw({verified_at_utc:'2026-12-16T00:00:00Z'}),
+    statusRaw({verified_at_utc:'2026-11-31T10:00:00Z'}),
+    statusRaw({verified_at_utc:'not-a-date'}),
+    statusRaw({status:'unavailable'}),
+    changeView(binding,'0'.repeat(64)),
+    changeView(offer,'Sub_999999999')
+  ];
+  for(const candidate of bad){
+    assert.notEqual(candidate,raw);
+    const broken=await ui.parseVerifiedPurchasePayload(candidate,hash);
+    assert.equal(ui.purchaseRankingStatus(broken,incident).available,false);
+    assert.deepEqual(ui.selectCatalogItems(broken,incident),[]);
+  }
+  await assert.rejects(ui.parseVerifiedPurchasePayload('{',hash));
+  const noCrypto=await ui.parseVerifiedPurchasePayload(raw,()=>{throw Error('crypto unavailable')});
+  assert.equal(ui.purchaseRankingStatus(noCrypto,incident).available,false);
+  function sorted(x){return Array.isArray(x)?x.map(sorted):x&&typeof x==='object'?Object.fromEntries(Object.keys(x).sort().map(k=>[k,sorted(x[k])])):x}
+  function synthetic(ends,source,verified,overrides={}){
+    const payload=expiryV3Fixture(ends),view=payload.purchase_v3_view;
+    payload.source_mailing_updated_at_utc=source;
+    Object.assign(view,{source_mailing_updated_at_utc:source,commercial_observed_at_utc:verified,semantic_snapshot_at_utc:verified,source_observation_sha256:'1'.repeat(64),source_sale_sha256:'2'.repeat(64),bindings:{fixture:'3'.repeat(64)},canonical_v2_retained:false,ranking_authority:'PURCHASE-V3-ONLY-V1'},overrides);
+    payload.purchase_v3_status={status:'available',source_mailing_updated_at_utc:source,verified_at_utc:verified,verified_view_sha256:hash(JSON.stringify(sorted(view)))};
+    return JSON.stringify(payload);
+  }
+  const oldSource='2026-12-14T20:00:00Z',oldVerify='2026-12-15T10:00:00Z';
+  const ends=['2026-12-15T16:00:00Z','2026-12-16T18:00:00Z',null];
+  const aged=await ui.parseVerifiedPurchasePayload(synthetic(ends,oldSource,oldVerify),hash);
+  assert.deepEqual(ui.selectCatalogItems(aged,incident).map(x=>x.priority_rank),[2]);
+  assert.deepEqual(ui.purchaseRankingStatus(aged,Date.parse(ends[1])),{available:true,stale:true,timestamp:oldSource,count:0});
+  const incompatible=await ui.parseVerifiedPurchasePayload(synthetic(ends,oldSource,oldVerify,{ranking_authority:'unknown'}),hash);
+  assert.equal(ui.purchaseRankingStatus(incompatible,incident).available,false);
+  const freshSource='2026-12-15T16:00:00Z';
+  const fresh=await ui.parseVerifiedPurchasePayload(synthetic(ends,freshSource,'2026-12-15T16:10:00Z'),hash);
+  assert.deepEqual(ui.purchaseRankingStatus(fresh,incident),{available:true,stale:false,timestamp:freshSource,count:2});
+  assert(ui.selectCatalogItems(fresh,incident).every(x=>!x.purchase_snapshot_stale));
+  console.log('Exact Dec 15 verified catalogue age continuity and fail-closed negatives: OK');
+})().catch(error=>{console.error(error);process.exitCode=1;});
