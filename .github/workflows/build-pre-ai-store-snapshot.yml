@@ -158,6 +158,12 @@ jobs:
       - name: Build per-entry taste cache index
         run: python scripts/build_taste_cache_index.py
 
+      - name: Add newly observed Steam games before a new commercial collection
+        if: github.ref == 'refs/heads/main'
+        env:
+          STEAM_API_KEY: ${{ secrets.STEAM_API_KEY }}
+        run: python scripts/refresh_steam_owned_library.py
+
       - name: Build or reuse bound Store, fixed, V3 and FX commercial snapshot
         run: python scripts/collect_commercial_snapshot_v3.py
 

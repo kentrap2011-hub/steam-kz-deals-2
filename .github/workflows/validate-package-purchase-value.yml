@@ -29,6 +29,7 @@ on:
       - "config/mailing_policy.json"
       - "config/deal_quality_contract.json"
       - "scripts/test_purchase_v3_real_response_parity.py"
+      - "scripts/test_purchase_v3_audit_clock.py"
       - "scripts/ci_validation_scope.py"
       - "scripts/test_ci_validation_scope.py"
       - "scripts/collect_purchase_archive_history_v3.py"
@@ -129,6 +130,7 @@ jobs:
         run: |
           python scripts/test_purchase_offer_model_v3_shadow.py
           python scripts/test_purchase_v3_publication.py
+          python scripts/test_purchase_v3_audit_clock.py
       - name: Preserve accepted model audit on integration-only revisions
         id: model_audit_scope
         shell: bash
@@ -166,23 +168,43 @@ jobs:
         run: |
           python - <<'PY'
           import json, os, subprocess, tempfile
-          from datetime import timedelta
+          from datetime import datetime, timedelta, timezone
           from pathlib import Path
           from unittest.mock import patch
           import purchase_v3_publication as pub
           import purchase_offer_model_v3_shadow as model
           import build_fixed_package_purchase_options as fixed
           import collect_purchase_archive_history_v3 as archive
-          from test_purchase_v3_real_response_parity import Capture, replay
+          from test_purchase_v3_real_response_parity import Capture, isolated_collection_clock, replay
+          from test_purchase_v3_audit_clock import choose_audit_clock
+          import build_pre_ai_store_snapshot as store
+          from discovery_freshness import assess_discovery_freshness, MAX_DISCOVERY_AGE_HOURS
           import urllib.request
           out=Path(os.environ['RUNNER_TEMP'])
           side=out/'purchase-model-v3-current-observations.json'
           sale=out/'purchase-model-v3-bundle-sale-observations.json'
-          capture=Capture()
-          with patch.object(urllib.request,'urlopen',side_effect=capture), patch.object(pub,'mode',return_value='collect'), patch.object(pub,'SIDE',side), patch.object(pub,'SALE',sale), patch.object(fixed,'OUT',out/'fixed_package_options.json'):
+          # Pin one valid clock for the comparison, even if the committed
+          # discovery scope has aged since its production cycle. Raw prices
+          # are fetched at real wall time; this is a non-public simulation.
+          wall_clock=datetime.now(timezone.utc)
+          clock=choose_audit_clock(model.load(store.MANIFEST),
+                                   model.load(store.SHORTLIST_INDEX),
+                                   model.load(store.MAILING_INDEX),wall_clock)
+          capture=Capture(clock)
+          print('V3_ISOLATED_AUDIT_CLOCK',json.dumps({'clock':clock.isoformat(),
+                'wall_clock':wall_clock.isoformat(),'production_write':False,
+                'historical_price_evidence':False}),flush=True)
+          with isolated_collection_clock(clock), patch.object(urllib.request,'urlopen',side_effect=capture), patch.object(pub,'mode',return_value='collect'), patch.object(pub,'SIDE',side), patch.object(pub,'SALE',sale), patch.object(fixed,'OUT',out/'fixed_package_options.json'):
               pub.collect_in_existing_step()
           current=model.load(side)
           assert current['status']=='complete',current
+          assert model.timestamp(current['observed_at_utc'])==clock
+          if clock < wall_clock:
+              assert not assess_discovery_freshness(model.load(store.MANIFEST),
+                  model.load(store.SHORTLIST_INDEX),model.load(store.MAILING_INDEX),wall_clock)['fresh']
+          if wall_clock-model.timestamp(current['source_mailing_updated_at_utc']) > timedelta(hours=MAX_DISCOVERY_AGE_HOURS):
+              assert not pub.fresh(current,current['source_mailing_updated_at_utc'],
+                                   wall_clock,current['bindings'])
           assert current['sale_sha256']==pub.digest(sale)
           metrics=current['metrics']
           assert metrics['optimization_audit']['mode']=='actual_optimized_collection'

@@ -13,7 +13,7 @@ import tempfile
 import time
 import urllib.request
 from collections import Counter
-from contextlib import ExitStack
+from contextlib import ExitStack, contextmanager
 from datetime import datetime, timezone
 from io import BytesIO
 from pathlib import Path
@@ -48,7 +48,7 @@ def request_keys(req):
 
 
 class Capture:
-    def __init__(self):
+    def __init__(self, audit_clock=None):
         # Replay calls store.main() with the same discovery chain. Check it
         # before live requests, while a stale checkout still has a precise
         # diagnosis instead of the collector's generic optional fallback.
@@ -56,12 +56,14 @@ class Capture:
             pub.model.load(store.MANIFEST),
             pub.model.load(store.SHORTLIST_INDEX),
             pub.model.load(store.MAILING_INDEX),
-            datetime.now(timezone.utc),
+            audit_clock if audit_clock is not None else datetime.now(timezone.utc),
         )
         self.open=urllib.request.urlopen
         self.batches=[]
         self.rows={}
         self.network_seconds=0.0
+        self.capture_started_at_utc=datetime.now(timezone.utc).isoformat()
+        self.capture_completed_at_utc=None
 
     def __call__(self,req,*args,**kwargs):
         keys=request_keys(req)
@@ -69,6 +71,7 @@ class Capture:
         with self.open(req,*args,**kwargs) as response:
             raw=response.read()
         self.network_seconds+=time.perf_counter()-started
+        self.capture_completed_at_utc=datetime.now(timezone.utc).isoformat()
         returned=(json.loads(raw).get('response') or {}).get('store_items') or []
         found={}
         for row in returned:
@@ -89,8 +92,25 @@ class Capture:
     def save(self,path,scope,clock):
         with gzip.open(path,'wt',encoding='utf-8') as fp:
             json.dump({'scope':scope,'clock':clock.isoformat(),
+                       'clock_semantics':'isolated_simulation_not_historical_price_evidence',
+                       'capture_started_at_utc':self.capture_started_at_utc,
+                       'capture_completed_at_utc':self.capture_completed_at_utc,
                        'request':consolidated.REQUEST,'batches':self.batches},
                       fp,ensure_ascii=False,separators=(',',':'))
+
+
+@contextmanager
+def isolated_collection_clock(clock):
+    """Align the isolated live capture with both subsequent frozen replays."""
+    class Frozen(datetime):
+        @classmethod
+        def now(cls,tz=None):
+            return clock.astimezone(tz) if tz else clock.replace(tzinfo=None)
+
+    with ExitStack() as stack:
+        for module in (consolidated,pub,store,fixed,fx,discovery,ownership):
+            stack.enter_context(patch.object(module,'datetime',Frozen))
+        yield
 
 
 def comparable_view(value):
