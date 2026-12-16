@@ -170,17 +170,23 @@ async function browserRun(mode,w,h,port){
     async function evaluate(expression){const r=await call('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true});if(r.exceptionDetails)throw Error(r.exceptionDetails.text+' '+(r.exceptionDetails.exception?.description||''));return r.result.value}
     // syncPriorityQueue can reload the document after the first render. Wait
     // for the requested page to paint before inspecting its status or layout.
-    async function painted(pathname,ready){
+    async function painted(pathname,ready,label='painted '+pathname){
       await poll(()=>evaluate(`(async()=>{
-        const ready=()=>location.pathname===${JSON.stringify(pathname)}&&document.readyState!=='loading'&&
+        const ready=()=>!window.__leavingFixture&&location.pathname===${JSON.stringify(pathname)}&&document.readyState!=='loading'&&
           document.querySelector('.tabs .tab-label')?.clientWidth>0&&(${ready});
         if(!ready())return false;
         await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
         return ready();
-      })()`),'painted '+pathname+' '+w);
+      })()`),label+' '+w);
+    }
+    async function reloadFixture(ready,label){
+      const pathname=await evaluate("window.__leavingFixture=true;location.pathname");
+      await call('Page.reload');
+      await painted(pathname,ready,label);
     }
     async function screenshot(name){const r=await call('Page.captureScreenshot',{format:'png',captureBeyondViewport:false,fromSurface:true});fs.writeFileSync(path.join(out,mode+'-'+w+'-'+name+'.png'),Buffer.from(r.data,'base64'))}
     await call('Page.enable');await call('Runtime.enable');
+    await call('Page.addScriptToEvaluateOnNewDocument',{source:"addEventListener('beforeunload',()=>{window.__leavingFixture=true})"});
     await call('Emulation.setDeviceMetricsOverride',{width:w,height:h,deviceScaleFactor:1,mobile:w<600});
     if(w<600)await call('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:1});
     await call('Page.addScriptToEvaluateOnNewDocument',{source:'Date.now=()=>'+snapshotClock});
@@ -200,7 +206,7 @@ async function browserRun(mode,w,h,port){
         }
         console.log('ACTUAL_BASELINE_V3',w,actualRanking.stale?'historical':'current',expected.length);
       }else{
-        await poll(()=>evaluate("document.getElementById('homeContent')?.textContent.includes('Рейтинг временно недоступен')"),'actual unavailable baseline '+w);
+        await painted('/after-current/index.html',"document.getElementById('homeContent')?.textContent.includes('Рейтинг временно недоступен')",'actual unavailable baseline');
         assert(await evaluate("typeof items!=='undefined'&&items.length===0&&document.getElementById('gameCard').classList.contains('hidden')"));
       }
       await evaluate("document.getElementById('statisticsBtn').click()");
@@ -210,8 +216,8 @@ async function browserRun(mode,w,h,port){
       await call('Page.addScriptToEvaluateOnNewDocument',{source:'Date.now=()=>'+snapshotClock});
     }
     await call('Page.navigate',{url:'http://127.0.0.1:'+port+'/'+mode+'/index.html'});
+    await painted('/'+mode+'/index.html',"!!document.querySelector('#homeView:not(.hidden) .home-hero')");
     if(mode==='after'){
-      await painted('/after/index.html',"!!document.querySelector('#homeView:not(.hidden) .home-hero')");
       const landingLayout=await evaluate("({width:innerWidth,scrollWidth:document.documentElement.scrollWidth,labels:[...document.querySelectorAll('.tabs .tab-label')].map(e=>({label:e.textContent,scroll:e.scrollWidth,client:e.clientWidth,whiteSpace:getComputedStyle(e).whiteSpace})),overflow:[...document.querySelectorAll('body *')].filter(e=>{const r=e.getBoundingClientRect();return r.width&&r.right>innerWidth+1&&getComputedStyle(e).position!=='fixed'&&!e.closest('.home-rail')}).slice(0,10).map(e=>({tag:e.tagName,id:e.id,cls:String(e.className),right:e.getBoundingClientRect().right}))})");
       assert(landingLayout.scrollWidth<=landingLayout.width+1&&landingLayout.labels.every(e=>e.scroll<=e.client+1&&e.whiteSpace==='nowrap'),'Landing navigation overflow/wrap '+JSON.stringify(landingLayout));
       await poll(()=>evaluate("document.querySelector('.home-hero-art img')?.complete"),'landing art',10000).catch(()=>{});
@@ -472,7 +478,7 @@ async function browserRun(mode,w,h,port){
       await evaluate("localStorage.clear()");
       await call('Page.addScriptToEvaluateOnNewDocument',{source:"Date.now=()=>Date.parse('2026-12-08T09:08:00Z')"});
       await call('Page.navigate',{url:'http://127.0.0.1:'+port+'/'+mode+'-v3/index.html'});
-      await poll(()=>evaluate("typeof items!=='undefined'&&items.length===100&&!!document.querySelector('#homeView:not(.hidden) .home-hero')"),'exact frozen V3 catalogue');
+      await painted('/'+mode+'-v3/index.html',"typeof items!=='undefined'&&items.length===100&&!!document.querySelector('#homeView:not(.hidden) .home-hero')",'exact frozen V3 catalogue');
       const scriptOrder=await evaluate("[...document.scripts].filter(s=>s.src).map(s=>new URL(s.src).pathname.split('/').pop())");
       assert(scriptOrder.indexOf('app.js')>=0&&scriptOrder.indexOf('package-deal-ui.js')>scriptOrder.indexOf('app.js')&&scriptOrder.indexOf('score-details-ui.js')>scriptOrder.indexOf('app.js'),'full late-module order');
       await evaluate("document.querySelector('.tab[data-tab=catalog]').click()");
@@ -604,15 +610,13 @@ async function browserRun(mode,w,h,port){
         assert.match(await evaluate(field('finalList')),/Daedalic - Gigantic Bundle/);
         assert.doesNotMatch(await evaluate(field('finalList')),/₸|KZT|тенге/i);
         await evaluate("document.querySelector('.tab[data-tab=catalog]').click()");await evaluate(focus(sky));await checkSky();
-        await call('Page.reload');
-        await poll(()=>evaluate("typeof items!=='undefined'&&items.length===100&&!!document.querySelector('#homeView:not(.hidden) .home-hero')"),'exact V3 reload');
+        await reloadFixture("typeof items!=='undefined'&&items.length===100&&!!document.querySelector('#homeView:not(.hidden) .home-hero')",'exact V3 reload');
         await evaluate("document.querySelector('.tab[data-tab=feed]').click()");await checkSky();
         await evaluate("window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true}))");await checkSky();
         assert(await evaluate("document.documentElement.scrollWidth<=innerWidth+1"),'V3 mobile overflow');
         // A stale unsealed old V3 payload must never select retained V2 rows.
         await call('Page.addScriptToEvaluateOnNewDocument',{source:"Date.now=()=>Date.parse('2026-12-09T01:00:00Z')"});
-        await call('Page.reload');
-        await poll(()=>evaluate("typeof items!=='undefined'&&items.length===0&&document.getElementById('homeContent').textContent.includes('Рейтинг временно недоступен')"),'stale V3 fail closed');
+        await reloadFixture("typeof items!=='undefined'&&items.length===0&&document.getElementById('homeContent').textContent.includes('Рейтинг временно недоступен')",'stale V3 fail closed');
         await evaluate("document.querySelector('.tab[data-tab=catalog]').click()");
         assert.equal(await evaluate("document.querySelector('#catalogSort').options.length"),10);
         assert.equal(await evaluate("document.querySelectorAll('#catalogList .list-card').length"),0);
@@ -620,7 +624,7 @@ async function browserRun(mode,w,h,port){
         assert(await evaluate("document.getElementById('gameCard').classList.contains('hidden')"));
         const savedBefore=await evaluate("JSON.stringify(JSON.parse(localStorage.getItem('steam-deals-visual-state-v1')).games)");
         await call('Page.navigate',{url:'http://127.0.0.1:'+port+'/after-stale/index.html'});
-        await poll(()=>evaluate("typeof items!=='undefined'&&items.length===90&&items.every(g=>g.purchase_snapshot_stale)&&!!document.querySelector('#homeView:not(.hidden) .home-hero')"),'producer-authorized historical V3');
+        await painted('/after-stale/index.html',"typeof items!=='undefined'&&items.length===90&&items.every(g=>g.purchase_snapshot_stale)&&!!document.querySelector('#homeView:not(.hidden) .home-hero')",'producer-authorized historical V3');
         assert.match(await evaluate(field('freshness')),/Устаревший рейтинг.*цены исторические/);
         await evaluate("document.querySelector('.tab[data-tab=catalog]').click()");
         assert.equal(await evaluate("document.querySelector('#catalogSort').options.length"),10);
@@ -631,13 +635,12 @@ async function browserRun(mode,w,h,port){
         assert.doesNotMatch(await offers(),/Рекомендуемый вариант|Другие варианты покупки/);
         assert.match(await evaluate(field('personalScore')),/на дату снимка/);
         assert.equal(await evaluate("JSON.stringify(JSON.parse(localStorage.getItem('steam-deals-visual-state-v1')).games)"),savedBefore);
-        await call('Page.reload');
-        await poll(()=>evaluate("typeof items!=='undefined'&&items.length===90&&items.every(g=>g.purchase_snapshot_stale)"),'historical reload');
+        await reloadFixture("typeof items!=='undefined'&&items.length===90&&items.every(g=>g.purchase_snapshot_stale)",'historical reload');
         console.log('V3_EXACT_AFTER_SKYHILL_BUNDLE_SORT_SEARCH_RELOAD_FAIL_CLOSED_AND_HISTORICAL_OK',w);
         // Actual sealed incident bytes, with no producer rerun or synthetic seal.
         await call('Page.addScriptToEvaluateOnNewDocument',{source:"Date.now=()=>Date.parse('2026-12-15T16:57:00Z')"});
         await call('Page.navigate',{url:'http://127.0.0.1:'+port+'/after-age/index.html'});
-        await poll(()=>evaluate("typeof items!=='undefined'&&items.length===100&&items.every(g=>g.purchase_snapshot_stale)&&!!document.querySelector('#homeView:not(.hidden) .home-hero')"),'exact Dec 15 historical catalogue');
+        await painted('/after-age/index.html',"typeof items!=='undefined'&&items.length===100&&items.every(g=>g.purchase_snapshot_stale)&&!!document.querySelector('#homeView:not(.hidden) .home-hero')",'exact Dec 15 historical catalogue');
         assert.match(await evaluate(field('freshness')),/Устаревший рейтинг.*цены исторические/);
         const dateLabel=await evaluate("new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}).format(new Date("+JSON.stringify(ageSource)+"))");
         assert((await evaluate(field('freshness'))).includes(dateLabel));
@@ -647,11 +650,9 @@ async function browserRun(mode,w,h,port){
         assert.match(await evaluate(field('price')),/^Было:/);
         assert.match(await evaluate(field('personalScore')),/на дату снимка/);
         await call('Page.addScriptToEvaluateOnNewDocument',{source:"Date.now=()=>Date.parse('2026-12-15T20:16:33Z')"});
-        await call('Page.reload');
-        await poll(()=>evaluate("typeof items!=='undefined'&&items.length===99&&items.every(g=>g.purchase_snapshot_stale)"),'exact Dec 15 24h historical catalogue');
+        await reloadFixture("typeof items!=='undefined'&&items.length===99&&items.every(g=>g.purchase_snapshot_stale)",'exact Dec 15 24h historical catalogue');
         await call('Page.addScriptToEvaluateOnNewDocument',{source:"Date.now=()=>Date.parse('2026-12-23T18:00:00Z')"});
-        await call('Page.reload');
-        await poll(()=>evaluate("typeof items!=='undefined'&&items.length===0&&document.getElementById('homeContent').textContent.includes('историческ')"),'exact Dec 15 historical empty state');
+        await reloadFixture("typeof items!=='undefined'&&items.length===0&&document.getElementById('homeContent').textContent.includes('историческ')",'exact Dec 15 historical empty state');
         console.log('V3_EXACT_DEC15_AGE_CONTINUITY_BROWSER_OK',w);
       }
     }
@@ -660,7 +661,7 @@ async function browserRun(mode,w,h,port){
       await evaluate("localStorage.clear()");
       await call('Page.addScriptToEvaluateOnNewDocument',{source:'Date.now=()=>'+clock});
       await call('Page.navigate',{url:'http://127.0.0.1:'+port+'/after-savings/index.html'});
-      await poll(()=>evaluate("!!document.querySelector('#homeView:not(.hidden) .home-hero')"),'producer savings home');
+      await painted('/after-savings/index.html',"!!document.querySelector('#homeView:not(.hidden) .home-hero')",'producer savings home');
       await evaluate("document.querySelector('.tab[data-tab=catalog]').click()");
       await poll(()=>evaluate("!!document.querySelector('#catalogView:not(.hidden) .list-card')"),'producer savings catalog');
       const rows=savingsPayload.purchase_v3_view.catalog_items.filter(g=>!(g.sale_end_utc&&Date.parse(g.sale_end_utc)<=clock));
@@ -714,7 +715,7 @@ async function browserRun(mode,w,h,port){
     await evaluate("localStorage.clear()");
     await call('Page.addScriptToEvaluateOnNewDocument',{source:'Date.now=()=>'+Date.parse(strayedFixture.payload.generated_at_utc)});
     await call('Page.navigate',{url:'http://127.0.0.1:'+port+'/'+mode+'-strayed/index.html'});
-    await poll(()=>evaluate("typeof items!=='undefined'&&items.length===1&&!!document.querySelector('#homeView:not(.hidden) .home-hero')"),'exact Strayed Lights fixture');
+    await painted('/'+mode+'-strayed/index.html',"typeof items!=='undefined'&&items.length===1&&!!document.querySelector('#homeView:not(.hidden) .home-hero')",'exact Strayed Lights fixture');
     await evaluate("document.querySelector('.tab[data-tab=catalog]').click()");
     await poll(()=>evaluate("!!document.querySelector('#catalogList [data-focus]')"),'Strayed Lights catalogue');
     await evaluate("document.querySelector('#catalogList [data-focus]').click()");
