@@ -127,6 +127,32 @@ class PublicationTest(unittest.TestCase):
         self.assertFalse(p.fresh(doc,self.source,self.now+timedelta(hours=19),{'x':'y'}))
         self.assertFalse(p.fresh([],self.source,self.now,{'x':'y'}))
 
+    def test_live_audit_and_publication_agree_at_source_deadline(self):
+        import test_purchase_v3_real_response_parity as parity
+        # The Dec 15 audit observed new prices against yesterday's mailing.
+        # A new observation must never extend the original source deadline.
+        source='2026-12-14T20:16:32.690579+00:00'
+        deadline=datetime.fromisoformat(source)+timedelta(hours=18)
+        chain={
+            parity.store.MANIFEST:dict(updated_at_utc=source,complete=True,shortlist_items=1),
+            parity.store.SHORTLIST_INDEX:dict(source_updated_at_utc=source,source_complete=True,item_count=1),
+            parity.store.MAILING_INDEX:dict(source_updated_at_utc=source,source_complete=True,
+                                            manifest_complete=True,item_count=1,source_item_count=1),
+        }
+        with patch.object(m,'load',side_effect=chain.__getitem__), patch.object(parity,'datetime') as clock:
+            for offset in (-1,0,1):
+                with self.subTest(microseconds_from_deadline=offset):
+                    now=deadline+timedelta(microseconds=offset)
+                    clock.now.return_value=now
+                    doc=dict(status='complete',source_mailing_updated_at_utc=source,
+                             observed_at_utc=now.isoformat(),bindings={'x':'y'})
+                    self.assertEqual(p.fresh(doc,source,now,{'x':'y'}),offset<=0)
+                    if offset<=0:
+                        self.assertEqual(parity.Capture().batches,[])
+                    else:
+                        with self.assertRaisesRegex(RuntimeError,'discovery_source_older_than_allowed'):
+                            parity.Capture()
+
     def test_disabled_and_collect_only_leave_v2_unchanged(self):
         for mode in ('disabled','collect'):
             ready={'items':[{'id':'game:1'}],'giveaways':[1],p.VIEW:{},'purchase_v3_status':{}}

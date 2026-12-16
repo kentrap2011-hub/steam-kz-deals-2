@@ -5,6 +5,9 @@
 
 `DIRECTOR_HANDOFF_CURRENT.md` is the required compact entry point for the next Director chat. Do not reconstruct context by broadly scanning GitHub; read the handoff + current top Board state, then inspect only exact files needed for the user's current request.
 
+## НОВОЕ НАЗНАЧЕНИЕ — непрерывность отображения проверенного каталога, 2026-12-15
+- **НОВЫЙ ЧАТ — ЧАТ 2**: `site-verified-catalog-age-continuity-20261215-01` → `WORKER_TASK_SITE_VERIFIED_CATALOG_AGE_CONTINUITY_20261215_01.md`. Владелец прямо назначил ЧАТ 2 решить исчезновение списка сайта после 18 часов, после предложения разделить свежесть формирования и отображения. CONTRACT + bounded IMPLEMENT: проверенный V3 last-good с честными историческими ценами, известным действующим сроком скидки и исходной датой, без ослабления producer 18h/identity/receipt/validation, без V2, новых запросов, schedule, production dispatch или рейтинговых изменений. Реальный pinned Dec15 replay и exact-HEAD CI. Предыдущий ЧАТ 2 #985 завершён, номер переиспользуется в новом физическом чате по прямому указанию владельца. ЧАТ 1 ownership API отдельно, не менять.
+
 ## НОВОЕ НАЗНАЧЕНИЕ — исключение купленных игр Steam, 2026-12-15
 - **НОВЫЙ ЧАТ — ЧАТ 1**: `site-owned-steam-games-exclusion-20261215-01` → `WORKER_TASK_SITE_OWNED_STEAM_GAMES_EXCLUSION_20261215_01.md`. Владелец сообщил о купленной REMNANT II (AppID 1282100, Standard Edition, 282 ₽, rank 20) и ответил «Да» на поиск и устранение причины, проверку актуальности списка приобретённых игр и других утечек. RECON + bounded IMPLEMENT только подтверждённой системной ошибки исключения базовых игр в существующем GitHub-owned маршруте; при необходимости нового источника/полномочия — NEEDS_OWNER_DECISION. Не расширять DLC, не менять рейтинг, семантические записи, расписания или production. ЧАТ 2 #985 финально сдал, PR merged; номер свободен. Независимые задачи не менять.
 

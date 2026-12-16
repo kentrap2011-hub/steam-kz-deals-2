@@ -16,4 +16,21 @@ function withV3Fixture(payload,clock=Date.now()){
     purchase_v3_view:{mode:'optional_purchase_ranking_v3',publication_allowed:true,canonical_v2_retained:true,
       source_mailing_updated_at_utc:source,item_count:offers.length,items:offers,catalog_items:cards}};
 }
-module.exports={withV3Fixture};
+// CI may check out only the PR merge commit. Resolve the one immutable
+// incident snapshot in the same repository without changing workflows or
+// relying on moving main. Full-depth/offline checkouts need no fetch.
+function readVerifiedDec15Fixture(){
+  const {execFileSync}=require('node:child_process');
+  const assert=require('node:assert/strict');
+  const cwd=require('node:path').resolve(__dirname,'..');
+  const commit='f109fca29316b424d3e0cf03301fb31cd4b0b85d';
+  const pin=commit+':data/production/visual/current.json';
+  const run=args=>execFileSync('git',args,{cwd,encoding:'utf8',maxBuffer:16*1024*1024,timeout:60000,stdio:['ignore','pipe','pipe']});
+  try{run(['cat-file','-e',pin])}catch{
+    // Test-only bounded retrieval; the producer, deploy and browser never call this.
+    run(['fetch','--no-tags','--no-recurse-submodules','--depth=1','origin',commit]);
+  }
+  assert.equal(run(['rev-parse','--verify',pin]).trim(),'b39b240af95c0900fe59b89913207fdee55770d6');
+  return run(['show',pin]);
+}
+module.exports={withV3Fixture,readVerifiedDec15Fixture};

@@ -4934,6 +4934,24 @@
       "updated_on": "2026-12-15",
       "updated_at_utc": "2026-12-15T10:31:34.509Z",
       "recent_completion": false
+    },
+    {
+      "id": "site-verified-catalog-age-continuity-20261215-01",
+      "title": "Сайт: не скрывать проверенный каталог после 18 часов",
+      "goal": "Устранить исчезновение карточек при штатном суточном сборе, сохранив проверку свежести новых данных, проверенный исторический снимок и защиту от истёкших скидок.",
+      "status": "active",
+      "effort": "средняя",
+      "effort_reason": "Разделение свежести формирования и отображения, реальные регрессии браузера и публикации.",
+      "urgency": "высокая",
+      "urgency_reason": "При штатном суточном сборе сайт теряет список скидок после 18 часов.",
+      "task_file": "WORKER_TASK_SITE_VERIFIED_CATALOG_AGE_CONTINUITY_20261215_01.md",
+      "worker_slot": "ЧАТ 2",
+      "order": null,
+      "depends_on": [],
+      "blocker": "",
+      "updated_on": "2026-12-15",
+      "updated_at_utc": "2026-12-15T17:18:22.034Z",
+      "recent_completion": false
     }
   ]
 }
