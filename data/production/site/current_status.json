@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "contract": "SITE-CURRENT-STATUS-V1",
-  "generated_at_utc": "2026-12-16T16:56:12+00:00",
-  "source_snapshot_parent_commit_sha": "de95f67cd44f3a9a360b7b81d2ab237134da8cc1",
+  "generated_at_utc": "2026-12-16T17:01:02+00:00",
+  "source_snapshot_parent_commit_sha": "4039c0b52c0532e1a01b99c06af4997aa02c03f5",
   "source_bindings": {
     "progressive_pass1_work_blob_sha": "b2e6ffedda2a62571f5c6ce09b6c0e6ce796ea29",
     "progressive_pass1_state_blob_sha": "7ada757c14f44ee62001b04a6f05d62d306913dd",
@@ -10,7 +10,7 @@
     "progressive_pass2_state_blob_sha": "ac937152de992e1325d3255d05b91927d1099f1e",
     "dossier_work_blob_sha": "de496d4f47acd34282afa6a55f6ef7723cb3f8ee",
     "russian_description_status_blob_sha": "3888b4ef42d55640888f8c8c50178697c37df6a9",
-    "publication_quarantine_blob_sha": "4dc93aacc2eed2a4927a4afb2869bb1342c7b9fc",
+    "publication_quarantine_blob_sha": "2de7d8b74497bcdf37dc3832d0211159aba9842e",
     "progressive_personalization_contract_blob_sha": "c6bb2e5341eed42335ff9739cc9df0385f5a7dc4",
     "progressive_pass1_contract_blob_sha": "9cdf09b0eba71984e1e031d16b29fc338ee42388",
     "progressive_pass2_contract_blob_sha": "f123546768fbf7f37b48db1aedee7f5d914a8989",
@@ -68,7 +68,7 @@
     "dossier_v3_all_snapshots_accepted_count": 1673,
     "dossier_v3_last_current_accept_at_utc": "2026-12-16T10:42:56.804326+00:00",
     "dossier_v3_last_any_accept_at_utc": "2026-12-16T10:42:56.804326+00:00",
-    "deep_lite_sale_protected_count": 407,
+    "deep_lite_sale_protected_count": 396,
     "deep_lite_sale_unknown_count": 0,
     "deep_lite_game_statistics": {
       "state": "available",
@@ -84,8 +84,8 @@
       "not_analyzed_count": 39,
       "queue_current": true,
       "ready_count": 0,
-      "sale_protected_count": 407,
-      "retained_history_count": 20,
+      "sale_protected_count": 396,
+      "retained_history_count": 31,
       "sale_unknown_count": 0,
       "provisional_fit_count": 0,
       "provisional_not_fit_count": 0,
@@ -166,18 +166,14 @@
     "translation_diagnostic_count": 0,
     "last_translation_attempt_at_utc": "2026-12-10T16:41:23+00:00",
     "last_successful_translation_at_utc": "2026-12-10T16:41:23+00:00",
-    "site_quarantine_pending_count": 3,
-    "site_quarantine_category_counts": {
-      "card_explanation": 3
-    },
-    "site_quarantine_last_change_at_utc": "2026-12-16T10:37:40.306135+00:00",
-    "site_status_generated_at_utc": "2026-12-16T16:56:12+00:00"
+    "site_quarantine_pending_count": 0,
+    "site_quarantine_category_counts": {},
+    "site_quarantine_last_change_at_utc": "2026-12-16T16:57:16.372912+00:00",
+    "site_status_generated_at_utc": "2026-12-16T17:01:02+00:00"
   },
   "publication_quarantine": {
-    "pending_count": 3,
-    "category_counts": {
-      "card_explanation": 3
-    },
-    "last_change_at_utc": "2026-12-16T10:37:40.306135+00:00"
+    "pending_count": 0,
+    "category_counts": {},
+    "last_change_at_utc": "2026-12-16T16:57:16.372912+00:00"
   }
 }
