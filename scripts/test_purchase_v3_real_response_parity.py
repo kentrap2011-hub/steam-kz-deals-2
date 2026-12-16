@@ -14,7 +14,7 @@ import time
 import urllib.request
 from collections import Counter
 from contextlib import ExitStack
-from datetime import datetime
+from datetime import datetime, timezone
 from io import BytesIO
 from pathlib import Path
 from unittest.mock import patch
@@ -27,6 +27,7 @@ import collect_commercial_snapshot_v3 as consolidated
 import collect_purchase_offer_v3_shadow as discovery
 import purchase_ownership_evidence_v3 as ownership
 import purchase_v3_publication as pub
+from discovery_freshness import require_fresh_discovery
 
 STEAM_PATH='/IStoreBrowseService/GetItems/v1/'
 KINDS={0:'appid',1:'packageid',2:'bundleid'}
@@ -48,6 +49,15 @@ def request_keys(req):
 
 class Capture:
     def __init__(self):
+        # Replay calls store.main() with the same discovery chain. Check it
+        # before live requests, while a stale checkout still has a precise
+        # diagnosis instead of the collector's generic optional fallback.
+        require_fresh_discovery(
+            pub.model.load(store.MANIFEST),
+            pub.model.load(store.SHORTLIST_INDEX),
+            pub.model.load(store.MAILING_INDEX),
+            datetime.now(timezone.utc),
+        )
         self.open=urllib.request.urlopen
         self.batches=[]
         self.rows={}
