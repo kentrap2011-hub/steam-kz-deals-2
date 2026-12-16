@@ -2,7 +2,7 @@
   "schema_version": 1,
   "contract": "DIRECTOR-FORWARD-TASK-REGISTRY-V1",
   "source_board": "DIRECTOR_TASK_BOARD.md",
-  "last_curated_on": "2026-12-15",
+  "last_curated_on": "2026-12-16",
   "maintenance": "Director and task tooling must update this canonical forward registry together with the Board's forward sections. Publication validates current Board forward references and the Deep dependency map; historical accepted sections are not current state. Every changed item must receive its actual updated_at_utc timestamp (ISO UTC).",
   "items": [
     {
@@ -4939,7 +4939,7 @@
       "id": "site-verified-catalog-age-continuity-20261215-01",
       "title": "Сайт: не скрывать проверенный каталог после 18 часов",
       "goal": "Устранить исчезновение карточек при штатном суточном сборе, сохранив проверку свежести новых данных, проверенный исторический снимок и защиту от истёкших скидок.",
-      "status": "active",
+      "status": "complete",
       "effort": "средняя",
       "effort_reason": "Разделение свежести формирования и отображения, реальные регрессии браузера и публикации.",
       "urgency": "высокая",
@@ -4949,8 +4949,28 @@
       "order": null,
       "depends_on": [],
       "blocker": "",
-      "updated_on": "2026-12-15",
-      "updated_at_utc": "2026-12-15T17:18:22.034Z",
+      "updated_on": "2026-12-16",
+      "updated_at_utc": "2026-12-16T16:35:32.956Z",
+      "recent_completion": true
+    },
+    {
+      "id": "site-historical-catalog-label-cleanup-20261216-01",
+      "title": "Сайт: убрать лишние подписи исторических цен и разбора",
+      "goal": "Сохранить прежний вид карточек и одно информативное предупреждение о давности цен над списком, без изменений данных и рейтинга.",
+      "status": "active",
+      "effort": "низкая",
+      "effort_reason": "Точечная правка подписей с проверкой существующих браузерных регрессий.",
+      "urgency": "высокая",
+      "urgency_reason": "Повторяющиеся подписи мешают чтению каталога и создают впечатление завершённых акций.",
+      "task_file": "WORKER_TASK_SITE_HISTORICAL_CATALOG_LABEL_CLEANUP_20261216_01.md",
+      "worker_slot": "ЧАТ 2",
+      "order": null,
+      "depends_on": [
+        "site-verified-catalog-age-continuity-20261215-01"
+      ],
+      "blocker": "",
+      "updated_on": "2026-12-16",
+      "updated_at_utc": "2026-12-16T16:35:32.956Z",
       "recent_completion": false
     }
   ]
