@@ -168,6 +168,17 @@ async function browserRun(mode,w,h,port){
     ws.addEventListener('message',e=>{const m=JSON.parse(e.data);if(!pending.has(m.id))return;const p=pending.get(m.id);pending.delete(m.id);clearTimeout(p.timer);if(m.error)p.reject(Error(JSON.stringify(m.error)));else p.resolve(m.result)});
     function call(method,params={}){return new Promise((resolve,reject)=>{const n=++id,timer=setTimeout(()=>{pending.delete(n);reject(Error('CDP timeout '+method))},20000);pending.set(n,{resolve,reject,timer});ws.send(JSON.stringify({id:n,method,params}))})}
     async function evaluate(expression){const r=await call('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true});if(r.exceptionDetails)throw Error(r.exceptionDetails.text+' '+(r.exceptionDetails.exception?.description||''));return r.result.value}
+    // syncPriorityQueue can reload the document after the first render. Wait
+    // for the requested page to paint before inspecting its status or layout.
+    async function painted(pathname,ready){
+      await poll(()=>evaluate(`(async()=>{
+        const ready=()=>location.pathname===${JSON.stringify(pathname)}&&document.readyState!=='loading'&&
+          document.querySelector('.tabs .tab-label')?.clientWidth>0&&(${ready});
+        if(!ready())return false;
+        await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+        return ready();
+      })()`),'painted '+pathname+' '+w);
+    }
     async function screenshot(name){const r=await call('Page.captureScreenshot',{format:'png',captureBeyondViewport:false,fromSurface:true});fs.writeFileSync(path.join(out,mode+'-'+w+'-'+name+'.png'),Buffer.from(r.data,'base64'))}
     await call('Page.enable');await call('Runtime.enable');
     await call('Emulation.setDeviceMetricsOverride',{width:w,height:h,deviceScaleFactor:1,mobile:w<600});
@@ -179,8 +190,8 @@ async function browserRun(mode,w,h,port){
       if(actualRanking.available){
         const expected=actualPayload.purchase_v3_view.catalog_items.filter(g=>
           Date.parse(g.sale_end_utc)>actualClock||(!actualRanking.stale&&g.sale_end_utc==null));
-        await poll(()=>evaluate("document.getElementById('freshness')?.textContent.includes("+
-          JSON.stringify(actualRanking.stale?'Устаревший рейтинг':'Скидки: обновлено')+")"),'actual V3 status '+w);
+        await painted('/after-current/index.html',"document.getElementById('freshness')?.textContent.includes("+
+          JSON.stringify(actualRanking.stale?'Устаревший рейтинг':'Скидки: обновлено')+")");
         assert.deepEqual(await evaluate("items.map(g=>[g.id,g.priority_rank,!!g.purchase_snapshot_stale])"),
           expected.map(g=>[g.id,g.priority_rank,actualRanking.stale]));
         if(actualRanking.stale){
@@ -200,7 +211,7 @@ async function browserRun(mode,w,h,port){
     }
     await call('Page.navigate',{url:'http://127.0.0.1:'+port+'/'+mode+'/index.html'});
     if(mode==='after'){
-      await poll(()=>evaluate("!!document.querySelector('#homeView:not(.hidden) .home-hero')"),'actual landing '+w);
+      await painted('/after/index.html',"!!document.querySelector('#homeView:not(.hidden) .home-hero')");
       const landingLayout=await evaluate("({width:innerWidth,scrollWidth:document.documentElement.scrollWidth,labels:[...document.querySelectorAll('.tabs .tab-label')].map(e=>({label:e.textContent,scroll:e.scrollWidth,client:e.clientWidth,whiteSpace:getComputedStyle(e).whiteSpace})),overflow:[...document.querySelectorAll('body *')].filter(e=>{const r=e.getBoundingClientRect();return r.width&&r.right>innerWidth+1&&getComputedStyle(e).position!=='fixed'&&!e.closest('.home-rail')}).slice(0,10).map(e=>({tag:e.tagName,id:e.id,cls:String(e.className),right:e.getBoundingClientRect().right}))})");
       assert(landingLayout.scrollWidth<=landingLayout.width+1&&landingLayout.labels.every(e=>e.scroll<=e.client+1&&e.whiteSpace==='nowrap'),'Landing navigation overflow/wrap '+JSON.stringify(landingLayout));
       await poll(()=>evaluate("document.querySelector('.home-hero-art img')?.complete"),'landing art',10000).catch(()=>{});
