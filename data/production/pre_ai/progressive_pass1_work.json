@@ -20,15 +20,15 @@
     "profile_identity": {
       "repository": "kentrap2011-hub/stopgame-ratings-data",
       "path": "gaming_taste_live.json",
-      "resolved_commit_sha": "ab095b7ce4fcf8085cfcb1d3642115ad58789236",
+      "resolved_commit_sha": "87126a77d2b0e74e3a29c516b927593e18ac5656",
       "blob_sha": "22c7f6a7dd1757181a6f1105f78e876712a58cdf",
       "content_sha256": "aa282f721382163845251ef84295dfe650eb877247cdd12e6b222935f5dcabd0",
       "bytes": 329790
     },
-    "immutable_raw_url": "https://raw.githubusercontent.com/kentrap2011-hub/stopgame-ratings-data/ab095b7ce4fcf8085cfcb1d3642115ad58789236/gaming_taste_live.json",
-    "pin_sha256": "9449baf25a951af744a02142b4b32d984824b13c8d825dad93216052942abd48"
+    "immutable_raw_url": "https://raw.githubusercontent.com/kentrap2011-hub/stopgame-ratings-data/87126a77d2b0e74e3a29c516b927593e18ac5656/gaming_taste_live.json",
+    "pin_sha256": "e70251d27ef53689e91d3e350f7ad7a29538cc257d461608633124db839cb346"
   },
-  "source_mailing_updated_at_utc": "2026-12-15T20:14:31.984899+00:00",
+  "source_mailing_updated_at_utc": "2026-12-16T20:13:56.571399+00:00",
   "transport": {
     "mode": "immutable_item_create_only",
     "one_result_artifact_per_item": true,
@@ -36,103 +36,21 @@
     "maximal_contiguous_prefix": false
   },
   "scope": {
-    "pass1_total_scope": 85,
+    "pass1_total_scope": 81,
     "pass1_attempted_count": 0,
-    "pass1_remaining_count": 85,
+    "pass1_remaining_count": 81,
     "compatible_cache_resolved_count": 0,
     "expired_before_pass1_count": 0,
-    "fast_total_current_scope": 508,
+    "fast_total_current_scope": 447,
     "fast_attempted_count": 0,
     "fast_completed_fit_count": 0,
     "fast_completed_not_fit_count": 0,
     "fast_incomplete_count": 0,
     "fast_error_count": 0,
-    "fast_skipped_due_to_authoritative_deep_count": 423,
-    "fast_remaining_count": 85
+    "fast_skipped_due_to_authoritative_deep_count": 366,
+    "fast_remaining_count": 81
   },
   "items": [
-    {
-      "semantic_generation_id": "8bd572aefa5ba0000ed427445514a2893acee95b7dd1bf870072debc73f660e5",
-      "profile_semantic_sha256": "e6707301a97255e94a76753d281344f880249de1c7949400fa1c23205ad16288",
-      "family_id": "package:Sub_28537",
-      "taste_subject_key": "Sub_28537",
-      "appid": "229890",
-      "taste_fingerprint": "3744616661e80c57d660cfc9eeb3e93723e4556245968f67e677c424760b8cfb",
-      "candidate_context_sha256": "1f3240e06fe11198396d018ccbec02d272327c826ef95eff09f8d0163907bdbe",
-      "profile_pin_sha256": "9449baf25a951af744a02142b4b32d984824b13c8d825dad93216052942abd48",
-      "work_id": "96693266d333c36779cb0f7364e02c6325754d52280b3ec5f0cbcfb96e25214b",
-      "taste_model_version": "taste-v3",
-      "taste_semantics_sha256": "0dbcc4c167a995bf6505b4e1e361e38103c5eacb254a308b4ba6d5ae13eb2828",
-      "candidate_context_contract_blob_sha": "077dd7cf1f1c300f5029a34be87f056d25d01804",
-      "semantic_input": {
-        "title": "Joe Danger + Joe Danger 2: The Movie",
-        "short_description": null,
-        "bundle_members": [
-          {
-            "appid": "229890",
-            "name": "Joe Danger"
-          },
-          {
-            "appid": "242110",
-            "name": "Joe Danger 2: The Movie"
-          }
-        ],
-        "fit_tags": [],
-        "core_fit_count": 0,
-        "release_date": "24 Jun, 2013",
-        "semantic_condition": {
-          "ai_condition": "bundle_or_package_taste_evaluation_required",
-          "requires_ai_base_support": false,
-          "base_appids": []
-        }
-      },
-      "submission_path": "data/ai_inbox/progressive_pass1/8bd572aefa5ba000--96693266d333c36779cb0f7364e02c6325754d52280b3ec5f0cbcfb96e25214b.json",
-      "sequence": 1
-    },
-    {
-      "semantic_generation_id": "8bd572aefa5ba0000ed427445514a2893acee95b7dd1bf870072debc73f660e5",
-      "profile_semantic_sha256": "e6707301a97255e94a76753d281344f880249de1c7949400fa1c23205ad16288",
-      "family_id": "package:Sub_388292",
-      "taste_subject_key": "Sub_388292",
-      "appid": "1092660",
-      "taste_fingerprint": "3c210b031ed95b326174694413233f90b63734606f90d6caaa16a2416e04f1a7",
-      "candidate_context_sha256": "95523dfa8a06072c235ed0fc091f452c67e1b1e5c9ba36feb7ac589b6e77e2a8",
-      "profile_pin_sha256": "9449baf25a951af744a02142b4b32d984824b13c8d825dad93216052942abd48",
-      "work_id": "711fc5181b1a02bd98a6a9428c6a1720bc2d18aae62a7ab6d22c17638cc7e79f",
-      "taste_model_version": "taste-v3",
-      "taste_semantics_sha256": "0dbcc4c167a995bf6505b4e1e361e38103c5eacb254a308b4ba6d5ae13eb2828",
-      "candidate_context_contract_blob_sha": "077dd7cf1f1c300f5029a34be87f056d25d01804",
-      "semantic_input": {
-        "title": "Blair Witch Deluxe Edition",
-        "short_description": "Blair Witch: A first-person, story-driven psychological horror game based on the cinematic lore of the Blair Witch. Explore the haunted grounds of the Black Hills Forest in a harrowing investigation that forces you to confront the evil that resides deep in the woods.",
-        "bundle_members": [
-          {
-            "appid": "1092660",
-            "name": "Blair Witch"
-          },
-          {
-            "appid": "1141710",
-            "name": "Blair Witch Original Soundtrack"
-          },
-          {
-            "appid": "1141711",
-            "name": "The Art of Blair Witch"
-          }
-        ],
-        "fit_tags": [],
-        "core_fit_count": 0,
-        "release_date": "30 Aug, 2019",
-        "semantic_condition": {
-          "ai_condition": "bundle_or_package_taste_evaluation_required",
-          "requires_ai_base_support": false,
-          "base_appids": [
-            "1092660"
-          ]
-        }
-      },
-      "submission_path": "data/ai_inbox/progressive_pass1/8bd572aefa5ba000--711fc5181b1a02bd98a6a9428c6a1720bc2d18aae62a7ab6d22c17638cc7e79f.json",
-      "sequence": 2
-    },
     {
       "semantic_generation_id": "8bd572aefa5ba0000ed427445514a2893acee95b7dd1bf870072debc73f660e5",
       "profile_semantic_sha256": "e6707301a97255e94a76753d281344f880249de1c7949400fa1c23205ad16288",
@@ -141,7 +59,7 @@
       "appid": "1227890",
       "taste_fingerprint": "afb6b6cb7c9df47ff711fa748ff2302870979c94468b53e2c0155de82e646145",
       "candidate_context_sha256": "75ad0efb2f725c393af1f362534318b30ae9f89085eacc19d6fa34588e6e5aa0",
-      "profile_pin_sha256": "9449baf25a951af744a02142b4b32d984824b13c8d825dad93216052942abd48",
+      "profile_pin_sha256": "e70251d27ef53689e91d3e350f7ad7a29538cc257d461608633124db839cb346",
       "work_id": "fef33aa634a8bb9036227fb585de3ecb844631c21d5951886fb6e8f748c49860",
       "taste_model_version": "taste-v3",
       "taste_semantics_sha256": "0dbcc4c167a995bf6505b4e1e361e38103c5eacb254a308b4ba6d5ae13eb2828",
@@ -164,7 +82,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/8bd572aefa5ba000--fef33aa634a8bb9036227fb585de3ecb844631c21d5951886fb6e8f748c49860.json",
-      "sequence": 3
+      "sequence": 1
     },
     {
       "semantic_generation_id": "8bd572aefa5ba0000ed427445514a2893acee95b7dd1bf870072debc73f660e5",
@@ -174,7 +92,7 @@
       "appid": "1378040",
       "taste_fingerprint": "e234963b76c9fe40b2005f96507eeaf8cba041852d17edcffa53f57a21393f9e",
       "candidate_context_sha256": "a611e6cb7fbf6e53af656683b3b949ad2848e1492cabc1c89c0e6e2d281d6590",
-      "profile_pin_sha256": "9449baf25a951af744a02142b4b32d984824b13c8d825dad93216052942abd48",
+      "profile_pin_sha256": "e70251d27ef53689e91d3e350f7ad7a29538cc257d461608633124db839cb346",
       "work_id": "0e16a7540c79bd7e5d8ce2f3015857a8b2fa1464b9b8e8c58d7898d56e9987fa",
       "taste_model_version": "taste-v3",
       "taste_semantics_sha256": "0dbcc4c167a995bf6505b4e1e361e38103c5eacb254a308b4ba6d5ae13eb2828",
@@ -200,7 +118,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/8bd572aefa5ba000--0e16a7540c79bd7e5d8ce2f3015857a8b2fa1464b9b8e8c58d7898d56e9987fa.json",
-      "sequence": 4
+      "sequence": 2
     },
     {
       "semantic_generation_id": "8bd572aefa5ba0000ed427445514a2893acee95b7dd1bf870072debc73f660e5",
@@ -210,7 +128,7 @@
       "appid": "1149620",
       "taste_fingerprint": "ad8e836c12ad34e093f292af1c80dd514b9032c3cf7ca0655ca990222cefb734",
       "candidate_context_sha256": "8ad2328069277eb0fde3302206a6bd4dd10e40785a18ee61bc37e872aace4a24",
-      "profile_pin_sha256": "9449baf25a951af744a02142b4b32d984824b13c8d825dad93216052942abd48",
+      "profile_pin_sha256": "e70251d27ef53689e91d3e350f7ad7a29538cc257d461608633124db839cb346",
       "work_id": "cd16f6ec037c2f7a359b7cf84b652e7f133165fe607fd14da0b90a3d1a438faa",
       "taste_model_version": "taste-v3",
       "taste_semantics_sha256": "0dbcc4c167a995bf6505b4e1e361e38103c5eacb254a308b4ba6d5ae13eb2828",
@@ -233,7 +151,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/8bd572aefa5ba000--cd16f6ec037c2f7a359b7cf84b652e7f133165fe607fd14da0b90a3d1a438faa.json",
-      "sequence": 5
+      "sequence": 3
     },
     {
       "semantic_generation_id": "8bd572aefa5ba0000ed427445514a2893acee95b7dd1bf870072debc73f660e5",
@@ -243,7 +161,7 @@
       "appid": "952040",
       "taste_fingerprint": "8d77b58e90f29b1d663109d71031707cbe3faa78c06e8b07802a10353a199c38",
       "candidate_context_sha256": "022b2787d93c2ce725959b6ee6651ff2df5c1c304c23bc4ffcf05f95686ff9f9",
-      "profile_pin_sha256": "9449baf25a951af744a02142b4b32d984824b13c8d825dad93216052942abd48",
+      "profile_pin_sha256": "e70251d27ef53689e91d3e350f7ad7a29538cc257d461608633124db839cb346",
       "work_id": "8a0c2e1b879c3087feec201c393a8d4df118d2fe8a7d9e6b23f51cfd4dbddd09",
       "taste_model_version": "taste-v3",
       "taste_semantics_sha256": "0dbcc4c167a995bf6505b4e1e361e38103c5eacb254a308b4ba6d5ae13eb2828",
@@ -266,7 +184,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/8bd572aefa5ba000--8a0c2e1b879c3087feec201c393a8d4df118d2fe8a7d9e6b23f51cfd4dbddd09.json",
-      "sequence": 6
+      "sequence": 4
     },
     {
       "semantic_generation_id": "8bd572aefa5ba0000ed427445514a2893acee95b7dd1bf870072debc73f660e5",
@@ -276,7 +194,7 @@
       "appid": "859570",
       "taste_fingerprint": "f52e0e067b274f9f25be571bd948f17d20ed5c6e71d9e6093ad350aa416fa18f",
       "candidate_context_sha256": "13c04eacec3a7e38ad904361e5ac2a9e4a9ca303379e1d42c0e4e65fb6897473",
-      "profile_pin_sha256": "9449baf25a951af744a02142b4b32d984824b13c8d825dad93216052942abd48",
+      "profile_pin_sha256": "e70251d27ef53689e91d3e350f7ad7a29538cc257d461608633124db839cb346",
       "work_id": "9ef73b86192ce88a7e10a45d11e28faa305122fad13aefc7a3ba3a7365a68feb",
       "taste_model_version": "taste-v3",
       "taste_semantics_sha256": "0dbcc4c167a995bf6505b4e1e361e38103c5eacb254a308b4ba6d5ae13eb2828",
@@ -300,7 +218,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/8bd572aefa5ba000--9ef73b86192ce88a7e10a45d11e28faa305122fad13aefc7a3ba3a7365a68feb.json",
-      "sequence": 7
+      "sequence": 5
     },
     {
       "semantic_generation_id": "8bd572aefa5ba0000ed427445514a2893acee95b7dd1bf870072debc73f660e5",
@@ -310,7 +228,7 @@
       "appid": "420530",
       "taste_fingerprint": "78497d0b06a93ef4f0279c09e2b6176fe711027c74120480481308217dcb226e",
       "candidate_context_sha256": "38f2fe506cf2b40b8e99eb9d879180a4c70f44816e5eabcb129ba2939214b659",
-      "profile_pin_sha256": "9449baf25a951af744a02142b4b32d984824b13c8d825dad93216052942abd48",
+      "profile_pin_sha256": "e70251d27ef53689e91d3e350f7ad7a29538cc257d461608633124db839cb346",
       "work_id": "965b2dce57cb44869922e3d3651d2df393637df3d43a624a036951f87d498719",
       "taste_model_version": "taste-v3",
       "taste_semantics_sha256": "0dbcc4c167a995bf6505b4e1e361e38103c5eacb254a308b4ba6d5ae13eb2828",
@@ -333,7 +251,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/8bd572aefa5ba000--965b2dce57cb44869922e3d3651d2df393637df3d43a624a036951f87d498719.json",
-      "sequence": 8
+      "sequence": 6
     },
     {
       "semantic_generation_id": "8bd572aefa5ba0000ed427445514a2893acee95b7dd1bf870072debc73f660e5",
@@ -343,7 +261,7 @@
       "appid": "775500",
       "taste_fingerprint": "a83e6f0f9488d76c7038769b63ab1c0a3571434b31332de0177e25bb0ffa9428",
       "candidate_context_sha256": "ee2cca81db6beedc58c8aa48943dcf011c72651fbcd5d02bbd500fe2884c8203",
-      "profile_pin_sha256": "9449baf25a951af744a02142b4b32d984824b13c8d825dad93216052942abd48",
+      "profile_pin_sha256": "e70251d27ef53689e91d3e350f7ad7a29538cc257d461608633124db839cb346",
       "work_id": "992f618c9a8a131ae6175fc59008d328ad1204d5180dbee85f0852878c33474e",
       "taste_model_version": "taste-v3",
       "taste_semantics_sha256": "0dbcc4c167a995bf6505b4e1e361e38103c5eacb254a308b4ba6d5ae13eb2828",
@@ -371,7 +289,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/8bd572aefa5ba000--992f618c9a8a131ae6175fc59008d328ad1204d5180dbee85f0852878c33474e.json",
-      "sequence": 9
+      "sequence": 7
     },
     {
       "semantic_generation_id": "8bd572aefa5ba0000ed427445514a2893acee95b7dd1bf870072debc73f660e5",
@@ -381,7 +299,7 @@
       "appid": "678960",
       "taste_fingerprint": "dfb486442b26811375e59b1456178827478152d5fd5ee3d4873c59b4e3c405d3",
       "candidate_context_sha256": "f0f487d070e011e3f0cc040dc0ab9ac71c181aab1e21192e2f9cf59d0b4568f6",
-      "profile_pin_sha256": "9449baf25a951af744a02142b4b32d984824b13c8d825dad93216052942abd48",
+      "profile_pin_sha256": "e70251d27ef53689e91d3e350f7ad7a29538cc257d461608633124db839cb346",
       "work_id": "168e44f81e9a5e35f600d1d9e014407cd2494859e18c41839d8333a1e4946d45",
       "taste_model_version": "taste-v3",
       "taste_semantics_sha256": "0dbcc4c167a995bf6505b4e1e361e38103c5eacb254a308b4ba6d5ae13eb2828",
@@ -407,7 +325,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/8bd572aefa5ba000--168e44f81e9a5e35f600d1d9e014407cd2494859e18c41839d8333a1e4946d45.json",
-      "sequence": 10
+      "sequence": 8
     },
     {
       "semantic_generation_id": "8bd572aefa5ba0000ed427445514a2893acee95b7dd1bf870072debc73f660e5",
@@ -417,7 +335,7 @@
       "appid": "755500",
       "taste_fingerprint": "2c63972568a89210404c728a39c6b694ad5d9a63a41e0811071a1802830fb819",
       "candidate_context_sha256": "4976c87de6d887d2ccb0e218a3033a68097b1967962f3883b33a3ed80d5f57df",
-      "profile_pin_sha256": "9449baf25a951af744a02142b4b32d984824b13c8d825dad93216052942abd48",
+      "profile_pin_sha256": "e70251d27ef53689e91d3e350f7ad7a29538cc257d461608633124db839cb346",
       "work_id": "9abc495713da21f74dc42a9419631571d0424e947a468c606baebac60b5b3c16",
       "taste_model_version": "taste-v3",
       "taste_semantics_sha256": "0dbcc4c167a995bf6505b4e1e361e38103c5eacb254a308b4ba6d5ae13eb2828",
@@ -443,7 +361,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/8bd572aefa5ba000--9abc495713da21f74dc42a9419631571d0424e947a468c606baebac60b5b3c16.json",
-      "sequence": 11
+      "sequence": 9
     },
     {
       "semantic_generation_id": "8bd572aefa5ba0000ed427445514a2893acee95b7dd1bf870072debc73f660e5",
@@ -453,7 +371,7 @@
       "appid": "996580",
       "taste_fingerprint": "ce682bea98020aa0d513f4f618c836eca9f919297bcbc7cbe1ff21f09cf3cfe9",
       "candidate_context_sha256": "ef16a73e0f8dd217bf930ec91e9c8635494a40ee6b87ff976f0b332a86868fef",
-      "profile_pin_sha256": "9449baf25a951af744a02142b4b32d984824b13c8d825dad93216052942abd48",
+      "profile_pin_sha256": "e70251d27ef53689e91d3e350f7ad7a29538cc257d461608633124db839cb346",
       "work_id": "5b4c9c762e05c39d8dfa4e280da7febd241802e12eb6c37fd399f1a891083c58",
       "taste_model_version": "taste-v3",
       "taste_semantics_sha256": "0dbcc4c167a995bf6505b4e1e361e38103c5eacb254a308b4ba6d5ae13eb2828",
@@ -479,7 +397,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/8bd572aefa5ba000--5b4c9c762e05c39d8dfa4e280da7febd241802e12eb6c37fd399f1a891083c58.json",
-      "sequence": 12
+      "sequence": 10
     },
     {
       "semantic_generation_id": "8bd572aefa5ba0000ed427445514a2893acee95b7dd1bf870072debc73f660e5",
@@ -489,7 +407,7 @@
       "appid": "1282100",
       "taste_fingerprint": "9676889cbbd1518f162b01e6b420bcb45fd8bdffa97079ecd017aeaab4947bc6",
       "candidate_context_sha256": "64e2a4e3ae9a02e4ce10ddbe562b6d8ed7c1174472a9fca1f0747aab7a8baf0a",
-      "profile_pin_sha256": "9449baf25a951af744a02142b4b32d984824b13c8d825dad93216052942abd48",
+      "profile_pin_sha256": "e70251d27ef53689e91d3e350f7ad7a29538cc257d461608633124db839cb346",
       "work_id": "186b7935b64375850db251879ed04cd075eb566a1252b63a21e2db0152c29dcb",
       "taste_model_version": "taste-v3",
       "taste_semantics_sha256": "0dbcc4c167a995bf6505b4e1e361e38103c5eacb254a308b4ba6d5ae13eb2828",
@@ -515,7 +433,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/8bd572aefa5ba000--186b7935b64375850db251879ed04cd075eb566a1252b63a21e2db0152c29dcb.json",
-      "sequence": 13
+      "sequence": 11
     },
     {
       "semantic_generation_id": "8bd572aefa5ba0000ed427445514a2893acee95b7dd1bf870072debc73f660e5",
@@ -525,7 +443,7 @@
       "appid": "582160",
       "taste_fingerprint": "787f4c288cf36c5f70fc4292c3b77fa46f0bfddf2e1bc6228472d6e9d8431a0c",
       "candidate_context_sha256": "c7a0a7744fda944942acedb330c77fdd7aca9a63c1da17398f4be03aaa823a0f",
-      "profile_pin_sha256": "9449baf25a951af744a02142b4b32d984824b13c8d825dad93216052942abd48",
+      "profile_pin_sha256": "e70251d27ef53689e91d3e350f7ad7a29538cc257d461608633124db839cb346",
       "work_id": "a5144af982f97e2a2a46d20d6f8cf2d792d5f543d3953cd6f5e7cc19a6bd9b18",
       "taste_model_version": "taste-v3",
       "taste_semantics_sha256": "0dbcc4c167a995bf6505b4e1e361e38103c5eacb254a308b4ba6d5ae13eb2828",
@@ -552,7 +470,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/8bd572aefa5ba000--a5144af982f97e2a2a46d20d6f8cf2d792d5f543d3953cd6f5e7cc19a6bd9b18.json",
-      "sequence": 14
+      "sequence": 12
     },
     {
       "semantic_generation_id": "8bd572aefa5ba0000ed427445514a2893acee95b7dd1bf870072debc73f660e5",
@@ -562,7 +480,7 @@
       "appid": "534380",
       "taste_fingerprint": "07802891711801de460bd117836217abeacdfbcbcb2b1aa12e326ba4cd771ad8",
       "candidate_context_sha256": "1f71b813b64e0819bd608d919f5c7b17da610723f8e2ad1c4abc1ef5081e7089",
-      "profile_pin_sha256": "9449baf25a951af744a02142b4b32d984824b13c8d825dad93216052942abd48",
+      "profile_pin_sha256": "e70251d27ef53689e91d3e350f7ad7a29538cc257d461608633124db839cb346",
       "work_id": "4e5a4e597db0110a874842175e22ab6cc559e13e6669a43d60de8df3e8fd5654",
       "taste_model_version": "taste-v3",
       "taste_semantics_sha256": "0dbcc4c167a995bf6505b4e1e361e38103c5eacb254a308b4ba6d5ae13eb2828",
@@ -600,40 +518,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/8bd572aefa5ba000--4e5a4e597db0110a874842175e22ab6cc559e13e6669a43d60de8df3e8fd5654.json",
-      "sequence": 15
-    },
-    {
-      "semantic_generation_id": "8bd572aefa5ba0000ed427445514a2893acee95b7dd1bf870072debc73f660e5",
-      "profile_semantic_sha256": "e6707301a97255e94a76753d281344f880249de1c7949400fa1c23205ad16288",
-      "family_id": "game:1149460",
-      "taste_subject_key": "App_1149460",
-      "appid": "1149460",
-      "taste_fingerprint": "95109bae2a88bf00e6b11724d99c73eb28c56b13720a447fda9d45d5979a45a5",
-      "candidate_context_sha256": "1db5449936a8a83b6def1ba8943e2855abb1179cc0999ed384b4898aabc9b367",
-      "profile_pin_sha256": "9449baf25a951af744a02142b4b32d984824b13c8d825dad93216052942abd48",
-      "work_id": "30008e90e21c4093edb70990c7cb0f07e49f26e1527639e0788f20d3b90b4023",
-      "taste_model_version": "taste-v3",
-      "taste_semantics_sha256": "0dbcc4c167a995bf6505b4e1e361e38103c5eacb254a308b4ba6d5ae13eb2828",
-      "candidate_context_contract_blob_sha": "077dd7cf1f1c300f5029a34be87f056d25d01804",
-      "semantic_input": {
-        "title": "ICARUS",
-        "short_description": "ICARUS is a solo or multiplayer PvE survival game. Explore a savage wilderness in the aftermath of terraforming gone wrong. Complete narrative quests as either Open World operations or Individual Missions. Explore, build, craft and hunt while seeking your fortune and prospecting for exotic matter.",
-        "bundle_members": [],
-        "fit_tags": [
-          "Open World"
-        ],
-        "core_fit_count": 1,
-        "release_date": "3 Dec, 2021",
-        "semantic_condition": {
-          "ai_condition": "taste_subject_include_controls_purchase_family",
-          "requires_ai_base_support": false,
-          "base_appids": [
-            "1149460"
-          ]
-        }
-      },
-      "submission_path": "data/ai_inbox/progressive_pass1/8bd572aefa5ba000--30008e90e21c4093edb70990c7cb0f07e49f26e1527639e0788f20d3b90b4023.json",
-      "sequence": 16
+      "sequence": 13
     },
     {
       "semantic_generation_id": "8bd572aefa5ba0000ed427445514a2893acee95b7dd1bf870072debc73f660e5",
@@ -643,7 +528,7 @@
       "appid": "798460",
       "taste_fingerprint": "7a9d0ec6edd650b24cd84b4c9db694c8b683fc81fc2a14336f36f58cbf9d7ef5",
       "candidate_context_sha256": "d51e410f41502d0e4d3ed5bdc41d954beb969488d4a5a310e9f42a9ba2277a10",
-      "profile_pin_sha256": "9449baf25a951af744a02142b4b32d984824b13c8d825dad93216052942abd48",
+      "profile_pin_sha256": "e70251d27ef53689e91d3e350f7ad7a29538cc257d461608633124db839cb346",
       "work_id": "7ae9830c37265384fecb9d7e61d9274947f778fb67a04f0170b6e9c4b75906d6",
       "taste_model_version": "taste-v3",
       "taste_semantics_sha256": "0dbcc4c167a995bf6505b4e1e361e38103c5eacb254a308b4ba6d5ae13eb2828",
@@ -670,7 +555,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/8bd572aefa5ba000--7ae9830c37265384fecb9d7e61d9274947f778fb67a04f0170b6e9c4b75906d6.json",
-      "sequence": 17
+      "sequence": 14
     },
     {
       "semantic_generation_id": "8bd572aefa5ba0000ed427445514a2893acee95b7dd1bf870072debc73f660e5",
@@ -680,7 +565,7 @@
       "appid": "1058450",
       "taste_fingerprint": "020f47102cedbb27e1135479b5d3217a8c9716fcbbe49c2284c91f55b2a7b6a3",
       "candidate_context_sha256": "8011f47581cf40b40e5448787ca56fd9ef065f786f686a8d3ceb0c0c0398a988",
-      "profile_pin_sha256": "9449baf25a951af744a02142b4b32d984824b13c8d825dad93216052942abd48",
+      "profile_pin_sha256": "e70251d27ef53689e91d3e350f7ad7a29538cc257d461608633124db839cb346",
       "work_id": "043c398397aa2c783db00cb57e20e7804c414a317b2a28e8c772f305fcf06b32",
       "taste_model_version": "taste-v3",
       "taste_semantics_sha256": "0dbcc4c167a995bf6505b4e1e361e38103c5eacb254a308b4ba6d5ae13eb2828",
@@ -704,7 +589,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/8bd572aefa5ba000--043c398397aa2c783db00cb57e20e7804c414a317b2a28e8c772f305fcf06b32.json",
-      "sequence": 18
+      "sequence": 15
     },
     {
       "semantic_generation_id": "8bd572aefa5ba0000ed427445514a2893acee95b7dd1bf870072debc73f660e5",
@@ -714,7 +599,7 @@
       "appid": "589360",
       "taste_fingerprint": "4981c91d82a4814c49da663687b27a3e40357f28a3e0d3088da78568c8fd8388",
       "candidate_context_sha256": "3cafda74998aebcb69e1ffbc4bebfc4c5dfccc73bda2953caac9dfca567f4a72",
-      "profile_pin_sha256": "9449baf25a951af744a02142b4b32d984824b13c8d825dad93216052942abd48",
+      "profile_pin_sha256": "e70251d27ef53689e91d3e350f7ad7a29538cc257d461608633124db839cb346",
       "work_id": "bff243d5c71831a1dbab96971fb0398b4004e608114e0f3554c4d43ef7cbed63",
       "taste_model_version": "taste-v3",
       "taste_semantics_sha256": "0dbcc4c167a995bf6505b4e1e361e38103c5eacb254a308b4ba6d5ae13eb2828",
@@ -742,7 +627,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/8bd572aefa5ba000--bff243d5c71831a1dbab96971fb0398b4004e608114e0f3554c4d43ef7cbed63.json",
-      "sequence": 19
+      "sequence": 16
     },
     {
       "semantic_generation_id": "8bd572aefa5ba0000ed427445514a2893acee95b7dd1bf870072debc73f660e5",
@@ -752,7 +637,7 @@
       "appid": "678950",
       "taste_fingerprint": "0ae30372546d8fcab003ecc60ba823af0ba3b316673f823329b0701a99720e61",
       "candidate_context_sha256": "92d222b641d7298095390153858fe6fd3a8355d03735e9f46cdc89fca68d2c00",
-      "profile_pin_sha256": "9449baf25a951af744a02142b4b32d984824b13c8d825dad93216052942abd48",
+      "profile_pin_sha256": "e70251d27ef53689e91d3e350f7ad7a29538cc257d461608633124db839cb346",
       "work_id": "01cc7feb06159c7de1ac8ea60a6e5d8a0081a2e5141c21309d853f507a74431e",
       "taste_model_version": "taste-v3",
       "taste_semantics_sha256": "0dbcc4c167a995bf6505b4e1e361e38103c5eacb254a308b4ba6d5ae13eb2828",
@@ -775,7 +660,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/8bd572aefa5ba000--01cc7feb06159c7de1ac8ea60a6e5d8a0081a2e5141c21309d853f507a74431e.json",
-      "sequence": 20
+      "sequence": 17
     },
     {
       "semantic_generation_id": "8bd572aefa5ba0000ed427445514a2893acee95b7dd1bf870072debc73f660e5",
@@ -785,7 +670,7 @@
       "appid": "1372110",
       "taste_fingerprint": "089ef35134f4138b48cab144602f2c9a7243f39be71448268f70d12afb233297",
       "candidate_context_sha256": "d5b798ce8a4dfeb3514e4d6e8e638293c1785578916aa6caef8b8eb6780ff646",
-      "profile_pin_sha256": "9449baf25a951af744a02142b4b32d984824b13c8d825dad93216052942abd48",
+      "profile_pin_sha256": "e70251d27ef53689e91d3e350f7ad7a29538cc257d461608633124db839cb346",
       "work_id": "607d56e0ccd8776f9a36515d432fdb5239faeba668af0a744ce716265c0ba9fa",
       "taste_model_version": "taste-v3",
       "taste_semantics_sha256": "0dbcc4c167a995bf6505b4e1e361e38103c5eacb254a308b4ba6d5ae13eb2828",
@@ -808,7 +693,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/8bd572aefa5ba000--607d56e0ccd8776f9a36515d432fdb5239faeba668af0a744ce716265c0ba9fa.json",
-      "sequence": 21
+      "sequence": 18
     },
     {
       "semantic_generation_id": "8bd572aefa5ba0000ed427445514a2893acee95b7dd1bf870072debc73f660e5",
@@ -818,7 +703,7 @@
       "appid": "361420",
       "taste_fingerprint": "5db3dad33e4e7a45793334a6bea4ff31729eeef16e44f0f07849fa6fa1790eb8",
       "candidate_context_sha256": "4c07a5d61276f20162c42b7f07ad1892dc4da07db10a75f3fb9bf53212af08d0",
-      "profile_pin_sha256": "9449baf25a951af744a02142b4b32d984824b13c8d825dad93216052942abd48",
+      "profile_pin_sha256": "e70251d27ef53689e91d3e350f7ad7a29538cc257d461608633124db839cb346",
       "work_id": "1e115ea1c4c48cb0b6fa84824d0064c4888ff49a96470ccca5762cd54cc0c890",
       "taste_model_version": "taste-v3",
       "taste_semantics_sha256": "0dbcc4c167a995bf6505b4e1e361e38103c5eacb254a308b4ba6d5ae13eb2828",
@@ -842,7 +727,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/8bd572aefa5ba000--1e115ea1c4c48cb0b6fa84824d0064c4888ff49a96470ccca5762cd54cc0c890.json",
-      "sequence": 22
+      "sequence": 19
     },
     {
       "semantic_generation_id": "8bd572aefa5ba0000ed427445514a2893acee95b7dd1bf870072debc73f660e5",
@@ -852,7 +737,7 @@
       "appid": "812140",
       "taste_fingerprint": "d4c49cfbaaa364f7bd18f442dd3c9ce6d65316691b293f957470cf193f31fb59",
       "candidate_context_sha256": "c976270d4c8686c3fa8f4c6b129627f6237bfa1b86766a5e275fd33b6fc2757e",
-      "profile_pin_sha256": "9449baf25a951af744a02142b4b32d984824b13c8d825dad93216052942abd48",
+      "profile_pin_sha256": "e70251d27ef53689e91d3e350f7ad7a29538cc257d461608633124db839cb346",
       "work_id": "69f207ad80481f36148c41e5d710d0a388c187fec615fdc9f6a6eef432c26b37",
       "taste_model_version": "taste-v3",
       "taste_semantics_sha256": "0dbcc4c167a995bf6505b4e1e361e38103c5eacb254a308b4ba6d5ae13eb2828",
@@ -879,7 +764,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/8bd572aefa5ba000--69f207ad80481f36148c41e5d710d0a388c187fec615fdc9f6a6eef432c26b37.json",
-      "sequence": 23
+      "sequence": 20
     },
     {
       "semantic_generation_id": "8bd572aefa5ba0000ed427445514a2893acee95b7dd1bf870072debc73f660e5",
@@ -889,7 +774,7 @@
       "appid": "3170",
       "taste_fingerprint": "fe317ec3d150075e340162f397fbecaa04c71461d0d4d3791e7c76617bc0defe",
       "candidate_context_sha256": "a75b28aaa2ac127625b0c52dc2aa9c20adfb70fc46acfe991e2bba52840eabec",
-      "profile_pin_sha256": "9449baf25a951af744a02142b4b32d984824b13c8d825dad93216052942abd48",
+      "profile_pin_sha256": "e70251d27ef53689e91d3e350f7ad7a29538cc257d461608633124db839cb346",
       "work_id": "a6086a908aee0396c5c070df581dc0018fc513b96f8cedee06f77b8073b82477",
       "taste_model_version": "taste-v3",
       "taste_semantics_sha256": "0dbcc4c167a995bf6505b4e1e361e38103c5eacb254a308b4ba6d5ae13eb2828",
@@ -931,7 +816,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/8bd572aefa5ba000--a6086a908aee0396c5c070df581dc0018fc513b96f8cedee06f77b8073b82477.json",
-      "sequence": 24
+      "sequence": 21
     },
     {
       "semantic_generation_id": "8bd572aefa5ba0000ed427445514a2893acee95b7dd1bf870072debc73f660e5",
@@ -941,7 +826,7 @@
       "appid": "323470",
       "taste_fingerprint": "ad1df6bcf423768b20b4d8c459858b398905877c23b9c9705feb3d50915af83f",
       "candidate_context_sha256": "7ba99ead7311cbe84baea1cf3f77c3e5adbaf8aa3c843dd39a25def2d3738670",
-      "profile_pin_sha256": "9449baf25a951af744a02142b4b32d984824b13c8d825dad93216052942abd48",
+      "profile_pin_sha256": "e70251d27ef53689e91d3e350f7ad7a29538cc257d461608633124db839cb346",
       "work_id": "d694ab249a899a230dd5f45ece5fa65ce5deaa9fa007c22f25914a3ead37e30b",
       "taste_model_version": "taste-v3",
       "taste_semantics_sha256": "0dbcc4c167a995bf6505b4e1e361e38103c5eacb254a308b4ba6d5ae13eb2828",
@@ -979,7 +864,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/8bd572aefa5ba000--d694ab249a899a230dd5f45ece5fa65ce5deaa9fa007c22f25914a3ead37e30b.json",
-      "sequence": 25
+      "sequence": 22
     },
     {
       "semantic_generation_id": "8bd572aefa5ba0000ed427445514a2893acee95b7dd1bf870072debc73f660e5",
@@ -989,7 +874,7 @@
       "appid": "331600",
       "taste_fingerprint": "2824fc7e3a601456a7e9e56c115b6f07a26cc0eaef6a62d79f6214cd0e899ced",
       "candidate_context_sha256": "fd43ffbdb302165d5365d2f1d8aa7990103aa65ff174da90a031b5598888cd85",
-      "profile_pin_sha256": "9449baf25a951af744a02142b4b32d984824b13c8d825dad93216052942abd48",
+      "profile_pin_sha256": "e70251d27ef53689e91d3e350f7ad7a29538cc257d461608633124db839cb346",
       "work_id": "4a54d2cb20f82cee171a28bfdea1d305b0328c1d7b3a3244c5ae2cb013b988d3",
       "taste_model_version": "taste-v3",
       "taste_semantics_sha256": "0dbcc4c167a995bf6505b4e1e361e38103c5eacb254a308b4ba6d5ae13eb2828",
@@ -1023,7 +908,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/8bd572aefa5ba000--4a54d2cb20f82cee171a28bfdea1d305b0328c1d7b3a3244c5ae2cb013b988d3.json",
-      "sequence": 26
+      "sequence": 23
     },
     {
       "semantic_generation_id": "8bd572aefa5ba0000ed427445514a2893acee95b7dd1bf870072debc73f660e5",
@@ -1033,7 +918,7 @@
       "appid": "1041720",
       "taste_fingerprint": "206f59f924373906d9cbba77fb5e05937ba60ec4ff3ae4e17b8b513b4526d043",
       "candidate_context_sha256": "966a6af8b9d311e9621da8520535ad418e1b9fcbe47ff24632076026cbdac7e3",
-      "profile_pin_sha256": "9449baf25a951af744a02142b4b32d984824b13c8d825dad93216052942abd48",
+      "profile_pin_sha256": "e70251d27ef53689e91d3e350f7ad7a29538cc257d461608633124db839cb346",
       "work_id": "931e7c0f99e0518a8aa55e454ffcf46d222dd1b1739a5c67a620ef5a54a080d6",
       "taste_model_version": "taste-v3",
       "taste_semantics_sha256": "0dbcc4c167a995bf6505b4e1e361e38103c5eacb254a308b4ba6d5ae13eb2828",
@@ -1061,7 +946,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/8bd572aefa5ba000--931e7c0f99e0518a8aa55e454ffcf46d222dd1b1739a5c67a620ef5a54a080d6.json",
-      "sequence": 27
+      "sequence": 24
     },
     {
       "semantic_generation_id": "8bd572aefa5ba0000ed427445514a2893acee95b7dd1bf870072debc73f660e5",
@@ -1071,7 +956,7 @@
       "appid": "1084160",
       "taste_fingerprint": "264c5638a4d52dd7113f3f0850fced348812735689881bd78967c0dbb5518fd1",
       "candidate_context_sha256": "d0b71dfb7786f072d431c5075104ad1df7b0fb8ff41957dba9bee8bc931bc5e3",
-      "profile_pin_sha256": "9449baf25a951af744a02142b4b32d984824b13c8d825dad93216052942abd48",
+      "profile_pin_sha256": "e70251d27ef53689e91d3e350f7ad7a29538cc257d461608633124db839cb346",
       "work_id": "acbe4938b33aacf210c02070e779cbce793c7c29022191c1ee84b3c70601c154",
       "taste_model_version": "taste-v3",
       "taste_semantics_sha256": "0dbcc4c167a995bf6505b4e1e361e38103c5eacb254a308b4ba6d5ae13eb2828",
@@ -1094,7 +979,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/8bd572aefa5ba000--acbe4938b33aacf210c02070e779cbce793c7c29022191c1ee84b3c70601c154.json",
-      "sequence": 28
+      "sequence": 25
     },
     {
       "semantic_generation_id": "8bd572aefa5ba0000ed427445514a2893acee95b7dd1bf870072debc73f660e5",
@@ -1104,7 +989,7 @@
       "appid": "282070",
       "taste_fingerprint": "947a8df0a1c81a2477de9557b19362a53ad328c1ef8641d98c398e141f0a88c4",
       "candidate_context_sha256": "b40f9b7c226109e1e0c1bf431fa336289a706a5148fa83b1f881162ff772129c",
-      "profile_pin_sha256": "9449baf25a951af744a02142b4b32d984824b13c8d825dad93216052942abd48",
+      "profile_pin_sha256": "e70251d27ef53689e91d3e350f7ad7a29538cc257d461608633124db839cb346",
       "work_id": "edb43130baa471d9e0894846c19e0f12f43d7d72511a4a6098b324e71c6e8a48",
       "taste_model_version": "taste-v3",
       "taste_semantics_sha256": "0dbcc4c167a995bf6505b4e1e361e38103c5eacb254a308b4ba6d5ae13eb2828",
@@ -1128,7 +1013,38 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/8bd572aefa5ba000--edb43130baa471d9e0894846c19e0f12f43d7d72511a4a6098b324e71c6e8a48.json",
-      "sequence": 29
+      "sequence": 26
+    },
+    {
+      "semantic_generation_id": "8bd572aefa5ba0000ed427445514a2893acee95b7dd1bf870072debc73f660e5",
+      "profile_semantic_sha256": "e6707301a97255e94a76753d281344f880249de1c7949400fa1c23205ad16288",
+      "family_id": "game:307960",
+      "taste_subject_key": "App_307960",
+      "appid": "307960",
+      "taste_fingerprint": "c33d39b6c675a500bd43f8218a6ef6be23b7b534e129a19a443ac3f913f85b29",
+      "candidate_context_sha256": "791c5abf01702819ec911d842be59175f5b7f8747e1d114f0229376018bc6a11",
+      "profile_pin_sha256": "e70251d27ef53689e91d3e350f7ad7a29538cc257d461608633124db839cb346",
+      "work_id": "69c26769cd9855c43479bc15ccdb1296fc3175be079a08387fde32a00d8e4315",
+      "taste_model_version": "taste-v3",
+      "taste_semantics_sha256": "0dbcc4c167a995bf6505b4e1e361e38103c5eacb254a308b4ba6d5ae13eb2828",
+      "candidate_context_contract_blob_sha": "077dd7cf1f1c300f5029a34be87f056d25d01804",
+      "semantic_input": {
+        "title": "IL-2 Sturmovik: Battle of Stalingrad",
+        "short_description": "IL-2 Sturmovik: Battle of Stalingrad is the continuation of the legendary IL-2 Sturmovik series that has set the standard for PC combat flight games for more than ten years. This new entry into the series will offer virtual pilots an even more accurate simulation of the most famous air battles.",
+        "bundle_members": [],
+        "fit_tags": [],
+        "core_fit_count": 0,
+        "release_date": "22 Oct, 2014",
+        "semantic_condition": {
+          "ai_condition": "taste_subject_include_controls_purchase_family",
+          "requires_ai_base_support": false,
+          "base_appids": [
+            "307960"
+          ]
+        }
+      },
+      "submission_path": "data/ai_inbox/progressive_pass1/8bd572aefa5ba000--69c26769cd9855c43479bc15ccdb1296fc3175be079a08387fde32a00d8e4315.json",
+      "sequence": 27
     },
     {
       "semantic_generation_id": "8bd572aefa5ba0000ed427445514a2893acee95b7dd1bf870072debc73f660e5",
@@ -1138,7 +1054,7 @@
       "appid": "736820",
       "taste_fingerprint": "1a5e74c2779b274c4d614b4e7cc19a77f917261db7cf9f632af189659ded3dfa",
       "candidate_context_sha256": "38e2b890970c4e8119b6d2c3c7036d062e9e0b232d0a1c59509c62fe523e55e4",
-      "profile_pin_sha256": "9449baf25a951af744a02142b4b32d984824b13c8d825dad93216052942abd48",
+      "profile_pin_sha256": "e70251d27ef53689e91d3e350f7ad7a29538cc257d461608633124db839cb346",
       "work_id": "4ce49345f94aafbf3036ea537fa58f3e7c4d76798328fe07907e7e2709517d8b",
       "taste_model_version": "taste-v3",
       "taste_semantics_sha256": "0dbcc4c167a995bf6505b4e1e361e38103c5eacb254a308b4ba6d5ae13eb2828",
@@ -1159,7 +1075,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/8bd572aefa5ba000--4ce49345f94aafbf3036ea537fa58f3e7c4d76798328fe07907e7e2709517d8b.json",
-      "sequence": 30
+      "sequence": 28
     },
     {
       "semantic_generation_id": "8bd572aefa5ba0000ed427445514a2893acee95b7dd1bf870072debc73f660e5",
@@ -1169,7 +1085,7 @@
       "appid": "1372280",
       "taste_fingerprint": "e04dbda690aecd3be8831be16af0421b26cdfea5254379a7d0c268969f1750ae",
       "candidate_context_sha256": "ec40229f3811ade26f11b335a07ee83d3ac986a8e02635d54a227d57cb179416",
-      "profile_pin_sha256": "9449baf25a951af744a02142b4b32d984824b13c8d825dad93216052942abd48",
+      "profile_pin_sha256": "e70251d27ef53689e91d3e350f7ad7a29538cc257d461608633124db839cb346",
       "work_id": "d5cc1f69d4e2d7cffc967c267d6064d194be6ffe504250665bf4ce257eff50d8",
       "taste_model_version": "taste-v3",
       "taste_semantics_sha256": "0dbcc4c167a995bf6505b4e1e361e38103c5eacb254a308b4ba6d5ae13eb2828",
@@ -1190,7 +1106,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/8bd572aefa5ba000--d5cc1f69d4e2d7cffc967c267d6064d194be6ffe504250665bf4ce257eff50d8.json",
-      "sequence": 31
+      "sequence": 29
     },
     {
       "semantic_generation_id": "8bd572aefa5ba0000ed427445514a2893acee95b7dd1bf870072debc73f660e5",
@@ -1200,7 +1116,7 @@
       "appid": "2304440",
       "taste_fingerprint": "549976415a00ddfad951499df760c322799b51235e4f4badfd11a10f1f945dde",
       "candidate_context_sha256": "ca18241c79214a097436ed49ee72b1ba53ce4bb7bc4a2ab83cf0ff101891378b",
-      "profile_pin_sha256": "9449baf25a951af744a02142b4b32d984824b13c8d825dad93216052942abd48",
+      "profile_pin_sha256": "e70251d27ef53689e91d3e350f7ad7a29538cc257d461608633124db839cb346",
       "work_id": "a8325b3b2778a0b7b0019a4b188ffa394fea41d8303e6d729e24a913a417beb1",
       "taste_model_version": "taste-v3",
       "taste_semantics_sha256": "0dbcc4c167a995bf6505b4e1e361e38103c5eacb254a308b4ba6d5ae13eb2828",
@@ -1225,7 +1141,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/8bd572aefa5ba000--a8325b3b2778a0b7b0019a4b188ffa394fea41d8303e6d729e24a913a417beb1.json",
-      "sequence": 32
+      "sequence": 30
     },
     {
       "semantic_generation_id": "8bd572aefa5ba0000ed427445514a2893acee95b7dd1bf870072debc73f660e5",
@@ -1235,7 +1151,7 @@
       "appid": "626690",
       "taste_fingerprint": "12e3502bf31c39c2d2902331d9ed33cf3667c01f2ec41b910cbd2fad92c82264",
       "candidate_context_sha256": "3327c3cfcce42638dbcec41f3f2dd60e6e3169d4a267133fcc3430e57f1a9982",
-      "profile_pin_sha256": "9449baf25a951af744a02142b4b32d984824b13c8d825dad93216052942abd48",
+      "profile_pin_sha256": "e70251d27ef53689e91d3e350f7ad7a29538cc257d461608633124db839cb346",
       "work_id": "3d9077266631ea04b0aa53190ab458a7a3ca7c655f2c420366c2437f43454dd7",
       "taste_model_version": "taste-v3",
       "taste_semantics_sha256": "0dbcc4c167a995bf6505b4e1e361e38103c5eacb254a308b4ba6d5ae13eb2828",
@@ -1260,7 +1176,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/8bd572aefa5ba000--3d9077266631ea04b0aa53190ab458a7a3ca7c655f2c420366c2437f43454dd7.json",
-      "sequence": 33
+      "sequence": 31
     },
     {
       "semantic_generation_id": "8bd572aefa5ba0000ed427445514a2893acee95b7dd1bf870072debc73f660e5",
@@ -1270,7 +1186,7 @@
       "appid": "738540",
       "taste_fingerprint": "0808d2673c0fb9ab9854359847d5c6ce859aef4b662cd98df80eb0617303ead0",
       "candidate_context_sha256": "ed6653453869b24eb3153a942f49be5a96c9253963c58f3a94e1c39f7f086d8d",
-      "profile_pin_sha256": "9449baf25a951af744a02142b4b32d984824b13c8d825dad93216052942abd48",
+      "profile_pin_sha256": "e70251d27ef53689e91d3e350f7ad7a29538cc257d461608633124db839cb346",
       "work_id": "b705b1af0260df6cdec06dd29a0473613b267593ea7fb90af52a3880c9a833e3",
       "taste_model_version": "taste-v3",
       "taste_semantics_sha256": "0dbcc4c167a995bf6505b4e1e361e38103c5eacb254a308b4ba6d5ae13eb2828",
@@ -1297,7 +1213,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/8bd572aefa5ba000--b705b1af0260df6cdec06dd29a0473613b267593ea7fb90af52a3880c9a833e3.json",
-      "sequence": 34
+      "sequence": 32
     },
     {
       "semantic_generation_id": "8bd572aefa5ba0000ed427445514a2893acee95b7dd1bf870072debc73f660e5",
@@ -1307,7 +1223,7 @@
       "appid": "7800",
       "taste_fingerprint": "9ce2c4f41acc48beab6983a7df280b86564b3a3709466700243b43a5af6814fb",
       "candidate_context_sha256": "7df8b87c37ed02252d0ff831f3beb46aba96cefd20ea216b845b8452acaef88b",
-      "profile_pin_sha256": "9449baf25a951af744a02142b4b32d984824b13c8d825dad93216052942abd48",
+      "profile_pin_sha256": "e70251d27ef53689e91d3e350f7ad7a29538cc257d461608633124db839cb346",
       "work_id": "c96eb00a7c9e4945d67ab1834aaca93229906573bb79259732605c5bb790bdb7",
       "taste_model_version": "taste-v3",
       "taste_semantics_sha256": "0dbcc4c167a995bf6505b4e1e361e38103c5eacb254a308b4ba6d5ae13eb2828",
@@ -1331,7 +1247,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/8bd572aefa5ba000--c96eb00a7c9e4945d67ab1834aaca93229906573bb79259732605c5bb790bdb7.json",
-      "sequence": 35
+      "sequence": 33
     },
     {
       "semantic_generation_id": "8bd572aefa5ba0000ed427445514a2893acee95b7dd1bf870072debc73f660e5",
@@ -1341,7 +1257,7 @@
       "appid": "987840",
       "taste_fingerprint": "4ac0ab14af6a370ad912f0540bb73f82e6cbfc3dd51e2f2b7da40a625dff0554",
       "candidate_context_sha256": "8b65ddc0c24440d3a16c778ff725b64e875c12e9371129b294e4fe45c8043ef1",
-      "profile_pin_sha256": "9449baf25a951af744a02142b4b32d984824b13c8d825dad93216052942abd48",
+      "profile_pin_sha256": "e70251d27ef53689e91d3e350f7ad7a29538cc257d461608633124db839cb346",
       "work_id": "9e733a0a6f1eea2eac7e2e0b1bc29a1a715338641561dc71d2a6bfe8d5826f75",
       "taste_model_version": "taste-v3",
       "taste_semantics_sha256": "0dbcc4c167a995bf6505b4e1e361e38103c5eacb254a308b4ba6d5ae13eb2828",
@@ -1364,7 +1280,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/8bd572aefa5ba000--9e733a0a6f1eea2eac7e2e0b1bc29a1a715338641561dc71d2a6bfe8d5826f75.json",
-      "sequence": 36
+      "sequence": 34
     },
     {
       "semantic_generation_id": "8bd572aefa5ba0000ed427445514a2893acee95b7dd1bf870072debc73f660e5",
@@ -1374,7 +1290,7 @@
       "appid": "239140",
       "taste_fingerprint": "13de275a65f1fef6c64ac0d9c2c42cab9947e9b4ed53429f0452b735048694d6",
       "candidate_context_sha256": "5b9b3732cf639230af697431abcf5fad73643ce21674be27e547b3d887be0093",
-      "profile_pin_sha256": "9449baf25a951af744a02142b4b32d984824b13c8d825dad93216052942abd48",
+      "profile_pin_sha256": "e70251d27ef53689e91d3e350f7ad7a29538cc257d461608633124db839cb346",
       "work_id": "7a691a47ba7b286151131014e8c34276a4b53306d27f90c6801abeb07a56130e",
       "taste_model_version": "taste-v3",
       "taste_semantics_sha256": "0dbcc4c167a995bf6505b4e1e361e38103c5eacb254a308b4ba6d5ae13eb2828",
@@ -1508,7 +1424,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/8bd572aefa5ba000--7a691a47ba7b286151131014e8c34276a4b53306d27f90c6801abeb07a56130e.json",
-      "sequence": 37
+      "sequence": 35
     },
     {
       "semantic_generation_id": "8bd572aefa5ba0000ed427445514a2893acee95b7dd1bf870072debc73f660e5",
@@ -1518,7 +1434,7 @@
       "appid": "108710",
       "taste_fingerprint": "e0f93be02c88bd61cdbc697cb3194d0a5545527ba85d10ddb534b16cc917c501",
       "candidate_context_sha256": "94abbc88f208575e9257bd50e7657fd149435db09526ea840c39158c0c606550",
-      "profile_pin_sha256": "9449baf25a951af744a02142b4b32d984824b13c8d825dad93216052942abd48",
+      "profile_pin_sha256": "e70251d27ef53689e91d3e350f7ad7a29538cc257d461608633124db839cb346",
       "work_id": "221da7a890ecb143b7ad834fd2aa0afd5fafeded8e9741fef8246cdf1513a619",
       "taste_model_version": "taste-v3",
       "taste_semantics_sha256": "0dbcc4c167a995bf6505b4e1e361e38103c5eacb254a308b4ba6d5ae13eb2828",
@@ -1552,7 +1468,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/8bd572aefa5ba000--221da7a890ecb143b7ad834fd2aa0afd5fafeded8e9741fef8246cdf1513a619.json",
-      "sequence": 38
+      "sequence": 36
     },
     {
       "semantic_generation_id": "8bd572aefa5ba0000ed427445514a2893acee95b7dd1bf870072debc73f660e5",
@@ -1562,7 +1478,7 @@
       "appid": "25900",
       "taste_fingerprint": "fc7bf5de31e66b39b9d524aab1118bdd37f7a525dd711e55e75ec9051a514bbc",
       "candidate_context_sha256": "dd22bb50fe2c0f64a8653e9fce87f10f30391405079fdf53b85b5a517b56b539",
-      "profile_pin_sha256": "9449baf25a951af744a02142b4b32d984824b13c8d825dad93216052942abd48",
+      "profile_pin_sha256": "e70251d27ef53689e91d3e350f7ad7a29538cc257d461608633124db839cb346",
       "work_id": "2394689e7b193a551654a39ea09a0c5a7d7e5a946d495188fcfc38586b2490f7",
       "taste_model_version": "taste-v3",
       "taste_semantics_sha256": "0dbcc4c167a995bf6505b4e1e361e38103c5eacb254a308b4ba6d5ae13eb2828",
@@ -1596,7 +1512,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/8bd572aefa5ba000--2394689e7b193a551654a39ea09a0c5a7d7e5a946d495188fcfc38586b2490f7.json",
-      "sequence": 39
+      "sequence": 37
     },
     {
       "semantic_generation_id": "8bd572aefa5ba0000ed427445514a2893acee95b7dd1bf870072debc73f660e5",
@@ -1606,7 +1522,7 @@
       "appid": "1880360",
       "taste_fingerprint": "75d3a94c242263f6458f1a8f8db0009ac114f4cd26c65415953db2a4b843b9b5",
       "candidate_context_sha256": "12123eb6e5c3f2d2d2f356beab2a401a6ce59fe8d11410f9a4e6c28305e17a55",
-      "profile_pin_sha256": "9449baf25a951af744a02142b4b32d984824b13c8d825dad93216052942abd48",
+      "profile_pin_sha256": "e70251d27ef53689e91d3e350f7ad7a29538cc257d461608633124db839cb346",
       "work_id": "c77c877d2985a842374b641ee0cc226535b3e1a168f643f9389075ef102da25d",
       "taste_model_version": "taste-v3",
       "taste_semantics_sha256": "0dbcc4c167a995bf6505b4e1e361e38103c5eacb254a308b4ba6d5ae13eb2828",
@@ -1636,7 +1552,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/8bd572aefa5ba000--c77c877d2985a842374b641ee0cc226535b3e1a168f643f9389075ef102da25d.json",
-      "sequence": 40
+      "sequence": 38
     },
     {
       "semantic_generation_id": "8bd572aefa5ba0000ed427445514a2893acee95b7dd1bf870072debc73f660e5",
@@ -1646,7 +1562,7 @@
       "appid": "320300",
       "taste_fingerprint": "172f99b134d735099510d97192b7a40c70f35aca957d326276b4d0d46f82946c",
       "candidate_context_sha256": "512e9b203c896bafd20472938cc03426ff3743c16b00e0b2c0c1e4d193e87dbf",
-      "profile_pin_sha256": "9449baf25a951af744a02142b4b32d984824b13c8d825dad93216052942abd48",
+      "profile_pin_sha256": "e70251d27ef53689e91d3e350f7ad7a29538cc257d461608633124db839cb346",
       "work_id": "324e2ed3423496f76e0efc611179097bba1a9272d6c3dd1a56c4aa029ea5289a",
       "taste_model_version": "taste-v3",
       "taste_semantics_sha256": "0dbcc4c167a995bf6505b4e1e361e38103c5eacb254a308b4ba6d5ae13eb2828",
@@ -1669,7 +1585,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/8bd572aefa5ba000--324e2ed3423496f76e0efc611179097bba1a9272d6c3dd1a56c4aa029ea5289a.json",
-      "sequence": 41
+      "sequence": 39
     },
     {
       "semantic_generation_id": "8bd572aefa5ba0000ed427445514a2893acee95b7dd1bf870072debc73f660e5",
@@ -1679,7 +1595,7 @@
       "appid": "64000",
       "taste_fingerprint": "17a648730f9ee4a9b4af4500ea8834c0b8f1fef667bfc8b063de5d07e7038b1c",
       "candidate_context_sha256": "d8a985c1672cfa892ede25772b9e6ed336bcf0eaf39c38266843a653e25e0ff9",
-      "profile_pin_sha256": "9449baf25a951af744a02142b4b32d984824b13c8d825dad93216052942abd48",
+      "profile_pin_sha256": "e70251d27ef53689e91d3e350f7ad7a29538cc257d461608633124db839cb346",
       "work_id": "60ac4ebda1fa497953178928d6ec38a87e214c1f08717a13452ec2876fa17d69",
       "taste_model_version": "taste-v3",
       "taste_semantics_sha256": "0dbcc4c167a995bf6505b4e1e361e38103c5eacb254a308b4ba6d5ae13eb2828",
@@ -1725,7 +1641,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/8bd572aefa5ba000--60ac4ebda1fa497953178928d6ec38a87e214c1f08717a13452ec2876fa17d69.json",
-      "sequence": 42
+      "sequence": 40
     },
     {
       "semantic_generation_id": "8bd572aefa5ba0000ed427445514a2893acee95b7dd1bf870072debc73f660e5",
@@ -1735,7 +1651,7 @@
       "appid": "46290",
       "taste_fingerprint": "2b2e934707190c135d37b6a981e5c9055e406f14769bf4a2defa06573e3df000",
       "candidate_context_sha256": "392500b0119d8b968062130cab47b2db7757c65946b4e7ffa5526ef6660bd387",
-      "profile_pin_sha256": "9449baf25a951af744a02142b4b32d984824b13c8d825dad93216052942abd48",
+      "profile_pin_sha256": "e70251d27ef53689e91d3e350f7ad7a29538cc257d461608633124db839cb346",
       "work_id": "560701bddad35df9c5fc4be7e15b36dd511869562e4fff19bf466d99d2694fb0",
       "taste_model_version": "taste-v3",
       "taste_semantics_sha256": "0dbcc4c167a995bf6505b4e1e361e38103c5eacb254a308b4ba6d5ae13eb2828",
@@ -1779,7 +1695,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/8bd572aefa5ba000--560701bddad35df9c5fc4be7e15b36dd511869562e4fff19bf466d99d2694fb0.json",
-      "sequence": 43
+      "sequence": 41
     },
     {
       "semantic_generation_id": "8bd572aefa5ba0000ed427445514a2893acee95b7dd1bf870072debc73f660e5",
@@ -1789,7 +1705,7 @@
       "appid": "883710",
       "taste_fingerprint": "9a715c9e9bfd001571af2ac2e901869e5428026b3c6e3f90a394ad6c7802cc94",
       "candidate_context_sha256": "a1942d443f41fef2395aa56825b7bc410e34081c57fac2f445ed0dcb45d8729b",
-      "profile_pin_sha256": "9449baf25a951af744a02142b4b32d984824b13c8d825dad93216052942abd48",
+      "profile_pin_sha256": "e70251d27ef53689e91d3e350f7ad7a29538cc257d461608633124db839cb346",
       "work_id": "953b7dbfcfbf0ee5f90f8ea0a16f172886ce08cac929cbf74dfae2180cf82269",
       "taste_model_version": "taste-v3",
       "taste_semantics_sha256": "0dbcc4c167a995bf6505b4e1e361e38103c5eacb254a308b4ba6d5ae13eb2828",
@@ -1843,7 +1759,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/8bd572aefa5ba000--953b7dbfcfbf0ee5f90f8ea0a16f172886ce08cac929cbf74dfae2180cf82269.json",
-      "sequence": 44
+      "sequence": 42
     },
     {
       "semantic_generation_id": "8bd572aefa5ba0000ed427445514a2893acee95b7dd1bf870072debc73f660e5",
@@ -1853,7 +1769,7 @@
       "appid": "2454890",
       "taste_fingerprint": "dd2f9061e550833c78a191910e9691f4d731ebb10c5b4873be57ea0326f3e6d6",
       "candidate_context_sha256": "3930c9677bdf2202dca4fddfecad2775a8e080ff3316497dd7f01f648d0f7b4e",
-      "profile_pin_sha256": "9449baf25a951af744a02142b4b32d984824b13c8d825dad93216052942abd48",
+      "profile_pin_sha256": "e70251d27ef53689e91d3e350f7ad7a29538cc257d461608633124db839cb346",
       "work_id": "6eebcb045bf53490fee294d09d44e703188dfd92baf687245c141d879a8f6b2e",
       "taste_model_version": "taste-v3",
       "taste_semantics_sha256": "0dbcc4c167a995bf6505b4e1e361e38103c5eacb254a308b4ba6d5ae13eb2828",
@@ -1878,7 +1794,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/8bd572aefa5ba000--6eebcb045bf53490fee294d09d44e703188dfd92baf687245c141d879a8f6b2e.json",
-      "sequence": 45
+      "sequence": 43
     },
     {
       "semantic_generation_id": "8bd572aefa5ba0000ed427445514a2893acee95b7dd1bf870072debc73f660e5",
@@ -1888,7 +1804,7 @@
       "appid": "330020",
       "taste_fingerprint": "bc15595d9d6bc9366eb165126e88a87124c8e8557cd61ee57f241f46f922f57d",
       "candidate_context_sha256": "417c04c2985a92190f804d756e9ac07a29a05790226d53959cfb06d3105d2dcd",
-      "profile_pin_sha256": "9449baf25a951af744a02142b4b32d984824b13c8d825dad93216052942abd48",
+      "profile_pin_sha256": "e70251d27ef53689e91d3e350f7ad7a29538cc257d461608633124db839cb346",
       "work_id": "7d941e6185a4edb4a9929bedc6a7de0fd75176b468a5f02f2e1853598b60b939",
       "taste_model_version": "taste-v3",
       "taste_semantics_sha256": "0dbcc4c167a995bf6505b4e1e361e38103c5eacb254a308b4ba6d5ae13eb2828",
@@ -1911,7 +1827,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/8bd572aefa5ba000--7d941e6185a4edb4a9929bedc6a7de0fd75176b468a5f02f2e1853598b60b939.json",
-      "sequence": 46
+      "sequence": 44
     },
     {
       "semantic_generation_id": "8bd572aefa5ba0000ed427445514a2893acee95b7dd1bf870072debc73f660e5",
@@ -1921,7 +1837,7 @@
       "appid": "473950",
       "taste_fingerprint": "00452ea796de7e5d7597149149de8e90f1b5b60175971b2ee3924bdead135abe",
       "candidate_context_sha256": "05ac3eecb113b73d2dfbfc5736fd2179936426930908dfebd77678d514939312",
-      "profile_pin_sha256": "9449baf25a951af744a02142b4b32d984824b13c8d825dad93216052942abd48",
+      "profile_pin_sha256": "e70251d27ef53689e91d3e350f7ad7a29538cc257d461608633124db839cb346",
       "work_id": "f76c917e5bd9ad8210e2e5a1e58bc7c7e98b2ccde26100d1b23de40bc394b63c",
       "taste_model_version": "taste-v3",
       "taste_semantics_sha256": "0dbcc4c167a995bf6505b4e1e361e38103c5eacb254a308b4ba6d5ae13eb2828",
@@ -1944,7 +1860,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/8bd572aefa5ba000--f76c917e5bd9ad8210e2e5a1e58bc7c7e98b2ccde26100d1b23de40bc394b63c.json",
-      "sequence": 47
+      "sequence": 45
     },
     {
       "semantic_generation_id": "8bd572aefa5ba0000ed427445514a2893acee95b7dd1bf870072debc73f660e5",
@@ -1954,7 +1870,7 @@
       "appid": "215160",
       "taste_fingerprint": "5aee165df9fc6f694e2c294565e3671e0a24695f1f51e5b3e6312d49b213506a",
       "candidate_context_sha256": "414865719367b2c797297ea754fec9e421e3483701cbda840c26a86afd63162c",
-      "profile_pin_sha256": "9449baf25a951af744a02142b4b32d984824b13c8d825dad93216052942abd48",
+      "profile_pin_sha256": "e70251d27ef53689e91d3e350f7ad7a29538cc257d461608633124db839cb346",
       "work_id": "1de5fa40af9f409ecf360d7cf8e093d752fdac7bc3ba05672c40c5d44f9268c8",
       "taste_model_version": "taste-v3",
       "taste_semantics_sha256": "0dbcc4c167a995bf6505b4e1e361e38103c5eacb254a308b4ba6d5ae13eb2828",
@@ -1984,7 +1900,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/8bd572aefa5ba000--1de5fa40af9f409ecf360d7cf8e093d752fdac7bc3ba05672c40c5d44f9268c8.json",
-      "sequence": 48
+      "sequence": 46
     },
     {
       "semantic_generation_id": "8bd572aefa5ba0000ed427445514a2893acee95b7dd1bf870072debc73f660e5",
@@ -1994,7 +1910,7 @@
       "appid": "221830",
       "taste_fingerprint": "2498e98a2f6fee9d323a07b3687572b66bba3bf43ad58454ba61ee53f02eedc2",
       "candidate_context_sha256": "452dfce9468bfd33099684378aed3484c4bece875aa533424d1649fd8d9ce2b6",
-      "profile_pin_sha256": "9449baf25a951af744a02142b4b32d984824b13c8d825dad93216052942abd48",
+      "profile_pin_sha256": "e70251d27ef53689e91d3e350f7ad7a29538cc257d461608633124db839cb346",
       "work_id": "c19c99691d9c04d0b70b5d8bc306f39bd5556faa95733dcfa97660e22527ab77",
       "taste_model_version": "taste-v3",
       "taste_semantics_sha256": "0dbcc4c167a995bf6505b4e1e361e38103c5eacb254a308b4ba6d5ae13eb2828",
@@ -2022,7 +1938,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/8bd572aefa5ba000--c19c99691d9c04d0b70b5d8bc306f39bd5556faa95733dcfa97660e22527ab77.json",
-      "sequence": 49
+      "sequence": 47
     },
     {
       "semantic_generation_id": "8bd572aefa5ba0000ed427445514a2893acee95b7dd1bf870072debc73f660e5",
@@ -2032,7 +1948,7 @@
       "appid": "205610",
       "taste_fingerprint": "ffa2c3a57652c12f349c53f8fe863b41e974aef8efb4be28a8806b2af3e0ed87",
       "candidate_context_sha256": "eb1b67c318b6855a75ac62273e33b1602b560b50006e3fa601dc3587b2107720",
-      "profile_pin_sha256": "9449baf25a951af744a02142b4b32d984824b13c8d825dad93216052942abd48",
+      "profile_pin_sha256": "e70251d27ef53689e91d3e350f7ad7a29538cc257d461608633124db839cb346",
       "work_id": "040a5ec10d6ed85592af91d543695f9b28214ba3532140c82e475410d2785af7",
       "taste_model_version": "taste-v3",
       "taste_semantics_sha256": "0dbcc4c167a995bf6505b4e1e361e38103c5eacb254a308b4ba6d5ae13eb2828",
@@ -2076,7 +1992,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/8bd572aefa5ba000--040a5ec10d6ed85592af91d543695f9b28214ba3532140c82e475410d2785af7.json",
-      "sequence": 50
+      "sequence": 48
     },
     {
       "semantic_generation_id": "8bd572aefa5ba0000ed427445514a2893acee95b7dd1bf870072debc73f660e5",
@@ -2086,7 +2002,7 @@
       "appid": "243800",
       "taste_fingerprint": "84162df21f624b245699eac20e4337fdf013b4e1281d63b7e6f20ad7db2456ae",
       "candidate_context_sha256": "eddec1c7f67b18bc4deedfc4601cdedaa3977f6c11c5091dc0cd87c508d0a6ca",
-      "profile_pin_sha256": "9449baf25a951af744a02142b4b32d984824b13c8d825dad93216052942abd48",
+      "profile_pin_sha256": "e70251d27ef53689e91d3e350f7ad7a29538cc257d461608633124db839cb346",
       "work_id": "e3efda9ce34ea9448b32eb44dd83ca6013a0997161a86c1a1e17fa3d230a1095",
       "taste_model_version": "taste-v3",
       "taste_semantics_sha256": "0dbcc4c167a995bf6505b4e1e361e38103c5eacb254a308b4ba6d5ae13eb2828",
@@ -2120,7 +2036,43 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/8bd572aefa5ba000--e3efda9ce34ea9448b32eb44dd83ca6013a0997161a86c1a1e17fa3d230a1095.json",
-      "sequence": 51
+      "sequence": 49
+    },
+    {
+      "semantic_generation_id": "8bd572aefa5ba0000ed427445514a2893acee95b7dd1bf870072debc73f660e5",
+      "profile_semantic_sha256": "e6707301a97255e94a76753d281344f880249de1c7949400fa1c23205ad16288",
+      "family_id": "game:1227650",
+      "taste_subject_key": "App_1227650",
+      "appid": "1227650",
+      "taste_fingerprint": "429385ed10575b087c42e4161004dedb2021960b5bba3592bc3c2dd2b1e90d45",
+      "candidate_context_sha256": "7c8a6372b6ec9c4f6aa6f4bad5194eb7212a7c44cede4102ee2f1fe0be5f9107",
+      "profile_pin_sha256": "e70251d27ef53689e91d3e350f7ad7a29538cc257d461608633124db839cb346",
+      "work_id": "426c0c7fde82e5bc6e50a7fba49b4ba062ddecfd3029e76bb28acbe435ffabc6",
+      "taste_model_version": "taste-v3",
+      "taste_semantics_sha256": "0dbcc4c167a995bf6505b4e1e361e38103c5eacb254a308b4ba6d5ae13eb2828",
+      "candidate_context_contract_blob_sha": "077dd7cf1f1c300f5029a34be87f056d25d01804",
+      "semantic_input": {
+        "title": "Bang-On Balls: Chronicles",
+        "short_description": "A quirky, absolutely content-packed, destructible open-world sandbox adventure with combat, platforming, character customization, and collect-a-thon scavenger hunt experience. Play solo, 2-player split screen, or online co-op for up to 4 players. No paid cosmetic DLC nonsense.",
+        "bundle_members": [],
+        "fit_tags": [
+          "Adventure",
+          "Combat",
+          "Open World",
+          "Singleplayer"
+        ],
+        "core_fit_count": 1,
+        "release_date": "5 Oct, 2023",
+        "semantic_condition": {
+          "ai_condition": "taste_subject_include_controls_purchase_family",
+          "requires_ai_base_support": false,
+          "base_appids": [
+            "1227650"
+          ]
+        }
+      },
+      "submission_path": "data/ai_inbox/progressive_pass1/8bd572aefa5ba000--426c0c7fde82e5bc6e50a7fba49b4ba062ddecfd3029e76bb28acbe435ffabc6.json",
+      "sequence": 50
     },
     {
       "semantic_generation_id": "8bd572aefa5ba0000ed427445514a2893acee95b7dd1bf870072debc73f660e5",
@@ -2130,7 +2082,7 @@
       "appid": "1328350",
       "taste_fingerprint": "06c95bf1b09a20c3236d98a35d4577d88cdb3d2a8c0d3fd895bfdc078b6db9bd",
       "candidate_context_sha256": "b810875059c2c3c019a6f67307bee4fb490cfad477ae28a218523a1f7bfe7295",
-      "profile_pin_sha256": "9449baf25a951af744a02142b4b32d984824b13c8d825dad93216052942abd48",
+      "profile_pin_sha256": "e70251d27ef53689e91d3e350f7ad7a29538cc257d461608633124db839cb346",
       "work_id": "e963238780333da8307d77173fcedc0f620908f51f055ff33c2de7b958f46281",
       "taste_model_version": "taste-v3",
       "taste_semantics_sha256": "0dbcc4c167a995bf6505b4e1e361e38103c5eacb254a308b4ba6d5ae13eb2828",
@@ -2154,7 +2106,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/8bd572aefa5ba000--e963238780333da8307d77173fcedc0f620908f51f055ff33c2de7b958f46281.json",
-      "sequence": 52
+      "sequence": 51
     },
     {
       "semantic_generation_id": "8bd572aefa5ba0000ed427445514a2893acee95b7dd1bf870072debc73f660e5",
@@ -2164,7 +2116,7 @@
       "appid": "636480",
       "taste_fingerprint": "509d0b1ce1720619d6dc2f6e470a4b2d0d9eb83093440542fe79018f4377f46e",
       "candidate_context_sha256": "5934f1d09d4274ac90ce6b73d500aea55587532fd7858e37b5ee5482ea6717f1",
-      "profile_pin_sha256": "9449baf25a951af744a02142b4b32d984824b13c8d825dad93216052942abd48",
+      "profile_pin_sha256": "e70251d27ef53689e91d3e350f7ad7a29538cc257d461608633124db839cb346",
       "work_id": "107063ce65fb8c5f985e2e7655c6dedb51f367b13e20a5460238d5b7cea88065",
       "taste_model_version": "taste-v3",
       "taste_semantics_sha256": "0dbcc4c167a995bf6505b4e1e361e38103c5eacb254a308b4ba6d5ae13eb2828",
@@ -2188,7 +2140,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/8bd572aefa5ba000--107063ce65fb8c5f985e2e7655c6dedb51f367b13e20a5460238d5b7cea88065.json",
-      "sequence": 53
+      "sequence": 52
     },
     {
       "semantic_generation_id": "8bd572aefa5ba0000ed427445514a2893acee95b7dd1bf870072debc73f660e5",
@@ -2198,7 +2150,7 @@
       "appid": "23455",
       "taste_fingerprint": "49dbf471dcb631a33d6f6d73b4816783cf5c558611f2ad5ef770c8ca6e3a9c95",
       "candidate_context_sha256": "d3e3614f86f0a65324ab04ef8c3473b701512eeb44638acce88eb6f728c58e70",
-      "profile_pin_sha256": "9449baf25a951af744a02142b4b32d984824b13c8d825dad93216052942abd48",
+      "profile_pin_sha256": "e70251d27ef53689e91d3e350f7ad7a29538cc257d461608633124db839cb346",
       "work_id": "34efc98b6960af2c71cecb911275c0984dba6b204101cd1bd1e69a757cfbefcf",
       "taste_model_version": "taste-v3",
       "taste_semantics_sha256": "0dbcc4c167a995bf6505b4e1e361e38103c5eacb254a308b4ba6d5ae13eb2828",
@@ -2226,7 +2178,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/8bd572aefa5ba000--34efc98b6960af2c71cecb911275c0984dba6b204101cd1bd1e69a757cfbefcf.json",
-      "sequence": 54
+      "sequence": 53
     },
     {
       "semantic_generation_id": "8bd572aefa5ba0000ed427445514a2893acee95b7dd1bf870072debc73f660e5",
@@ -2236,7 +2188,7 @@
       "appid": "1089090",
       "taste_fingerprint": "c612c0414461025ef4e576a42281d38839ff35e257a32807fa8e1476111e84a4",
       "candidate_context_sha256": "7452b44a9e94cf91e0d9a3637c838d9e0d987d1b85de8b1d94db1af441ce79d8",
-      "profile_pin_sha256": "9449baf25a951af744a02142b4b32d984824b13c8d825dad93216052942abd48",
+      "profile_pin_sha256": "e70251d27ef53689e91d3e350f7ad7a29538cc257d461608633124db839cb346",
       "work_id": "bcc0fccb67c8828469e4b407e4a360a610029d823c9f749aff957e6d357e7b9f",
       "taste_model_version": "taste-v3",
       "taste_semantics_sha256": "0dbcc4c167a995bf6505b4e1e361e38103c5eacb254a308b4ba6d5ae13eb2828",
@@ -2260,7 +2212,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/8bd572aefa5ba000--bcc0fccb67c8828469e4b407e4a360a610029d823c9f749aff957e6d357e7b9f.json",
-      "sequence": 55
+      "sequence": 54
     },
     {
       "semantic_generation_id": "8bd572aefa5ba0000ed427445514a2893acee95b7dd1bf870072debc73f660e5",
@@ -2270,7 +2222,7 @@
       "appid": "633230",
       "taste_fingerprint": "8edea87186e8f39cc0f7c850647e2d196795f9ad5da789f6e33d64cedfdd2e9c",
       "candidate_context_sha256": "0ccc886d36372fa588aa04d097dd8899bbb9e72127e1cd8708a2cd95a33dccb4",
-      "profile_pin_sha256": "9449baf25a951af744a02142b4b32d984824b13c8d825dad93216052942abd48",
+      "profile_pin_sha256": "e70251d27ef53689e91d3e350f7ad7a29538cc257d461608633124db839cb346",
       "work_id": "cb95fc4b3d741c1dce391d846387553652a8b75990e7d294b4615efd33320868",
       "taste_model_version": "taste-v3",
       "taste_semantics_sha256": "0dbcc4c167a995bf6505b4e1e361e38103c5eacb254a308b4ba6d5ae13eb2828",
@@ -2293,7 +2245,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/8bd572aefa5ba000--cb95fc4b3d741c1dce391d846387553652a8b75990e7d294b4615efd33320868.json",
-      "sequence": 56
+      "sequence": 55
     },
     {
       "semantic_generation_id": "8bd572aefa5ba0000ed427445514a2893acee95b7dd1bf870072debc73f660e5",
@@ -2303,7 +2255,7 @@
       "appid": "939850",
       "taste_fingerprint": "333f46eea19f40829573e8f4c39a2b6701cc1302e7c627c5059bbee4ee46d7db",
       "candidate_context_sha256": "e6383e185a992d200f03a27b307dd82e63e2c3e9a4cb4d9337c73d33e9f31785",
-      "profile_pin_sha256": "9449baf25a951af744a02142b4b32d984824b13c8d825dad93216052942abd48",
+      "profile_pin_sha256": "e70251d27ef53689e91d3e350f7ad7a29538cc257d461608633124db839cb346",
       "work_id": "b15dad0df7c5eee425e289c8ba76d18237648c00b2beef1679c51fedf10646f8",
       "taste_model_version": "taste-v3",
       "taste_semantics_sha256": "0dbcc4c167a995bf6505b4e1e361e38103c5eacb254a308b4ba6d5ae13eb2828",
@@ -2330,7 +2282,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/8bd572aefa5ba000--b15dad0df7c5eee425e289c8ba76d18237648c00b2beef1679c51fedf10646f8.json",
-      "sequence": 57
+      "sequence": 56
     },
     {
       "semantic_generation_id": "8bd572aefa5ba0000ed427445514a2893acee95b7dd1bf870072debc73f660e5",
@@ -2340,7 +2292,7 @@
       "appid": "9800",
       "taste_fingerprint": "91523c7444be69366f7c0d8d814c8001d2d33a2f25d6dbbe123076080fd3e338",
       "candidate_context_sha256": "ae43661e65500c4819e0e67aa88b7bfd53ee3d8b125daa596e3ebee5308f0e1a",
-      "profile_pin_sha256": "9449baf25a951af744a02142b4b32d984824b13c8d825dad93216052942abd48",
+      "profile_pin_sha256": "e70251d27ef53689e91d3e350f7ad7a29538cc257d461608633124db839cb346",
       "work_id": "8d9bf826ac9e380a67c35c27b4b4cb0cc7938e6d41662564e4c359f978fce760",
       "taste_model_version": "taste-v3",
       "taste_semantics_sha256": "0dbcc4c167a995bf6505b4e1e361e38103c5eacb254a308b4ba6d5ae13eb2828",
@@ -2370,7 +2322,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/8bd572aefa5ba000--8d9bf826ac9e380a67c35c27b4b4cb0cc7938e6d41662564e4c359f978fce760.json",
-      "sequence": 58
+      "sequence": 57
     },
     {
       "semantic_generation_id": "8bd572aefa5ba0000ed427445514a2893acee95b7dd1bf870072debc73f660e5",
@@ -2380,7 +2332,7 @@
       "appid": "1061090",
       "taste_fingerprint": "7a73bf4a42c88aedcc6457da6e5b7b074d312c68a68b05738a9f381cfa12d7a9",
       "candidate_context_sha256": "1651a53d2aa84d0d80707e2301a83ea91d0c10c6274ce531341d4036b8c7061d",
-      "profile_pin_sha256": "9449baf25a951af744a02142b4b32d984824b13c8d825dad93216052942abd48",
+      "profile_pin_sha256": "e70251d27ef53689e91d3e350f7ad7a29538cc257d461608633124db839cb346",
       "work_id": "832215980c26d105aed749895f1507f5815d0a8b76d7e5f0465e0ca10bf752f6",
       "taste_model_version": "taste-v3",
       "taste_semantics_sha256": "0dbcc4c167a995bf6505b4e1e361e38103c5eacb254a308b4ba6d5ae13eb2828",
@@ -2403,7 +2355,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/8bd572aefa5ba000--832215980c26d105aed749895f1507f5815d0a8b76d7e5f0465e0ca10bf752f6.json",
-      "sequence": 59
+      "sequence": 58
     },
     {
       "semantic_generation_id": "8bd572aefa5ba0000ed427445514a2893acee95b7dd1bf870072debc73f660e5",
@@ -2413,7 +2365,7 @@
       "appid": "201870",
       "taste_fingerprint": "c0201e7705b197996537ba891e3cbc9b379bf72c8c0918b5cfd5903b9c0f0ad0",
       "candidate_context_sha256": "d66fd48edc6be55cdb52b8f065197ae3036c388ea5f70dc8d451a483d3eb317f",
-      "profile_pin_sha256": "9449baf25a951af744a02142b4b32d984824b13c8d825dad93216052942abd48",
+      "profile_pin_sha256": "e70251d27ef53689e91d3e350f7ad7a29538cc257d461608633124db839cb346",
       "work_id": "40fa78c43f84798c3d0cf3edf0197f7a58827c97c7cd00202c78d3764bfce39f",
       "taste_model_version": "taste-v3",
       "taste_semantics_sha256": "0dbcc4c167a995bf6505b4e1e361e38103c5eacb254a308b4ba6d5ae13eb2828",
@@ -2440,7 +2392,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/8bd572aefa5ba000--40fa78c43f84798c3d0cf3edf0197f7a58827c97c7cd00202c78d3764bfce39f.json",
-      "sequence": 60
+      "sequence": 59
     },
     {
       "semantic_generation_id": "8bd572aefa5ba0000ed427445514a2893acee95b7dd1bf870072debc73f660e5",
@@ -2450,7 +2402,7 @@
       "appid": "736810",
       "taste_fingerprint": "8207d87d1306564ec5ac05cb60f7879811cd616b054e66fe5b5922139e0bc474",
       "candidate_context_sha256": "99b4b0322e549464d55998ac57a3d0befd840b88d8b870669ccf0dfd721fc518",
-      "profile_pin_sha256": "9449baf25a951af744a02142b4b32d984824b13c8d825dad93216052942abd48",
+      "profile_pin_sha256": "e70251d27ef53689e91d3e350f7ad7a29538cc257d461608633124db839cb346",
       "work_id": "7ddcc71c08b81d91bdf176143a167d4a398c8b5bfe9c143c19589eafa5fcf9ec",
       "taste_model_version": "taste-v3",
       "taste_semantics_sha256": "0dbcc4c167a995bf6505b4e1e361e38103c5eacb254a308b4ba6d5ae13eb2828",
@@ -2476,7 +2428,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/8bd572aefa5ba000--7ddcc71c08b81d91bdf176143a167d4a398c8b5bfe9c143c19589eafa5fcf9ec.json",
-      "sequence": 61
+      "sequence": 60
     },
     {
       "semantic_generation_id": "8bd572aefa5ba0000ed427445514a2893acee95b7dd1bf870072debc73f660e5",
@@ -2486,7 +2438,7 @@
       "appid": "848350",
       "taste_fingerprint": "7dd1c75c63207cc3563c77257acc5b3f29bff86f065749e4197040c917e25bb3",
       "candidate_context_sha256": "3751f4aff1b959304fada2e02447a9a446de029cb68e541914841f5488664efb",
-      "profile_pin_sha256": "9449baf25a951af744a02142b4b32d984824b13c8d825dad93216052942abd48",
+      "profile_pin_sha256": "e70251d27ef53689e91d3e350f7ad7a29538cc257d461608633124db839cb346",
       "work_id": "86f156707a82e12b56dccbbc13b4054a15743704e8af7b6c18237524df896da6",
       "taste_model_version": "taste-v3",
       "taste_semantics_sha256": "0dbcc4c167a995bf6505b4e1e361e38103c5eacb254a308b4ba6d5ae13eb2828",
@@ -2507,7 +2459,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/8bd572aefa5ba000--86f156707a82e12b56dccbbc13b4054a15743704e8af7b6c18237524df896da6.json",
-      "sequence": 62
+      "sequence": 61
     },
     {
       "semantic_generation_id": "8bd572aefa5ba0000ed427445514a2893acee95b7dd1bf870072debc73f660e5",
@@ -2517,7 +2469,7 @@
       "appid": "65530",
       "taste_fingerprint": "056aafcfa5df1ce6cb0fc1a106edd735ce6860bb0b2c7d96cf1bee7aeeb992b7",
       "candidate_context_sha256": "7c2d8e866d8ee2ca7379b9fcd258c8887164ba03bdb14b3966f9be162824743b",
-      "profile_pin_sha256": "9449baf25a951af744a02142b4b32d984824b13c8d825dad93216052942abd48",
+      "profile_pin_sha256": "e70251d27ef53689e91d3e350f7ad7a29538cc257d461608633124db839cb346",
       "work_id": "9969991dd1d913e165f5eb5e9cb58caed8244f6d74f52b1096bd1f42d21f9e86",
       "taste_model_version": "taste-v3",
       "taste_semantics_sha256": "0dbcc4c167a995bf6505b4e1e361e38103c5eacb254a308b4ba6d5ae13eb2828",
@@ -2545,7 +2497,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/8bd572aefa5ba000--9969991dd1d913e165f5eb5e9cb58caed8244f6d74f52b1096bd1f42d21f9e86.json",
-      "sequence": 63
+      "sequence": 62
     },
     {
       "semantic_generation_id": "8bd572aefa5ba0000ed427445514a2893acee95b7dd1bf870072debc73f660e5",
@@ -2555,7 +2507,7 @@
       "appid": "1062160",
       "taste_fingerprint": "21e87acb70a2a3d4beabdbe830025f45394f5c5b7e8a1e0f3aad1439aa587486",
       "candidate_context_sha256": "4c60ade8c46dfffda1208308c223dfd9f79ed624a46686c0d4278baae989034f",
-      "profile_pin_sha256": "9449baf25a951af744a02142b4b32d984824b13c8d825dad93216052942abd48",
+      "profile_pin_sha256": "e70251d27ef53689e91d3e350f7ad7a29538cc257d461608633124db839cb346",
       "work_id": "3f8a4aa833aaf32900248a65b9cc566b135be5b2f6168ed5a17f944a6b8c5fc5",
       "taste_model_version": "taste-v3",
       "taste_semantics_sha256": "0dbcc4c167a995bf6505b4e1e361e38103c5eacb254a308b4ba6d5ae13eb2828",
@@ -2576,7 +2528,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/8bd572aefa5ba000--3f8a4aa833aaf32900248a65b9cc566b135be5b2f6168ed5a17f944a6b8c5fc5.json",
-      "sequence": 64
+      "sequence": 63
     },
     {
       "semantic_generation_id": "8bd572aefa5ba0000ed427445514a2893acee95b7dd1bf870072debc73f660e5",
@@ -2586,7 +2538,7 @@
       "appid": "1250760",
       "taste_fingerprint": "cb8f4f8a8bfb6e341af915fcfd2c1d6ad163a227242f5f35ea41a3fccc58b1d4",
       "candidate_context_sha256": "1e601048f9f5659da57645e160a986e54ea420fc8399a65ba53d28fcf1c5e859",
-      "profile_pin_sha256": "9449baf25a951af744a02142b4b32d984824b13c8d825dad93216052942abd48",
+      "profile_pin_sha256": "e70251d27ef53689e91d3e350f7ad7a29538cc257d461608633124db839cb346",
       "work_id": "97484506259ce714777469b67af233a91315dafeacb99d490be67af044789861",
       "taste_model_version": "taste-v3",
       "taste_semantics_sha256": "0dbcc4c167a995bf6505b4e1e361e38103c5eacb254a308b4ba6d5ae13eb2828",
@@ -2611,43 +2563,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/8bd572aefa5ba000--97484506259ce714777469b67af233a91315dafeacb99d490be67af044789861.json",
-      "sequence": 65
-    },
-    {
-      "semantic_generation_id": "8bd572aefa5ba0000ed427445514a2893acee95b7dd1bf870072debc73f660e5",
-      "profile_semantic_sha256": "e6707301a97255e94a76753d281344f880249de1c7949400fa1c23205ad16288",
-      "family_id": "game:1300",
-      "taste_subject_key": "App_1300",
-      "appid": "1300",
-      "taste_fingerprint": "aadbd31739107a31a98b59fcd8f3b8a1b4df7851f4bad628b149e0d7a381e9ad",
-      "candidate_context_sha256": "b26b724813e5f4942a4b874deb4f9201b0335edfc87181c52e23a574a7e41718",
-      "profile_pin_sha256": "9449baf25a951af744a02142b4b32d984824b13c8d825dad93216052942abd48",
-      "work_id": "4a77a83518660a71ecb306b437f2d5564f832fc59d1acc192ed4cc3533896341",
-      "taste_model_version": "taste-v3",
-      "taste_semantics_sha256": "0dbcc4c167a995bf6505b4e1e361e38103c5eacb254a308b4ba6d5ae13eb2828",
-      "candidate_context_contract_blob_sha": "077dd7cf1f1c300f5029a34be87f056d25d01804",
-      "semantic_input": {
-        "title": "SiN Episodes: Emergence",
-        "short_description": "You are John Blade, commander of HardCorps, an elite security force dedicated to protecting the people of Freeport City. Four years have passed since your first battle with Elexis Sinclaire, a beautiful, brilliant, and ruthless scientist who is out to remake humanity according to her own twisted vision.",
-        "bundle_members": [],
-        "fit_tags": [
-          "Action",
-          "Cyberpunk",
-          "Sci-fi",
-          "Singleplayer"
-        ],
-        "core_fit_count": 2,
-        "release_date": "10 May, 2006",
-        "semantic_condition": {
-          "ai_condition": "taste_subject_include_controls_purchase_family",
-          "requires_ai_base_support": false,
-          "base_appids": [
-            "1300"
-          ]
-        }
-      },
-      "submission_path": "data/ai_inbox/progressive_pass1/8bd572aefa5ba000--4a77a83518660a71ecb306b437f2d5564f832fc59d1acc192ed4cc3533896341.json",
-      "sequence": 66
+      "sequence": 64
     },
     {
       "semantic_generation_id": "8bd572aefa5ba0000ed427445514a2893acee95b7dd1bf870072debc73f660e5",
@@ -2657,7 +2573,7 @@
       "appid": "1435790",
       "taste_fingerprint": "db2d34ade98ab7aad28d6e402d2e08a62cd5c2264229b99d4e730b133b14eca0",
       "candidate_context_sha256": "e3b3370e24c1aa640fc518956c62559433740290fb9bc5661e7a083eefee8dc1",
-      "profile_pin_sha256": "9449baf25a951af744a02142b4b32d984824b13c8d825dad93216052942abd48",
+      "profile_pin_sha256": "e70251d27ef53689e91d3e350f7ad7a29538cc257d461608633124db839cb346",
       "work_id": "779bad0c17d191008ba368fd2cb45fe167f3786d1ca9c0085c40d2645c44b45e",
       "taste_model_version": "taste-v3",
       "taste_semantics_sha256": "0dbcc4c167a995bf6505b4e1e361e38103c5eacb254a308b4ba6d5ae13eb2828",
@@ -2681,7 +2597,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/8bd572aefa5ba000--779bad0c17d191008ba368fd2cb45fe167f3786d1ca9c0085c40d2645c44b45e.json",
-      "sequence": 67
+      "sequence": 65
     },
     {
       "semantic_generation_id": "8bd572aefa5ba0000ed427445514a2893acee95b7dd1bf870072debc73f660e5",
@@ -2691,7 +2607,7 @@
       "appid": "252170",
       "taste_fingerprint": "09dc1f55a4debef9aa2314a08fd4de30396a47fe1705d49d45eadf039d3e81b5",
       "candidate_context_sha256": "6d723f35b44c9cf8e4c745237d767d9e34b1bf10c17715ace8ac54e76226154f",
-      "profile_pin_sha256": "9449baf25a951af744a02142b4b32d984824b13c8d825dad93216052942abd48",
+      "profile_pin_sha256": "e70251d27ef53689e91d3e350f7ad7a29538cc257d461608633124db839cb346",
       "work_id": "129e843ad512cc2866544a5f43900716d458e0b49bb5c9fde444e1878f4caf3b",
       "taste_model_version": "taste-v3",
       "taste_semantics_sha256": "0dbcc4c167a995bf6505b4e1e361e38103c5eacb254a308b4ba6d5ae13eb2828",
@@ -2716,7 +2632,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/8bd572aefa5ba000--129e843ad512cc2866544a5f43900716d458e0b49bb5c9fde444e1878f4caf3b.json",
-      "sequence": 68
+      "sequence": 66
     },
     {
       "semantic_generation_id": "8bd572aefa5ba0000ed427445514a2893acee95b7dd1bf870072debc73f660e5",
@@ -2726,7 +2642,7 @@
       "appid": "270850",
       "taste_fingerprint": "97c8367697d125ca665691ff2e96670dd2de0b2fe216b80283294ec07946d9f0",
       "candidate_context_sha256": "173af3713fdd98b0dabe3520939a9c1d4bcf43caaad3269d61c24ed96690640b",
-      "profile_pin_sha256": "9449baf25a951af744a02142b4b32d984824b13c8d825dad93216052942abd48",
+      "profile_pin_sha256": "e70251d27ef53689e91d3e350f7ad7a29538cc257d461608633124db839cb346",
       "work_id": "dfa837084e4e4207b8026e984c8eefccc033a3f54fc60c7a8e35ff905c01f53b",
       "taste_model_version": "taste-v3",
       "taste_semantics_sha256": "0dbcc4c167a995bf6505b4e1e361e38103c5eacb254a308b4ba6d5ae13eb2828",
@@ -2749,7 +2665,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/8bd572aefa5ba000--dfa837084e4e4207b8026e984c8eefccc033a3f54fc60c7a8e35ff905c01f53b.json",
-      "sequence": 69
+      "sequence": 67
     },
     {
       "semantic_generation_id": "8bd572aefa5ba0000ed427445514a2893acee95b7dd1bf870072debc73f660e5",
@@ -2759,7 +2675,7 @@
       "appid": "367450",
       "taste_fingerprint": "f56acf65cc045d1de5ab3c51f7110dce67fb2de64ad983750227558392edd6c1",
       "candidate_context_sha256": "2ada2670a1f4e4d621f5d25a8922463a50bad40a630e8985f4b4a9b45fc66377",
-      "profile_pin_sha256": "9449baf25a951af744a02142b4b32d984824b13c8d825dad93216052942abd48",
+      "profile_pin_sha256": "e70251d27ef53689e91d3e350f7ad7a29538cc257d461608633124db839cb346",
       "work_id": "aae7bb1009480400abf95f1ea5943c1b408a8475619eedc424739f7a736a047c",
       "taste_model_version": "taste-v3",
       "taste_semantics_sha256": "0dbcc4c167a995bf6505b4e1e361e38103c5eacb254a308b4ba6d5ae13eb2828",
@@ -2782,7 +2698,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/8bd572aefa5ba000--aae7bb1009480400abf95f1ea5943c1b408a8475619eedc424739f7a736a047c.json",
-      "sequence": 70
+      "sequence": 68
     },
     {
       "semantic_generation_id": "8bd572aefa5ba0000ed427445514a2893acee95b7dd1bf870072debc73f660e5",
@@ -2792,7 +2708,7 @@
       "appid": "898750",
       "taste_fingerprint": "ee43dd593f7e8f545be1cadbf83ba12d6451391025b0ce1ce2cbf7f8defb795e",
       "candidate_context_sha256": "a18eb2a4f7e2af2b468ce372272c177c1a094a7294fd87900a2204c9be99f0fa",
-      "profile_pin_sha256": "9449baf25a951af744a02142b4b32d984824b13c8d825dad93216052942abd48",
+      "profile_pin_sha256": "e70251d27ef53689e91d3e350f7ad7a29538cc257d461608633124db839cb346",
       "work_id": "57a2d54f7b1132f3dec7338706ff240e05694b73e740bdba8de47ac2038d3bc0",
       "taste_model_version": "taste-v3",
       "taste_semantics_sha256": "0dbcc4c167a995bf6505b4e1e361e38103c5eacb254a308b4ba6d5ae13eb2828",
@@ -2816,7 +2732,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/8bd572aefa5ba000--57a2d54f7b1132f3dec7338706ff240e05694b73e740bdba8de47ac2038d3bc0.json",
-      "sequence": 71
+      "sequence": 69
     },
     {
       "semantic_generation_id": "8bd572aefa5ba0000ed427445514a2893acee95b7dd1bf870072debc73f660e5",
@@ -2826,7 +2742,7 @@
       "appid": "236450",
       "taste_fingerprint": "f15164dab95d9aa45f8c9b670622e99a260bccfdc647b90a23bd3dfcd2d099b8",
       "candidate_context_sha256": "8be4969558f41d9d2d9c1851ab4899f9dd12ecee17caff48d8a35b4680db067a",
-      "profile_pin_sha256": "9449baf25a951af744a02142b4b32d984824b13c8d825dad93216052942abd48",
+      "profile_pin_sha256": "e70251d27ef53689e91d3e350f7ad7a29538cc257d461608633124db839cb346",
       "work_id": "03f955868f6190961e52a1a961adc1cfbe0253af54333a064ca39cf74909f1bb",
       "taste_model_version": "taste-v3",
       "taste_semantics_sha256": "0dbcc4c167a995bf6505b4e1e361e38103c5eacb254a308b4ba6d5ae13eb2828",
@@ -2884,7 +2800,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/8bd572aefa5ba000--03f955868f6190961e52a1a961adc1cfbe0253af54333a064ca39cf74909f1bb.json",
-      "sequence": 72
+      "sequence": 70
     },
     {
       "semantic_generation_id": "8bd572aefa5ba0000ed427445514a2893acee95b7dd1bf870072debc73f660e5",
@@ -2894,7 +2810,7 @@
       "appid": "357070",
       "taste_fingerprint": "41fe78aa444573ee1108301419c6ddea4ee34c32202e8f196b33e5d09e923aa2",
       "candidate_context_sha256": "4264015a779a4e8f371a4c8ab1b538c229b357a965d83f390fedd13d68148c13",
-      "profile_pin_sha256": "9449baf25a951af744a02142b4b32d984824b13c8d825dad93216052942abd48",
+      "profile_pin_sha256": "e70251d27ef53689e91d3e350f7ad7a29538cc257d461608633124db839cb346",
       "work_id": "5c4f866e22d9d29e0ff60499fc5168bedb4ed5ae13cf1c247e27575fbd1c94d2",
       "taste_model_version": "taste-v3",
       "taste_semantics_sha256": "0dbcc4c167a995bf6505b4e1e361e38103c5eacb254a308b4ba6d5ae13eb2828",
@@ -2936,7 +2852,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/8bd572aefa5ba000--5c4f866e22d9d29e0ff60499fc5168bedb4ed5ae13cf1c247e27575fbd1c94d2.json",
-      "sequence": 73
+      "sequence": 71
     },
     {
       "semantic_generation_id": "8bd572aefa5ba0000ed427445514a2893acee95b7dd1bf870072debc73f660e5",
@@ -2946,7 +2862,7 @@
       "appid": "15100",
       "taste_fingerprint": "aedb094a7cee5cafdb669393fefa06b2be802f6ebb24a6bd84b2bf5c084c8b4c",
       "candidate_context_sha256": "0737e583e37cdf2fa1728d8d7e764f5c9f3fae9c95a579bb2dded2b7700319ea",
-      "profile_pin_sha256": "9449baf25a951af744a02142b4b32d984824b13c8d825dad93216052942abd48",
+      "profile_pin_sha256": "e70251d27ef53689e91d3e350f7ad7a29538cc257d461608633124db839cb346",
       "work_id": "0c12a1ef6eb17b2399f2dbf6434228627e2f25e9ca2218f2ec9378b827afdd84",
       "taste_model_version": "taste-v3",
       "taste_semantics_sha256": "0dbcc4c167a995bf6505b4e1e361e38103c5eacb254a308b4ba6d5ae13eb2828",
@@ -2973,7 +2889,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/8bd572aefa5ba000--0c12a1ef6eb17b2399f2dbf6434228627e2f25e9ca2218f2ec9378b827afdd84.json",
-      "sequence": 74
+      "sequence": 72
     },
     {
       "semantic_generation_id": "8bd572aefa5ba0000ed427445514a2893acee95b7dd1bf870072debc73f660e5",
@@ -2983,7 +2899,7 @@
       "appid": "860950",
       "taste_fingerprint": "6e862029c1ba7e14f46faca31af32e383edca4201766f3969f86152041aee4a8",
       "candidate_context_sha256": "f83020bbec081d501db090364382b05522c3f6ee9eb3f40c986d6fceaa770b83",
-      "profile_pin_sha256": "9449baf25a951af744a02142b4b32d984824b13c8d825dad93216052942abd48",
+      "profile_pin_sha256": "e70251d27ef53689e91d3e350f7ad7a29538cc257d461608633124db839cb346",
       "work_id": "292fc550b1233800662d4875d4209559815352fb5924de79c16a1cb9f6f07743",
       "taste_model_version": "taste-v3",
       "taste_semantics_sha256": "0dbcc4c167a995bf6505b4e1e361e38103c5eacb254a308b4ba6d5ae13eb2828",
@@ -3007,7 +2923,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/8bd572aefa5ba000--292fc550b1233800662d4875d4209559815352fb5924de79c16a1cb9f6f07743.json",
-      "sequence": 75
+      "sequence": 73
     },
     {
       "semantic_generation_id": "8bd572aefa5ba0000ed427445514a2893acee95b7dd1bf870072debc73f660e5",
@@ -3017,7 +2933,7 @@
       "appid": "363150",
       "taste_fingerprint": "145e40cf1db083658d5e3377c6be2d5d38c04ecdc370869dc3258f278224c2cd",
       "candidate_context_sha256": "102089c88c742fc68486a551d2a1a80fe1148b5f974a3a2ffb806e69da9cd3f4",
-      "profile_pin_sha256": "9449baf25a951af744a02142b4b32d984824b13c8d825dad93216052942abd48",
+      "profile_pin_sha256": "e70251d27ef53689e91d3e350f7ad7a29538cc257d461608633124db839cb346",
       "work_id": "233388a0765e797234f3fb391af3343202b8c287ad41fba922dd5ed8d26c98b4",
       "taste_model_version": "taste-v3",
       "taste_semantics_sha256": "0dbcc4c167a995bf6505b4e1e361e38103c5eacb254a308b4ba6d5ae13eb2828",
@@ -3045,7 +2961,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/8bd572aefa5ba000--233388a0765e797234f3fb391af3343202b8c287ad41fba922dd5ed8d26c98b4.json",
-      "sequence": 76
+      "sequence": 74
     },
     {
       "semantic_generation_id": "8bd572aefa5ba0000ed427445514a2893acee95b7dd1bf870072debc73f660e5",
@@ -3055,7 +2971,7 @@
       "appid": "4520",
       "taste_fingerprint": "bc765e3ed465c0b0c465bfc4c7848c5255338c36b8910ec54405fa9c953b8552",
       "candidate_context_sha256": "07fbd53accd65a1a92867f4bbb0c1ee6423ad1da8a1091a2d9041b49d651b658",
-      "profile_pin_sha256": "9449baf25a951af744a02142b4b32d984824b13c8d825dad93216052942abd48",
+      "profile_pin_sha256": "e70251d27ef53689e91d3e350f7ad7a29538cc257d461608633124db839cb346",
       "work_id": "2f6936c1ed2b48d10261bb1f6d6966b361f319bd93dd4b480183796b66c513d5",
       "taste_model_version": "taste-v3",
       "taste_semantics_sha256": "0dbcc4c167a995bf6505b4e1e361e38103c5eacb254a308b4ba6d5ae13eb2828",
@@ -3083,41 +2999,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/8bd572aefa5ba000--2f6936c1ed2b48d10261bb1f6d6966b361f319bd93dd4b480183796b66c513d5.json",
-      "sequence": 77
-    },
-    {
-      "semantic_generation_id": "8bd572aefa5ba0000ed427445514a2893acee95b7dd1bf870072debc73f660e5",
-      "profile_semantic_sha256": "e6707301a97255e94a76753d281344f880249de1c7949400fa1c23205ad16288",
-      "family_id": "game:1615290",
-      "taste_subject_key": "App_1615290",
-      "appid": "1615290",
-      "taste_fingerprint": "7f372c49dd091a84512733c0fd0ff8f586635823c545ab97c4c97e9335dcf12b",
-      "candidate_context_sha256": "5c5a586b34a89f08d053e5e62d5794ffc3e002d479a1d8482af59627a4a98e01",
-      "profile_pin_sha256": "9449baf25a951af744a02142b4b32d984824b13c8d825dad93216052942abd48",
-      "work_id": "88878bc2f3660d3cd4191820901b413b8b9b1da0076371a41ad048c7ceb5eeca",
-      "taste_model_version": "taste-v3",
-      "taste_semantics_sha256": "0dbcc4c167a995bf6505b4e1e361e38103c5eacb254a308b4ba6d5ae13eb2828",
-      "candidate_context_contract_blob_sha": "077dd7cf1f1c300f5029a34be87f056d25d01804",
-      "semantic_input": {
-        "title": "Ravenous Devils",
-        "short_description": "A horror cooking simulator where the secret ingredient is crime. Improve your shops, buy new tools, expand your menu, and above all, make  your customers happy.",
-        "bundle_members": [],
-        "fit_tags": [
-          "Crime",
-          "Horror"
-        ],
-        "core_fit_count": 2,
-        "release_date": "29 Apr, 2022",
-        "semantic_condition": {
-          "ai_condition": "taste_subject_include_controls_purchase_family",
-          "requires_ai_base_support": false,
-          "base_appids": [
-            "1615290"
-          ]
-        }
-      },
-      "submission_path": "data/ai_inbox/progressive_pass1/8bd572aefa5ba000--88878bc2f3660d3cd4191820901b413b8b9b1da0076371a41ad048c7ceb5eeca.json",
-      "sequence": 78
+      "sequence": 75
     },
     {
       "semantic_generation_id": "8bd572aefa5ba0000ed427445514a2893acee95b7dd1bf870072debc73f660e5",
@@ -3127,7 +3009,7 @@
       "appid": "2454570",
       "taste_fingerprint": "564f9a69a16b1bb23005844ffce588d20467f8bca4c2bb66837d101217e8c0d2",
       "candidate_context_sha256": "7b41b3ee446b7a3689fed41bc634e2e21eddbd743c45cd35c9d8485e0bcfca5e",
-      "profile_pin_sha256": "9449baf25a951af744a02142b4b32d984824b13c8d825dad93216052942abd48",
+      "profile_pin_sha256": "e70251d27ef53689e91d3e350f7ad7a29538cc257d461608633124db839cb346",
       "work_id": "29e8ee4a7e758b204c9f15d9aadaa8ea651b82fbb4601abb988ea013fb87a91d",
       "taste_model_version": "taste-v3",
       "taste_semantics_sha256": "0dbcc4c167a995bf6505b4e1e361e38103c5eacb254a308b4ba6d5ae13eb2828",
@@ -3151,7 +3033,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/8bd572aefa5ba000--29e8ee4a7e758b204c9f15d9aadaa8ea651b82fbb4601abb988ea013fb87a91d.json",
-      "sequence": 79
+      "sequence": 76
     },
     {
       "semantic_generation_id": "8bd572aefa5ba0000ed427445514a2893acee95b7dd1bf870072debc73f660e5",
@@ -3161,7 +3043,7 @@
       "appid": "406150",
       "taste_fingerprint": "bed4303f625d989512b885a6b2b29e249df4250449603482202d255c4bd1d77e",
       "candidate_context_sha256": "cde7e874210fc704ba906510bdcd42918fbf118f8ab4095218117d7b3845f722",
-      "profile_pin_sha256": "9449baf25a951af744a02142b4b32d984824b13c8d825dad93216052942abd48",
+      "profile_pin_sha256": "e70251d27ef53689e91d3e350f7ad7a29538cc257d461608633124db839cb346",
       "work_id": "c0a133ed3414db5515729239ebc94f0eb198deb7450ad29423f9d26aa640053a",
       "taste_model_version": "taste-v3",
       "taste_semantics_sha256": "0dbcc4c167a995bf6505b4e1e361e38103c5eacb254a308b4ba6d5ae13eb2828",
@@ -3182,7 +3064,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/8bd572aefa5ba000--c0a133ed3414db5515729239ebc94f0eb198deb7450ad29423f9d26aa640053a.json",
-      "sequence": 80
+      "sequence": 77
     },
     {
       "semantic_generation_id": "8bd572aefa5ba0000ed427445514a2893acee95b7dd1bf870072debc73f660e5",
@@ -3192,7 +3074,7 @@
       "appid": "394160",
       "taste_fingerprint": "c439cbdcadf330b0fd2bdad1c32f5684e5fe2c5cceee619b41556c7e5e1c9fdc",
       "candidate_context_sha256": "a63b56a27533d12fdbff2c05fa07d8443e20a26b54282610f1666e8fe172e82c",
-      "profile_pin_sha256": "9449baf25a951af744a02142b4b32d984824b13c8d825dad93216052942abd48",
+      "profile_pin_sha256": "e70251d27ef53689e91d3e350f7ad7a29538cc257d461608633124db839cb346",
       "work_id": "07d9856830bcb9694fd301c41c560830633ac9f776b8824249ad225a940c9e59",
       "taste_model_version": "taste-v3",
       "taste_semantics_sha256": "0dbcc4c167a995bf6505b4e1e361e38103c5eacb254a308b4ba6d5ae13eb2828",
@@ -3224,7 +3106,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/8bd572aefa5ba000--07d9856830bcb9694fd301c41c560830633ac9f776b8824249ad225a940c9e59.json",
-      "sequence": 81
+      "sequence": 78
     },
     {
       "semantic_generation_id": "8bd572aefa5ba0000ed427445514a2893acee95b7dd1bf870072debc73f660e5",
@@ -3234,7 +3116,7 @@
       "appid": "515570",
       "taste_fingerprint": "be12f79064eddfdd1e4f495cab8582a2c1ad29247896248cd5f17cf8e8e37f68",
       "candidate_context_sha256": "04010cd8277badbd3199061290d5a0920b6b58b7fdb5adb629500a3332375855",
-      "profile_pin_sha256": "9449baf25a951af744a02142b4b32d984824b13c8d825dad93216052942abd48",
+      "profile_pin_sha256": "e70251d27ef53689e91d3e350f7ad7a29538cc257d461608633124db839cb346",
       "work_id": "686cb7f75f51c785ac0cf9444dd458d509e87b622e83887d0f6ce7fbb6e661cb",
       "taste_model_version": "taste-v3",
       "taste_semantics_sha256": "0dbcc4c167a995bf6505b4e1e361e38103c5eacb254a308b4ba6d5ae13eb2828",
@@ -3258,7 +3140,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/8bd572aefa5ba000--686cb7f75f51c785ac0cf9444dd458d509e87b622e83887d0f6ce7fbb6e661cb.json",
-      "sequence": 82
+      "sequence": 79
     },
     {
       "semantic_generation_id": "8bd572aefa5ba0000ed427445514a2893acee95b7dd1bf870072debc73f660e5",
@@ -3268,7 +3150,7 @@
       "appid": "637090",
       "taste_fingerprint": "eaa993d5aef01a7ed5269753f80b1bcea44c87f5f77bbfeb05f3050764a6a964",
       "candidate_context_sha256": "d1c90676a90b32b0c12b11956ba22da43fe340c45fd94797327ec0ab2bda25ce",
-      "profile_pin_sha256": "9449baf25a951af744a02142b4b32d984824b13c8d825dad93216052942abd48",
+      "profile_pin_sha256": "e70251d27ef53689e91d3e350f7ad7a29538cc257d461608633124db839cb346",
       "work_id": "dcdb7b5290f48cff51ad3cabd1b276c662739c023d3db517679c5501ac40d129",
       "taste_model_version": "taste-v3",
       "taste_semantics_sha256": "0dbcc4c167a995bf6505b4e1e361e38103c5eacb254a308b4ba6d5ae13eb2828",
@@ -3291,40 +3173,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/8bd572aefa5ba000--dcdb7b5290f48cff51ad3cabd1b276c662739c023d3db517679c5501ac40d129.json",
-      "sequence": 83
-    },
-    {
-      "semantic_generation_id": "8bd572aefa5ba0000ed427445514a2893acee95b7dd1bf870072debc73f660e5",
-      "profile_semantic_sha256": "e6707301a97255e94a76753d281344f880249de1c7949400fa1c23205ad16288",
-      "family_id": "game:1684170",
-      "taste_subject_key": "App_1684170",
-      "appid": "1684170",
-      "taste_fingerprint": "73e7590c1258a8dd05c20804938d93227a103845be4e1d11a11a568fa8f6469e",
-      "candidate_context_sha256": "0c8738be19192e436ec457f212a9cfea31ed362f14d329947361159341116ec4",
-      "profile_pin_sha256": "9449baf25a951af744a02142b4b32d984824b13c8d825dad93216052942abd48",
-      "work_id": "48c733502ed06ee9365b5d2433ba14b4ea07f9f43ba7bc4dd6aa7e126df1b6d1",
-      "taste_model_version": "taste-v3",
-      "taste_semantics_sha256": "0dbcc4c167a995bf6505b4e1e361e38103c5eacb254a308b4ba6d5ae13eb2828",
-      "candidate_context_contract_blob_sha": "077dd7cf1f1c300f5029a34be87f056d25d01804",
-      "semantic_input": {
-        "title": "Fetish Locator Week Two",
-        "short_description": "The second installment of the Fetish Locator Trilogy is here! Find out what's next for our protagonist as he's thrown into a lewd frenzy with over 20 girls! How will your prior choices ultimately affect things? Test your limits as you seduce and romance your way to the top in Fetish Locator!",
-        "bundle_members": [],
-        "fit_tags": [
-          "Choices Matter"
-        ],
-        "core_fit_count": 1,
-        "release_date": "25 Oct, 2021",
-        "semantic_condition": {
-          "ai_condition": "taste_subject_include_controls_purchase_family",
-          "requires_ai_base_support": false,
-          "base_appids": [
-            "1684170"
-          ]
-        }
-      },
-      "submission_path": "data/ai_inbox/progressive_pass1/8bd572aefa5ba000--48c733502ed06ee9365b5d2433ba14b4ea07f9f43ba7bc4dd6aa7e126df1b6d1.json",
-      "sequence": 84
+      "sequence": 80
     },
     {
       "semantic_generation_id": "8bd572aefa5ba0000ed427445514a2893acee95b7dd1bf870072debc73f660e5",
@@ -3334,7 +3183,7 @@
       "appid": "1920480",
       "taste_fingerprint": "9ef689fb27915254fa353090d2d977a920e489881dc73331494f9f4b29e73593",
       "candidate_context_sha256": "b764b2ee0df7167813674d57d8e11adff69be5b8dd04aa60f5d52a02ed2d83fd",
-      "profile_pin_sha256": "9449baf25a951af744a02142b4b32d984824b13c8d825dad93216052942abd48",
+      "profile_pin_sha256": "e70251d27ef53689e91d3e350f7ad7a29538cc257d461608633124db839cb346",
       "work_id": "8d4f74336ce2d95687b2696e6d090549615bab07cd5914263317d18d31f40272",
       "taste_model_version": "taste-v3",
       "taste_semantics_sha256": "0dbcc4c167a995bf6505b4e1e361e38103c5eacb254a308b4ba6d5ae13eb2828",
@@ -3360,7 +3209,7 @@
         }
       },
       "submission_path": "data/ai_inbox/progressive_pass1/8bd572aefa5ba000--8d4f74336ce2d95687b2696e6d090549615bab07cd5914263317d18d31f40272.json",
-      "sequence": 85
+      "sequence": 81
     }
   ]
 }
