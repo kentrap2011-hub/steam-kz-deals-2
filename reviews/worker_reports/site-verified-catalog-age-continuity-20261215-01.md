@@ -44,3 +44,9 @@ Updated the PR branch with normal main 0e430355d7a746ebbfa3435f52f90852ca2ba249.
 Offline tests cover -1, 0 and +1 microsecond around 18 hours including a just-observed price. Both historical failures stop before HTTP in the new test harness. The new checkout passes preflight. Five focused publication tests passed locally. Full live parity and mandatory checks require the exact PR revision in GitHub Actions.
 
 Operational note for future failures: inspect the checked-out manifest, shortlist and mailing with scripts/discovery_freshness.py first. A rerun pinned to an expired merge cannot refresh the underlying checkout. Use a new merge against aligned ordinary nightly inputs. Keep the 18-hour limit and full audit. Registration #989 pending at update time. No production dispatch or self-merge.
+
+## Browser baseline follow-up
+
+Revision 72949bcfc5d6472dee6d220dc78c8d812ee63401 passed the complete live package-value run 49742160289, with V3_LIVE_AUDIT_REQUIRED=true. Both projections matched on 482 personal families, 100 offers, 1,179 recovered price series and zero production writes. Browser run 49742160436 exposed an obsolete top-level items.length > 1 assumption before Chromium navigation. The real baseline blob 6c7fce5411cea121d6b015914ea17cb14c4d8c2e has zero top-level rows and the same exact 100-card sealed V3 view as the Dec 15 pin. Both verified_diagnostic_cards checks passed locally. The JS selector preserved all actual historical IDs and ranks.
+
+The existing browser test now exercises that baseline independently at its own clock, checking membership, original rank and historical labels, including the empty and unavailable paths. For layout comparisons that require a current multi-card view, both builds receive identical original response bytes from the verified Dec 15 pin if the current baseline cannot supply one. No synthetic mixture. Evidence records the chosen layout source separately. New revision requires its own CI.

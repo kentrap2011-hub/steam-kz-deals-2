@@ -64,14 +64,20 @@ const staleV3=Buffer.from(JSON.stringify({...exactFrozenV3,
   purchase_v3_status:{status:'stale',prices_historical:true,
     source_mailing_updated_at_utc:exactFrozenV3.purchase_v3_view.source_mailing_updated_at_utc,
     verified_at_utc:'2026-12-08T09:03:50Z',verified_view_sha256:'a'.repeat(64)}}));
-const actualPayload=JSON.parse(actualVisual);assert(actualPayload.items?.length>1,'Expected actual nonempty baseline visual');
-// Keep actual stale/invalid baseline as an independent fail-closed regression.
-// Layout before/after needs an identical, real V3 commercial catalogue, not fabricated V2 cards.
+const actualPayload=JSON.parse(actualVisual);
+// The producer can clear top-level items while retaining a verified historical
+// V3 catalogue. Exercise that response separately, with its own original clock.
 const ui=require('./progressive-personalization-ui.js');
 const actualClock=Date.parse(actualPayload.generated_at_utc);
-const actualAvailable=ui.selectCatalogItems(actualPayload,actualClock).length>1;
-const payload=actualAvailable?actualPayload:{...actualPayload,...exactFrozenV3,processing_status:actualPayload.processing_status,giveaways:actualPayload.giveaways};
-const visual=Buffer.from(JSON.stringify(payload));
+assert(Number.isFinite(actualClock),'Missing baseline generation timestamp');
+const actualRanking=ui.purchaseRankingStatus(actualPayload,actualClock);
+if(actualPayload.purchase_v3_status?.status==='stale'){
+  assert(actualRanking.available&&actualRanking.stale,'Historical producer baseline was rejected or marked current');
+}
+const useActualLayout=actualRanking.available&&!actualRanking.stale&&actualRanking.count>1;
+// Both layout runs need the same unmodified, current, multi-card V3 response.
+const visual=useActualLayout?actualVisual:ageVisual;
+const payload=JSON.parse(visual);
 // Layout before/after must use the same frozen clock, rather than accidentally
 // comparing different commercial catalogues at a live expiry boundary. Expiry
 // itself is covered separately by the mobile V3 regression.
@@ -167,14 +173,29 @@ async function browserRun(mode,w,h,port){
     await call('Emulation.setDeviceMetricsOverride',{width:w,height:h,deviceScaleFactor:1,mobile:w<600});
     if(w<600)await call('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:1});
     await call('Page.addScriptToEvaluateOnNewDocument',{source:'Date.now=()=>'+snapshotClock});
-    if(mode==='after'&&!actualAvailable){
+    if(mode==='after'&&!useActualLayout){
       await call('Page.addScriptToEvaluateOnNewDocument',{source:'Date.now=()=>'+actualClock});
       await call('Page.navigate',{url:'http://127.0.0.1:'+port+'/after-current/index.html'});
-      await poll(()=>evaluate("document.getElementById('homeContent')?.textContent.includes('Рейтинг временно недоступен')"),'actual unavailable baseline '+w);
-      assert(await evaluate("typeof items!=='undefined'&&items.length===0&&document.getElementById('gameCard').classList.contains('hidden')"));
+      if(actualRanking.available){
+        const expected=actualPayload.purchase_v3_view.catalog_items.filter(g=>
+          Date.parse(g.sale_end_utc)>actualClock||(!actualRanking.stale&&g.sale_end_utc==null));
+        await poll(()=>evaluate("document.getElementById('freshness')?.textContent.includes("+
+          JSON.stringify(actualRanking.stale?'Устаревший рейтинг':'Скидки: обновлено')+")"),'actual V3 status '+w);
+        assert.deepEqual(await evaluate("items.map(g=>[g.id,g.priority_rank,!!g.purchase_snapshot_stale])"),
+          expected.map(g=>[g.id,g.priority_rank,actualRanking.stale]));
+        if(actualRanking.stale){
+          assert.match(await evaluate("document.getElementById('freshness').textContent"),/цены исторические/);
+          if(!expected.length)assert(await evaluate("document.getElementById('homeContent').textContent.includes('историческ')"));
+        }
+        console.log('ACTUAL_BASELINE_V3',w,actualRanking.stale?'historical':'current',expected.length);
+      }else{
+        await poll(()=>evaluate("document.getElementById('homeContent')?.textContent.includes('Рейтинг временно недоступен')"),'actual unavailable baseline '+w);
+        assert(await evaluate("typeof items!=='undefined'&&items.length===0&&document.getElementById('gameCard').classList.contains('hidden')"));
+      }
       await evaluate("document.getElementById('statisticsBtn').click()");
       await poll(()=>evaluate("document.querySelectorAll('.statistics-stage').length>0"),'actual independent statistics');
-      await screenshot('actual-unavailable');
+      await screenshot(actualRanking.available?'actual-v3':'actual-unavailable');
+      await evaluate("localStorage.clear()");
       await call('Page.addScriptToEvaluateOnNewDocument',{source:'Date.now=()=>'+snapshotClock});
     }
     await call('Page.navigate',{url:'http://127.0.0.1:'+port+'/'+mode+'/index.html'});
@@ -817,7 +838,7 @@ async function browserRun(mode,w,h,port){
       }
       evidence.push({viewport:[w,h],title:after.identity.title,identicalProducerFields:true,identicalOtherStatistics:true,deepLiteUnitProjectionValidated:true,dossierProgressValidated:after.newDossier,identicalStatistics:after.statistics===before.statistics,beforeImageLoaded:before.imageLoaded,afterImageLoaded:after.imageLoaded});
     }
-    fs.writeFileSync(path.join(out,'verification.json'),JSON.stringify({baselineSource:base,actualPayloadItems:payload.items.length,actualStatusAvailable:!!status,checks:evidence},null,2));
+    fs.writeFileSync(path.join(out,'verification.json'),JSON.stringify({baselineSource:base,actualPayloadItems:actualPayload.items.length,actualV3:actualRanking,layoutSource:useActualLayout?'baseline':'verified-dec15',actualStatusAvailable:!!status,checks:evidence},null,2));
     console.log('PASS actual Chromium mobile and desktop, same canonical snapshot, navigation, actions, statistics, wishlist');
   }finally{server.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
