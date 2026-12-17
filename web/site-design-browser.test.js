@@ -12,7 +12,6 @@ const chrome=process.env.CHROME_BIN||['google-chrome','chromium','chromium-brows
 assert(chrome,'Chromium required');
 const {readVerifiedDec15Fixture}=require('./purchase-v3-test-fixture.cjs');
 const ageVisual=Buffer.from(readVerifiedDec15Fixture(),'utf8');
-const ageSource=JSON.parse(ageVisual).purchase_v3_view.source_mailing_updated_at_utc;
 const actualVisual=fs.readFileSync(path.join(base,'data/production/visual/current.json'));
 // Replay the same actual source with the producer, never the browser. No disk/state writes.
 const replay=spawnSync('python3',['-c',[
@@ -197,11 +196,11 @@ async function browserRun(mode,w,h,port){
         const expected=actualPayload.purchase_v3_view.catalog_items.filter(g=>
           Date.parse(g.sale_end_utc)>actualClock||(!actualRanking.stale&&g.sale_end_utc==null));
         await painted('/after-current/index.html',"document.getElementById('freshness')?.textContent.includes("+
-          JSON.stringify(actualRanking.stale?'Устаревший рейтинг':'Скидки: обновлено')+")");
+          JSON.stringify(actualRanking.stale?'Цены могли измениться':'Скидки: обновлено')+")");
         assert.deepEqual(await evaluate("items.map(g=>[g.id,g.priority_rank,!!g.purchase_snapshot_stale])"),
           expected.map(g=>[g.id,g.priority_rank,actualRanking.stale]));
         if(actualRanking.stale){
-          assert.match(await evaluate("document.getElementById('freshness').textContent"),/цены исторические/);
+          assert.match(await evaluate("document.getElementById('freshness').textContent"),/Цены могли измениться/);
           if(!expected.length)assert(await evaluate("document.getElementById('homeContent').textContent.includes('историческ')"));
         }
         console.log('ACTUAL_BASELINE_V3',w,actualRanking.stale?'historical':'current',expected.length);
@@ -625,12 +624,14 @@ async function browserRun(mode,w,h,port){
         const savedBefore=await evaluate("JSON.stringify(JSON.parse(localStorage.getItem('steam-deals-visual-state-v1')).games)");
         await call('Page.navigate',{url:'http://127.0.0.1:'+port+'/after-stale/index.html'});
         await painted('/after-stale/index.html',"typeof items!=='undefined'&&items.length===90&&items.every(g=>g.purchase_snapshot_stale)&&!!document.querySelector('#homeView:not(.hidden) .home-hero')",'producer-authorized historical V3');
-        assert.match(await evaluate(field('freshness')),/Устаревший рейтинг.*цены исторические/);
+        assert.match(await evaluate(field('freshness')),/Цены могли измениться.*Рейтинг рассчитан по данным снимка/);
         await evaluate("document.querySelector('.tab[data-tab=catalog]').click()");
         assert.equal(await evaluate("document.querySelector('#catalogSort').options.length"),10);
         assert.equal(await evaluate("document.querySelectorAll('#catalogList .list-card').length"),90);
         await evaluate("document.querySelector('#catalogList [data-focus]').click()");
-        assert.match(await evaluate(field('price')),/^Было:/);
+        assert.doesNotMatch(await evaluate(field('price')),/^Было:/);
+        assert.doesNotMatch(await evaluate(field('discount')),/^Было:/);
+        assert.equal(await evaluate(field('stageIndicators')),'');
         assert.match(await offers(),/историческая цена, проверьте Steam/);
         assert.doesNotMatch(await offers(),/Рекомендуемый вариант|Другие варианты покупки/);
         assert.match(await evaluate(field('personalScore')),/на дату снимка/);
@@ -641,13 +642,15 @@ async function browserRun(mode,w,h,port){
         await call('Page.addScriptToEvaluateOnNewDocument',{source:"Date.now=()=>Date.parse('2026-12-15T16:57:00Z')"});
         await call('Page.navigate',{url:'http://127.0.0.1:'+port+'/after-age/index.html'});
         await painted('/after-age/index.html',"typeof items!=='undefined'&&items.length===100&&items.every(g=>g.purchase_snapshot_stale)&&!!document.querySelector('#homeView:not(.hidden) .home-hero')",'exact Dec 15 historical catalogue');
-        assert.match(await evaluate(field('freshness')),/Устаревший рейтинг.*цены исторические/);
-        const dateLabel=await evaluate("new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}).format(new Date("+JSON.stringify(ageSource)+"))");
+        assert.match(await evaluate(field('freshness')),/Цены могли измениться.*Рейтинг рассчитан по данным снимка/);
+        const dateLabel=await evaluate("new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}).format(new Date("+JSON.stringify(JSON.parse(ageVisual).purchase_v3_view.commercial_observed_at_utc)+"))");
         assert((await evaluate(field('freshness'))).includes(dateLabel));
         await evaluate("document.querySelector('.tab[data-tab=catalog]').click()");
         assert.equal(await evaluate("document.querySelectorAll('#catalogList .list-card').length"),100);
         await evaluate("document.querySelector('#catalogList [data-focus]').click()");
-        assert.match(await evaluate(field('price')),/^Было:/);
+        assert.doesNotMatch(await evaluate(field('price')),/^Было:/);
+        assert.doesNotMatch(await evaluate(field('discount')),/^Было:/);
+        assert.equal(await evaluate(field('stageIndicators')),'');
         assert.match(await evaluate(field('personalScore')),/на дату снимка/);
         await call('Page.addScriptToEvaluateOnNewDocument',{source:"Date.now=()=>Date.parse('2026-12-15T20:16:33Z')"});
         await reloadFixture("typeof items!=='undefined'&&items.length===99&&items.every(g=>g.purchase_snapshot_stale)",'exact Dec 15 24h historical catalogue');
@@ -758,8 +761,45 @@ async function browserRun(mode,w,h,port){
     }
     await screenshot('strayed-offer-composition-'+mode);
     console.log('V3_STRAYED_BROWSER',mode,w);
+    // Presentation-only comparison against identical, original Dec15 response at 24h.
+    // No synthetic price/score projection or changes to the historical gate.
+    await evaluate("localStorage.clear()");
+    await call('Page.addScriptToEvaluateOnNewDocument',{source:"Date.now=()=>Date.parse('2026-12-15T20:16:33Z')"});
+    const historicalPath='/'+mode+'-age/index.html';
+    await call('Page.navigate',{url:'http://127.0.0.1:'+port+historicalPath});
+    await painted(historicalPath,"typeof items!=='undefined'&&items.length===99&&items.every(g=>g.purchase_snapshot_stale)&&!!document.querySelector('#homeView:not(.hidden) .home-hero')",'exact historical label comparison');
+    await evaluate("document.querySelector('.tab[data-tab=catalog]').click()");
+    const historical=await evaluate(`(()=>{
+      const stamp=document.getElementById('freshness'),cards=[...document.querySelectorAll('#catalogList .list-card')];
+      const normalized=cards.map(card=>{const c=card.cloneNode(true);for(const n of c.querySelectorAll('.stage-indicators-mini span'))if(n.textContent==='Разбор на дату снимка')n.remove();
+        for(const n of c.querySelectorAll('.list-meta'))n.textContent=n.textContent.replaceAll('Было: ','');
+        return {id:c.querySelector('[data-focus]').dataset.focus,title:c.querySelector('.list-title').textContent,meta:c.querySelector('.list-meta').textContent,rank:c.querySelector('.catalog-position').textContent,metric:c.querySelector('.catalog-sort-metric')?.textContent??'',actions:c.querySelector('.list-actions').textContent};
+      });
+      return {notice:stamp.textContent,noticeFits:stamp.scrollWidth<=stamp.clientWidth+1&&stamp.scrollHeight<=stamp.clientHeight+1,hint:document.getElementById('catalogSortHint').textContent,count:cards.length,
+        prefixes:cards.filter(c=>c.querySelector('.list-meta').textContent.includes('Было:')).length,badges:cards.filter(c=>c.querySelector('.stage-indicators-mini').textContent.includes('Разбор на дату снимка')).length,
+        normalized,rows:items.map(g=>[g.id,g.priority_rank,g.purchase_v3.score,g.current_price_rub,g.discount_percent,g.sale_end_utc])};
+    })()`);
+    assert.equal(historical.count,99);
+    await screenshot('historical-catalog-labels');
+    await evaluate("document.querySelector('#catalogList [data-focus]').click()");
+    historical.feed=await evaluate(`(()=>({price:document.getElementById('price').textContent,discount:document.getElementById('discount').textContent,stage:document.getElementById('stageIndicators').textContent,oldPrice:document.getElementById('oldPrice').textContent,personal:document.getElementById('personalScore').textContent,title:document.getElementById('title').textContent,rank:document.getElementById('priorityWhy').textContent,deadline:document.getElementById('deadline').textContent}))()`);
+    await screenshot('historical-feed-labels');
+    await evaluate("document.getElementById('searchBtn').click()");
+    historical.search=await evaluate(`(()=>({notices:[...document.querySelectorAll('#searchResults > p')].map(e=>e.textContent),results:[...document.querySelectorAll('#searchResults .search-item')].map(e=>e.textContent.replaceAll('Было: ','')),prefixes:[...document.querySelectorAll('#searchResults .search-item')].filter(e=>e.textContent.includes('Было:')).length}))()`);
+    if(mode==='after'){
+      const observation=JSON.parse(ageVisual).purchase_v3_view.commercial_observed_at_utc;
+      const date=await evaluate("new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}).format(new Date("+JSON.stringify(observation)+"))");
+      assert.equal(historical.notice,'Последнее обновление цен — '+date+'. Цены могли измениться. Рейтинг рассчитан по данным снимка.');
+      assert(historical.noticeFits,'Historical notice clipped at '+w);
+      assert.equal(historical.hint,'');
+      assert.equal(historical.prefixes,0);assert.equal(historical.badges,0);
+      assert.doesNotMatch(historical.feed.price,/^Было:/);assert.doesNotMatch(historical.feed.discount,/^Было:/);
+      assert.equal(historical.feed.stage,'');assert.match(historical.feed.personal,/на дату снимка/);
+      assert.deepEqual(historical.search.notices,[historical.notice]);assert.equal(historical.search.prefixes,0);
+    }
+    console.log('HISTORICAL_CATALOG_LABELS',mode,w,JSON.stringify({notice:historical.notice,count:historical.count,prefixes:historical.prefixes,badges:historical.badges,noticeFits:historical.noticeFits,first:historical.normalized[0],feed:historical.feed,searchNotices:historical.search.notices}));
     console.log(mode,w,'actual title:',identity.title,'gallery image loaded:',imageLoaded);
-    return {identity,statistics,otherStatistics,dossierWrite,newDossier,imageLoaded,dossierMarkup,liteMetrics,fixtureDossier};
+    return {identity,statistics,otherStatistics,dossierWrite,newDossier,imageLoaded,dossierMarkup,liteMetrics,fixtureDossier,historical};
   }finally{
     // Close the browser through CDP first, then terminate only if needed. Cleanup cannot mask a test result.
     if(ws&&ws.readyState===WebSocket.OPEN){try{ws.send(JSON.stringify({id:999999,method:'Browser.close'}))}catch{}}
@@ -774,6 +814,11 @@ async function browserRun(mode,w,h,port){
   try{
     for(const [w,h] of [[320,800],[393,852],[1440,1000]]){
       const before=await browserRun('before',w,h,port),after=await browserRun('after',w,h,port);
+      assert.deepEqual(after.historical.rows,before.historical.rows,'Historical data changed '+w);
+      assert.deepEqual(after.historical.normalized,before.historical.normalized,'Unrelated historical card text changed '+w);
+      assert.deepEqual(after.historical.search.results,before.historical.search.results,'Search data changed '+w);
+      const oldFeed={...before.historical.feed,price:before.historical.feed.price.replace(/^Было: /,''),discount:before.historical.feed.discount.replace(/^Было: /,''),stage:before.historical.feed.stage.replace('Разбор на дату снимка','')};
+      assert.deepEqual(after.historical.feed,oldFeed,'Unrelated feed fields changed '+w);
       // Only the intended presentation of the same selected offer may differ.
       const published=publishedRows.find(g=>g.purchase_v3?.title===before.identity.title||g.title===before.identity.title);
       const offer=published?.purchase_v3;
