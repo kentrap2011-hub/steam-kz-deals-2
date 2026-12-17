@@ -40,7 +40,7 @@ function fmtRub(v){return v==null?'—':`${Math.round(v).toLocaleString('ru-RU')
 function gamePrice(g){
   const v=g.purchase_v3;
   if(!v)return fmtRub(g.current_price_rub);
-  return (g.purchase_snapshot_stale?'Было: ':'')+v3PurchasePrice(v.price_rub,v.price_range_rub,v.price_range_kzt,v.price_status);
+  return v3PurchasePrice(v.price_rub,v.price_range_rub,v.price_range_kzt,v.price_status);
 }
 function gameTitle(g){
   const title=g.purchase_v3?.title;
@@ -75,7 +75,7 @@ function publishedV3Offer(offerId){
   // Read only the same published view, never a legacy package or another source.
   return data.purchase_v3_view?.items?.find(x=>x.offer_id===offerId)||null;
 }
-function gameDiscount(g){return g.discount_percent==null?'—':(g.purchase_snapshot_stale?'Было: ':'')+(g.purchase_v3?.price_status==='conditional_estimate'?'Скидка ≥':'−')+g.discount_percent+'%'}
+function gameDiscount(g){return g.discount_percent==null?'—':(g.purchase_v3?.price_status==='conditional_estimate'?'Скидка ≥':'−')+g.discount_percent+'%'}
 const V3_FACTORS={anchor:'Основная игра',additional_games:'Дополнительные игры',playable_completeness:'Полноценность содержимого',library_novelty:'Новизна библиотеки',history_position:'Историческая выгодность',rarity:'Редкость скидки',comparable_savings:'Экономия относительно альтернатив',price:'Текущая стоимость'};
 const V3_MAXIMA={anchor:45,additional_games:12,playable_completeness:8,library_novelty:5,history_position:10,rarity:10,comparable_savings:5,price:5};
 const V3_HISTORY={record:'Исторический минимум',near_record:'Близко к минимуму',good_vs_history:'Хорошая цена по истории',well_above_history:'Дороже прежних цен',previously_free:'Ранее бесплатно',unverified:'История не подтверждена'};
@@ -172,8 +172,16 @@ function purchaseEmptyMessage(normal){
 }
 function sourceLabel(){
   const status=progressiveUi().purchaseRankingStatus(data);
-  const stamp=status.timestamp?new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}).format(new Date(status.timestamp)):'';
-  if(status.stale)return 'Устаревший рейтинг от '+(stamp||'неизвестной даты')+' · цены исторические, проверьте Steam';
+  const format=new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+  const stamp=status.timestamp?format.format(new Date(status.timestamp)):'';
+  if(status.stale){
+    // Use the accepted view's commercial observation, not its later verification
+    // or the clock that triggered historical display. Do not invent a missing date.
+    const observed=Date.parse(data.purchase_v3_view?.commercial_observed_at_utc);
+    const verified=Date.parse(data.purchase_v3_status?.verified_at_utc);
+    const observedStamp=Number.isFinite(observed)&&Date.parse(status.timestamp)<=observed&&observed<=verified?format.format(observed):'';
+    return (observedStamp?'Последнее обновление цен — '+observedStamp+'.':'Дата последнего обновления цен неизвестна.')+' Цены могли измениться. Рейтинг рассчитан по данным снимка.';
+  }
   return status.available?(stamp?'Скидки: обновлено '+stamp:'Скидки: дата неизвестна'):'Рейтинг временно недоступен'+(stamp?' · коммерческие данные от '+stamp:'');
 }
 function urgencyFirstEnabled(){return !!state.settings?.urgency_first}
@@ -278,7 +286,7 @@ function statisticsValue(value){
   return Number.isFinite(number)?number.toLocaleString('ru-RU'):String(value);
 }
 function stageIndicatorsHtml(g){
-  if(g.purchase_snapshot_stale)return '<span class="muted small">Разбор на дату снимка</span>';
+  if(g.purchase_snapshot_stale)return '';
   return progressiveUi().stageIndicators(g).map(ind=>{
     const stateClass=ind.lit===true?`lit ${escapeHtml(ind.tone)}`:'unlit';
     return `<span class="stage-indicator ${stateClass}" title="${escapeHtml(ind.title)}" aria-label="${escapeHtml(ind.title)}">${escapeHtml(ind.symbol)}</span>`;
@@ -629,7 +637,7 @@ function searchRender(){
   buildQueue();
   const q=$('searchInput').value.trim().toLocaleLowerCase('ru-RU');
   const results=q?items.filter(g=>[g.title,gameTitle(g)].some(title=>title.toLocaleLowerCase('ru-RU').includes(q))).slice(0,50):items.slice(0,30);
-  $('searchResults').innerHTML=results.length?results.map(g=>{const p=g.better_purchase_option;const pkg=!g.purchase_v3&&p&&p.package_price_rub!=null?` · 🎁 ${Number(p.covered_visible_game_count)||0} игр за ${fmtRub(p.package_price_rub)}`:'';return `<button class="search-item" type="button" data-search-focus="${escapeHtml(g.id)}"><b>${escapeHtml(gameTitle(g))}</b><span>${escapeHtml(gamePrice(g))} · ${escapeHtml(gameDiscount(g))}${pkg} · ${escapeHtml(g.purchase_v3?'Итоговый балл: '+v3Score(g):g.decision||'')}${v3AnchorLabel(g)?' · '+escapeHtml(v3AnchorLabel(g)):''}</span></button>`}).join(''):'<div class="empty">'+purchaseEmptyMessage('В текущем активном списке такой игры нет.')+'</div>';
+  $('searchResults').innerHTML=results.length?(results.some(g=>g.purchase_snapshot_stale)?'<p class="muted small">'+escapeHtml(sourceLabel())+'</p>':'')+results.map(g=>{const p=g.better_purchase_option;const pkg=!g.purchase_v3&&p&&p.package_price_rub!=null?` · 🎁 ${Number(p.covered_visible_game_count)||0} игр за ${fmtRub(p.package_price_rub)}`:'';return `<button class="search-item" type="button" data-search-focus="${escapeHtml(g.id)}"><b>${escapeHtml(gameTitle(g))}</b><span>${escapeHtml(gamePrice(g))} · ${escapeHtml(gameDiscount(g))}${pkg} · ${escapeHtml(g.purchase_v3?'Итоговый балл: '+v3Score(g):g.decision||'')}${v3AnchorLabel(g)?' · '+escapeHtml(v3AnchorLabel(g)):''}</span></button>`}).join(''):'<div class="empty">'+purchaseEmptyMessage('В текущем активном списке такой игры нет.')+'</div>';
 }
 
 async function init(){
