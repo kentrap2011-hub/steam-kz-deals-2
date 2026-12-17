@@ -375,7 +375,8 @@
   }
   function catalogSortHint(rows,requestedMode){
     const mode=catalogSortMode(requestedMode,rows),hint=CATALOG_SORTS[mode].hint;
-    if(rows.some(g=>g.purchase_snapshot_stale))return 'Исторический снимок: цены и рейтинг не подтверждены на сегодня. Личные оценки не считаются актуальными.';
+    // The shared source notice above every catalogue already explains historical prices/rank.
+    if(rows.some(g=>g.purchase_snapshot_stale))return '';
     if(rows.some(g=>g.purchase_v3)){
       if(mode==='canonical')return 'Порядок текущей ленты с учётом ручных перемещений и настроек; номер на карточке — место в опубликованном рейтинге.';
       if(mode==='value')return 'Итоговые баллы за 100 ₽ текущей цены предложения; для расчётной цены показатель приблизительный. Это не процент скидки и не место в общем рейтинге.';

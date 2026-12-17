@@ -7,9 +7,36 @@ from pathlib import Path
 from datetime import datetime, timezone, timedelta
 import json
 from copy import deepcopy
+from contextlib import contextmanager
 import purchase_v3_publication as p
 import build_fixed_package_purchase_options as fixed
 import purchase_offer_model_v3_shadow as m
+
+
+# Historical evidence is bound to the exact ownership input, not today's
+# expanding Steam library. Replay only this input from its own immutable
+# prepared commit; keep the real current validator and every other binding.
+# This later genuine ownership revision must still fail closed.
+OWNER_PATH='config/steam_owned_library.json'
+CHANGED_OWNER_PIN='564b126ccb2725242913df81b1d22e4301314f26'
+
+
+@contextmanager
+def pinned_ownership(ref):
+    path=(p.ROOT/OWNER_PATH).resolve()
+    material=p.git_bytes('show',ref+':'+OWNER_PATH)
+    old_bytes,old_text=Path.read_bytes,Path.read_text
+
+    def read_bytes(target):
+        return material if target.resolve()==path else old_bytes(target)
+
+    def read_text(target,encoding=None,errors=None,**kwargs):
+        if target.resolve()==path:
+            return material.decode(encoding or 'utf-8',errors or 'strict')
+        return old_text(target,encoding=encoding,errors=errors,**kwargs)
+
+    with patch.object(Path,'read_bytes',read_bytes),patch.object(Path,'read_text',read_text):
+        yield
 
 
 class PublicationTest(unittest.TestCase):
@@ -226,7 +253,8 @@ class PublicationTest(unittest.TestCase):
             return original_git(*args)
         # Reproduce the exact original pre-cutover state without modifying a file.
         now=m.timestamp('2026-12-09T03:44:00Z')
-        with patch.object(p,'git_bytes',side_effect=exact_base),patch.object(p,'mode',return_value='visible'):
+        with patch.object(p,'git_bytes',side_effect=exact_base),patch.object(p,'mode',return_value='visible'), \
+             pinned_ownership(p.ARCHIVE_ORIGIN['prepared_commit']):
             ready={}
             self.assertTrue(p.recover_registered_legacy_view(ready,previous,now))
             self.assertEqual(ready['purchase_v3_status']['status'],'stale')
@@ -239,6 +267,13 @@ class PublicationTest(unittest.TestCase):
             with patch.object(p,'ARCHIVE_FALLBACK_BLOB','0'*40):
                 self.assertFalse(p.recover_registered_legacy_view({},previous,now))
             self.assertFalse(p.recover_registered_legacy_view({},dict(previous,generated_at_utc='changed'),now))
+            self.assertEqual(p.digest(p.OWNER),historical[p.VIEW]['bindings'][OWNER_PATH])
+            with pinned_ownership(CHANGED_OWNER_PIN):
+                self.assertNotEqual(p.digest(p.OWNER),historical[p.VIEW]['bindings'][OWNER_PATH])
+                rejected={}
+                self.assertFalse(p.recover_registered_legacy_view(rejected,previous,now))
+                self.assertEqual(rejected,{})
+                self.assertFalse(p.carry_last_good_view({},ready,now+timedelta(minutes=1)))
 
     def test_offer_explanations_frozen_strayed_lights(self):
         # Same immutable KZ commercial evidence and accepted anchor as the sealed
@@ -420,7 +455,8 @@ class PublicationTest(unittest.TestCase):
         previous=json.loads(p.git_bytes('show',pin+':'+p.ARCHIVE_VISUAL))
         view=previous[p.VIEW]
         verified=m.timestamp(previous['purchase_v3_status']['verified_at_utc'])
-        with patch.object(p,'mode',return_value='visible'):
+        with patch.object(p,'mode',return_value='visible'),pinned_ownership(pin):
+            self.assertEqual(p.digest(p.OWNER),view['bindings'][OWNER_PATH])
             self.assertTrue(p.display_compatible_bindings(view['bindings'],p.bindings()))
             ready={}
             self.assertTrue(p.carry_last_good_view(ready,previous,verified+timedelta(days=1)))
@@ -433,6 +469,12 @@ class PublicationTest(unittest.TestCase):
             broken=deepcopy(previous)
             broken[p.VIEW]['items'][0]['content_inventory'][0]['title']='tampered'
             self.assertFalse(p.carry_last_good_view({},broken,verified+timedelta(days=1)))
+            with pinned_ownership(CHANGED_OWNER_PIN):
+                self.assertNotEqual(p.digest(p.OWNER),view['bindings'][OWNER_PATH])
+                self.assertFalse(p.display_compatible_bindings(view['bindings'],p.bindings()))
+                rejected={}
+                self.assertFalse(p.carry_last_good_view(rejected,previous,verified+timedelta(days=1)))
+                self.assertEqual(rejected,{})
 
     def test_private_projection_has_no_price_until_exact_bundle_card(self):
         import build_final_visual_payload as final
@@ -778,7 +820,7 @@ class PublicationTest(unittest.TestCase):
         from contextlib import ExitStack
         index_path='data/production/mailing/index.json'
         index=json.loads(p.git_bytes('show',pin+':'+index_path))
-        paths=[index_path, *(row['path'] for row in
+        paths=[OWNER_PATH,index_path, *(row['path'] for row in
             index['integrity_attestation']['mailing_chunks']),
             'data/production/pre_ai/purchase_v3_current_observations.json',
             'data/production/pre_ai/purchase_v3_bundle_sale_observations.json',
@@ -809,8 +851,16 @@ class PublicationTest(unittest.TestCase):
             self.assertEqual(p.collection_scope()['source'],index['source_updated_at_utc'])
             self.assertEqual(current['source_mailing_updated_at_utc'],index['source_updated_at_utc'])
             clock=m.timestamp(current['projection_manifest']['completed_at_utc'])
+            self.assertEqual(p.digest(p.OWNER),current['bindings'][OWNER_PATH])
             consolidated.validate_bound_projection(current,p.collection_scope(),clock)
             self._assert_actual_stored_observations_and_new_schema_fail_closed()
+            # Same original evidence and observation clock, genuinely changed
+            # ownership bytes: do not certify a mismatched projection.
+            with pinned_ownership(CHANGED_OWNER_PIN):
+                self.assertNotEqual(p.digest(p.OWNER),current['bindings'][OWNER_PATH])
+                with self.assertRaisesRegex(ValueError,'commercial manifest/material mismatch'):
+                    consolidated.validate_bound_projection(current,p.collection_scope(),clock)
+                self.assertFalse(p.usable(current,current['source_mailing_updated_at_utc'],clock))
 
     def _assert_actual_stored_observations_and_new_schema_fail_closed(self):
         current=m.load(p.SIDE)
