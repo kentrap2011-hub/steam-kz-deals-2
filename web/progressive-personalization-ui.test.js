@@ -768,8 +768,34 @@ assert.deepStrictEqual(ui.selectCatalogItems(v3Day,Date.parse(v3Source)+18*36000
   const boundary=Date.parse(v.source_mailing_updated_at_utc)+18*3600000;
   const incident=Date.parse('2026-12-15T16:57:00Z');
   const cases=[[boundary-1,100,false],[boundary,100,false],[boundary+1,100,true],[incident,100,true],[boundary+6*3600000,99,true],[boundary+30*3600000,83,true],[Date.parse('2026-12-23T18:00:00Z'),0,true]];
+  // Exercise the real render helpers over the same sealed catalogue. No
+  // production clock, verification time or discovery timestamp replaces the
+  // original commercial observation in the historical notice.
+  const vm=require('node:vm');
+  const appSource=app.slice(0,app.indexOf("document.querySelectorAll('.tab').forEach(b=>b.addEventListener"));
+  const sandbox={console,Date:class extends Date{},Intl,Map,Set,document:{getElementById:()=>({})},localStorage:{getItem:()=>null},window:{ProgressivePersonalizationUI:ui}};
+  sandbox.window.ProgressivePersonalizationUI={...ui,purchaseRankingStatus:(payload)=>ui.purchaseRankingStatus(payload,sandbox.clock)};
+  vm.createContext(sandbox);vm.runInContext(appSource,sandbox);
+  sandbox.fixture=parsed;
+  const observedLabel=new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}).format(new Date(v.commercial_observed_at_utc));
+  const historicalNotice='Последнее обновление цен — '+observedLabel+'. Цены могли измениться. Рейтинг рассчитан по данным снимка.';
   for(const [now,count,historical] of cases){
     const rows=ui.selectCatalogItems(parsed,now),status=ui.purchaseRankingStatus(parsed,now);
+    sandbox.clock=now;
+    const label=vm.runInContext('data=fixture;Date.now=()=>clock;sourceLabel()',sandbox);
+    if(historical)assert.equal(label,historicalNotice);
+    else assert.match(label,/^Скидки: обновлено /);
+    if(historical&&rows.length)assert.equal(ui.catalogSortHint(rows,'canonical'),'');
+    for(const row of rows){
+      sandbox.row=row;
+      const shown=vm.runInContext('({price:gamePrice(row),discount:gameDiscount(row),stage:stageIndicatorsHtml(row)})',sandbox);
+      const originalCard=v.catalog_items.find(x=>x.id===row.id);
+      sandbox.row=originalCard;
+      const normal=vm.runInContext('({price:gamePrice(row),discount:gameDiscount(row),stage:stageIndicatorsHtml(row)})',sandbox);
+      assert.equal(shown.price,normal.price);
+      assert.equal(shown.discount,normal.discount);
+      assert.equal(shown.stage,historical?'':normal.stage);
+    }
     assert.deepEqual(status,{available:true,stale:historical,timestamp:v.source_mailing_updated_at_utc,count});
     assert.equal(rows.length,count);
     for(const row of rows){
@@ -781,6 +807,9 @@ assert.deepStrictEqual(ui.selectCatalogItems(v3Day,Date.parse(v3Source)+18*36000
   assert.deepEqual(parsed,original);
   assert(Object.isFrozen(parsed.purchase_v3_view));
   assert.equal(ui.purchaseRankingStatus(original,incident).available,false,'raw parse alone is not proof');
+  sandbox.fixture=original;sandbox.clock=incident;
+  assert.match(vm.runInContext('data=fixture;Date.now=()=>clock;sourceLabel()',sandbox),/^Рейтинг временно недоступен/);
+
   assert.equal(ui.purchaseRankingStatus({...parsed},incident).available,false,'proof is bound to the exact parsed payload');
   const statusText=JSON.stringify(st);
   assert(raw.includes(statusText));
