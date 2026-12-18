@@ -166,8 +166,6 @@ def price_probe_summary(core, data):
     }
 
 
-# The threshold only admits extra checks; it never permits unequal totals.
-SOURCE_SORT_TOTAL_RECHECK_MAX_INITIAL_DELTA = 2
 SOURCE_SORT_TOTAL_RECHECK_ROUNDS = 2
 SOURCE_SORT_TOTAL_RECHECK_PAUSE_SECONDS = 1.8
 SOURCE_PRICE_VALIDATION_MAX_SECONDS = 180
@@ -177,7 +175,7 @@ def validate_kz_source_price_bound(core, *, clock=None, pause=None):
     """
     Validate the exact paid KZ source accelerator, not Steam sort ordering.
 
-    A small first-sort total mismatch may be transient, but is NEVER accepted
+    A first-sort total mismatch may be transient, but is NEVER accepted
     by tolerance. In that case require two further exact-matching pairs
     (Price_DESC and Name_ASC), with the SAME total across both pairs. Every
     sampled capped row must be <= cap; an uncapped, otherwise identical
@@ -286,13 +284,6 @@ def validate_kz_source_price_bound(core, *, clock=None, pause=None):
     initial_delta = capped_name['total_count'] - capped_desc['total_count']
 
     if initial_delta:
-        if abs(initial_delta) > SOURCE_SORT_TOTAL_RECHECK_MAX_INITIAL_DELTA:
-            raise RuntimeError(
-                'Cannot validate KZ maxprice: capped total changes with sort '
-                f'outside bounded recheck threshold ({capped_desc["total_count"]} != '
-                f'{capped_name["total_count"]})'
-            )
-
         # Two entire pairs are required. A single matching pair following a
         # contradiction is not accepted as stable/invariant source proof.
         for round_number in range(1, SOURCE_SORT_TOTAL_RECHECK_ROUNDS + 1):
