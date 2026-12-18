@@ -1,3 +1,7 @@
+## ЧАТ 1 — Steam discovery sort count reliability (2026-12-18)
+
+- Task `WORKER_TASK_STEAM_DISCOVERY_SORT_COUNT_RELIABILITY_20261218_01.md`, registration PR #996 at `fb63928c9ff7b5a70a8a9a2eea98c905d452b16a`; source branch `fix/steam-discovery-sort-count-reliability-20261218`. Source correction and offline regressions prepared; exact source PR HEAD CI and Director review pending. Live collection remains unverified. No production dispatch, schedule change or self merge. Report `reviews/worker_reports/steam-discovery-sort-count-reliability-20261218-01.md`. All concurrent handoffs preserved.
+
 ## ЧАТ 1 — Purchase V3 offer composition and explanation (2026-12-10)
 
 - Source-only task `WORKER_TASK_PURCHASE_V3_OFFER_CONTENT_EXPLANATION_UI_01.md`; branch `implement/purchase-v3-offer-content-explanation-ui-01`; frozen main `3e495ed776b71fd0deaaa9c92fa6305bca65d56e`.
