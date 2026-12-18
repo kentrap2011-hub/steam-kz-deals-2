@@ -2,7 +2,7 @@
   "schema_version": 1,
   "contract": "DIRECTOR-FORWARD-TASK-REGISTRY-V1",
   "source_board": "DIRECTOR_TASK_BOARD.md",
-  "last_curated_on": "2026-12-16",
+  "last_curated_on": "2026-12-18",
   "maintenance": "Director and task tooling must update this canonical forward registry together with the Board's forward sections. Publication validates current Board forward references and the Deep dependency map; historical accepted sections are not current state. Every changed item must receive its actual updated_at_utc timestamp (ISO UTC).",
   "items": [
     {
@@ -4971,6 +4971,24 @@
       "blocker": "",
       "updated_on": "2026-12-16",
       "updated_at_utc": "2026-12-16T16:35:32.956Z",
+      "recent_completion": false
+    },
+    {
+      "id": "steam-discovery-sort-count-reliability-20261218-01",
+      "title": "Устойчивость сбора Steam при расхождении числа результатов",
+      "goal": "Устранить сбой проверки каталога при расхождении результатов сортировки, сохранив корректность проверок.",
+      "status": "active",
+      "effort": "средняя",
+      "effort_reason": "Диагностика конкретного отказа источника, исправление и регрессионные проверки.",
+      "urgency": "критическая",
+      "urgency_reason": "Новый сбор скидок не завершился, предыдущие предложения почти все истекли.",
+      "task_file": "WORKER_TASK_STEAM_DISCOVERY_SORT_COUNT_RELIABILITY_20261218_01.md",
+      "worker_slot": "ЧАТ 1",
+      "order": null,
+      "depends_on": [],
+      "blocker": "",
+      "updated_on": "2026-12-18",
+      "updated_at_utc": "2026-12-18T03:37:49.116Z",
       "recent_completion": false
     }
   ]
