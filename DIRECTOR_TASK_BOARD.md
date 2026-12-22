@@ -5,6 +5,10 @@
 
 `DIRECTOR_HANDOFF_CURRENT.md` is the required compact entry point for the next Director chat. Do not reconstruct context by broadly scanning GitHub; read the handoff + current top Board state, then inspect only exact files needed for the user's current request.
 
+## НОВОЕ НАЗНАЧЕНИЕ — восстановление зимнего каталога, 2026-12-22
+- **НОВЫЙ ЧАТ — ЧАТ 1**: `steam-feed-winter-quality-20261222-01` → `WORKER_TASK_STEAM_FEED_WINTER_QUALITY_20261222_01.md`. Установить точную причину needs_tuning и устранить доказанный технический дефект без ослабления качества. Владелец одобрил параллельное назначение. Предыдущие задачи #997 и #995 завершены; новые физические чаты. Без production и изменения policy.
+- **НОВЫЙ ЧАТ — ЧАТ 2**: `pre-ai-winter-timeout-20261222-01` → `WORKER_TASK_PRE_AI_WINTER_TIMEOUT_20261222_01.md`. Устранить доказанное узкое место pre-AI при полном объёме зимней распродажи с сохранением результатов и проверок. Владелец одобрил параллельное назначение. Предыдущие задачи #997 и #995 завершены; новые физические чаты. Без production и изменения policy.
+
 ## НОВОЕ НАЗНАЧЕНИЕ — устойчивость сбора скидок Steam, 2026-12-18
 - **НОВЫЙ ЧАТ — ЧАТ 1**: `steam-discovery-sort-count-reliability-20261218-01` → `WORKER_TASK_STEAM_DISCOVERY_SORT_COUNT_RELIABILITY_20261218_01.md`. Владелец одобрил диагностику и устранение сбоя сортировки Steam с сохранением гарантий качества, без новых расписаний и самостоятельного запуска production. Чат 1 свободен после сдачи задачи ownership API.
 
