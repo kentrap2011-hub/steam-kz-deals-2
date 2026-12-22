@@ -351,10 +351,20 @@ def test_kz_maxprice_persistent_sort_conflict_or_unstable_matches_fail_closed():
         assert len(calls) == 6   # no uncapped control / traversal on failure
 
 
-def test_kz_maxprice_large_sort_drift_does_not_get_a_tolerance():
-    c, calls = scripted_price_probes(price_steps(totals=(9593, 9600)))
-    expect_price_bound_failure(c, 'outside bounded recheck threshold')
-    assert len(calls) == 2
+def test_kz_maxprice_incident_large_drift_requires_exact_stable_proof():
+    steps = price_steps(totals=(71885, 71857, 71860, 71860, 71860, 71860), uncapped_total=80000)
+    c, calls = scripted_price_probes(steps)
+    proof = runner.validate_kz_source_price_bound(c, pause=lambda _: None)
+    assert proof['games_initial_sort_total_delta'] == -28
+    assert proof['games_final_capped_total'] == 71860
+    assert proof['games_sort_recheck_rounds'] == 2
+    assert len(calls) == 7
+
+    for totals in ((71885, 71857, 71885, 71857, 71885, 71857),
+                   (71885, 71857, 71860, 71860, 71861, 71861)):
+        c, calls = scripted_price_probes(price_steps(totals=totals, uncapped_total=80000))
+        expect_price_bound_failure(c, 'unstable after bounded recheck')
+        assert len(calls) == 6
 
 
 def test_kz_maxprice_drift_then_ignored_filter_still_fails_closed():
@@ -568,7 +578,7 @@ def main():
         test_kz_maxprice_validation_fails_closed_if_filter_is_not_material,
         test_kz_maxprice_small_sort_drift_converges_only_after_two_matching_pairs,
         test_kz_maxprice_persistent_sort_conflict_or_unstable_matches_fail_closed,
-        test_kz_maxprice_large_sort_drift_does_not_get_a_tolerance,
+        test_kz_maxprice_incident_large_drift_requires_exact_stable_proof,
         test_kz_maxprice_drift_then_ignored_filter_still_fails_closed,
         test_kz_maxprice_rechecks_never_ignore_overcap_or_malformed_total,
         test_kz_maxprice_source_country_and_partition_binding_fail_closed,
