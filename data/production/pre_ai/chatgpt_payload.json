@@ -2,19 +2,19 @@
   "schema_version": 5,
   "purpose": "chatgpt_consumer_bundle_with_context_bound_price_blind_taste_fit_evidence_state_and_grounded_negative_readiness",
   "status": "degraded",
-  "source_mailing_updated_at_utc": "2026-12-21T20:45:03.844927+00:00",
+  "source_mailing_updated_at_utc": "2026-12-22T20:44:14.372323+00:00",
   "profile_binding": {
     "canonical_profile_blob_sha": "22c7f6a7dd1757181a6f1105f78e876712a58cdf",
     "taste_model_version": "taste-v3",
     "candidate_context_contract_blob_sha": "077dd7cf1f1c300f5029a34be87f056d25d01804",
-    "content_metadata_blob_sha": "b9b0e45a89ddeb2f41f864f00e12951be32ebcfe"
+    "content_metadata_blob_sha": "defc25805aeb505aabbc292b40bc35170b333cbf"
   },
   "wishlist_binding": {
-    "blob_sha": "dd03fee8515503e41ce15f1e35e207099e12f09c",
-    "entry_count": 96,
+    "blob_sha": "4d173b9e1ca40f2fec4f4496fc8c948bb569a613",
+    "entry_count": 98,
     "is_context_only_not_taste_proof": true,
     "bundle_member_context": {
-      "observed_at_utc": "2026-12-21T20:49:11.867635+00:00",
+      "observed_at_utc": "2026-12-22T20:47:59.651705+00:00",
       "checked_appids": [
         "10",
         "20",
@@ -1694,6 +1694,7 @@
         "1248840",
         "1249040",
         "1249080",
+        "1249130",
         "1251300",
         "1252830",
         "1253920",
@@ -2079,6 +2080,7 @@
         "1574570",
         "1574580",
         "1574820",
+        "1575810",
         "1576350",
         "1576370",
         "1578650",
@@ -2290,6 +2292,7 @@
         "1782570",
         "1783360",
         "1783680",
+        "1784780",
         "1785150",
         "1785300",
         "1789030",
@@ -2444,6 +2447,7 @@
         "1969810",
         "1970460",
         "1970580",
+        "1972820",
         "1973310",
         "1977170",
         "1978150",
@@ -2495,6 +2499,7 @@
         "2071280",
         "2072980",
         "2073250",
+        "2075070",
         "2076140",
         "2076580",
         "2078040",
@@ -2569,6 +2574,7 @@
         "2158650",
         "2159170",
         "2159960",
+        "2160220",
         "2160470",
         "2161050",
         "2162020",
@@ -2716,6 +2722,7 @@
         "2354600",
         "2356780",
         "2357000",
+        "2357910",
         "2361460",
         "2362090",
         "2362680",
@@ -3311,6 +3318,7 @@
         "3337140",
         "3339330",
         "3339880",
+        "3340810",
         "3341000",
         "3342650",
         "3351280",
@@ -3694,8 +3702,8 @@
         "5080430",
         "5086460",
         "5120650",
+        "5131800",
         "5154340",
-        "5162770",
         "5164110",
         "5219900",
         "5226410",
@@ -3737,8 +3745,8 @@
     }
   },
   "fx_binding": {
-    "kzt_per_rub": 5.593366,
-    "provider_updated_at_utc": "2026-12-21T00:02:31+00:00"
+    "kzt_per_rub": 5.583762,
+    "provider_updated_at_utc": "2026-12-22T00:02:31+00:00"
   },
   "contract": {
     "minimum_taste_fit": "moderate",
@@ -3800,14 +3808,14 @@
     "ready_context_start_line": null,
     "progressive_candidate_context_jsonl": "data/production/pre_ai/progressive_candidate_context.jsonl"
   },
-  "source_family_count": 2728,
-  "candidate_description_known_count": 2667,
+  "source_family_count": 2730,
+  "candidate_description_known_count": 2669,
   "candidate_description_missing_count": 61,
-  "candidate_description_coverage": 0.977639,
-  "ai_queue_count": 2648,
+  "candidate_description_coverage": 0.977656,
+  "ai_queue_count": 2650,
   "ready_without_ai_count": 0,
-  "purchase_context_line_count": 2648,
-  "progressive_candidate_count": 2648,
+  "purchase_context_line_count": 2650,
+  "progressive_candidate_count": 2650,
   "deterministically_excluded_without_ai_count": 80,
   "deterministic_exclusion_counts": {
     "deal_excludes_even_if_strong": 58,
@@ -3829,7 +3837,7 @@
   "negative_analysis": {
     "work_code": "resolve_grounded_negative_analysis",
     "negative_backfill_queue_count": 0,
-    "negative_full_evaluation_queue_count": 2648,
+    "negative_full_evaluation_queue_count": 2650,
     "negative_ready_without_ai_count": 0,
     "evidence_backfill_queue_count": 0,
     "normal_ready_requires_confirmed_negative": true
@@ -3837,7 +3845,7 @@
   "sale_end_coverage": 1.0,
   "sale_end_missing_count": 0,
   "sale_end_missing_primary_keys": [],
-  "source_pre_ai_artifact_bytes": 10399006,
+  "source_pre_ai_artifact_bytes": 10406463,
   "deterministically_excluded_primary_keys": [
     "Sub_12357",
     "Sub_15253",
@@ -3920,17 +3928,17 @@
     "App_976730",
     "Sub_33925"
   ],
-  "elapsed_seconds": 3.16,
+  "elapsed_seconds": 3.139,
   "semantic_completeness": {
     "status": "degraded",
     "scope_partition_complete": true,
     "sufficiently_complete_for_publication": false,
-    "unresolved_semantic_count": 2648,
+    "unresolved_semantic_count": 2650,
     "resolved_semantic_count": 0,
-    "total_relevant_semantic_scope": 2648,
-    "source_family_count": 2728,
-    "unresolved_scope_source_mailing_updated_at_utc": "2026-12-21T20:45:03.844927+00:00",
-    "unresolved_scope_age_seconds": 320,
+    "total_relevant_semantic_scope": 2650,
+    "source_family_count": 2730,
+    "unresolved_scope_source_mailing_updated_at_utc": "2026-12-22T20:44:14.372323+00:00",
+    "unresolved_scope_age_seconds": 299,
     "unresolved_age_basis": "source_mailing_updated_at_utc"
   },
   "semantic_runtime_observability": {
@@ -3944,7 +3952,7 @@
     "last_successful_semantic_execution_at_utc": "2026-09-12T11:51:43+00:00",
     "last_accepted_semantic_progress_at_utc": "2026-09-12T11:51:43+00:00",
     "last_accepted_source_mailing_updated_at_utc": "2026-09-11T22:45:29.586278+00:00",
-    "current_scope_source_mailing_updated_at_utc": "2026-12-21T20:45:03.844927+00:00",
+    "current_scope_source_mailing_updated_at_utc": "2026-12-22T20:44:14.372323+00:00",
     "current_scope_progress_observed": false,
     "last_queue_before_count": 609,
     "last_queue_after_count": 608,
