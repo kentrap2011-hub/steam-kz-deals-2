@@ -5,6 +5,9 @@
 
 `DIRECTOR_HANDOFF_CURRENT.md` is the required compact entry point for the next Director chat. Do not reconstruct context by broadly scanning GitHub; read the handoff + current top Board state, then inspect only exact files needed for the user's current request.
 
+## НОВОЕ НАЗНАЧЕНИЕ — устойчивость сбора скидок Steam, 2026-12-18
+- **НОВЫЙ ЧАТ — ЧАТ 1**: `steam-discovery-sort-count-reliability-20261218-01` → `WORKER_TASK_STEAM_DISCOVERY_SORT_COUNT_RELIABILITY_20261218_01.md`. Владелец одобрил диагностику и устранение сбоя сортировки Steam с сохранением гарантий качества, без новых расписаний и самостоятельного запуска production. Чат 1 свободен после сдачи задачи ownership API.
+
 ## НОВОЕ НАЗНАЧЕНИЕ — убрать повторяющиеся подписи исторического каталога, 2026-12-16
 - **НОВЫЙ ЧАТ — ЧАТ 2**: `site-historical-catalog-label-cleanup-20261216-01` → `WORKER_TASK_SITE_HISTORICAL_CATALOG_LABEL_CLEANUP_20261216_01.md`. Владелец прямо ответил «Назначь» на удаление повторяющихся «Было» и «Разбор на дату снимка» с сохранением одного предупреждения над списком с датой последней подтверждённой цены. Bounded IMPLEMENT только согласованных подписей, без прочих визуальных изменений, перерасчётов, смены условий исторического V3, production/deploy или расписаний. Владелец также отдельно потребовал предварительное согласование любого изменения визуала существующих элементов сайта.
 - `site-verified-catalog-age-continuity-20261215-01` принят #991 merged в main, 10/10 workflows exact HEAD ae6b3845184926f28765feb7af955a258bc0138a; финальная сдача CHAT 2 состоялась; владелец уточнил, что прежний физический чат удалён, номер переиспользуется в НОВОМ чате. Новая задача независима от CHAT 1 ownership API.
