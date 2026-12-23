@@ -19,3 +19,19 @@ Candidate source commits `b516162e326aa3f3b59d230935bfb3df642e45c7`, `efce099e6b
 **Recommended next step:** inspect exact draft HEAD Actions replay and relevant regressions; only after measured causal proof/parity and all acceptance gates complete, finalize source report for Director. If no headroom, isolate next proven hotspot inside scope; if external policy/budget change needed, needs_user_decision.
 
 Efficiency / reusable lesson: reuse #985 immutable read scope before inventing new cache; use post-commercial persisted snapshot when original atomic pre-AI never committed.
+
+
+## Exact implementation HEAD evidence — 2026-12-23
+All eight workflows on `bea2b709143b644f88917006a72e3d1d6eee1303` succeeded (winter replay+parity 51256805164; V3 canonical 51256805031, Deep migration 51256805203, PASS2 core 51256805114, dispositions 51256805148, registry 51256805018, Deep Lite 51256805260, shortlist 51256805190). No source changes after tested candidate; subsequent commits extend diagnostic coverage and report only.
+
+| Full frozen stage, same committed data and clock | Baseline seconds | Scoped seconds |
+|---|---:|---:|
+| Dossier V3 manual | 175.089 | 52.999 |
+| Progressive PASS2 | 208.225 | 32.225 |
+| Total | 383.314 | 85.224 |
+
+Saved 298.090s (77.76%, 4.50x faster). Profiled run 470.507s→108.509s (separate instrumentation). Exact jobs baseline 158329124694, scoped 158329124580, baseline-profile 158329124264, scoped-profile 158329124841, parity 158333581830. All four outputs' entire byte hashes equal across all four modes. Original incident queue digest and 4954 required exact; manual counts 1555 fresh, 17 private reusable, 368 ordinary reusable, 3003 missing, 11 refresh (3014 work); PASS2 scope 2648 target, 955 queued, 1693 waiting. Exact original strict inspect_accepted counts 703 + 1034 unchanged; actual canonical _git calls 5915 + 8649 → 844 + 1174 (~86.1% lower); historical_assignment calls 131+191 unchanged, cumulative 241.515s → 15.296s. Git read reduction, not validation reduction, accounts for causal gain.
+
+Actual cancelled job reached manual around 313s after start. Using same prefix and measured 85.224s for manual/PASS2 gives indicative ~400s to PASS2, ~200s remaining of 600s before remaining unchanged steps; no new live full-job timing guarantee. Initial profile is not a full network/atomic persistence or deployment proof.
+
+Read-only exact frozen commercial snapshots UTC Dec19/20/21/22: `218d15e720590e2671711cab481369dd455ee024`, `166c4bf07becdbc6fdeb75bbcc6394da1675061a`, `eca227f288ddf57dea78decff720bb06a8106c99`, `ba657696bbf18bfe89538ca82b9376d9d3147651`. All payloads status degraded; all three relevant source blobs identical across dates. Extend PR-only same-input comparison to all four days (fixed per-day clocks shortly after persisted commit; 21 is the actual incident, other clocks are deliberate replay choices). No qualification of degradation or Steam quality rules. Source candidate unchanged. Final extended diagnostic exact HEAD CI and registration still pending. Status remains blocked for acceptance, not an observed regression.
