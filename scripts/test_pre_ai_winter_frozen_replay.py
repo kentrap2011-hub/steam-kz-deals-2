@@ -13,8 +13,12 @@ import time
 
 from test_full_visual_build_rehearsal import CLOCK, FROZEN_CLOCK, local_environment
 
-PIN = "eca227f288ddf57dea78decff720bb06a8106c99"
-STAMP = "2026-12-21T20:51:14+00:00"
+INPUTS = {
+    "19": ("218d15e720590e2671711cab481369dd455ee024", "2026-12-19T20:50:30+00:00"),
+    "20": ("166c4bf07becdbc6fdeb75bbcc6394da1675061a", "2026-12-20T20:51:35+00:00"),
+    "21": ("eca227f288ddf57dea78decff720bb06a8106c99", "2026-12-21T20:51:14+00:00"),
+    "22": ("ba657696bbf18bfe89538ca82b9376d9d3147651", "2026-12-22T20:50:18+00:00"),
+}
 SOURCES = ("scripts/build_dossier_v3_manual_work.py", "scripts/build_progressive_pass2_work.py")
 STAGES = (
     ("prepare", "build_taste_steam_review_dossier_work.py"),
@@ -33,7 +37,8 @@ OUTPUTS = (
 def git(root, *args, env):
     return subprocess.check_output(["git", *args], cwd=root, env=env, text=True).strip()
 
-def run(mode, out):
+def run(mode, out, day):
+    PIN, STAMP = INPUTS[day]
     out.mkdir(parents=True, exist_ok=True)
     checkout = Path.cwd()
     env = local_environment()
@@ -57,7 +62,7 @@ def run(mode, out):
             if mode.startswith("scoped"):
                 subprocess.run(["git", "restore", "--source", tested, "--", *SOURCES],
                                cwd=work, env=env, check=True)
-            result = {"mode": mode, "tested": tested, "source": PIN, "data_tree": tree,
+            result = {"mode": mode, "day": day, "tested": tested, "source": PIN, "data_tree": tree,
                       "clock": STAMP, "timings": {}, "profiles": {}, "outputs": {}}
             for stage, script, *args in STAGES:
                 command = [sys.executable]
@@ -90,8 +95,10 @@ def run(mode, out):
             result.update(required=projection["source_required_count"],
                           source_queue=manifest["source_queue_sha256"], snapshot=manifest["snapshot_id"],
                           manual_counts=projection["counts"], pass2_scope=pass2["scope"])
-            assert result["required"] == 4954, result["required"]
-            assert result["source_queue"] == "599acbdcbca5ae36b6acbf64a5291e27bf337174cf95379dd28c916c913bed0b"
+            assert result["required"] > 0
+            if day == "21":
+                assert result["required"] == 4954, result["required"]
+                assert result["source_queue"] == "599acbdcbca5ae36b6acbf64a5291e27bf337174cf95379dd28c916c913bed0b"
             (out / "result.json").write_text(json.dumps(result, indent=2), encoding="utf-8")
             print("WINTER_REPLAY_COMPLETE", json.dumps(result, sort_keys=True), flush=True)
         finally:
@@ -99,25 +106,29 @@ def run(mode, out):
                            cwd=checkout, env=env, check=True)
 
 def compare(folder):
-    results = {mode: json.loads((folder / ("winter-" + mode) / "result.json").read_bytes())
-               for mode in ("baseline", "scoped", "baseline-profile", "scoped-profile")}
-    baseline = results["baseline"]
-    for mode, value in results.items():
-        for key in ("tested", "source", "data_tree", "clock", "outputs", "required",
-                    "source_queue", "snapshot", "manual_counts", "pass2_scope"):
-            assert value[key] == baseline[key], (mode, key)
-    before = sum(baseline["timings"][s] for s in ("manual", "pass2"))
-    after = sum(results["scoped"]["timings"][s] for s in ("manual", "pass2"))
-    print("WINTER_REPLAY_PARITY", json.dumps({"before":before,"after":after,
-           "saved":before-after,"digests":baseline["outputs"]}), flush=True)
-    assert after < before, "candidate did not accelerate frozen projections"
+    for day in INPUTS:
+        modes = ("baseline", "scoped", "baseline-profile", "scoped-profile") if day == "21" else ("baseline", "scoped")
+        results = {mode: json.loads((folder / ("winter-" + day + "-" + mode) / "result.json").read_bytes())
+                   for mode in modes}
+        baseline = results["baseline"]
+        for mode, value in results.items():
+            for key in ("day", "tested", "source", "data_tree", "clock", "outputs", "required",
+                        "source_queue", "snapshot", "manual_counts", "pass2_scope"):
+                assert value[key] == baseline[key], (day, mode, key)
+            assert value["source"] == INPUTS[day][0] and value["clock"] == INPUTS[day][1]
+        before = sum(baseline["timings"][s] for s in ("manual", "pass2"))
+        after = sum(results["scoped"]["timings"][s] for s in ("manual", "pass2"))
+        print("WINTER_REPLAY_PARITY", json.dumps({"day":day,"required":baseline["required"],
+              "before":before,"after":after,"saved":before-after,"digests":baseline["outputs"]}), flush=True)
+        assert after < before, (day, "candidate did not accelerate frozen projections")
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("mode", choices=("baseline","scoped","baseline-profile","scoped-profile","compare"))
     parser.add_argument("out", type=Path)
+    parser.add_argument("--day", choices=tuple(INPUTS), default="21")
     args = parser.parse_args()
     if args.mode == "compare":
         compare(args.out.resolve())
     else:
-        run(args.mode, args.out.resolve())
+        run(args.mode, args.out.resolve(), args.day)
