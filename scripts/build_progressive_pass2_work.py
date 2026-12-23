@@ -7,6 +7,7 @@ import priority_ranking
 import progressive_pass1
 import progressive_pass2
 import progressive_deep_history
+from dossier_v3_canonical import read_only_git_snapshot
 
 
 OUT = Path('data/production/pre_ai/progressive_pass2_work.json')
@@ -237,6 +238,7 @@ def order_normal_items(items, context_by_family, pass2_state, contract):
     return ordered
 
 
+@read_only_git_snapshot
 def build_work_document(now=None):
     contract = progressive_pass2.load_contract()
     now = now or datetime.now(timezone.utc)
