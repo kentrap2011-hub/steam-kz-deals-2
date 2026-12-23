@@ -14,7 +14,7 @@ from pathlib import Path
 
 from dossier_v3_canonical import (
     ROOT, MANIFEST, STORE, RECEIPTS, INBOX, SNAPSHOT, APPID, CANDIDATE,
-    DOC_SCHEMA, RECEIPT_SCHEMA, _valid_time, enabled, table_sha256, inspect_accepted,
+    DOC_SCHEMA, RECEIPT_SCHEMA, _valid_time, enabled, table_sha256, inspect_accepted, read_only_git_snapshot,
 )
 from taste_steam_review_dossier import atomic_write_json
 from taste_steam_review_dossier_daily import load_contract
@@ -145,6 +145,7 @@ def verified_historical_v3(root, appid, title, latest, *, now):
         return False
 
 
+@read_only_git_snapshot
 def build_projection(root, *, now=None):
     root = Path(root)
     now = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
