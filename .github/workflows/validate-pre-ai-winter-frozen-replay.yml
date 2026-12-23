@@ -15,7 +15,17 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mode: [baseline, scoped, baseline-profile, scoped-profile]
+        include:
+          - {day: '19', mode: baseline}
+          - {day: '19', mode: scoped}
+          - {day: '20', mode: baseline}
+          - {day: '20', mode: scoped}
+          - {day: '21', mode: baseline}
+          - {day: '21', mode: scoped}
+          - {day: '21', mode: baseline-profile}
+          - {day: '21', mode: scoped-profile}
+          - {day: '22', mode: baseline}
+          - {day: '22', mode: scoped}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -27,11 +37,11 @@ jobs:
           python-version: '3.12'
       - run: python -m pip install "jsonschema>=4.21,<5"
       - name: Replay frozen winter inputs
-        run: python scripts/test_pre_ai_winter_frozen_replay.py ${{ matrix.mode }} "$RUNNER_TEMP/winter"
+        run: python scripts/test_pre_ai_winter_frozen_replay.py ${{ matrix.mode }} "$RUNNER_TEMP/winter" --day ${{ matrix.day }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: winter-${{ matrix.mode }}
+          name: winter-${{ matrix.day }}-${{ matrix.mode }}
           path: ${{ runner.temp }}/winter
           retention-days: 7
   parity:
