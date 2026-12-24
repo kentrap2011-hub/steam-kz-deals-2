@@ -232,12 +232,12 @@ jobs:
               assert set(recovered)==set(sales['entries'])
               assert all(x['daily_prices'][0]['source_commit']==sha for x in recovered.values())
               assert all(x['observation_days']==1 for x in recovered.values())
-          replay(capture,current,out)
+          replay(capture,current,out,wall_clock=wall_clock)
           print('V3_ACTUAL_OPTIMIZED_PERSISTENCE',json.dumps({'http_batches':sum(metrics['requests_by_phase'].values()),'requests_by_phase':metrics['requests_by_phase'],'pruned_bundles':metrics['optimization_audit']['pruned_bundles'],'durable_series_recovered':len(recovered),'sale_bytes':sale.stat().st_size,'current_bytes':side.stat().st_size,'isolated_git_commit':True,'production_write':False}))
           PY
       - name: Replay frozen baseline and joint live conditional ranking
         if: steps.model_audit_scope.outputs.run_live == 'true'
-        run: python scripts/replay_purchase_offer_model_v3_shadow.py --owner-snapshot config/steam_owned_library.json --archive-history "$RUNNER_TEMP/purchase-model-v3-archive-history.json" --public-observations "$RUNNER_TEMP/purchase-model-v3-public-bundles.json" --current-bundles "$RUNNER_TEMP/purchase-model-v3-personal-bundles.json" --output "$RUNNER_TEMP/purchase-model-v3-replay.json"
+        run: python scripts/replay_purchase_offer_model_v3_shadow.py --owner-snapshot config/steam_owned_library.json --archive-history "$RUNNER_TEMP/purchase-model-v3-archive-history.json" --public-observations "$RUNNER_TEMP/purchase-model-v3-public-bundles.json" --current-bundles "$RUNNER_TEMP/purchase-model-v3-personal-bundles.json" --isolated-joint "$RUNNER_TEMP/purchase-model-v3-isolated-joint.json" --isolated-preview "$RUNNER_TEMP/purchase-model-v3-site-preview.json" --output "$RUNNER_TEMP/purchase-model-v3-replay.json"
       - name: Validate read-only site preview from the exact current-scope parity artifact
         if: steps.model_audit_scope.outputs.run_live == 'true'
         shell: bash
@@ -258,14 +258,18 @@ jobs:
           assert preview['source_mailing_updated_at_utc']==current['source_mailing_updated_at_utc']
           assert preview['commercial_observed_at_utc']==current['observed_at_utc']
           assert preview['item_count']==len(preview['items'])==100
+          assert 'joint_current_scenario' not in report
+          evidence=report['isolated_joint_evidence']
+          assert evidence['publication_allowed'] is False
+          assert evidence['historical_price_evidence'] is False
+          assert evidence['historical_scope_proof_applies'] is False
+          assert report['isolated_joint_scenario']['as_of']==preview['commercial_observed_at_utc']
           print('Historical comparison:',report['comparison_status'],
                 'published_scope_exact:',report['published_scope_exact'])
           PY
-          # Keep the independent historical projector check whenever the
-          # diagnostic proves exact membership. Never set its proof flag.
-          if python -c 'import json,sys; sys.exit(0 if json.load(open(sys.argv[1]))["published_scope_exact"] is True else 1)' "$RUNNER_TEMP/purchase-model-v3-replay.json"; then
-            python scripts/project_purchase_model_v3_site_preview.py --report "$RUNNER_TEMP/purchase-model-v3-replay.json" --output "$RUNNER_TEMP/purchase-model-v3-historical-site-preview.json"
-          fi
+          # No historical projector: this joint scenario was independently
+          # projected on both exact full current inputs above. Historical
+          # membership, even when exact, cannot authorize this other scope.
       - name: Render offline mobile-friendly V3 UI preview
         if: steps.model_audit_scope.outputs.run_live == 'true'
         run: node scripts/render_purchase_v3_ui_preview.cjs "$RUNNER_TEMP/purchase-model-v3-site-preview.json" "$RUNNER_TEMP/purchase-model-v3-site-preview.html"
