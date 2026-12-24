@@ -15,3 +15,5 @@ Owner explicit instruction: remove 800 without replacement, fix owned games befo
 Residual: Steam API is positive evidence only, not comprehensive entitlement proof or automatic revocation reconciliation. No claim that current published site or already-frozen daily semantic assignment is updated until normal GitHub publication/rollover. PR CI exact HEAD must be checked before Director acceptance.
 
 Status: source prepared; exact-HEAD CI and normal live activation not yet verified.
+
+First PR CI identified binding errors for older Purchase V3 material after the mailing policy bytes changed. Added exact old/new SHA-256 compatibility only for existing bound commercial observations (all scope, ownership, price/FX, file and manifest checks remain). New collections use new digest. Historical sealed view tests now replay exact historical policy bytes, alongside exact historical ownership, rather than expecting current changed family policy to validate an old publication. No new compatibility for prior sealed views with different policies; rebuild publication on current scope. Added a narrow pair/changed-owner regression.
