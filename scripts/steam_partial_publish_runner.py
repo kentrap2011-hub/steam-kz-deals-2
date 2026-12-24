@@ -1834,7 +1834,6 @@ def run():
         'shortlist_chunk_size': core['SHORT_CHUNK'],
         'shortlist_chunk_count': chunk_count,
         'free_items': previous_manifest.get('free_items'),
-        'needs_tuning': len(selected) > 800,
         'broad_reason_counts': dict(broad_reason_counts),
         'reason_counts': dict(refined_reason_counts),
         'partial_publish_failure_queue': (
@@ -1886,7 +1885,6 @@ def run():
         'known_catalog_gap_count': source_coverage['known_gap_count'],
         'source_coverage_ratio': round(coverage, 6) if coverage is not None else None,
         'source_updated_at_utc': finished.isoformat(),
-        'needs_tuning': len(selected) > 800,
         'review_selection_rule': 'global_count_and_global_or_russian_rating',
         'review_count_basis': 'global',
         'russian_review_count_cap': core['RUSSIAN_REVIEW_COUNT_CAP'],

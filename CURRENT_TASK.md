@@ -1874,3 +1874,8 @@ Status: `independently_accepted_producer_only_ready_for_director_merge_review`.
 - Ветка `implement/deep-lite-one-pass-20261201-chat3`. Старые результаты разработчика остаются только архивными, не импортируются в production.
 - Пользователь требует исключительно ручной запуск. Независимый пилот ЧАТ 5: шесть игр за 1m16s, только рейтинг и содержательный разбор. Смысловой формат принят в worker-чате. Повторный разбор для разрешения конфликтов не требуется.
 - Объединены изменения актуального main и PR #552; статистика сайта и Dossier V3 из main сохранены. Не сливать PR без подтверждённых проверок exact HEAD и разрешённой директорской приёмки. Автоматический Deep Lite и Dossier V3 остаются отключёнными.
+
+
+## ЧАТ 1 — Uncapped Steam ingest and early owned-game exclusion (2026-12-24)
+
+- Owner-authorized source-only correction; local frozen replay completed (2796 rows, 37 owned offers excluded before family/taste), worker report `reviews/worker_reports/steam-feed-uncapped-owned-pre-ai-20261224-01.md`. Branch `fix/steam-uncapped-owned-pre-ai-20261224`. Source work closed locally; exact PR CI/Director acceptance and ordinary post-merge publication remain pending. No direct main, production dispatch, semantic writes or schedule changes. Preserve other handoffs.

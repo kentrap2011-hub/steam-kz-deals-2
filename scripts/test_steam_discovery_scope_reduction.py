@@ -547,6 +547,11 @@ def test_discovery_scope_remains_github_owned_without_new_scheduler_or_top_n():
     policy = json.loads((ROOT / 'config/mailing_policy.json').read_text(encoding='utf-8'))
     assert policy['paid_discovery']['raw_source_top_n'] is None
     assert policy['delivery']['fixed_top_n'] is None
+    assert not any('needs_tuning' in key for key in policy['ingest_qa'])
+    for path in ('scripts/steam_production.py', 'scripts/steam_partial_publish_runner.py',
+                 'scripts/build_feed_ingest_validation.py', 'config/feed_integrity_contract.json',
+                 '.github/workflows/build-mailing-feed.yml', '.github/workflows/build-store-state-validation.yml'):
+        assert 'needs_tuning' not in (ROOT / path).read_text(encoding='utf-8'), path
 
     workflow = (ROOT / '.github/workflows/steam-collector.yml').read_text(encoding='utf-8')
     assert workflow.count('\n  schedule:') == 0

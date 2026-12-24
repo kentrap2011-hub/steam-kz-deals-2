@@ -68,7 +68,6 @@ jobs:
               'source_updated_at': store.get('source_updated_at_utc')==mailing.get('source_updated_at_utc'),
               'source_complete': store.get('source_complete') is True,
               'source_coverage': float(store.get('source_coverage_ratio') or 0)>=float(policy['ingest_qa']['minimum_source_index_coverage_ratio']),
-              'source_needs_tuning': store.get('source_needs_tuning') is False,
           }
 
           cols=mailing['columns']; ci={n:i for i,n in enumerate(cols)}
