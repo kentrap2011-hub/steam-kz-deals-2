@@ -1,0 +1,57 @@
+{
+  "schema": "TASTE-STEAM-REVIEW-DOSSIER-WORKER-GROUP-V1",
+  "schema_version": 1,
+  "snapshot_id": "7c9f8afc4a86f4e258c33fe94bb5e1d1b570cc7d68b5236fb054d3cfc2bd6651",
+  "prepared_required_sha256": "54aa3b24fc9bdff8a95e0247e7a292459a50044ed64611eac0f8e7185c18e3ba",
+  "group_plan_sha256": "24a5f4392a18586ab33d14299069980d90db01db11af9b02506da5e242cb180a",
+  "group_count": 1653,
+  "web_evidence_contract_binding": {
+    "evidence_contract_schema": "TASTE-STEAM-REVIEW-DOSSIER-WEB-EVIDENCE-CONTRACT-V2",
+    "evidence_contract_version": 2,
+    "evidence_contract_revision": "github-derived-temporal-classification-2026-09-27",
+    "evidence_contract_sha256": "81d3feabea2f84f1605e82cae3f0f7c0a0f268c40a104ab01d5163d36788faed",
+    "worker_schema": "TASTE-STEAM-REVIEW-DOSSIER-WORKER-SCHEMA-V2",
+    "worker_schema_version": 2,
+    "worker_schema_revision": "github-derived-temporal-classification-2026-09-27",
+    "worker_schema_sha256": "3bc3486627f7a5eed3ab4c00fef8ef563550a6fbd83232fdccb1ec59fa6a2986",
+    "dossier_schema": "TASTE-STEAM-REVIEW-DOSSIER-V2",
+    "dossier_schema_version": 2,
+    "worker_prompt_revision": "web-evidence-v2-github-derived-temporal-classification-v1",
+    "worker_prompt_sha256": "b30aed8bd8768c9f9b074a655f1f15e82023363803bca5a4372aa662ef8285fb"
+  },
+  "sequence": 899,
+  "start_index": 2694,
+  "end_index_exclusive": 2697,
+  "appids": [
+    "223220",
+    "223470",
+    "224040"
+  ],
+  "items_sha256": "6f0f086e7a3849adf7d7c0c5fb015fe4283aefce605fbb1bc25d8bbc35b6bc97",
+  "scope_source": "daily_fixed_snapshot_of_full_current_canonical_taste_queue",
+  "source_queue_sha256": "c3238e5758b11a381109def78a459b3704e83c8294a6577b01d4e619c1de55a7",
+  "items": [
+    {
+      "key": "App_223220",
+      "appid": "223220",
+      "title": "Giana Sisters: Twisted Dreams",
+      "dossier_path": "data/cache/taste_steam_review_dossiers/App_223220.json",
+      "reason": "missing_dossier"
+    },
+    {
+      "key": "App_223470",
+      "appid": "223470",
+      "title": "POSTAL 2",
+      "dossier_path": "data/cache/taste_steam_review_dossiers/App_223470.json",
+      "reason": "missing_dossier"
+    },
+    {
+      "key": "App_224040",
+      "appid": "224040",
+      "title": "LocoCycle",
+      "dossier_path": "data/cache/taste_steam_review_dossiers/App_224040.json",
+      "reason": "missing_dossier"
+    }
+  ],
+  "group_sha256": "d6de4af92dfe9b5095f0d493f31665dc6c7ec476ebc0dcd536093594b84a6955"
+}
