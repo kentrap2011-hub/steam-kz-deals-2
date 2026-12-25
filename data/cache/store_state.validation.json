@@ -3,22 +3,22 @@
   "purpose": "current_store_state_validation",
   "status": "live_store_required_or_invalid",
   "bindings": {
-    "policy_blob_sha": "df56e1938263727e69175a1012eef53a13546dc8",
+    "policy_blob_sha": "a4a52d5d31bee2c4434701f72d0afc0a00887d02",
     "store_contract_blob_sha": "49bb5262ceee501764ae1b88f337aeb09e7cc136",
-    "mailing_tree_sha": "2976cc38706b2e7d508ba1f9d40f51174c05a9d7",
-    "mailing_index_blob_sha": "4912eef35811c8a21c83de5bd55f6fc365f9d71d",
-    "store_cache_blob_sha": "84d1b741ca7a627504c31a03a082f813576f0c5b",
+    "mailing_tree_sha": "8c62a35b8e22bbe667ac84f55574aa0e1a7c9741",
+    "mailing_index_blob_sha": "8283fee92668cc51fbb53d5ac161b067fceb6bc2",
+    "store_cache_blob_sha": "231744a54df6d4edaaa4f21b4b3125c31fd5f74a",
     "offer_family_blob_sha": "1614b0b91a900ea2e59bce796c6aa07c3d714837"
   },
-  "store_cache_entry_count": 687,
+  "store_cache_entry_count": 2798,
   "family_member_count": 101,
   "family_count": 93,
   "primary_count": 93,
-  "store_cache_hits": 4,
-  "primary_store_cache_hits": 4,
-  "missing_count": 97,
+  "store_cache_hits": 79,
+  "primary_store_cache_hits": 76,
+  "missing_count": 22,
   "current_source_conflict_count": 0,
-  "inactive_primary_count": 89,
+  "inactive_primary_count": 17,
   "canonical_live_trigger_counts": {
     "current_source_conflict": 0,
     "materially_competitive_bundle_or_edition_unresolved_locally": 0,
@@ -34,16 +34,135 @@
     "source_item_count": true,
     "source_updated_at": true,
     "source_complete": true,
-    "source_coverage": true,
-    "source_needs_tuning": true
+    "source_coverage": true
   },
   "current_state": [
+    {
+      "family_id": "bundle:Sub_648168",
+      "primary_key": "Sub_648168",
+      "title": "Middle-earth™: The Shadow Bundle",
+      "discount_percent": 90,
+      "final_kzt": 2330.0,
+      "active_discount": true
+    },
+    {
+      "family_id": "game:1042490",
+      "primary_key": "App_1042490",
+      "title": "Call of the Sea",
+      "discount_percent": 75,
+      "final_kzt": 1300.0,
+      "active_discount": true
+    },
+    {
+      "family_id": "game:1049410",
+      "primary_key": "App_1049410",
+      "title": "Superliminal",
+      "discount_percent": 60,
+      "final_kzt": 2200.0,
+      "active_discount": true
+    },
+    {
+      "family_id": "game:1082430",
+      "primary_key": "App_1082430",
+      "title": "Before Your Eyes",
+      "discount_percent": 90,
+      "final_kzt": 290.0,
+      "active_discount": true
+    },
+    {
+      "family_id": "game:108710",
+      "primary_key": "App_108710",
+      "title": "Alan Wake",
+      "discount_percent": 90,
+      "final_kzt": 410.0,
+      "active_discount": true
+    },
+    {
+      "family_id": "game:1088850",
+      "primary_key": "App_1088850",
+      "title": "Marvel's Guardians of the Galaxy",
+      "discount_percent": 85,
+      "final_kzt": 2700.0,
+      "active_discount": true
+    },
+    {
+      "family_id": "game:1089980",
+      "primary_key": "App_1089980",
+      "title": "The Henry Stickmin Collection",
+      "discount_percent": 60,
+      "final_kzt": 1320.0,
+      "active_discount": true
+    },
+    {
+      "family_id": "game:1115050",
+      "primary_key": "App_1115050",
+      "title": "Will You Snail?",
+      "discount_percent": 80,
+      "final_kzt": 620.0,
+      "active_discount": true
+    },
+    {
+      "family_id": "game:1122720",
+      "primary_key": "App_1122720",
+      "title": "Sayonara Wild Hearts",
+      "discount_percent": 50,
+      "final_kzt": 1750.0,
+      "active_discount": true
+    },
+    {
+      "family_id": "game:12130",
+      "primary_key": "App_12130",
+      "title": "Manhunt",
+      "discount_percent": 65,
+      "final_kzt": 647.0,
+      "active_discount": true
+    },
+    {
+      "family_id": "game:12150",
+      "primary_key": "App_12150",
+      "title": "Max Payne 2: The Fall of Max Payne",
+      "discount_percent": 75,
+      "final_kzt": 462.0,
+      "active_discount": true
+    },
+    {
+      "family_id": "game:1220150",
+      "primary_key": "App_1220150",
+      "title": "Blue Fire",
+      "discount_percent": 80,
+      "final_kzt": 530.0,
+      "active_discount": true
+    },
+    {
+      "family_id": "game:1249040",
+      "primary_key": "App_1249040",
+      "title": "American Arcadia",
+      "discount_percent": 65,
+      "final_kzt": 1820.0,
+      "active_discount": true
+    },
+    {
+      "family_id": "game:1283410",
+      "primary_key": "App_1283410",
+      "title": "Tails of Iron",
+      "discount_percent": 88,
+      "final_kzt": 839.0,
+      "active_discount": true
+    },
     {
       "family_id": "game:1286990",
       "primary_key": "App_1286990",
       "title": "CONSCRIPT: Director’s Cut",
-      "discount_percent": 66,
-      "final_kzt": 3689.0,
+      "discount_percent": 75,
+      "final_kzt": 2125.0,
+      "active_discount": true
+    },
+    {
+      "family_id": "game:1332010",
+      "primary_key": "App_1332010",
+      "title": "Stray",
+      "discount_percent": 50,
+      "final_kzt": 3999.0,
       "active_discount": true
     },
     {
@@ -55,6 +174,86 @@
       "active_discount": true
     },
     {
+      "family_id": "game:1491410",
+      "primary_key": "App_1491410",
+      "title": "Eternal Strands",
+      "discount_percent": 70,
+      "final_kzt": 2099.0,
+      "active_discount": true
+    },
+    {
+      "family_id": "game:1492680",
+      "primary_key": "App_1492680",
+      "title": "The Pathless",
+      "discount_percent": 80,
+      "final_kzt": 1790.0,
+      "active_discount": true
+    },
+    {
+      "family_id": "game:1497440",
+      "primary_key": "App_1497440",
+      "title": "COCOON",
+      "discount_percent": 60,
+      "final_kzt": 2380.0,
+      "active_discount": true
+    },
+    {
+      "family_id": "game:1497460",
+      "primary_key": "App_1497460",
+      "title": "Wheel World",
+      "discount_percent": 50,
+      "final_kzt": 2750.0,
+      "active_discount": true
+    },
+    {
+      "family_id": "game:1533420",
+      "primary_key": "App_1533420",
+      "title": "Neon White",
+      "discount_percent": 60,
+      "final_kzt": 2760.0,
+      "active_discount": true
+    },
+    {
+      "family_id": "game:1562430",
+      "primary_key": "App_1562430",
+      "title": "DREDGE",
+      "discount_percent": 60,
+      "final_kzt": 2560.0,
+      "active_discount": true
+    },
+    {
+      "family_id": "game:1681430",
+      "primary_key": "App_1681430",
+      "title": "RoboCop: Rogue City",
+      "discount_percent": 90,
+      "final_kzt": 990.0,
+      "active_discount": true
+    },
+    {
+      "family_id": "game:1730700",
+      "primary_key": "App_1730700",
+      "title": "We Love Katamari REROLL+ Royal Reverie",
+      "discount_percent": 75,
+      "final_kzt": 2249.0,
+      "active_discount": true
+    },
+    {
+      "family_id": "game:1868140",
+      "primary_key": "App_1868140",
+      "title": "DAVE THE DIVER",
+      "discount_percent": 50,
+      "final_kzt": 2600.0,
+      "active_discount": true
+    },
+    {
+      "family_id": "game:1887400",
+      "primary_key": "App_1887400",
+      "title": "ANTONBLAST",
+      "discount_percent": 50,
+      "final_kzt": 2860.0,
+      "active_discount": true
+    },
+    {
       "family_id": "game:1903620",
       "primary_key": "App_1903620",
       "title": "Killer Frequency",
@@ -63,203 +262,432 @@
       "active_discount": true
     },
     {
+      "family_id": "game:1944430",
+      "primary_key": "App_1944430",
+      "title": "Amnesia: The Bunker",
+      "discount_percent": 80,
+      "final_kzt": 1280.0,
+      "active_discount": true
+    },
+    {
+      "family_id": "game:1977170",
+      "primary_key": "App_1977170",
+      "title": "Jusant",
+      "discount_percent": 60,
+      "final_kzt": 2600.0,
+      "active_discount": true
+    },
+    {
+      "family_id": "game:1996010",
+      "primary_key": "App_1996010",
+      "title": "Crow Country",
+      "discount_percent": 50,
+      "final_kzt": 2600.0,
+      "active_discount": true
+    },
+    {
+      "family_id": "game:203160",
+      "primary_key": "App_203160",
+      "title": "Tomb Raider Game of the Year",
+      "discount_percent": 90,
+      "final_kzt": 600.0,
+      "active_discount": true
+    },
+    {
+      "family_id": "game:206420",
+      "primary_key": "App_206420",
+      "title": "Saints Row IV: Re-Elected",
+      "discount_percent": 85,
+      "final_kzt": 1005.0,
+      "active_discount": true
+    },
+    {
+      "family_id": "game:2067050",
+      "primary_key": "App_2067050",
+      "title": "Squirrel with a Gun",
+      "discount_percent": 75,
+      "final_kzt": 1300.0,
+      "active_discount": true
+    },
+    {
+      "family_id": "game:207610",
+      "primary_key": "App_207610",
+      "title": "The Walking Dead",
+      "discount_percent": 90,
+      "final_kzt": 410.0,
+      "active_discount": true
+    },
+    {
+      "family_id": "game:2193490",
+      "primary_key": "App_2193490",
+      "title": "First Cut: Samurai Duel",
+      "discount_percent": 50,
+      "final_kzt": 1300.0,
+      "active_discount": true
+    },
+    {
+      "family_id": "game:220440",
+      "primary_key": "App_220440",
+      "title": "DmC: Devil May Cry",
+      "discount_percent": 75,
+      "final_kzt": 2727.0,
+      "active_discount": true
+    },
+    {
+      "family_id": "game:2239150",
+      "primary_key": "App_2239150",
+      "title": "Thronefall",
+      "discount_percent": 50,
+      "final_kzt": 1800.0,
+      "active_discount": true
+    },
+    {
+      "family_id": "game:228300",
+      "primary_key": "App_228300",
+      "title": "Remember Me",
+      "discount_percent": 80,
+      "final_kzt": 2182.0,
+      "active_discount": true
+    },
+    {
+      "family_id": "game:235210",
+      "primary_key": "App_235210",
+      "title": "STRIDER™ / ストライダー飛竜®",
+      "discount_percent": 70,
+      "final_kzt": 1636.0,
+      "active_discount": true
+    },
+    {
+      "family_id": "game:241260",
+      "primary_key": "App_241260",
+      "title": "Sherlock Holmes: Crimes and Punishments",
+      "discount_percent": 90,
+      "final_kzt": 839.0,
+      "active_discount": true
+    },
+    {
+      "family_id": "game:241930",
+      "primary_key": "App_241930",
+      "title": "Middle-earth™: Shadow of Mordor™",
+      "discount_percent": 80,
+      "final_kzt": 1340.0,
+      "active_discount": true
+    },
+    {
+      "family_id": "game:261030",
+      "primary_key": "App_261030",
+      "title": "The Walking Dead: Season Two",
+      "discount_percent": 80,
+      "final_kzt": 820.0,
+      "active_discount": true
+    },
+    {
+      "family_id": "game:274520",
+      "primary_key": "App_274520",
+      "title": "Darkwood",
+      "discount_percent": 90,
+      "final_kzt": 390.0,
+      "active_discount": true
+    },
+    {
+      "family_id": "game:2763670",
+      "primary_key": "App_2763670",
+      "title": "Arctic Eggs",
+      "discount_percent": 50,
+      "final_kzt": 1450.0,
+      "active_discount": true
+    },
+    {
+      "family_id": "game:323320",
+      "primary_key": "App_323320",
+      "title": "Grow Home",
+      "discount_percent": 85,
+      "final_kzt": 294.0,
+      "active_discount": true
+    },
+    {
+      "family_id": "game:329050",
+      "primary_key": "App_329050",
+      "title": "Devil May Cry 4 Special Edition",
+      "discount_percent": 70,
+      "final_kzt": 2727.0,
+      "active_discount": true
+    },
+    {
+      "family_id": "game:350640",
+      "primary_key": "App_350640",
+      "title": "Sherlock Holmes: The Devil's Daughter",
+      "discount_percent": 90,
+      "final_kzt": 839.0,
+      "active_discount": true
+    },
+    {
+      "family_id": "game:356190",
+      "primary_key": "App_356190",
+      "title": "Middle-earth™: Shadow of War™",
+      "discount_percent": 90,
+      "final_kzt": 1330.0,
+      "active_discount": true
+    },
+    {
+      "family_id": "game:359510",
+      "primary_key": "App_359510",
+      "title": "Tangle Tower",
+      "discount_percent": 80,
+      "final_kzt": 1040.0,
+      "active_discount": true
+    },
+    {
+      "family_id": "game:391220",
+      "primary_key": "App_391220",
+      "title": "Rise of the Tomb Raider™",
+      "discount_percent": 90,
+      "final_kzt": 900.0,
+      "active_discount": true
+    },
+    {
+      "family_id": "game:398850",
+      "primary_key": "App_398850",
+      "title": "Epistory - Typing Chronicles",
+      "discount_percent": 75,
+      "final_kzt": 650.0,
+      "active_discount": true
+    },
+    {
+      "family_id": "game:404680",
+      "primary_key": "App_404680",
+      "title": "Hob",
+      "discount_percent": 80,
+      "final_kzt": 530.0,
+      "active_discount": true
+    },
+    {
+      "family_id": "game:40800",
+      "primary_key": "App_40800",
+      "title": "Super Meat Boy",
+      "discount_percent": 92,
+      "final_kzt": 192.0,
+      "active_discount": true
+    },
+    {
+      "family_id": "game:501300",
+      "primary_key": "App_501300",
+      "title": "What Remains of Edith Finch",
+      "discount_percent": 75,
+      "final_kzt": 1237.0,
+      "active_discount": true
+    },
+    {
+      "family_id": "game:504230",
+      "primary_key": "App_504230",
+      "title": "Celeste",
+      "discount_percent": 75,
+      "final_kzt": 1375.0,
+      "active_discount": true
+    },
+    {
+      "family_id": "game:55230",
+      "primary_key": "App_55230",
+      "title": "Saints Row: The Third",
+      "discount_percent": 75,
+      "final_kzt": 850.0,
+      "active_discount": true
+    },
+    {
+      "family_id": "game:57300",
+      "primary_key": "App_57300",
+      "title": "Amnesia: The Dark Descent",
+      "discount_percent": 80,
+      "final_kzt": 1040.0,
+      "active_discount": true
+    },
+    {
+      "family_id": "game:587620",
+      "primary_key": "App_587620",
+      "title": "Okami HD",
+      "discount_percent": 50,
+      "final_kzt": 3699.0,
+      "active_discount": true
+    },
+    {
+      "family_id": "game:601150",
+      "primary_key": "App_601150",
+      "title": "Devil May Cry 5",
+      "discount_percent": 75,
+      "final_kzt": 2727.0,
+      "active_discount": true
+    },
+    {
+      "family_id": "game:607080",
+      "primary_key": "App_607080",
+      "title": "Psychonauts 2",
+      "discount_percent": 75,
+      "final_kzt": 1775.0,
+      "active_discount": true
+    },
+    {
+      "family_id": "game:631510",
+      "primary_key": "App_631510",
+      "title": "Devil May Cry HD Collection",
+      "discount_percent": 67,
+      "final_kzt": 3600.0,
+      "active_discount": true
+    },
+    {
+      "family_id": "game:750920",
+      "primary_key": "App_750920",
+      "title": "Shadow of the Tomb Raider: Definitive Edition",
+      "discount_percent": 90,
+      "final_kzt": 1200.0,
+      "active_discount": true
+    },
+    {
+      "family_id": "game:753640",
+      "primary_key": "App_753640",
+      "title": "Outer Wilds",
+      "discount_percent": 50,
+      "final_kzt": 2975.0,
+      "active_discount": true
+    },
+    {
+      "family_id": "game:7670",
+      "primary_key": "App_7670",
+      "title": "BioShock™ (2007)",
+      "discount_percent": 80,
+      "final_kzt": 530.0,
+      "active_discount": true
+    },
+    {
       "family_id": "game:775500",
       "primary_key": "App_775500",
       "title": "SCARLET NEXUS",
-      "discount_percent": 82,
-      "final_kzt": 3419.0,
+      "discount_percent": 85,
+      "final_kzt": 2249.0,
+      "active_discount": true
+    },
+    {
+      "family_id": "game:8000",
+      "primary_key": "App_8000",
+      "title": "Tomb Raider: Anniversary",
+      "discount_percent": 89,
+      "final_kzt": 297.0,
+      "active_discount": true
+    },
+    {
+      "family_id": "game:813630",
+      "primary_key": "App_813630",
+      "title": "Supraland",
+      "discount_percent": 85,
+      "final_kzt": 397.0,
+      "active_discount": true
+    },
+    {
+      "family_id": "game:866800",
+      "primary_key": "App_866800",
+      "title": "The Walking Dead: The Final Season",
+      "discount_percent": 80,
+      "final_kzt": 1040.0,
+      "active_discount": true
+    },
+    {
+      "family_id": "game:870780",
+      "primary_key": "App_870780",
+      "title": "CONTROL Ultimate Edition",
+      "discount_percent": 90,
+      "final_kzt": 990.0,
+      "active_discount": true
+    },
+    {
+      "family_id": "game:874260",
+      "primary_key": "App_874260",
+      "title": "The Forgotten City",
+      "discount_percent": 85,
+      "final_kzt": 1545.0,
+      "active_discount": true
+    },
+    {
+      "family_id": "game:8850",
+      "primary_key": "App_8850",
+      "title": "BioShock® 2",
+      "discount_percent": 90,
+      "final_kzt": 265.0,
+      "active_discount": true
+    },
+    {
+      "family_id": "game:8870",
+      "primary_key": "App_8870",
+      "title": "BioShock Infinite: Legacy Edition",
+      "discount_percent": 65,
+      "final_kzt": 927.0,
+      "active_discount": true
+    },
+    {
+      "family_id": "game:94400",
+      "primary_key": "App_94400",
+      "title": "Nidhogg",
+      "discount_percent": 67,
+      "final_kzt": 1436.0,
+      "active_discount": true
+    },
+    {
+      "family_id": "game:953490",
+      "primary_key": "App_953490",
+      "title": "CARRION",
+      "discount_percent": 80,
+      "final_kzt": 1040.0,
+      "active_discount": true
+    },
+    {
+      "family_id": "game:990080",
+      "primary_key": "App_990080",
+      "title": "Hogwarts Legacy",
+      "discount_percent": 90,
+      "final_kzt": 2299.0,
       "active_discount": true
     }
   ],
   "missing": [
-    "App_1042490",
-    "App_1049410",
-    "App_1082430",
-    "App_108710",
-    "App_1088850",
-    "App_1089980",
-    "App_1115050",
-    "App_1122720",
     "App_1130410",
     "App_1155650",
-    "App_12130",
-    "App_12150",
-    "App_1220150",
-    "App_1249040",
-    "App_1283410",
-    "App_1332010",
     "App_1432050",
     "App_1432640",
-    "App_1491410",
-    "App_1492680",
-    "App_1497440",
-    "App_1497460",
     "App_1522870",
-    "App_1533420",
     "App_1546400",
-    "App_1562430",
     "App_1612420",
     "App_1622100",
     "App_1624540",
-    "App_1681430",
-    "App_1730700",
     "App_1867530",
-    "App_1868140",
-    "App_1887400",
-    "App_1944430",
-    "App_1977170",
-    "App_1996010",
-    "App_203160",
-    "App_206420",
-    "App_2067050",
-    "App_207610",
     "App_214931",
     "App_214932",
-    "App_2193490",
-    "App_220440",
-    "App_2239150",
-    "App_228300",
-    "App_235210",
-    "App_241260",
-    "App_241930",
     "App_251470",
-    "App_261030",
-    "App_274520",
-    "App_2763670",
     "App_2835570",
-    "App_2990",
     "App_3024040",
     "App_318550",
     "App_322450",
-    "App_323320",
-    "App_329050",
-    "App_350640",
     "App_35130",
-    "App_356190",
-    "App_359510",
-    "App_391220",
-    "App_398850",
-    "App_404680",
-    "App_40800",
-    "App_501300",
-    "App_504230",
-    "App_55230",
-    "App_57300",
-    "App_587620",
-    "App_601150",
-    "App_607080",
-    "App_631510",
     "App_711540",
-    "App_750920",
-    "App_753640",
     "App_761600",
-    "App_7670",
-    "App_8000",
-    "App_813630",
     "App_858710",
-    "App_866800",
-    "App_870780",
-    "App_874260",
-    "App_8850",
-    "App_8870",
-    "App_94400",
-    "App_953490",
-    "App_990080",
-    "Sub_12467",
-    "Sub_15407",
-    "Sub_17933",
-    "Sub_648168"
+    "Sub_12467"
   ],
   "conflicts": [],
   "inactive_primaries": [
-    "App_1042490",
-    "App_1049410",
-    "App_1082430",
-    "App_108710",
-    "App_1088850",
-    "App_1089980",
-    "App_1115050",
-    "App_1122720",
     "App_1130410",
     "App_1155650",
-    "App_12130",
-    "App_12150",
-    "App_1220150",
-    "App_1249040",
-    "App_1283410",
-    "App_1332010",
     "App_1432050",
-    "App_1491410",
-    "App_1492680",
-    "App_1497440",
-    "App_1497460",
     "App_1522870",
-    "App_1533420",
     "App_1546400",
-    "App_1562430",
     "App_1612420",
     "App_1624540",
-    "App_1681430",
-    "App_1730700",
     "App_1867530",
-    "App_1868140",
-    "App_1887400",
-    "App_1944430",
-    "App_1977170",
-    "App_1996010",
-    "App_203160",
-    "App_206420",
-    "App_2067050",
-    "App_207610",
-    "App_2193490",
-    "App_220440",
-    "App_2239150",
-    "App_228300",
-    "App_235210",
-    "App_241260",
-    "App_241930",
     "App_251470",
-    "App_261030",
-    "App_274520",
-    "App_2763670",
     "App_2835570",
     "App_3024040",
     "App_322450",
-    "App_323320",
-    "App_329050",
-    "App_350640",
     "App_35130",
-    "App_356190",
-    "App_359510",
-    "App_391220",
-    "App_398850",
-    "App_404680",
-    "App_40800",
-    "App_501300",
-    "App_504230",
-    "App_55230",
-    "App_57300",
-    "App_587620",
-    "App_601150",
-    "App_607080",
-    "App_631510",
     "App_711540",
-    "App_750920",
-    "App_753640",
     "App_761600",
-    "App_7670",
-    "App_8000",
-    "App_813630",
     "App_858710",
-    "App_866800",
-    "App_870780",
-    "App_874260",
-    "App_8850",
-    "App_8870",
-    "App_94400",
-    "App_953490",
-    "App_990080",
-    "Sub_12467",
-    "Sub_648168"
+    "Sub_12467"
   ]
 }
