@@ -1,0 +1,57 @@
+{
+  "schema": "TASTE-STEAM-REVIEW-DOSSIER-WORKER-GROUP-V1",
+  "schema_version": 1,
+  "snapshot_id": "f5d4f9767abfaed7bfc43ceeb946d090a476ebdd414d60d1059c49a0347d8353",
+  "prepared_required_sha256": "20340fb9bc5e766df36d6b68369ff1f8c86d8eb2ab28e9d280042012ede11d56",
+  "group_plan_sha256": "1760850f39781d963aa516fd276ccb3eb9ed87da6038955fbf57ddf71ae9bb94",
+  "group_count": 1640,
+  "web_evidence_contract_binding": {
+    "evidence_contract_schema": "TASTE-STEAM-REVIEW-DOSSIER-WEB-EVIDENCE-CONTRACT-V2",
+    "evidence_contract_version": 2,
+    "evidence_contract_revision": "github-derived-temporal-classification-2026-09-27",
+    "evidence_contract_sha256": "81d3feabea2f84f1605e82cae3f0f7c0a0f268c40a104ab01d5163d36788faed",
+    "worker_schema": "TASTE-STEAM-REVIEW-DOSSIER-WORKER-SCHEMA-V2",
+    "worker_schema_version": 2,
+    "worker_schema_revision": "github-derived-temporal-classification-2026-09-27",
+    "worker_schema_sha256": "3bc3486627f7a5eed3ab4c00fef8ef563550a6fbd83232fdccb1ec59fa6a2986",
+    "dossier_schema": "TASTE-STEAM-REVIEW-DOSSIER-V2",
+    "dossier_schema_version": 2,
+    "worker_prompt_revision": "web-evidence-v2-github-derived-temporal-classification-v1",
+    "worker_prompt_sha256": "b30aed8bd8768c9f9b074a655f1f15e82023363803bca5a4372aa662ef8285fb"
+  },
+  "sequence": 1256,
+  "start_index": 3765,
+  "end_index_exclusive": 3768,
+  "appids": [
+    "1880330",
+    "1880890",
+    "1882130"
+  ],
+  "items_sha256": "2fca0f5503bdbd848dad132e33a06bc8786eb1d0ea66d227d74f3708ff577cc1",
+  "scope_source": "daily_fixed_snapshot_of_full_current_canonical_taste_queue",
+  "source_queue_sha256": "ff61060d23bd1182adfd99a1d002dd53e4343a9bbf451559ae267db2d3336e71",
+  "items": [
+    {
+      "key": "App_1880330",
+      "appid": "1880330",
+      "title": "Sanfu",
+      "dossier_path": "data/cache/taste_steam_review_dossiers/App_1880330.json",
+      "reason": "missing_dossier"
+    },
+    {
+      "key": "App_1880890",
+      "appid": "1880890",
+      "title": "LOST EMBER - VR Edition",
+      "dossier_path": "data/cache/taste_steam_review_dossiers/App_1880890.json",
+      "reason": "missing_dossier"
+    },
+    {
+      "key": "App_1882130",
+      "appid": "1882130",
+      "title": "Ultra Mega Cats",
+      "dossier_path": "data/cache/taste_steam_review_dossiers/App_1882130.json",
+      "reason": "missing_dossier"
+    }
+  ],
+  "group_sha256": "6c15f05cb52ba6669315b519b5473934c1abe32d715f8993ea6b057ac9660ca0"
+}
