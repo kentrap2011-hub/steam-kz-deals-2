@@ -1907,8 +1907,6 @@ manifest = {
         chunk_count,
     "free_items":
         len(free_items),
-    "needs_tuning":
-        len(selected) > 800,
     "broad_reason_counts":
         dict(broad_reason_counts),
     "reason_counts":
@@ -1944,8 +1942,6 @@ index = {
     ),
     "source_updated_at_utc":
         finished.isoformat(),
-    "needs_tuning":
-        len(selected) > 800,
 
     "review_selection_rule":
         "global_count_and_global_or_russian_rating",

@@ -105,15 +105,21 @@
       "does_not_apply_to_packages": true
     }
   },
+  "pre_ai_ownership_exclusion": {
+    "source": "config/steam_owned_library.json",
+    "stage": "before_purchase_family_and_personal_analysis",
+    "positive_exact_appid_for_base_game_and_packageid_only": true,
+    "absence_is_not_nonownership": true,
+    "invalid_snapshot_blocks_family_build": true,
+    "preserve_mixed_or_unknown_packages": true
+  },
   "ingest_qa": {
     "fail_closed": true,
     "manifest_complete_required": true,
     "minimum_coverage_ratio": 0.99,
-    "needs_tuning_must_be_false": true,
     "maximum_snapshot_age_hours": 18,
     "source_index_complete_required": true,
     "minimum_source_index_coverage_ratio": 0.99,
-    "source_index_needs_tuning_must_be_false": true,
     "require_country_code_kz": true,
     "require_all_chunks": true,
     "require_actual_chunk_count_equals_index": true,

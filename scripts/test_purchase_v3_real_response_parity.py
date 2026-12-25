@@ -232,6 +232,7 @@ def compare_full_view(results,clock):
     views={}
     bridges={}
     previews={}
+    scenarios={}
     import project_purchase_model_v3_site_preview as preview
     original_project=preview.project
     for kind in ('old','new'):
@@ -260,6 +261,7 @@ def compare_full_view(results,clock):
             def capture_preview(*args,**kwargs):
                 result=original_project(*args,**kwargs)
                 projected.append(copy.deepcopy(result))
+                scenarios[kind]=copy.deepcopy(args[0]['joint_current_scenario'])
                 return result
             with patch.object(preview,'project',side_effect=capture_preview):
                 pub.attach_view(ready,items,payload,clock)
@@ -301,10 +303,11 @@ def compare_full_view(results,clock):
         'cards_excluding_schema_specific_observation_sha256':consolidated.canonical_digest(comparable_view(views['new']['catalog_items'])),
         'same_frozen_semantic_and_archive_inputs':True,'scoring_or_ui_network_requests':0
     },sort_keys=True),flush=True)
-    return validated
+    assert scenarios['old']==scenarios['new'], 'joint scenario differs on identical input'
+    return validated, scenarios['new']
 
 
-def replay(capture,actual,out):
+def replay(capture,actual,out,*,wall_clock):
     clock=pub.model.timestamp(actual['observed_at_utc'])
     scope=pub.collection_scope()
     assert actual['scope']==scope and clock is not None
@@ -432,7 +435,7 @@ def replay(capture,actual,out):
             assert new['calls']['steam']<=65
             assert sum(v for k,v in new_phases.items() if k!='store_content_collection')<=59
         with patch.object(urllib.request,'urlopen',side_effect=AssertionError('unexpected scoring HTTP')):
-            validated_preview=compare_full_view(results,clock)
+            validated_preview, joint_scenario=compare_full_view(results,clock)
         assert not calls
         print('V3_REAL_RESPONSE_PARITY',json.dumps({
             'source':source,'clock':clock.isoformat(),'real_capture_batches':len(capture.batches),
@@ -453,6 +456,27 @@ def replay(capture,actual,out):
         assert not target.is_relative_to(pub.ROOT.resolve())
         with target.open('x',encoding='utf-8') as fp:
             json.dump(validated_preview,fp,ensure_ascii=False,separators=(',',':'))
+        # The strict projector used the exact current-scope scenario, not the
+        # older visual's membership or timestamp. Bind a separate audit-only
+        # handoff to both replayed commercial inputs and actual capture.
+        from test_purchase_v3_audit_clock import audit_digest
+        for field in ('public','personal'):
+            assert actual[field]==new['doc'][field], 'actual/replayed commercial input differs: '+field
+        payload=pub.model.load(pub.PRE/'chatgpt_payload.json')
+        owner=pub.model.load(pub.OWNER)
+        artifact={'clock':clock.isoformat(),'wall_clock':wall_clock.isoformat(),
+            'capture_started_at_utc':capture.capture_started_at_utc,
+            'capture_completed_at_utc':capture.capture_completed_at_utc,
+            'clock_semantics':'isolated_simulation_not_historical_price_evidence',
+            'publication_allowed':False,'source':source,'scenario':joint_scenario}
+        for key,value in (('scope',scope),('public',actual['public']),('personal',actual['personal']),
+                          ('payload',payload),('owner',owner),('scenario',joint_scenario),
+                          ('preview',validated_preview)):
+            artifact[key+'_sha256']=audit_digest(value)
+        target_joint=out/'purchase-model-v3-isolated-joint.json'
+        assert not target_joint.resolve().is_relative_to(pub.ROOT.resolve())
+        with target_joint.open('x',encoding='utf-8') as fp:
+            json.dump(artifact,fp,ensure_ascii=False,separators=(',',':'))
         print('V3_CURRENT_SCOPE_PREVIEW',json.dumps({'source':source,
             'clock':clock.isoformat(),'cards':validated_preview['item_count'],
             'sha256':pub.digest(target),'publication_allowed':False},sort_keys=True),flush=True)

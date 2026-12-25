@@ -32,7 +32,12 @@ def main():
     parser.add_argument('--owner-snapshot', help='owner-approved current ownership; separate scenario, not historical evidence')
     parser.add_argument('--current-bundles',help='separate joint live comparison, requires public discovery and owner snapshot')
     parser.add_argument('--optimized-bundles',help='same-response optimized counterfactual, no extra network')
+    parser.add_argument('--isolated-joint', help='CI-only exact current-scope parity artifact; never historical evidence')
+    parser.add_argument('--isolated-preview', help='matching validated CI current-scope preview')
     args = parser.parse_args()
+    if bool(args.isolated_joint) != bool(args.isolated_preview) or (args.isolated_joint and
+            (not args.current_bundles or args.optimized_bundles or args.visible_only)):
+        parser.error('isolated joint requires exact parity preview and current inputs, without legacy optimization or visible-only mode')
     if args.optimized_bundles and not args.current_bundles:
         parser.error('optimized comparison requires full current baseline')
     if args.current_bundles and (not args.public_observations or not args.owner_snapshot):
@@ -48,6 +53,22 @@ def main():
         raise SystemExit('missing frozen visual observation timestamp')
     payload = model.load(pre/'chatgpt_payload.json')
     rate = payload['fx_binding']['kzt_per_rub']
+    isolated = None
+    if args.isolated_joint:
+        import purchase_v3_publication as publication
+        import build_pre_ai_store_snapshot as store
+        from test_purchase_v3_audit_clock import validate_isolated_joint
+        if Path(args.owner_snapshot).resolve() != root/'config/steam_owned_library.json':
+            raise SystemExit('expected approved minimized owner snapshot')
+        if any(Path(p).resolve().is_relative_to(root) for p in (args.isolated_joint, args.isolated_preview)):
+            raise SystemExit('isolated audit artifacts must be outside the repository')
+        artifact = model.load(args.isolated_joint)
+        isolated = validate_isolated_joint(artifact,
+            documents=tuple(model.load(p) for p in (store.MANIFEST, store.SHORTLIST_INDEX, store.MAILING_INDEX)),
+            scope=publication.collection_scope(), public=model.load(args.public_observations),
+            personal=model.load(args.current_bundles), payload=payload,
+            owner=model.load(args.owner_snapshot), preview=model.load(args.isolated_preview), frozen_clock=as_of)
+
     extra = model.load(args.evidence)
     if args.archive_history:
         archived = model.load(args.archive_history)
@@ -155,7 +176,20 @@ def main():
             'offers':scenario['offers'],'comparison':scenario['comparison']}
         print('OWNER_SCENARIO',json.dumps({k:v for k,v in result['current_ownership_scenario'].items()
             if k not in ('offers','comparison')}))
-    if args.current_bundles:
+    if isolated is not None:
+        # Keep the independent historical membership proof on the frozen
+        # report only; the strict projector must never inherit it for a
+        # different current-scope scenario.
+        result['isolated_joint_scenario'] = isolated
+        result['isolated_joint_evidence'] = {k:v for k,v in artifact.items() if k != 'scenario'}
+        result['isolated_joint_evidence']['historical_price_evidence'] = False
+        result['isolated_joint_evidence']['historical_scope_proof_applies'] = False
+        result['later_public_corroboration']['clock_semantics'] = artifact['clock_semantics']
+        result['later_public_corroboration']['capture_completed_at_utc'] = artifact['capture_completed_at_utc']
+        print('ISOLATED_CURRENT_SCOPE_JOINT', json.dumps({'clock':isolated['as_of'],
+              'frozen_visual_clock':as_of.isoformat(), 'counts':isolated['counts'],
+              'historical_scope_proof_applies':False, 'publication_allowed':False}))
+    elif args.current_bundles:
         from purchase_ownership_evidence_v3 import shadow_ownership
         owner=shadow_ownership(model.load(args.owner_snapshot))
         live=model.load(args.public_observations)

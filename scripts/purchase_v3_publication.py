@@ -238,13 +238,25 @@ def member_metadata_collector_compatible(path, prior, expected):
     return MEMBER_METADATA_PREDECESSORS.get(path) == (prior, expected)
 
 
+# Exact owner-approved 2026-12-24 policy transition. It changes ingest QA
+# and downstream family eligibility only, not the complete commercial input
+# scope, request shape, price/FX collection, entitlement evidence or scoring.
+# Permit old commercial observations only for this exact digest pair; new
+# collections retain the new policy digest. Never use it for sealed view carry.
+COMMERCIAL_POLICY_PREDECESSOR = (
+    '8e4b5eb0b8b8794f4ee187087069fdf2c9004646c62907072f9a870dfb0f9204',
+    'd3e678a8563df66a22adc7bd7a5c0e84806710cf7a4a2c5266107e7861f73c73',
+)
+
+
 def member_metadata_compatible_bindings(doc, expected):
-    if 'analysis_member_metadata' in (doc.get('personal') or {}):
-        return expected
     prior = doc.get('bindings') or {}
-    return {path: prior[path] if path in prior and
-            member_metadata_collector_compatible(path, prior[path], value) else value
-            for path, value in expected.items()}
+    old_metadata = 'analysis_member_metadata' not in (doc.get('personal') or {})
+    return {path: prior[path] if path in prior and (
+            (path == 'config/mailing_policy.json'
+             and (prior[path], value) == COMMERCIAL_POLICY_PREDECESSOR)
+            or (old_metadata and member_metadata_collector_compatible(path, prior[path], value)))
+            else value for path, value in expected.items()}
 
 
 def usable(doc, source, now):

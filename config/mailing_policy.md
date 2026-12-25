@@ -72,6 +72,20 @@ Cache hit возможен только при совпадении:
 
 Canonical scope `game_and_independent_sub_without_standalone_dlc_v1` uses one complete KZ games sale partition `category1=998` (discount >=50%, price >0 <=4500 KZT), including independent `Sub_` package identities. The standalone DLC relation lane is explicitly disabled: zero `appdetails` parent or child calls and zero standalone DLC candidates. This is an intentional user-approved source-scope change, not a failed relation lookup: `relation_complete=null`, `scope_complete=true` only for the **new** games/Sub scope. `category1=21` and broad `category1=996` remain forbidden. Steam review/quality gates and the family/Deep top-100 semantics are unchanged. Verified package contents, which may include DLC members, remain in their separate source path. Future owned-game DLC lookup requires its own approved policy change; historical semantic caches are not removed. A fresh current source generation and matching downstream publication are required before declaring production cutover successful.
 
+## Candidate volume and ownership eligibility (owner decision 2026-12-24)
+
+Candidate count is descriptive, not an ingest quality gate. The obsolete 800-offer
+`needs_tuning` producer field and its QA/consumer requirements are removed without
+replacement. Existing complete coverage, review, exact-file and price gates remain.
+
+Before purchase-family formation and subsequent personal analysis, use the existing
+validated owner Steam entitlement snapshot to exclude exact owned base-game AppIDs
+and exact owned package IDs. Unknown or mixed packages are not excluded solely
+because their representative AppID is owned. Absence from the incomplete snapshot
+is not proof of nonownership. Missing/invalid snapshot blocks family generation;
+failed API refresh preserves the last valid snapshot. No standalone DLC expansion,
+semantic cache deletion, ranking change or new scheduler.
+
 ## Additive game ownership refresh (owner decision 2026-12-15)
 
 The existing pre-AI commercial producer uses the owner-approved minimized

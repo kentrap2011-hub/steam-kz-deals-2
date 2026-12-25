@@ -200,11 +200,9 @@ jobs:
               "source_complete": index.get("source_complete"),
               "source_coverage_ratio": index.get("source_coverage_ratio"),
               "source_updated_at_utc": source_updated_at,
-              "needs_tuning": index.get("needs_tuning"),
               "manifest_complete": manifest.get("complete"),
               "manifest_coverage_ratio": manifest.get("coverage_ratio"),
               "manifest_updated_at_utc": manifest.get("updated_at_utc"),
-              "manifest_needs_tuning": manifest.get("needs_tuning"),
               "source_files_verified": source_files,
               "integrity_attestation": integrity_core,
           }
@@ -253,7 +251,6 @@ jobs:
               "entry_count": len(store_entries),
               "source_complete": index.get("source_complete"),
               "source_coverage_ratio": index.get("source_coverage_ratio"),
-              "source_needs_tuning": index.get("needs_tuning"),
               "discovery_source": False,
               "entries": store_entries,
           }

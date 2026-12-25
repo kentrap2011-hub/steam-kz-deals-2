@@ -1,3 +1,4 @@
+import hashlib
 import json
 import re
 import time
@@ -5,12 +6,16 @@ import unicodedata
 from collections import defaultdict
 from pathlib import Path
 
+from purchase_ownership_evidence_v3 import repository_snapshot
+
 MAILING = Path('data/production/mailing/index.json')
 STORE = Path('data/production/pre_ai/store_snapshot.json')
 META = Path('data/production/pre_ai/content_metadata.json')
 RULES = Path('data/production/pre_ai/content_rules.json')
 CONTRACT = Path('config/offer_family_contract.json')
 OUT = Path('data/production/pre_ai/family_graph.json')
+POLICY = Path('config/mailing_policy.json')
+OWNERSHIP = Path('config/steam_owned_library.json')
 
 
 def load(path):
@@ -318,6 +323,30 @@ def resolve(allowed_keys, feed, store, meta, rules, contract):
     return rows
 
 
+def owned_offer_keys(allowed, feed, meta, rules, ownership):
+    """Exclude exact positive entitlements, never infer from a representative AppID."""
+    excluded = set()
+    for key in allowed:
+        kind = rules[key].get('mechanical_kind')
+        entity = meta[key]
+        if kind == 'game' and key.startswith('App_'):
+            appid = key[4:]
+            if (entity.get('entity_kind') == 'app' and entity.get('app_type') == 'game'
+                    and str(entity.get('steam_id')) == appid
+                    and str(feed[key].get('appid')) == appid
+                    and appid.isascii() and appid.isdecimal()
+                    and int(appid) in ownership['apps']):
+                excluded.add(key)
+        elif kind == 'package' and key.startswith('Sub_'):
+            subid = key[4:]
+            if (entity.get('entity_kind') == 'sub'
+                    and str(entity.get('steam_id')) == subid
+                    and subid.isascii() and subid.isdecimal()
+                    and int(subid) in ownership['packages']):
+                excluded.add(key)
+    return excluded
+
+
 def main():
     started = time.monotonic()
     mailing = load(MAILING)
@@ -352,7 +381,27 @@ def main():
         key for key, rule in rules.items()
         if rule.get('mechanical_action') in {'keep_for_ai', 'keep_for_ai_then_resolve_condition'}
     }
-    allowed = mechanically_allowed & set(store)
+    # Validate the existing owner-approved positive entitlement snapshot before
+    # any family/taste subjects are created. No API call or new data source.
+    policy = load(POLICY)
+    ownership_policy = policy.get('pre_ai_ownership_exclusion') or {}
+    if (policy.get('status') != 'canonical'
+            or ownership_policy.get('source') != OWNERSHIP.as_posix()
+            or ownership_policy.get('stage') != 'before_purchase_family_and_personal_analysis'
+            or ownership_policy.get('positive_exact_appid_for_base_game_and_packageid_only') is not True
+            or ownership_policy.get('absence_is_not_nonownership') is not True
+            or ownership_policy.get('invalid_snapshot_blocks_family_build') is not True
+            or ownership_policy.get('preserve_mixed_or_unknown_packages') is not True):
+        raise SystemExit('Unexpected pre-AI ownership policy')
+    try:
+        owner_raw = OWNERSHIP.read_bytes()
+        owner_doc = json.loads(owner_raw)
+        ownership = repository_snapshot(owner_doc)
+    except (OSError, ValueError, TypeError) as error:
+        raise SystemExit('Invalid or missing approved Steam ownership snapshot') from error
+    active_mechanical = mechanically_allowed & set(store)
+    owned_excluded = owned_offer_keys(active_mechanical, feed, meta, rules, ownership)
+    allowed = active_mechanical - owned_excluded
     inactive_eligible = mechanically_allowed - set(store)
     mechanically_excluded = set(feed) - mechanically_allowed
     excluded = set(feed) - allowed
@@ -370,6 +419,14 @@ def main():
         'source_updated_at_utc': source_stamp,
         'source_item_count': len(feed),
         'mechanically_excluded_count': len(mechanically_excluded),
+        'owned_offer_excluded_count': len(owned_excluded),
+        'owned_offer_excluded_keys': sorted(owned_excluded),
+        'ownership_evidence': {
+            'source': OWNERSHIP.as_posix(),
+            'snapshot_sha256': hashlib.sha256(owner_raw).hexdigest(),
+            'observed_date': owner_doc['observed_date'],
+            'coverage_complete': False,
+        },
         'inactive_paid_offer_count': len(inactive_eligible),
         'inactive_paid_offer_keys': sorted(inactive_eligible),
         'excluded_before_family_total_count': len(excluded),
@@ -388,6 +445,7 @@ def main():
         'status': out['status'],
         'source': out['source_item_count'],
         'mechanically_excluded': out['mechanically_excluded_count'],
+        'owned_offers_excluded': out['owned_offer_excluded_count'],
         'inactive_paid_offers': out['inactive_paid_offer_count'],
         'excluded_before_family_total': out['excluded_before_family_total_count'],
         'family_candidates': out['family_candidate_item_count'],

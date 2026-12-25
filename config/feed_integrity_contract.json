@@ -87,7 +87,6 @@
       "artifact item_count, source_item_count and both verified row totals are equal",
       "artifact source_complete and manifest_complete are true",
       "artifact source_coverage_ratio and manifest_coverage_ratio satisfy canonical thresholds",
-      "artifact needs_tuning and manifest_needs_tuning are false",
       "artifact source_to_mailing_row_projection_lossless and all_source_rows_column_validated are true"
     ],
     "runtime_reads": "After canonical policy and diagnostic-runner bootstrap, stage 03 normally needs only the compact validation artifact plus one data/production directory metadata read. The full verbose path remains the fail-closed fallback.",

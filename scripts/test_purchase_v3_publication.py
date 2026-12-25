@@ -22,9 +22,9 @@ CHANGED_OWNER_PIN='564b126ccb2725242913df81b1d22e4301314f26'
 
 
 @contextmanager
-def pinned_ownership(ref):
-    path=(p.ROOT/OWNER_PATH).resolve()
-    material=p.git_bytes('show',ref+':'+OWNER_PATH)
+def pinned_material(ref, relative):
+    path=(p.ROOT/relative).resolve()
+    material=p.git_bytes('show',ref+':'+relative)
     old_bytes,old_text=Path.read_bytes,Path.read_text
 
     def read_bytes(target):
@@ -37,6 +37,10 @@ def pinned_ownership(ref):
 
     with patch.object(Path,'read_bytes',read_bytes),patch.object(Path,'read_text',read_text):
         yield
+
+
+def pinned_ownership(ref):
+    return pinned_material(ref, OWNER_PATH)
 
 
 class PublicationTest(unittest.TestCase):
@@ -254,7 +258,8 @@ class PublicationTest(unittest.TestCase):
         # Reproduce the exact original pre-cutover state without modifying a file.
         now=m.timestamp('2026-12-09T03:44:00Z')
         with patch.object(p,'git_bytes',side_effect=exact_base),patch.object(p,'mode',return_value='visible'), \
-             pinned_ownership(p.ARCHIVE_ORIGIN['prepared_commit']):
+             pinned_ownership(p.ARCHIVE_ORIGIN['prepared_commit']), \
+             pinned_material(p.ARCHIVE_ORIGIN['prepared_commit'], 'config/mailing_policy.json'):
             ready={}
             self.assertTrue(p.recover_registered_legacy_view(ready,previous,now))
             self.assertEqual(ready['purchase_v3_status']['status'],'stale')
@@ -455,7 +460,8 @@ class PublicationTest(unittest.TestCase):
         previous=json.loads(p.git_bytes('show',pin+':'+p.ARCHIVE_VISUAL))
         view=previous[p.VIEW]
         verified=m.timestamp(previous['purchase_v3_status']['verified_at_utc'])
-        with patch.object(p,'mode',return_value='visible'),pinned_ownership(pin):
+        with patch.object(p,'mode',return_value='visible'),pinned_ownership(pin), \
+             pinned_material(pin, 'config/mailing_policy.json'):
             self.assertEqual(p.digest(p.OWNER),view['bindings'][OWNER_PATH])
             self.assertTrue(p.display_compatible_bindings(view['bindings'],p.bindings()))
             ready={}
@@ -807,6 +813,20 @@ class PublicationTest(unittest.TestCase):
         self.assertEqual(p.collection_model_fingerprint(changed),baseline)
         changed=source.replace("def number(x):","def number(x):\n    # collection helper revision",1)
         self.assertNotEqual(p.collection_model_fingerprint(changed),baseline)
+
+    def test_ownership_policy_transition_exact_commercial_only(self):
+        path = 'config/mailing_policy.json'
+        old, new = p.COMMERCIAL_POLICY_PREDECESSOR
+        self.assertEqual(p.digest(p.ROOT / path), new)
+        doc = {'bindings': {path: old, OWNER_PATH: 'old-owner'},
+               'personal': {'analysis_member_metadata': {}}}
+        expected = {path: new, OWNER_PATH: 'new-owner'}
+        self.assertEqual(p.member_metadata_compatible_bindings(doc, expected),
+                         {path: old, OWNER_PATH: 'new-owner'})
+        self.assertEqual(p.member_metadata_compatible_bindings(doc, {path: 'other'}),
+                         {path: 'other'})
+        doc['bindings'][path] = 'unknown'
+        self.assertEqual(p.member_metadata_compatible_bindings(doc, expected), expected)
 
     def test_actual_stored_observations_and_new_schema_fail_closed(self):
         # Pin ALL commercial inputs to the same already accepted Git commit.

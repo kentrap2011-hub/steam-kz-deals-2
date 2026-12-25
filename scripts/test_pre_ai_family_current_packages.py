@@ -79,6 +79,69 @@ class CurrentPackageGroupingTests(unittest.TestCase):
         self.assertFalse(hasattr(graph, "OLD_CONTROL"))
         self.assertFalse(hasattr(graph, "compare_control"))
 
+    def test_ownership_positive_exact_identity_before_family_resolution(self):
+        owner = graph.repository_snapshot(json.loads(
+            graph.OWNERSHIP.read_text(encoding="utf-8")))
+        # The real approved snapshot contains both owner-confirmed controls.
+        self.assertTrue({1426210, 690640} <= owner["apps"])
+        for appid in (1426210, 690640):
+            key = f"App_{appid}"
+            self.feed[key] = {"appid": str(appid), "title": key}
+            self.store[key] = dict(self.store["App_356190"])
+            self.meta[key] = {"entity_kind": "app", "app_type": "game",
+                              "steam_id": str(appid), "store_name": key}
+            self.rules[key] = {"mechanical_kind": "game", "mechanical_action": "keep_for_ai"}
+        self.assertNotIn(356190, owner["apps"])
+        # A mixed/unknown package with an owned representative survives unless
+        # its own exact SubID is in the positive ownership evidence.
+        self.feed["Sub_648168"]["appid"] = "1426210"
+        self.meta["Sub_648168"].update(entity_kind="sub", steam_id="648168")
+        self.rules["Sub_648168"].update(package_appids=["1426210", "356190"],
+                                        representative_appid="1426210")
+        excluded = graph.owned_offer_keys(set(self.feed), self.feed, self.meta,
+                                           self.rules, owner)
+        self.assertEqual(excluded, {"App_1426210", "App_690640"})
+        families = graph.resolve(set(self.feed) - excluded, self.feed, self.store,
+                                 self.meta, self.rules, self.contract)
+        self.assertEqual({key for fam in families for key in fam["all_member_keys"]},
+                         {"App_356190", "Sub_648168"})
+        self.assertFalse(excluded & {fam["taste_subject_key"] for fam in families})
+        self.assertIn("Sub_648168", graph.owned_offer_keys(
+            set(self.feed), self.feed, self.meta, self.rules,
+            {"apps": owner["apps"], "packages": {648168}}))
+        self.meta["App_1426210"]["steam_id"] = "690640"
+        self.assertNotIn("App_1426210", graph.owned_offer_keys(
+            set(self.feed), self.feed, self.meta, self.rules, owner))
+
+    def test_committed_snapshot_rebuild_removes_exact_owned_offers(self):
+        target = Path(self.temp.name) / "family.json"
+        with patch.object(graph, "OUT", target):
+            graph.main()
+        doc = json.loads(target.read_text(encoding="utf-8"))
+        self.assertTrue(doc["complete_coverage_of_nonexcluded_candidates"])
+        self.assertFalse(doc["ownership_evidence"]["coverage_complete"])
+        excluded = set(doc["owned_offer_excluded_keys"])
+        self.assertEqual(len(excluded), doc["owned_offer_excluded_count"])
+        self.assertEqual(doc["source_item_count"], doc["family_candidate_item_count"]
+                         + doc["excluded_before_family_total_count"])
+        self.assertFalse(excluded & {key for family in doc["families"]
+                                      for key in family["all_member_keys"]})
+        self.assertFalse(excluded & {family["taste_subject_key"] for family in doc["families"]})
+        rules = graph.load(graph.RULES)["rules"]
+        active = graph.load(graph.STORE)["entries"]
+        owned = graph.repository_snapshot(graph.load(graph.OWNERSHIP))
+        for appid in owned["apps"]:
+            key = f"App_{appid}"
+            if key in active and rules[key]["mechanical_kind"] == "game":
+                self.assertIn(key, excluded)
+
+    def test_invalid_ownership_does_not_publish_family_graph(self):
+        target = Path(self.temp.name) / "not-published.json"
+        with patch.object(graph, "OUT", target), patch.object(Path, "read_bytes", return_value=b"{}"):
+            with self.assertRaisesRegex(SystemExit, "Invalid or missing approved Steam ownership snapshot"):
+                graph.main()
+        self.assertFalse(target.exists())
+
     def test_stale_source_never_writes_graph(self):
         root = Path(self.temp.name)
         sources = {
