@@ -2,7 +2,7 @@
   "schema_version": 1,
   "contract": "DIRECTOR-FORWARD-TASK-REGISTRY-V1",
   "source_board": "DIRECTOR_TASK_BOARD.md",
-  "last_curated_on": "2026-12-22",
+  "last_curated_on": "2026-12-25",
   "maintenance": "Director and task tooling must update this canonical forward registry together with the Board's forward sections. Publication validates current Board forward references and the Deep dependency map; historical accepted sections are not current state. Every changed item must receive its actual updated_at_utc timestamp (ISO UTC).",
   "items": [
     {
@@ -5025,6 +5025,24 @@
       "blocker": "",
       "updated_on": "2026-12-22",
       "updated_at_utc": "2026-12-22T14:19:00Z",
+      "recent_completion": false
+    },
+    {
+      "id": "steam-feed-uncapped-owned-pre-ai-20261224-01",
+      "title": "Снятие лимита Steam feed и исключение купленных игр до анализа",
+      "goal": "Убрать фиксированный лимит предложений без замены и исключать подтверждённо купленные игры перед персональным анализом, сохранив коммерческие данные и проверки.",
+      "status": "active",
+      "effort": "высокая",
+      "effort_reason": "Согласованное изменение producer, QA, семейства и проверка воспроизводимости.",
+      "urgency": "критическая",
+      "urgency_reason": "Зимний каталог и очереди не должны блокироваться общим количеством предложений.",
+      "task_file": "WORKER_TASK_STEAM_FEED_UNCAPPED_OWNED_PRE_AI_20261224_01.md",
+      "worker_slot": "ЧАТ 1",
+      "order": null,
+      "depends_on": [],
+      "blocker": "",
+      "updated_on": "2026-12-25",
+      "updated_at_utc": "2026-12-25T15:36:08.488Z",
       "recent_completion": false
     }
   ]

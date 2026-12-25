@@ -5,6 +5,10 @@
 
 `DIRECTOR_HANDOFF_CURRENT.md` is the required compact entry point for the next Director chat. Do not reconstruct context by broadly scanning GitHub; read the handoff + current top Board state, then inspect only exact files needed for the user's current request.
 
+## РЕТРОСПЕКТИВНАЯ РЕГИСТРАЦИЯ — уже сданное исправление Steam feed, 2026-12-25
+- **ЧАТ 1 — финальная сдача, номер свободен**: `steam-feed-uncapped-owned-pre-ai-20261224-01` → `WORKER_TASK_STEAM_FEED_UNCAPPED_OWNED_PRE_AI_20261224_01.md`. Владелец 24 декабря прямо поручил снять лимит 800 без замены и исключать купленные игры перед персональным анализом; 25 декабря явно поручил исправить отсутствие регистрации и принять существующий PR #1001. Не запускать новый worker: отчёт сдан, source PR ожидает формального принятия. Не разрешены production, deploy, изменение расписаний, scoring или UI.
+- ЧАТ 2: ранее сданный #1000 принят; номер свободен. Независимые задачи не меняются.
+
 ## НОВОЕ НАЗНАЧЕНИЕ — восстановление зимнего каталога, 2026-12-22
 - **НОВЫЙ ЧАТ — ЧАТ 1**: `steam-feed-winter-quality-20261222-01` → `WORKER_TASK_STEAM_FEED_WINTER_QUALITY_20261222_01.md`. Установить точную причину needs_tuning и устранить доказанный технический дефект без ослабления качества. Владелец одобрил параллельное назначение. Предыдущие задачи #997 и #995 завершены; новые физические чаты. Без production и изменения policy.
 - **НОВЫЙ ЧАТ — ЧАТ 2**: `pre-ai-winter-timeout-20261222-01` → `WORKER_TASK_PRE_AI_WINTER_TIMEOUT_20261222_01.md`. Устранить доказанное узкое место pre-AI при полном объёме зимней распродажи с сохранением результатов и проверок. Владелец одобрил параллельное назначение. Предыдущие задачи #997 и #995 завершены; новые физические чаты. Без production и изменения policy.
