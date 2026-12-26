@@ -314,7 +314,9 @@
   function catalogScores(game){
     if(game?.purchase_v3){
       const score=catalogNumber(game.purchase_v3.score);
-      return {taste:currentPersonalScore(game)??lastAcceptedPersonalScore(game),total:score,purchase:score};
+      // Historical catalogue ordering uses only the accepted score in the frozen snapshot.
+      const tasteGame=game.purchase_snapshot_stale?{...game,purchase_snapshot_stale:false}:game;
+      return {taste:currentPersonalScore(tasteGame)??lastAcceptedPersonalScore(tasteGame),total:score,purchase:score};
     }
     if(game?.deep_two_stage_site_contract==='DEEP-TWO-STAGE-SITE-PROJECTION-V1'){
       const ready=game.stage2_status==='calibrated'&&catalogNumber(game.stage2_calibrated_deep_fit_score_0_56)!=null&&catalogNumber(game.personal_quality_score_0_60)!=null&&catalogNumber(game.total_score_0_100)!=null;
@@ -376,7 +378,7 @@
   function catalogSortHint(rows,requestedMode){
     const mode=catalogSortMode(requestedMode,rows),hint=CATALOG_SORTS[mode].hint;
     // The shared source notice above every catalogue already explains historical prices/rank.
-    if(rows.some(g=>g.purchase_snapshot_stale))return '';
+    if(rows.some(g=>g.purchase_snapshot_stale))return mode==='taste'?'По личным оценкам на дату снимка; предложения без подтверждённой оценки — в конце.':'';
     if(rows.some(g=>g.purchase_v3)){
       if(mode==='canonical')return 'Порядок текущей ленты с учётом ручных перемещений и настроек; номер на карточке — место в опубликованном рейтинге.';
       if(mode==='value')return 'Итоговые баллы за 100 ₽ текущей цены предложения; для расчётной цены показатель приблизительный. Это не процент скидки и не место в общем рейтинге.';
@@ -394,6 +396,7 @@
     const mode=catalogSortMode(requestedMode);
     if(['canonical','title','ending','cheapest','discount'].includes(mode))return '';
     const n=catalogMetric(game,mode);
+    if(mode==='taste'&&game.purchase_snapshot_stale&&game.purchase_v3)return n==null?'Личная оценка на дату снимка отсутствует':'Личная оценка на дату снимка: '+n.toLocaleString('ru-RU',{maximumFractionDigits:2})+'/60';
     if(mode==='taste'&&(game.purchase_v3||(n==null&&game.deep_lite_publication)))return personalScoreLabel(game);
     if(n==null&&mode==='savings'&&game.purchase_v3){
       const reason=game.savings_evidence?.reason;
