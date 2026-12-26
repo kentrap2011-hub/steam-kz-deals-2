@@ -782,6 +782,13 @@ class PublicationTest(unittest.TestCase):
                 self.assertNotEqual(historical_ready[p.VIEW]['items'],ready[p.VIEW]['items'])
                 self.assertEqual(historical_ready[p.VIEW]['semantic_snapshot_at_utc'],later.isoformat())
                 self.assertEqual(historical_ready[p.VIEW]['commercial_observed_at_utc'],clock.isoformat())
+                # Seal after the existing game-card projection; use exact
+                # minimal card bindings here (the projection has its own tests).
+                view=historical_ready[p.VIEW]
+                view['catalog_items']=[{'id':offer['anchor_family_id'],'priority_rank':offer['rank'],
+                    'purchase_v3':offer,'current_price_rub':offer['price_rub'],
+                    'current_price_kzt':offer['price_kzt'],'sale_end_utc':offer['end_utc'],
+                    'web_url':offer['store_url']} for offer in view['items']]
                 p.seal_publication_view(historical_ready,later)
                 self.assertEqual(historical_ready['purchase_v3_status']['status'],'stale')
                 self.assertTrue(historical_ready['purchase_v3_status']['prices_historical'])
