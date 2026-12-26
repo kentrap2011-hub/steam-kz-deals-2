@@ -2,7 +2,7 @@
   "schema_version": 1,
   "contract": "DIRECTOR-FORWARD-TASK-REGISTRY-V1",
   "source_board": "DIRECTOR_TASK_BOARD.md",
-  "last_curated_on": "2026-12-25",
+  "last_curated_on": "2026-12-26",
   "maintenance": "Director and task tooling must update this canonical forward registry together with the Board's forward sections. Publication validates current Board forward references and the Deep dependency map; historical accepted sections are not current state. Every changed item must receive its actual updated_at_utc timestamp (ISO UTC).",
   "items": [
     {
@@ -5044,6 +5044,24 @@
       "updated_on": "2026-12-25",
       "updated_at_utc": "2026-12-25T15:38:10.930Z",
       "recent_completion": true
+    },
+    {
+      "id": "site-newest-deep-publication-recon-20261226-01",
+      "title": "Новые игры после Deep не видны в каталоге",
+      "goal": "Установить судьбу поздних результатов Deep и причину отсутствия новых карточек.",
+      "status": "active",
+      "effort": "высокая",
+      "effort_reason": "Сверка приёмки, рейтинга, витрины и опубликованного сайта.",
+      "urgency": "высокая",
+      "urgency_reason": "Пользователь не видит свежие результаты анализа.",
+      "task_file": "WORKER_TASK_SITE_NEWEST_DEEP_PUBLICATION_RECON_20261226_01.md",
+      "worker_slot": "ЧАТ 1",
+      "order": null,
+      "depends_on": [],
+      "blocker": "",
+      "updated_on": "2026-12-26",
+      "updated_at_utc": "2026-12-26T18:04:18.805Z",
+      "recent_completion": false
     }
   ]
 }
