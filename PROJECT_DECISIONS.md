@@ -1371,3 +1371,12 @@ For exact typed current bundle-only AppIDs (ordinary eligible scope takes preced
 ## 2026-12-24 — uncapped source volume and ownership before personal analysis
 
 Owner explicitly removed the obsolete 800-item `needs_tuning` producer/QA/consumer gate, without replacement. A complete sale snapshot can legitimately grow above 800; all real source quality, coverage, review and integrity checks remain. Owner-confirmed Steam ownership is already available in `config/steam_owned_library.json` (additive validated Steam API refresh). Apply exact positive base-game AppID and package ID exclusions before family/taste/Dossier/Deep scope. Do not infer nonownership from absence or discard mixed/unknown packages by representative AppID; no standalone DLC expansion or semantic/cache/ranking change. Existing GitHub commercial workflow owns execution and persistence.
+
+
+## DEEP-HISTORICAL-COMMERCIAL-SEMANTIC-20261227 — Разделить коммерческую свежесть и публикацию Deep
+
+**Дата:** 2026-12-27. **Статус:** согласовано пользователем; действует после принятия PR.
+
+**Решение:** 18 часов остаются строгой границей коммерческой свежести. Полная существующая сборка может пересчитать семантический V3 на точном, текущем schema-3 дневном снимке после 18 часов и до 24 часов от исходного Mailing. Проверка всех исходных материалов выполняется на их документированном времени завершения; фактическое время семантической сборки сохраняется отдельно. Цены маркируются историческими, неизвестные и истёкшие сроки исключаются; сбор и свежесть не продлеваются. При невозможности проверки действует прежняя защита и перенос совместимого запечатанного вида. 24 часа — ограничение номинального дневного цикла, а не новый срок свежести цен.
+
+**Причина:** расследование PR #1007 доказало, что принятие Deep после границы 18 часов приводило к переносу старого каталога даже после успешной полной сборки. Не меняем формулу, сортировку, внешний вид, очередь, источник коммерческих данных или расписание. Не запускаем Steam повторно и не выдаём исторические цены за свежие. Реализация: `config/purchase_v3_publication.json`, `scripts/purchase_v3_publication.py`, существующая полная visual-сборка и проверка её результата в UI.

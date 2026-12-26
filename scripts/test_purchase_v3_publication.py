@@ -766,6 +766,31 @@ class PublicationTest(unittest.TestCase):
             payload={'source_mailing_updated_at_utc':self.source,'fx_binding':{'kzt_per_rub':5.5}}
             with patch.object(p,'mode',return_value='visible'),patch.object(p,'PRE',root),patch.object(p,'SIDE',side),patch.object(p,'SALE',sale),patch.object(p,'OWNER',owner_path),patch.object(p,'bindings',return_value=bindings),patch.object(p,'collection_bindings',return_value=bindings),patch.object(p,'collection_scope',return_value={'source':self.source}),patch.object(p,'validate_evidence'),patch('purchase_ownership_evidence_v3.shadow_ownership',return_value=owner),patch('collect_purchase_archive_history_v3.collect',return_value={'entries':{}}):
                 p.attach_view(ready,items,payload,clock)
+                # Same verified prior daily inputs, newly accepted semantic score.
+                # Real scorer/projector run; the historical schema-3 gate is
+                # independently exercised against pinned exact data below.
+                later=m.timestamp(self.source)+timedelta(hours=20)
+                revised=deepcopy(items)
+                revised[0]['personal_score']=5.0
+                old_doc=m.load(side)
+                old_doc['schema_version']=3
+                p.write(side,old_doc)
+                historical_ready={'items':revised}
+                with patch.object(p,'usable',return_value=False),patch.object(p,'historical_semantic_clock',return_value=clock),patch('collect_commercial_snapshot_v3.bound_payload_fx_matches',return_value=True):
+                    p.attach_view(historical_ready,revised,payload,later)
+                self.assertEqual(historical_ready['purchase_v3_status']['status'],'available')
+                self.assertNotEqual(historical_ready[p.VIEW]['items'],ready[p.VIEW]['items'])
+                self.assertEqual(historical_ready[p.VIEW]['semantic_snapshot_at_utc'],later.isoformat())
+                self.assertEqual(historical_ready[p.VIEW]['commercial_observed_at_utc'],clock.isoformat())
+                p.seal_publication_view(historical_ready,later)
+                self.assertEqual(historical_ready['purchase_v3_status']['status'],'stale')
+                self.assertTrue(historical_ready['purchase_v3_status']['prices_historical'])
+                self.assertTrue(p.current_projection(historical_ready))
+                self.assertTrue(p.verified_diagnostic_cards(historical_ready))
+                carried={}
+                self.assertTrue(p.carry_last_good_view(carried,historical_ready,later+timedelta(days=1)))
+                self.assertFalse(p.current_projection(carried))
+                self.assertEqual(carried[p.VIEW],historical_ready[p.VIEW])
             self.assertEqual(ready['purchase_v3_status']['status'],'available')
             self.assertEqual(ready[p.VIEW]['items'],expected['items'])
             self.assertEqual(ready[p.VIEW]['counts'],expected['counts'])
@@ -882,6 +907,42 @@ class PublicationTest(unittest.TestCase):
                     consolidated.validate_bound_projection(current,p.collection_scope(),clock)
                 self.assertFalse(p.usable(current,current['source_mailing_updated_at_utc'],clock))
 
+    def test_historical_semantic_clock_is_not_commercial_freshness(self):
+        start=datetime(2026,12,25,20,44,tzinfo=timezone.utc)
+        source=start.isoformat()
+        complete=start+timedelta(hours=1)
+        doc={'schema_version':3,'source_mailing_updated_at_utc':source,
+             'observed_at_utc':complete.isoformat(),
+             'projection_manifest':{'completed_at_utc':complete.isoformat()}}
+        with patch.object(p,'usable',return_value=True) as gate:
+            self.assertIsNone(p.historical_semantic_clock(doc,source,start+timedelta(hours=18)))
+            self.assertEqual(p.historical_semantic_clock(doc,source,start+timedelta(hours=20)),complete)
+            gate.assert_called_once_with(doc,source,complete)
+            self.assertEqual(p.historical_semantic_clock(doc,source,start+timedelta(hours=24)),complete)
+            self.assertIsNone(p.historical_semantic_clock(doc,source,start+timedelta(hours=24,seconds=1)))
+            self.assertIsNone(p.historical_semantic_clock(doc,'wrong',start+timedelta(hours=20)))
+            self.assertIsNone(p.historical_semantic_clock({**doc,'schema_version':2},source,start+timedelta(hours=20)))
+            gate.return_value=False
+            self.assertIsNone(p.historical_semantic_clock(doc,source,start+timedelta(hours=20)))
+
+    def test_historical_semantic_seal_timing_and_expiry(self):
+        start=datetime(2026,12,25,20,44,tzinfo=timezone.utc)
+        completed=start+timedelta(hours=1)
+        now=start+timedelta(hours=20)
+        view={'source_mailing_updated_at_utc':start.isoformat(),
+              'commercial_observed_at_utc':completed.isoformat(),
+              'semantic_snapshot_at_utc':now.isoformat(),
+              'historical_commercial_snapshot':{'contract':p.HISTORICAL_SEMANTIC_POLICY['contract'],
+                  'validated_at_utc':completed.isoformat()},
+              'items':[{'end_utc':(now+timedelta(hours=1)).isoformat()}]}
+        self.assertTrue(p.historical_semantic_timing(view,now,now))
+        self.assertTrue(p.historical_semantic_timing(view,now,now+timedelta(days=2)))
+        for end in (None,now.isoformat(),'invalid'):
+            wrong=deepcopy(view)
+            wrong['items'][0]['end_utc']=end
+            self.assertFalse(p.historical_semantic_timing(wrong,now,now))
+        self.assertFalse(p.historical_semantic_timing(view,start+timedelta(hours=25),start+timedelta(hours=25)))
+
     def _assert_actual_stored_observations_and_new_schema_fail_closed(self):
         current=m.load(p.SIDE)
         clock=m.timestamp((current.get('projection_manifest') or {}).get('completed_at_utc') or current['observed_at_utc'])
@@ -891,6 +952,12 @@ class PublicationTest(unittest.TestCase):
         self.assertTrue(p.usable(current,source,clock))
         payload={'source_mailing_updated_at_utc':source}
         if current['schema_version']==3:
+            historical_time=m.timestamp(source)+timedelta(hours=20)
+            self.assertFalse(p.usable(current,source,historical_time))
+            self.assertEqual(p.historical_semantic_clock(current,source,historical_time),clock)
+            tampered=deepcopy(current)
+            tampered['projection_manifest']['sha256']='0'*64
+            self.assertIsNone(p.historical_semantic_clock(tampered,source,historical_time))
             # The consolidated source binds the exact frozen FX snapshot.
             # Exercise the real routing gate with its actual inputs, and
             # retain negative cases for missing or different FX evidence.

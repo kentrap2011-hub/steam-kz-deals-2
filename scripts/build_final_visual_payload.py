@@ -213,8 +213,8 @@ def cap_v3_family_projection(ready, *, full_ranked_scope):
             status.update(funnel['metrics'])
             ready['paid_source_partitions_funnel'] = funnel['partitions']
     state = (ready.get('purchase_v3_status') or {}).get('status')
-    cards = purchase_v3_publication.verified_diagnostic_cards(ready) if state == 'available' else []
-    if state == 'available' and not cards:
+    cards = purchase_v3_publication.verified_diagnostic_cards(ready) if purchase_v3_publication.current_projection(ready) else []
+    if purchase_v3_publication.current_projection(ready) and not cards:
         purchase_v3_publication.clear_view(ready, 'unverified_current_v3_projection')
         state = 'unavailable'
     visible = []
@@ -1346,7 +1346,7 @@ def main():
     if isinstance(ready.get('purchase_v3_view'), dict):
         ready['purchase_v3_view'].update(canonical_v2_retained=False,
                                          ranking_authority=purchase_v3_publication.RANKING_AUTHORITY)
-    purchase_v3_publication.seal_verified_view(ready, datetime.now(timezone.utc))
+    purchase_v3_publication.seal_publication_view(ready, datetime.now(timezone.utc))
     if (ready.get('purchase_v3_status') or {}).get('reason') == 'missing_or_stale_collection':
         purchase_v3_publication.carry_or_recover_view(ready, previous_visual, datetime.now(timezone.utc))
     cap_visible_paid_offers(ready, full_ranked_scope=True)

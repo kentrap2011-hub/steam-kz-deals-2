@@ -860,5 +860,21 @@ assert.deepStrictEqual(ui.selectCatalogItems(v3Day,Date.parse(v3Source)+18*36000
   const fresh=await ui.parseVerifiedPurchasePayload(synthetic(ends,freshSource,'2026-12-15T16:10:00Z'),hash);
   assert.deepEqual(ui.purchaseRankingStatus(fresh,incident),{available:true,stale:false,timestamp:freshSource,count:2});
   assert(ui.selectCatalogItems(fresh,incident).every(x=>!x.purchase_snapshot_stale));
+  const historical=JSON.parse(synthetic(['2026-12-16T18:00:00Z'],oldSource,oldVerify));
+  const hv=historical.purchase_v3_view,hs=historical.purchase_v3_status;
+  hv.semantic_snapshot_at_utc='2026-12-15T16:30:00Z';
+  hv.historical_commercial_snapshot={contract:'V3-HISTORICAL-COMMERCIAL-SEMANTIC-V1',validated_at_utc:oldVerify};
+  Object.assign(hs,{status:'stale',prices_historical:true,reason:'historical_commercial_semantic_refresh',
+    verified_at_utc:hv.semantic_snapshot_at_utc,verified_view_sha256:hash(JSON.stringify(sorted(hv)))});
+  const hr=JSON.stringify(historical);
+  assert.equal(ui.purchaseRankingStatus(historical,incident).available,false);
+  const hp=await ui.parseVerifiedPurchasePayload(hr,hash);
+  assert.deepEqual(ui.purchaseRankingStatus(hp,incident),{available:true,stale:true,timestamp:oldSource,count:1});
+  assert.equal(ui.selectCatalogItems(hp,incident)[0].purchase_snapshot_stale,true);
+  assert.equal(ui.selectCatalogItems(hp,Date.parse('2026-12-16T18:00:00Z')).length,0);
+  const damagedHistorical=JSON.parse(hr);damagedHistorical.purchase_v3_view.historical_commercial_snapshot.validated_at_utc='2026-12-15T15:00:00Z';
+  assert.equal(ui.purchaseRankingStatus(await ui.parseVerifiedPurchasePayload(JSON.stringify(damagedHistorical),hash),incident).available,false);
+  const wrongStatus=JSON.parse(hr);wrongStatus.purchase_v3_status.status='available';
+  assert.equal(ui.purchaseRankingStatus(await ui.parseVerifiedPurchasePayload(JSON.stringify(wrongStatus),hash),incident).available,false);
   console.log('Exact Dec 15 verified catalogue age continuity and fail-closed negatives: OK');
 })().catch(error=>{console.error(error);process.exitCode=1;});

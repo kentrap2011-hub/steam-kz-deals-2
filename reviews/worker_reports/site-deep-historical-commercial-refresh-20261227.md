@@ -1,0 +1,10 @@
+# Chat 1 — Deep historical commercial semantic refresh (2026-12-27)
+
+- Registration: #1006; investigation: #1007 (head 956c0a93c2a947e7f08e8abe54b6e68d6119b6bc).
+- Source: main @ 62ed149fa8b414c31e035d72b75396ca0ceb002e.
+- Owner approved separating commercial freshness from Deep publication. Main task registration remains for Director acceptance; this implementation is a separate review PR.
+- Investigation: original Mailing source 2026-12-25 20:44:24 UTC; 18h boundary Dec 26 14:44:24 UTC; last displayed catalogue 18:38 Samara; subsequent accepted Deep batches and successful full visual run did not replace the old sealed catalogue.
+- Fix: preserve original strict commercial validator; for exact current schema-3 snapshot validate at manifest completion, permit semantic full build in (18h,24h], no network or new commercial collection, same FX, scope, source materials and scorer. Emit stale historical price status with new semantic seal, exclude unknown/expired offers, and keep compatible last-good carry. Existing presentation quarantine and family-binding path applied to newly built historical view only; browser verifies the new seal and retains existing historical warning and order.
+- No changes to formula, website design, sorting, schedule, production data or workflow triggers. 24h is a conservative implementation bound for the nominal daily cycle; if the next source is delayed further, do not recalculate on the older commercial materials, retain the previous compatible view.
+- Local checks: Python targeted timing/expiry unit tests, Python compile, JS syntax and targeted browser regression. Full repository regression is delegated to the existing GitHub PR CI, not production dispatch. Exact CI status is recorded on the PR head, not presumed.
+- Acceptance: Director review; no self-merge or live publication. After authorized merge inspect next existing publication's current source and semantic timestamps, historical status and known-expiry filtering, then compare deployed catalogue and accepted Deep state.

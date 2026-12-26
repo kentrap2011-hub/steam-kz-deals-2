@@ -132,7 +132,7 @@ def finalize_v3_presentation(data):
     if data.get('purchase_ranking_authority') != purchase_publication.RANKING_AUTHORITY:
         return False
     status = data.get('purchase_v3_status') or {}
-    if status.get('status') != 'available':
+    if not purchase_publication.current_projection(data):
         return False
     view = data.get(purchase_publication.VIEW)
     cards = purchase_publication.verified_diagnostic_cards(data)
