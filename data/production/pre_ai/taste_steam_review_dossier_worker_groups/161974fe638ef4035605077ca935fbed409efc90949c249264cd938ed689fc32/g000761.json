@@ -1,0 +1,57 @@
+{
+  "schema": "TASTE-STEAM-REVIEW-DOSSIER-WORKER-GROUP-V1",
+  "schema_version": 1,
+  "snapshot_id": "161974fe638ef4035605077ca935fbed409efc90949c249264cd938ed689fc32",
+  "prepared_required_sha256": "94e7501c26557ae265f55d76a8f76710b31139fdd52d5805e1a213bb5630e247",
+  "group_plan_sha256": "dde579623972f0ede78a1f0fe676048b4eb0fe83a5eec3d5ea6ac7af98a8c953",
+  "group_count": 1636,
+  "web_evidence_contract_binding": {
+    "evidence_contract_schema": "TASTE-STEAM-REVIEW-DOSSIER-WEB-EVIDENCE-CONTRACT-V2",
+    "evidence_contract_version": 2,
+    "evidence_contract_revision": "github-derived-temporal-classification-2026-09-27",
+    "evidence_contract_sha256": "81d3feabea2f84f1605e82cae3f0f7c0a0f268c40a104ab01d5163d36788faed",
+    "worker_schema": "TASTE-STEAM-REVIEW-DOSSIER-WORKER-SCHEMA-V2",
+    "worker_schema_version": 2,
+    "worker_schema_revision": "github-derived-temporal-classification-2026-09-27",
+    "worker_schema_sha256": "3bc3486627f7a5eed3ab4c00fef8ef563550a6fbd83232fdccb1ec59fa6a2986",
+    "dossier_schema": "TASTE-STEAM-REVIEW-DOSSIER-V2",
+    "dossier_schema_version": 2,
+    "worker_prompt_revision": "web-evidence-v2-github-derived-temporal-classification-v1",
+    "worker_prompt_sha256": "b30aed8bd8768c9f9b074a655f1f15e82023363803bca5a4372aa662ef8285fb"
+  },
+  "sequence": 761,
+  "start_index": 2280,
+  "end_index_exclusive": 2283,
+  "appids": [
+    "774861",
+    "775500",
+    "7760"
+  ],
+  "items_sha256": "944a17e0f19586c55b641c1aa0f8fb233a00417b135c6ec44abf0eb3ff2e5106",
+  "scope_source": "daily_fixed_snapshot_of_full_current_canonical_taste_queue",
+  "source_queue_sha256": "9a5c4bd67767f4cbd03bd7e9093f747c9f14eba6d02d2364d271e751e2fadae3",
+  "items": [
+    {
+      "key": "App_774861",
+      "appid": "774861",
+      "title": "Project Winter",
+      "dossier_path": "data/cache/taste_steam_review_dossiers/App_774861.json",
+      "reason": "missing_dossier"
+    },
+    {
+      "key": "App_775500",
+      "appid": "775500",
+      "title": "SCARLET NEXUS",
+      "dossier_path": "data/cache/taste_steam_review_dossiers/App_775500.json",
+      "reason": "missing_dossier"
+    },
+    {
+      "key": "App_7760",
+      "appid": "7760",
+      "title": "X-COM: UFO Defense",
+      "dossier_path": "data/cache/taste_steam_review_dossiers/App_7760.json",
+      "reason": "missing_dossier"
+    }
+  ],
+  "group_sha256": "01b3e45bf3163971a3405a416ad5823c1eddd265e1e7348020d8940b8d8bb490"
+}
