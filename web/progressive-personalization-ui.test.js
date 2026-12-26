@@ -727,7 +727,10 @@ assert.deepStrictEqual(ui.selectCatalogItems(v3Day,Date.parse(v3Source)+18*36000
   assert.equal(ui.personalScoreLabel({...old,score_breakdown:null}),'Прежняя оценка: · ожидает обновления');
   assert.equal(ui.personalScoreLabel({...old,analysis_semantic_source:'deep_lite_pending',deep_lite_publication:null}),'Оценка ожидается');
   assert.equal(ui.catalogMetric(old,'taste'),59);
-  assert.equal(ui.catalogMetric({...old,purchase_snapshot_stale:true},'taste'),null);
+  assert.equal(ui.catalogMetric({...old,purchase_snapshot_stale:true},'taste'),59);
+  assert.equal(ui.catalogMetric({...old,purchase_snapshot_stale:true,analysis_state:'analyzed_not_fit'},'taste'),null);
+  assert.equal(ui.catalogMetricLabel({...old,purchase_snapshot_stale:true},'taste'),'Личная оценка на дату снимка: 59/60');
+  assert.deepEqual(ui.sortCatalog([{...protectedSale,purchase_snapshot_stale:true},{...old,purchase_snapshot_stale:true}],'taste').map(g=>ui.catalogMetric(g,'taste')),[59,43.7]);
   assert.equal(ui.catalogMetric({...old,deep_lite_publication:{refresh_pending:true}},'taste'),null);
   assert.equal(ui.catalogMetric({...old,analysis_state:'analyzed_not_fit'},'taste'),null);
   assert.equal(ui.catalogMetric({...old,score_breakdown:{personal_score:61,personal_max:60}},'taste'),null);
