@@ -75,7 +75,61 @@ def compare_legacy_replay(ready, inputs, archive, previous, clock):
           canonical_digest(ready[pub.VIEW]['items']),canonical_digest(ready[pub.VIEW]['catalog_items']))
 
 
+def assert_full_rank_scope(ordinary, private, actual, view):
+    """Preserve the exact ordinary + accepted bundle-only V3 input partition."""
+    ordinary_ids=[str(row['id']) for row in ordinary]
+    private_ids=[str(row['id']) for row in private]
+    actual_ids=[str(row['id']) for row in actual]
+    assert len(set(ordinary_ids))==len(ordinary_ids)
+    assert len(set(private_ids))==len(private_ids)
+    assert not set(ordinary_ids) & set(private_ids)
+    assert actual_ids==ordinary_ids+private_ids, 'rank input partition/order mismatch'
+    assert view.get('full_family_count')==len(actual_ids), (
+        'V3 full scope count mismatch',len(ordinary_ids),len(private_ids),
+        len(actual_ids),view.get('full_family_count'))
+    actual_by_id={str(row['id']):row for row in actual}
+    private_by_id={str(row['id']):row for row in private}
+    for row in ordinary:
+        assert row.get('bundle_only_analysis') is not True
+    for row in private:
+        fid=str(row['id'])
+        assert row.get('bundle_only_analysis') is True
+        assert row.get('base_appids')==[fid.removeprefix('game:')] and fid.startswith('game:')
+        assert row.get('bundle_member_offer_ids'),fid
+        assert actual_by_id[fid]==row,fid
+    assert len(view['items'])==len(view['catalog_items'])==view['item_count']
+    for offer,card in zip(view['items'],view['catalog_items']):
+        fid=str(offer['anchor_family_id'])
+        assert fid in actual_by_id and str(card['id'])==fid
+        if fid in private_by_id:
+            private_row=private_by_id[fid]
+            assert offer['offer_id'] in private_row['bundle_member_offer_ids'],fid
+            assert private_row.get('personal_score')==card.get('personal_score'),fid
+            assert card.get('bundle_only_analysis') is True,fid
+def test_rank_scope_partition_regression():
+    ordinary=[{'id':'game:1'}]
+    private=[{'id':'game:2','base_appids':['2'],'bundle_only_analysis':True,
+              'bundle_member_offer_ids':['Bundle_12'],'personal_score':40}]
+    actual=ordinary+private
+    view={'full_family_count':2,'item_count':1,
+          'items':[{'anchor_family_id':'game:2','offer_id':'Bundle_12'}],
+          'catalog_items':[dict(private[0])]}
+    assert_full_rank_scope(ordinary,private,actual,view)
+    bad_count=dict(view,full_family_count=1)
+    bad_route=dict(view,items=[dict(view['items'][0],offer_id='Sub_99')])
+    bad_anchor=dict(view,items=[dict(view['items'][0],anchor_family_id='game:99')])
+    cases=[(actual,bad_count),(ordinary,view),(actual+private,view),
+           (private+ordinary,view),(actual,bad_route),(actual,bad_anchor)]
+    for inputs,winner_view in cases:
+        try:
+            assert_full_rank_scope(ordinary,private,inputs,winner_view)
+        except AssertionError:
+            continue
+        raise AssertionError('invalid rank partition/route accepted')
+
+
 def main():
+    test_rank_scope_partition_regression()
     frozen_partition()
     current=model.load(pub.SIDE)
     payload=model.load(pub.PRE/'chatgpt_payload.json')
@@ -96,6 +150,16 @@ def main():
     captured=[]
     attach_inputs=[]
     archived_inputs=[]
+    private_inputs=[]
+    original_attach=pub.attach_view
+    original_private=producer.bundle_only_personal_projection
+    def capture_attach(ready,items,payload,now):
+        attach_inputs.append((copy.deepcopy(items),copy.deepcopy(payload),now))
+        return original_attach(ready,items,payload,now)
+    def capture_private(*args,**kwargs):
+        result=original_private(*args,**kwargs)
+        private_inputs.append(copy.deepcopy(result))
+        return result
     def capture(ready,*,full_ranked_scope):
         assert full_ranked_scope
         captured.append(ready)
@@ -114,19 +178,16 @@ def main():
         stack.enter_context(patch.object(producer.base_builder.visual_builder,'practical_facts',return_value={}))
         stack.enter_context(patch.object(producer.refiner,'fetch_bound_profile',return_value=(None,None)))
         stack.enter_context(patch.object(pub,'collect_in_existing_step',side_effect=AssertionError('unexpected collection')))
+        stack.enter_context(patch.object(pub,'attach_view',side_effect=capture_attach))
+        stack.enter_context(patch.object(producer,'bundle_only_personal_projection',side_effect=capture_private))
         if current.get('schema_version') in (1,2):
             import collect_purchase_archive_history_v3 as archive_module
             original_archive=archive_module.collect
-            original_attach=pub.attach_view
             def capture_archive(*args,**kwargs):
                 result=original_archive(*args,**kwargs)
                 archived_inputs.append(copy.deepcopy(result))
                 return result
-            def capture_attach(ready,items,payload,now):
-                attach_inputs.append((copy.deepcopy(items),copy.deepcopy(payload),now))
-                return original_attach(ready,items,payload,now)
             stack.enter_context(patch.object(archive_module,'collect',side_effect=capture_archive))
-            stack.enter_context(patch.object(pub,'attach_view',side_effect=capture_attach))
         stack.enter_context(patch.object(producer.priority_ranking,'build_purchase_breakdown',side_effect=AssertionError('live V2 purchase scoring forbidden')))
         import urllib.request
         import requests
@@ -151,7 +212,7 @@ def main():
                 target.write_text(json.dumps({'items':attach_inputs[0][0],
                     'payload':attach_inputs[0][1],'archive':archived_inputs[0],
                     'previous':old_visual},ensure_ascii=False,separators=(',',':')),encoding='utf-8')
-    assert len(captured)==1,'full producer did not reach pre-cap capture'
+    assert len(captured)==len(attach_inputs)==len(private_inputs)==1,'expected one full producer and exact V3 input capture'
     ready=captured[0]
     items=ready['items']
     by_id={r['id']:r for r in items}
@@ -165,7 +226,9 @@ def main():
         assert row['deep_lite_fit_points']==states[row['id']]['last_accepted_publication']['fit_points']
     view=ready.get('purchase_v3_view') or {}
     assert ready.get('purchase_v3_status',{}).get('status')=='available',ready.get('purchase_v3_status')
-    assert view.get('full_family_count')==len(items)
+    assert_full_rank_scope(items,private_inputs[0],attach_inputs[0][0],view)
+    print('V3_FULL_SCOPE_PARTITION',len(items),'ordinary',len(private_inputs[0]),
+          'bundle-only',len(attach_inputs[0][0]),'rank inputs')
     assert view.get('source_observation_sha256')==before_prices[0]
     assert view.get('source_sale_sha256')==before_prices[1]
     assert view.get('items')
