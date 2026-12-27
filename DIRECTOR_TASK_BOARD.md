@@ -5,6 +5,9 @@
 
 `DIRECTOR_HANDOFF_CURRENT.md` is the required compact entry point for the next Director chat. Do not reconstruct context by broadly scanning GitHub; read the handoff + current top Board state, then inspect only exact files needed for the user's current request.
 
+## НОВОЕ НАЗНАЧЕНИЕ — каталог после Deep, 2026-12-26
+- НОВЫЙ ЧАТ — ЧАТ 1: site-newest-deep-publication-recon-20261226-01 → WORKER_TASK_SITE_NEWEST_DEEP_PUBLICATION_RECON_20261226_01.md. Диагностика отсутствия новых игр после 18:38, bounded technical fix only; no policy/UI/schedule changes. ЧАТ 2 свободен.
+
 ## ЗАВЕРШЕНО — снятие лимита Steam feed и исключение купленных игр, 2026-12-25
 - `steam-feed-uncapped-owned-pre-ai-20261224-01` → `WORKER_TASK_STEAM_FEED_UNCAPPED_OWNED_PRE_AI_20261224_01.md`: регистрация #1002 принята 0941afc6841af9ac068d9abf657c33d5b3b8596e; source #1001 принят 1359823559eb3f85c7ec7f5b840cc572eb9b3fac (7/7 exact HEAD 308e66722ddf512a7a425cc329e0f06ac664c903 workflows). Владелец прямо поручил исправить регистрацию и принять source. ЧАТ 1 свободен; повторный запуск worker не нужен. Live штатная активация ещё не проверена, ручной production не разрешён. ЧАТ 2 свободен после #1000; его запись не изменяется.
 
