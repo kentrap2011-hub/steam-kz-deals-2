@@ -2,7 +2,7 @@
   "schema_version": 1,
   "contract": "DIRECTOR-FORWARD-TASK-REGISTRY-V1",
   "source_board": "DIRECTOR_TASK_BOARD.md",
-  "last_curated_on": "2026-12-25",
+  "last_curated_on": "2026-12-27",
   "maintenance": "Director and task tooling must update this canonical forward registry together with the Board's forward sections. Publication validates current Board forward references and the Deep dependency map; historical accepted sections are not current state. Every changed item must receive its actual updated_at_utc timestamp (ISO UTC).",
   "items": [
     {
@@ -5044,6 +5044,24 @@
       "updated_on": "2026-12-25",
       "updated_at_utc": "2026-12-25T15:38:10.930Z",
       "recent_completion": true
+    },
+    {
+      "id": "deep-lite-reserved-receipt-fix-20261227-01",
+      "title": "Deep Lite: исправить ложные повторы",
+      "goal": "Исправить проверку принятых результатов и предотвратить ложные повторы из-за срока досье",
+      "status": "active",
+      "effort": "высокая",
+      "effort_reason": "Проверка исторических подтверждений и регрессионные тесты",
+      "urgency": "высокая",
+      "urgency_reason": "Ошибочные задания занимают очередь разборов",
+      "task_file": "WORKER_TASK_DEEP_LITE_RESERVED_RECEIPT_FIX_20261227_01.md",
+      "worker_slot": "ЧАТ 1",
+      "order": null,
+      "depends_on": [],
+      "blocker": "",
+      "updated_on": "2026-12-27",
+      "updated_at_utc": "2026-12-27T17:44:40.178Z",
+      "recent_completion": false
     }
   ]
 }
