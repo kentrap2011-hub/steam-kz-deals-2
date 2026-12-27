@@ -1,0 +1,57 @@
+{
+  "schema": "TASTE-STEAM-REVIEW-DOSSIER-WORKER-GROUP-V1",
+  "schema_version": 1,
+  "snapshot_id": "8c03caff1adc9b320ea18cbc32c532df083746fbc704719277cd074ec0fad807",
+  "prepared_required_sha256": "5019b4ad83854f394afc82502a3363d5712ab84264eec388538887829667f8d7",
+  "group_plan_sha256": "9cf2db0a281d29da5456f27b0e5a6213c2fd34857126a36e9d63e9a709e93678",
+  "group_count": 1638,
+  "web_evidence_contract_binding": {
+    "evidence_contract_schema": "TASTE-STEAM-REVIEW-DOSSIER-WEB-EVIDENCE-CONTRACT-V2",
+    "evidence_contract_version": 2,
+    "evidence_contract_revision": "github-derived-temporal-classification-2026-09-27",
+    "evidence_contract_sha256": "81d3feabea2f84f1605e82cae3f0f7c0a0f268c40a104ab01d5163d36788faed",
+    "worker_schema": "TASTE-STEAM-REVIEW-DOSSIER-WORKER-SCHEMA-V2",
+    "worker_schema_version": 2,
+    "worker_schema_revision": "github-derived-temporal-classification-2026-09-27",
+    "worker_schema_sha256": "3bc3486627f7a5eed3ab4c00fef8ef563550a6fbd83232fdccb1ec59fa6a2986",
+    "dossier_schema": "TASTE-STEAM-REVIEW-DOSSIER-V2",
+    "dossier_schema_version": 2,
+    "worker_prompt_revision": "web-evidence-v2-github-derived-temporal-classification-v1",
+    "worker_prompt_sha256": "b30aed8bd8768c9f9b074a655f1f15e82023363803bca5a4372aa662ef8285fb"
+  },
+  "sequence": 266,
+  "start_index": 795,
+  "end_index_exclusive": 798,
+  "appids": [
+    "201790",
+    "201810",
+    "201870"
+  ],
+  "items_sha256": "0574c0a5a2969d1569f6aa6791fd42f14a7be9261ba0628d7740c9ebff0715f3",
+  "scope_source": "daily_fixed_snapshot_of_full_current_canonical_taste_queue",
+  "source_queue_sha256": "61f9b7fa614b84fb555d0fa0ee7d1c53c583635d5f17546d86574c52fd5f5660",
+  "items": [
+    {
+      "key": "App_201790",
+      "appid": "201790",
+      "title": "Orcs Must Die! 2",
+      "dossier_path": "data/cache/taste_steam_review_dossiers/App_201790.json",
+      "reason": "refresh_required"
+    },
+    {
+      "key": "App_201810",
+      "appid": "201810",
+      "title": "Wolfenstein: The New Order",
+      "dossier_path": "data/cache/taste_steam_review_dossiers/App_201810.json",
+      "reason": "refresh_required"
+    },
+    {
+      "key": "App_201870",
+      "appid": "201870",
+      "title": "Assassin's Creed® Revelations",
+      "dossier_path": "data/cache/taste_steam_review_dossiers/App_201870.json",
+      "reason": "refresh_required"
+    }
+  ],
+  "group_sha256": "4a51fcd1943f924227c9cd56371c1b4b3669b10b186832bf8a6ce5058c5f3ab1"
+}

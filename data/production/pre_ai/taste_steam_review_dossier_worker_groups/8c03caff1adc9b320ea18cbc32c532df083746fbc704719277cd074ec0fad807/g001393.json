@@ -1,0 +1,57 @@
+{
+  "schema": "TASTE-STEAM-REVIEW-DOSSIER-WORKER-GROUP-V1",
+  "schema_version": 1,
+  "snapshot_id": "8c03caff1adc9b320ea18cbc32c532df083746fbc704719277cd074ec0fad807",
+  "prepared_required_sha256": "5019b4ad83854f394afc82502a3363d5712ab84264eec388538887829667f8d7",
+  "group_plan_sha256": "9cf2db0a281d29da5456f27b0e5a6213c2fd34857126a36e9d63e9a709e93678",
+  "group_count": 1638,
+  "web_evidence_contract_binding": {
+    "evidence_contract_schema": "TASTE-STEAM-REVIEW-DOSSIER-WEB-EVIDENCE-CONTRACT-V2",
+    "evidence_contract_version": 2,
+    "evidence_contract_revision": "github-derived-temporal-classification-2026-09-27",
+    "evidence_contract_sha256": "81d3feabea2f84f1605e82cae3f0f7c0a0f268c40a104ab01d5163d36788faed",
+    "worker_schema": "TASTE-STEAM-REVIEW-DOSSIER-WORKER-SCHEMA-V2",
+    "worker_schema_version": 2,
+    "worker_schema_revision": "github-derived-temporal-classification-2026-09-27",
+    "worker_schema_sha256": "3bc3486627f7a5eed3ab4c00fef8ef563550a6fbd83232fdccb1ec59fa6a2986",
+    "dossier_schema": "TASTE-STEAM-REVIEW-DOSSIER-V2",
+    "dossier_schema_version": 2,
+    "worker_prompt_revision": "web-evidence-v2-github-derived-temporal-classification-v1",
+    "worker_prompt_sha256": "b30aed8bd8768c9f9b074a655f1f15e82023363803bca5a4372aa662ef8285fb"
+  },
+  "sequence": 1393,
+  "start_index": 4176,
+  "end_index_exclusive": 4179,
+  "appids": [
+    "2634140",
+    "2637940",
+    "2642570"
+  ],
+  "items_sha256": "7bdca59b6b495b67371e8b409e5d54f2cd2ab3effc41961de6cd337e5bc4df40",
+  "scope_source": "daily_fixed_snapshot_of_full_current_canonical_taste_queue",
+  "source_queue_sha256": "61f9b7fa614b84fb555d0fa0ee7d1c53c583635d5f17546d86574c52fd5f5660",
+  "items": [
+    {
+      "key": "App_2634140",
+      "appid": "2634140",
+      "title": "Endoparasitic VR",
+      "dossier_path": "data/cache/taste_steam_review_dossiers/App_2634140.json",
+      "reason": "missing_dossier"
+    },
+    {
+      "key": "App_2637940",
+      "appid": "2637940",
+      "title": "Used Cars Simulator",
+      "dossier_path": "data/cache/taste_steam_review_dossiers/App_2637940.json",
+      "reason": "missing_dossier"
+    },
+    {
+      "key": "App_2642570",
+      "appid": "2642570",
+      "title": "Pinball Storm: Lokanta",
+      "dossier_path": "data/cache/taste_steam_review_dossiers/App_2642570.json",
+      "reason": "missing_dossier"
+    }
+  ],
+  "group_sha256": "e2808c5a95ba9c83616194273fe9cedf675699fabaafceb3e643636ae458dc69"
+}
