@@ -2,7 +2,7 @@
   "schema_version": 1,
   "contract": "DIRECTOR-FORWARD-TASK-REGISTRY-V1",
   "source_board": "DIRECTOR_TASK_BOARD.md",
-  "last_curated_on": "2026-12-25",
+  "last_curated_on": "2026-12-26",
   "maintenance": "Director and task tooling must update this canonical forward registry together with the Board's forward sections. Publication validates current Board forward references and the Deep dependency map; historical accepted sections are not current state. Every changed item must receive its actual updated_at_utc timestamp (ISO UTC).",
   "items": [
     {
@@ -5044,6 +5044,24 @@
       "updated_on": "2026-12-25",
       "updated_at_utc": "2026-12-25T15:38:10.930Z",
       "recent_completion": true
+    },
+    {
+      "id": "dossier-deep-model-efficiency-recon-20261226-01",
+      "title": "Сравнение моделей Dossier и Deep",
+      "goal": "Проверить качество и расход дневного лимита на одинаковых слепых разборах.",
+      "status": "active",
+      "effort": "высокая",
+      "effort_reason": "Два этапа контролируемого исследования по десять игр.",
+      "urgency": "высокая",
+      "urgency_reason": "Текущие лимиты мешают ручному анализу.",
+      "task_file": "WORKER_TASK_DOSSIER_DEEP_MODEL_EFFICIENCY_RECON_20261226_01.md",
+      "worker_slot": "ЧАТ 1",
+      "order": null,
+      "depends_on": [],
+      "blocker": "",
+      "updated_on": "2026-12-26",
+      "updated_at_utc": "2026-12-26T11:34:13.551Z",
+      "recent_completion": false
     }
   ]
 }
