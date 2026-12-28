@@ -186,6 +186,17 @@ def live_ingest():
                              or entry.get("reserved_history_acceptance"))
                     if proof:
                         verified_inflight[entry["item_id"]] = proof
+                    if original.get("reserved_batch") and entry["fit_status"] in {"fit", "not_fit"}:
+                        # This is transaction-local evidence, never a new state marker.
+                        from deep_lite_last_accepted import reserved_history_proof
+                        item = next(i for i in original["items"] if i["appid"] == entry["appid"])
+                        issuance = reserved_history_proof(original, item, origin_commit, path,
+                                                          entry["accepted_at_utc"])
+                        if issuance is not None:
+                            verified_inflight[entry["item_id"]] = {
+                                "receipt_marker": proof, "reserved_issuance": issuance,
+                                "accepted_entry": entry.copy()}
+
         for key in ("accepted", "rejected", "duplicate"):
             report[key].extend(result[key])
         if not result["rejected"] and result["accepted"]:

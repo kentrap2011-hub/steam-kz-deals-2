@@ -541,6 +541,8 @@ def _legacy_accepted_matches(source, items, current_state, at, cfg, *, holds=Non
                 # A freshly validated in-flight receipt is not yet in committed
                 # state. Only the canonical writer supplies this transaction-local proof.
                 transient = (verified_inflight or {}).get(prior["item_id"])
+                if transient and transient.get("reserved_issuance"):
+                    transient = transient.get("receipt_marker")
                 if (transient and transient.get("accepted_against_item_id") == lite_item["item_id"]
                         and transient in (prior.get("sale_inflight_acceptance"), prior.get("bundle_inflight_acceptance"))):
                     proof = {"contract": "DEEP-LITE-SALE-EPISODE-V1",
@@ -671,6 +673,9 @@ def _accepted_matches(source, items, current_state, at, cfg, *, holds=None, veri
     now = at or datetime.now(timezone.utc)
     latest = latest_definitive(current_state)
     private = private_scope_appids(source, items, now)
+    # A missing/ambiguous definitive proof is not a first-ever analysis.
+    definitive_history = {e.get("appid") for e in (current_state.get("entries") or {}).values()
+                          if isinstance(e, dict) and e.get("fit_status") in {"fit", "not_fit"}}
     profile = source.get("profile_pin") or {}
     semantic = (source.get("semantic_bindings") or {}).get("profile_semantic_sha256")
     context = None
@@ -693,9 +698,18 @@ def _accepted_matches(source, items, current_state, at, cfg, *, holds=None, veri
             continue
         current = _lite_item(item)
         prior = latest.get(item.get("appid"))
-        if not prior or not exact_game_item(current) or prior["title"] != current["title"]:
+        if not exact_game_item(current):
             continue
         work_id = item["work_id"]
+        if not prior or prior["title"] != current["title"]:
+            # A fresh exact match has already passed the legacy identity,
+            # authorization and strict Dossier clock. It does not claim
+            # historical reuse (including archived pilot and narrow reads).
+            # Only absent exact authority needs the historical work hold.
+            if item["appid"] in definitive_history and work_id not in out:
+                if holds is not None:
+                    holds[work_id] = {"reason": "historical_acceptance_unproved"}
+            continue
         old_match = out.get(work_id)
         is_private = item["appid"] in private
         changed = prior["profile_semantic_sha256"] != semantic
@@ -740,6 +754,15 @@ def _accepted_matches(source, items, current_state, at, cfg, *, holds=None, veri
             history_loaded = True
         transient = (verified_inflight or {}).get(prior["item_id"])
         marker = prior.get("reserved_history_acceptance")
+        if transient and transient.get("reserved_issuance"):
+            # Canonical writer just checked the original reserved authority.
+            # Require the exact newly accepted entry, not an unrelated receipt.
+            issuance = transient["reserved_issuance"]
+            if (transient.get("accepted_entry") == prior
+                    and issuance.get("original_manifest_id") == prior.get("source_manifest_id")
+                    and issuance.get("contract") == "DEEP-LITE-RESERVED-HISTORY-V1"):
+                marker = issuance
+                transient = issuance
         if (marker and transient == marker and marker.get("contract") == "DEEP-LITE-RESERVED-HISTORY-V1"):
             # Transaction-local proof is supplied only by the canonical writer
             # after exact original reservation validation. Persisted rows must
@@ -760,8 +783,13 @@ def _accepted_matches(source, items, current_state, at, cfg, *, holds=None, veri
             proof = compatible_current_evidence(prior, current, source, context,
                                                 sale_source=item, historical_reuse=True)
         if proof is None:
-            if old_match and (old_match[0] != prior or prior.get("reserved_history_acceptance")):
-                out.pop(work_id, None)
+            # Preserve the already-proved strict current match only when it
+            # is the latest result and does not require reserved-history proof.
+            if old_match and old_match[0] == prior and not prior.get("reserved_history_acceptance") and not changed:
+                continue
+            out.pop(work_id, None)
+            if holds is not None:
+                holds[work_id] = {"reason": "historical_acceptance_unproved"}
             continue
         relation = None
         binding = None
@@ -894,8 +922,11 @@ def build_work(source=None, current_state=None, at=None, *, verified_inflight=No
         if src["work_id"] in matches:
             continue
         if src["work_id"] in holds:
-            blocked.append({"appid": src["appid"], "reason": "sale_episode_unknown",
-                            "sale_evidence": holds[src["work_id"]]})
+            evidence = holds[src["work_id"]]
+            blocked.append({"appid": src["appid"],
+                            "reason": ("historical_acceptance_unproved" if evidence.get("reason") ==
+                                       "historical_acceptance_unproved" else "sale_episode_unknown"),
+                            "sale_evidence": evidence})
             continue
         if id_ in (current_state.get("entries") or {}):
             # Immutable collision: failed proof is not permission to reissue

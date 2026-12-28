@@ -1461,6 +1461,21 @@ class SaleEpisode(unittest.TestCase):
                 forged = copy.deepcopy(entry)
                 forged["reserved_history_acceptance"]["issued_at_utc"] = when
                 self.assertFalse(history._verify_reserved_history(commit, forged, work, work["items"][0]))
+                # Ordinary and sale-inflight receipts without the retired marker
+                # must still prove the canonical writer's issuance, not acceptance.
+                normal = {k: v for k, v in entry.items() if k != "reserved_history_acceptance"}
+                with patch.object(history, "_original_dossier_binding",
+                                  return_value=original_source["dossier_compatibility_binding"]) as original_binding:
+                    self.assertTrue(history._accepted_dossier_valid(commit, commit, normal, work, work["items"][0]))
+                    self.assertEqual(original_binding.call_args.args[5], marker["issued_at_utc"])
+                    sale = {**normal, "sale_inflight_acceptance": {
+                        "original_work_commit": origin, "issued_at_utc": marker["issued_at_utc"]}}
+                    self.assertTrue(history._accepted_dossier_valid(commit, commit, sale, work, work["items"][0]))
+                    sale["sale_inflight_acceptance"]["issued_at_utc"] = when
+                    self.assertFalse(history._accepted_dossier_valid(commit, commit, sale, work, work["items"][0]))
+                    self.assertFalse(history._accepted_dossier_valid(commit, commit, forged, work, work["items"][0]))
+                    with patch.object(history, "_accepted_reserved_origin", return_value=None):
+                        self.assertFalse(history._accepted_dossier_valid(commit, commit, normal, work, work["items"][0]))
 
     def test_private_history_transition_establishes_observed_ordinary_baseline(self):
         a, b = self.source("a"), self.source("b")
@@ -1531,6 +1546,69 @@ class SaleEpisode(unittest.TestCase):
                 committed[prior["item_id"]] = {**binding, "current_observed_at_utc": "2030-01-01T00:00:00+00:00"}
                 self.assertEqual(history.carried_episode_bindings(saved, ctx[2]), {})
             self.assertEqual(saved, before)
+
+    def test_unproved_history_cannot_issue_repeat_and_first_time_still_can(self):
+        a, b = self.source("a"), self.source("b")
+        work = self.manual(a, "1")
+        path, batch = self.result(work)
+        saved, _ = deep_lite.ingest_manual_batch(work, path, batch, starting_state=state(),
+                                                accepted_at="2026-12-01T01:00:00+00:00")
+        cfg = deep_lite.contract()
+        cfg["refresh_policy"] = {"contract": "DEEP-LITE-REFRESH-POLICY-V1"}
+        now = deep_lite.utc("2026-12-05T01:00:00+00:00")
+        with patch.object(deep_lite, "contract", return_value=cfg), \
+             patch.object(deep_lite, "_current_v3_backfill", return_value=[]), \
+             patch.object(deep_lite, "_baseline_anchors", return_value=self.anchors()), \
+             patch.object(deep_lite, "exact_dossier", return_value={}), \
+             patch.object(history, "current_reuse_context", return_value=None), \
+             patch.object(history, "sale_episode_context", return_value=None), \
+             patch.object(history, "compatible_current_evidence", return_value=None), \
+             patch.object(history, "prior_episode_anchor", side_effect=lambda e, c: e["accepted_at_utc"]), \
+             patch.object(history, "classify_sale_episode", return_value={"relation": "new"}):
+            blocked = deep_lite.build_work(b, saved, now)
+            self.assertEqual(blocked["items"], [])
+            self.assertEqual(blocked["blocked"][0]["reason"], "historical_acceptance_unproved")
+            self.assertEqual(len(deep_lite.build_work(b, state(), now)["items"]), 1)
+            corrupt = copy.deepcopy(saved)
+            next(iter(corrupt["entries"].values()))["result_sha256"] = "0" * 64
+            self.assertEqual(deep_lite.build_work(b, corrupt, now)["items"], [])
+
+    def test_transaction_reserved_issuance_retains_aged_sale_inflight(self):
+        a, b = self.source("a"), self.source("b")
+        work = self.manual(a, "1")
+        path, batch = self.result(work)
+        saved, _ = deep_lite.ingest_manual_batch(work, path, batch, starting_state=state(),
+                                                accepted_at="2026-12-01T01:00:00+00:00")
+        prior = next(iter(saved["entries"].values()))
+        prior["source_manifest_id"] = work["manual_manifest_id"]
+        prior["sale_inflight_acceptance"] = {"contract": "DEEP-LITE-SALE-INFLIGHT-V1"}
+        b["items"][0]["historical_dossier_evidence"] = True
+        issuance = {"contract": "DEEP-LITE-RESERVED-HISTORY-V1",
+                    "original_manifest_id": work["manual_manifest_id"],
+                    "original_semantic_generation_id": work["items"][0]["semantic_generation_id"],
+                    "original_private_bundle": False}
+        transient = {prior["item_id"]: {"receipt_marker": prior["sale_inflight_acceptance"],
+                     "reserved_issuance": issuance, "accepted_entry": copy.deepcopy(prior)}}
+        cfg = deep_lite.contract()
+        cfg["refresh_policy"] = {"contract": "DEEP-LITE-REFRESH-POLICY-V1"}
+        now = deep_lite.utc("2026-12-05T01:00:00+00:00")
+        with patch.object(deep_lite, "contract", return_value=cfg), \
+             patch.object(deep_lite, "_current_v3_backfill", return_value=[]), \
+             patch.object(deep_lite, "_baseline_anchors", return_value=self.anchors()), \
+             patch.object(deep_lite, "exact_dossier", return_value={}), \
+             patch.object(history, "current_reuse_context", return_value=None), \
+             patch.object(history, "sale_episode_context", return_value=None), \
+             patch.object(history, "compatible_current_evidence", return_value=None), \
+             patch.object(history, "prior_episode_anchor", side_effect=lambda e, c: e["accepted_at_utc"]), \
+             patch.object(history, "bind_current_episode", return_value=None), \
+             patch.object(history, "classify_sale_episode", return_value={"relation": "same"}):
+            good = deep_lite.build_work(b, saved, now, verified_inflight=transient)
+            self.assertEqual(good["items"], [])
+            self.assertFalse(good["blocked"])
+            transient[prior["item_id"]]["accepted_entry"]["fit_points"] = 0
+            bad = deep_lite.build_work(b, saved, now, verified_inflight=transient)
+            self.assertEqual(bad["items"], [])
+            self.assertEqual(bad["blocked"][0]["reason"], "historical_acceptance_unproved")
 
     def test_return_to_profile_on_new_sale_uses_distinct_immutable_id(self):
         a, b = self.source("a"), self.source("b")
