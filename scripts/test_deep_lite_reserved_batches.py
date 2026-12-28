@@ -97,6 +97,89 @@ class Reservations(unittest.TestCase):
         self.assertIsNone(r.committed_reserved_work(git,issued,ready["manual_manifest_id"],
                                                     ready["manual_submission_path"]))
 
+    def test_prune_mixed_and_unknown_with_exact_late_transport(self):
+        def git(*args):
+            return subprocess.check_output(["git", "-C", str(self.root), *args], text=True,
+                                           stderr=subprocess.DEVNULL).strip()
+        git("init", "-b", "main")
+        git("config", "user.name", "steam-kz-bot")
+        git("config", "user.email", r.WRITER_EMAIL)
+        git("commit", "--allow-empty", "-m", "source")
+        r.issue_ready_batches(work(range(1, 84), "old"), git("rev-parse","HEAD"), self.inbox)
+        git("add", ".")
+        git("commit", "-m", r.WRITER_MESSAGE)
+        a,b,c = self.ready()
+        original = a.read_bytes()
+        old = deep_lite.expand_work(deep_lite.load(a))
+        origin = git("rev-parse", "HEAD")
+        # A entirely confirmed; B mixed; C contains unknown current absence.
+        def match(app, relation="same"):
+            return ({"fit_status":"fit","item_id":deep_lite.sha256(app)},
+                    {"appid":str(app),"current_compatibility":{
+                        "sale_episode":{"relation":relation},"assessment_profile_status":"retained_ordinary_history"}})
+        matches = {str(n):match(n) for n in range(1,79)}
+        matches["81"] = match(81)
+        matches["82"] = match(82,"unknown")
+        current = work([79,80,83],"new")
+        plan = r.prune_preview(current,matches,self.inbox,origin)
+        self.assertEqual([x["action"] for x in plan["batches"]],["retire","keep","keep"])
+        plan = r.prune_preview(current,matches,self.inbox,origin,
+                               [deep_lite.load(b)["manual_manifest_id"],deep_lite.load(c)["manual_manifest_id"]])
+        self.assertEqual([x["action"] for x in plan["batches"]],["retire","replace","keep"])
+        # Pending or changed base fails before any write.
+        pending=self.inbox/("batch_"+old["manual_manifest_id"]+".json")
+        pending.write_text("{}")
+        with self.assertRaises(ValueError):
+            r.apply_prune(plan,current,matches,self.inbox,origin,git=git)
+        pending.unlink()
+        with self.assertRaises(ValueError):
+            r.apply_prune(plan,current,matches,self.inbox,"a"*40,git=git)
+        self.assertEqual(a.read_bytes(),original)
+        self.assertEqual(r.apply_prune(plan,current,matches,self.inbox,origin,git=git),78)
+        self.assertEqual([self.apps(p) for p in self.ready()],[["79","80"],["81","82","83"]])
+        archives=sorted(self.inbox.glob("retired_*.work"))
+        self.assertEqual(archives[0].read_bytes(),original)
+        with self.assertRaises(ValueError):
+            r.apply_prune(plan,current,matches,self.inbox,origin,git=git)
+        git("add",".")
+        git("commit","-m",r.WRITER_MESSAGE)
+        retired_commit=git("rev-parse","HEAD")
+        pending.write_text("{}")
+        git("add",".")
+        git("commit","-m","late original submission")
+        late=git("rev-parse","HEAD")
+        self.assertEqual(r.committed_reserved_work(git,late,old["manual_manifest_id"],
+                                                   old["manual_submission_path"]),(old,origin))
+        # A forged archive copy or edited archive does not authorize submission.
+        git("reset","--hard",retired_commit)
+        archives[0].write_bytes(original.replace(b'"active": true', b'"active": false'))
+        git("add",".")
+        git("commit","-m","tamper")
+        pending.write_text("{}")
+        git("add",".")
+        git("commit","-m","late original submission")
+        self.assertIsNone(r.committed_reserved_work(git,git("rev-parse","HEAD"),
+                                                   old["manual_manifest_id"],old["manual_submission_path"]))
+
+    def test_late_old_and_replacement_pending_order_and_terminal_release(self):
+        self.inbox.mkdir(parents=True)
+        old="0"*64
+        new="f"*64
+        a=self.inbox/f"retired_000000000001_{old}.work"
+        a.write_text("{}")
+        old_result=self.inbox/f"batch_{old}.json"
+        new_result=self.inbox/f"batch_{new}.json"
+        old_result.write_text("{}")
+        new_result.write_text("{}")
+        replacement=self.inbox/f"ready_000000000001_{new}.work"
+        replacement.write_text("{}")
+        self.assertEqual(r.submission_order(self.inbox),[new_result,old_result])
+        # New terminal intake happens normally; old terminal releases its own archive.
+        r.release_processed(self.inbox,new_result)
+        r.release_processed(self.inbox,old_result,["1"])
+        self.assertFalse(a.exists())
+        self.assertFalse(replacement.exists())
+
 
 if __name__=="__main__":
     unittest.main(verbosity=2)

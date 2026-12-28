@@ -922,13 +922,17 @@ if(typeof module!=="undefined")module.exports.lightResume=lightResume;
 const RESERVED_REPO="kentrap2011-hub/steam-kz-deals-2";
 const RESERVED_INBOX="data/ai_inbox/deep_lite/results";
 const READY_NAME=/^ready_(\d{12})_([a-f0-9]{64})\.work$/;
+const RETIRED_NAME=/^retired_(\d{12})_([a-f0-9]{64})\.work$/;
 const RESULT_NAME=/^batch_([a-f0-9]{64})\.json$/;
 function selectReservedBatch(entries){
   need(Array.isArray(entries),"invalid GitHub ready listing");
   const pending=new Set(entries.filter(x=>x.type==="file").map(x=>RESULT_NAME.exec(x.name)?.[1]).filter(Boolean));
   const ready=entries.filter(x=>x.type==="file"&&READY_NAME.test(x.name))
     .sort((a,b)=>a.name.localeCompare(b.name));
-  const next=ready.find(x=>!pending.has(READY_NAME.exec(x.name)[2]));
+  const pendingRetiredSequences=new Set(entries.filter(x=>x.type==="file")
+      .map(x=>RETIRED_NAME.exec(x.name)).filter(x=>x&&pending.has(x[2])).map(x=>x[1]));
+  const next=ready.find(x=>!pending.has(READY_NAME.exec(x.name)[2])
+    &&!pendingRetiredSequences.has(READY_NAME.exec(x.name)[1]));
   if(!next)return null;
   need(next.path===RESERVED_INBOX+"/"+next.name,"wrong reserved path");
   return {work_path:next.path,manifest_id:READY_NAME.exec(next.name)[2]};
@@ -963,7 +967,7 @@ async function recoverReservedSubmission(fetch,fetchFile,{work_path,manifest_id}
     &&READY_NAME.exec(work_path.split("/").at(-1))?.[2]===manifest_id,"invalid original ready identity");
   const {pin,entries}=await reservedListing(fetch);
   const path=RESERVED_INBOX+"/batch_"+manifest_id+".json";
-  const issued=entries.some(x=>x.type==="file"&&x.path===work_path);
+  const issued=entries.some(x=>x.type==="file"&&(x.path===work_path||x.path===work_path.replace("/ready_","/retired_")));
   const pending=entries.some(x=>x.type==="file"&&x.path===path);
   if(issued&&!pending)return {status:"not_submitted"};
   const base="https://api.github.com/repos/"+RESERVED_REPO;

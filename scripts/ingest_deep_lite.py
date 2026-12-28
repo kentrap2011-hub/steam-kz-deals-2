@@ -1,5 +1,6 @@
 """CLI for source-only Deep Lite pilot and gated live canonical ingest."""
 import argparse
+from datetime import datetime, timezone
 import json
 import re
 import subprocess
@@ -59,13 +60,24 @@ def pilot():
     return report
 
 
-def live_build():
+def live_build(prune_plan=None):
     if not deep_lite.contract()["active"]:
         raise ValueError("production Deep Lite is not activated")
-    work = deep_lite.build_work()
+    if prune_plan is not None:
+        pin = subprocess.check_output(["git", "-C", str(ROOT), "rev-parse", "HEAD"], text=True).strip()
+        if prune_plan.get("base") != pin or any(deep_lite.INBOX.glob("*.json")):
+            raise ValueError("reserved prune base drift or pending submission")
+    at = datetime.now(timezone.utc)
+    work = deep_lite.build_work(at=at) if prune_plan is not None else deep_lite.build_work()
     deep_lite.dump_work(deep_lite.WORK, work)
     if reserved.enabled():
+        if prune_plan is not None:
+            matches = deep_lite.accepted_current_index(at=at, _only_appids=reserved.ready_appids(deep_lite.INBOX))
+            reserved.apply_prune(prune_plan, work, matches, deep_lite.INBOX, pin,
+                git=lambda *args: subprocess.check_output(["git", "-C", str(ROOT), *args], text=True))
         reserved.refresh(work)
+    elif prune_plan is not None:
+        raise ValueError("reserved delivery inactive")
     return {"prepared": len(work["items"]), "blocked": len(work["blocked"])}
 
 
@@ -146,10 +158,11 @@ def live_ingest():
     if {row["item_id"] for row in work.get("items") or []} != current_ids:
         raise ValueError("Deep Lite live work no longer matches accepted state")
 
-    paths = sorted(deep_lite.INBOX.glob("*.json"))
+    paths = reserved.submission_order(deep_lite.INBOX)
     new_state = deep_lite.state()
     report = {"accepted": [], "rejected": [], "duplicate": [], "pilot_seeded": []}
     clean_batches = set()
+    accepted_by_path = {}
     verified_inflight = {}
     sale_sources = None
     for path, doc in read_submissions(paths):
@@ -197,6 +210,7 @@ def live_ingest():
                                 "receipt_marker": proof, "reserved_issuance": issuance,
                                 "accepted_entry": entry.copy()}
 
+        accepted_by_path[path] = [row["appid"] for row in result["accepted"]]
         for key in ("accepted", "rejected", "duplicate"):
             report[key].extend(result[key])
         if not result["rejected"] and result["accepted"]:
@@ -225,7 +239,8 @@ def live_ingest():
     deep_lite.dump(ROOT / "data/cache/deep_lite_ingest_report.json", report)
     if reserved.enabled():
         for path in paths:
-            reserved.release_processed(deep_lite.INBOX, path)
+            reserved.release_processed(deep_lite.INBOX, path,
+                accepted_by_path.get(str(path.relative_to(ROOT)), ()))
         reserved.refresh(deep_lite.expand_work(deep_lite.load(deep_lite.WORK)))
     return report
 
@@ -235,11 +250,25 @@ def main():
     parser.add_argument("--pilot", action="store_true")
     parser.add_argument("--live-build", action="store_true")
     parser.add_argument("--live-ingest", action="store_true")
+    parser.add_argument("--prune-preview", action="store_true")
+    parser.add_argument("--never-started", action="append", default=[])
+    parser.add_argument("--prune-plan", type=Path)
     args = parser.parse_args()
-    modes = sum([args.pilot, args.live_build, args.live_ingest])
+    modes = sum([args.pilot, args.live_build, args.live_ingest, args.prune_preview])
     if modes != 1:
         parser.error("select exactly one mode")
-    outcome = pilot() if args.pilot else live_build() if args.live_build else live_ingest()
+    if args.prune_plan and not args.live_build:
+        parser.error("--prune-plan requires --live-build")
+    if args.never_started and not args.prune_preview:
+        parser.error("--never-started requires --prune-preview")
+    if args.prune_preview:
+        pin = subprocess.check_output(["git", "-C", str(ROOT), "rev-parse", "HEAD"], text=True).strip()
+        at = datetime.now(timezone.utc)
+        outcome = reserved.prune_preview(deep_lite.build_work(at=at),
+            deep_lite.accepted_current_index(at=at, _only_appids=reserved.ready_appids(deep_lite.INBOX)),
+            deep_lite.INBOX, pin, args.never_started)
+    else:
+        outcome = pilot() if args.pilot else live_build(deep_lite.load(args.prune_plan) if args.prune_plan else None) if args.live_build else live_ingest()
     print(json.dumps(outcome, ensure_ascii=False, sort_keys=True))
 
 

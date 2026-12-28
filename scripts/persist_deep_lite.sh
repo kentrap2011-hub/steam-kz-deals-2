@@ -2,6 +2,15 @@
 # GitHub-owned canonical transaction. Run from a checkout of this repository.
 # Use a disposable worktree: never reset/rebase a caller's checkout or reuse stale output.
 set -euo pipefail
+prune_args=()
+if [[ $# != 0 ]]; then
+  [[ $# == 2 && "$1" == "--prune-plan" ]] || exit 2
+  [[ "${DEEP_LITE_PRUNE_DELIVERY_PAUSED:-}" == 1 ]] || {
+    echo "::error::operator must pause exclusive Deep Lite delivery before prune"
+    exit 2
+  }
+  prune_args=(--prune-plan "$(realpath "$2")")
+fi
 scratch="$(mktemp -d)"
 work="$scratch/main"
 cleanup() {
@@ -34,7 +43,7 @@ PY
       echo "Deep Lite inactive"
       exit 0
     fi
-    python scripts/ingest_deep_lite.py --live-build
+    python scripts/ingest_deep_lite.py --live-build "${prune_args[@]}"
     # Preserve the last actual intake report on a queue-only refresh.
     if compgen -G 'data/ai_inbox/deep_lite/results/*.json' >/dev/null ||
        [[ ! -f data/cache/deep_lite_ingest_report.json ]]; then
@@ -76,6 +85,10 @@ PY
       echo "::error::Deep Lite push failed without a concurrent main update"
       exit 1
     fi
+  fi
+  if [[ ${#prune_args[@]} != 0 ]]; then
+    echo "::error::main advanced during reserved prune; obtain fresh reviewed plan"
+    exit 1
   fi
   if ! git merge-base --is-ancestor "$base" "$tip"; then
     echo "::error::Deep Lite main history changed non-monotonically"

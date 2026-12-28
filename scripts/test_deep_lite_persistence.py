@@ -117,8 +117,8 @@ class PersistenceTest(unittest.TestCase):
         )
         script.chmod(0o755)
 
-    def invoke(self, *, check=True, env=None):
-        return self.run_cmd(self.worker, "bash", str(WRITER), check=check, env=env)
+    def invoke(self, *args, check=True, env=None):
+        return self.run_cmd(self.worker, "bash", str(WRITER), *args, check=check, env=env)
 
     def remote(self, path):
         return json.loads(self.git(self.origin, "show", f"main:{path}"))
@@ -154,6 +154,25 @@ class PersistenceTest(unittest.TestCase):
         self.assertEqual(self.remote("data/cache/deep_lite_state.json"), [9])
         self.assertEqual(self.remote("data/ai_inbox/deep_lite/results/batch.json"), 1)
         self.assertEqual(self.remote("source.json"), [1,2,9,13])
+
+    def test_reviewed_prune_requires_pause_and_stops_on_concurrent_main(self):
+        plan = self.root / "plan.json"
+        plan.write_text("{}")
+        self.hook()
+        env = dict(os.environ)
+        env.pop("DEEP_LITE_PRUNE_DELIVERY_PAUSED", None)
+        denied = self.invoke("--prune-plan", str(plan), check=False, env=env)
+        self.assertNotEqual(denied.returncode, 0)
+        self.assertIn("operator must pause", denied.stdout)
+        self.assertEqual(self.counter.read_text(), "0")
+        env["DEEP_LITE_PRUNE_DELIVERY_PAUSED"] = "1"
+        conflict = self.invoke("--prune-plan", str(plan), check=False, env=env)
+        self.assertNotEqual(conflict.returncode, 0)
+        self.assertIn("obtain fresh reviewed plan", conflict.stdout)
+        self.assertEqual(self.counter.read_text(), "1")
+        self.assertEqual(self.remote("data/ai_inbox/deep_lite/results/batch.json"), 1)
+        self.assertEqual(self.remote("data/cache/deep_lite_state.json"), [9])
+        self.assertEqual(self.git(self.worker, "status", "--porcelain"), "")
 
     def test_non_conflict_push_failure_is_not_retried(self):
         self.hook(reject=True)
