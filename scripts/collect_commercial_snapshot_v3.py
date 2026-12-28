@@ -176,7 +176,7 @@ def validate_bound_projection(doc, scope, now, *, paths=None, require_reusable=F
     start = checked_time(scope['source'])
     observed = checked_time(doc['observed_at_utc'])
     completed = checked_time(manifest['completed_at_utc'])
-    if not start <= observed <= completed <= now or now - start > timedelta(hours=18):
+    if not start <= observed <= completed <= now or now - start > pub.COMMERCIAL_MAX_AGE:
         raise ValueError('stale or future commercial projection')
     st, md, fp, fd = (pub.model.load(paths[k]) for k in ('store','content','fixed','fx'))
     require_store_snapshot_freshness(st)

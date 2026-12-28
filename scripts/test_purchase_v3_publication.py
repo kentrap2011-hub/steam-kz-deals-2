@@ -155,10 +155,15 @@ class PublicationTest(unittest.TestCase):
         self.assertTrue(p.fresh(doc,self.source,self.now,{'x':'y'}))
         self.assertFalse(p.fresh(doc,self.source,self.now,{'x':'z'}))
         self.assertFalse(p.fresh(doc,'other',self.now,{'x':'y'}))
-        self.assertFalse(p.fresh(doc,self.source,self.now+timedelta(hours=19),{'x':'y'}))
+        start=m.timestamp(self.source)
+        for hours in (18, 19, 30):
+            self.assertTrue(p.fresh(doc,self.source,start+timedelta(hours=hours),{'x':'y'}))
+        self.assertFalse(p.fresh(doc,self.source,start+timedelta(hours=30,microseconds=1),{'x':'y'}))
+        self.assertFalse(p.fresh(doc,self.source,start-timedelta(seconds=1),{'x':'y'}))
+        self.assertFalse(p.fresh(dict(doc,observed_at_utc=None),self.source,self.now,{'x':'y'}))
         self.assertFalse(p.fresh([],self.source,self.now,{'x':'y'}))
 
-    def test_live_audit_and_publication_agree_at_source_deadline(self):
+    def test_discovery_collection_deadline_remains_distinct_from_publication(self):
         import test_purchase_v3_real_response_parity as parity
         # The Dec 15 audit observed new prices against yesterday's mailing.
         # A new observation must never extend the original source deadline.
@@ -177,7 +182,7 @@ class PublicationTest(unittest.TestCase):
                     clock.now.return_value=now
                     doc=dict(status='complete',source_mailing_updated_at_utc=source,
                              observed_at_utc=now.isoformat(),bindings={'x':'y'})
-                    self.assertEqual(p.fresh(doc,source,now,{'x':'y'}),offset<=0)
+                    self.assertTrue(p.fresh(doc,source,now,{'x':'y'}))
                     if offset<=0:
                         self.assertEqual(parity.Capture().batches,[])
                     else:
@@ -224,7 +229,7 @@ class PublicationTest(unittest.TestCase):
             self.assertEqual(previous['purchase_v3_status']['status'],'available')
             self.assertEqual(previous['purchase_v3_status']['verified_view_sha256'],p.view_sha256(view))
             ready={'items':[{'id':'legacy'}]}
-            later=verified+timedelta(hours=20)
+            later=verified+timedelta(hours=31)
             self.assertTrue(p.carry_last_good_view(ready,previous,later))
             self.assertEqual(ready[p.VIEW],view)
             self.assertEqual(ready['purchase_v3_status']['status'],'stale')
@@ -653,7 +658,8 @@ class PublicationTest(unittest.TestCase):
                 visual[p.VIEW]=view
                 visual['purchase_v3_status']={'status':'available'}
                 view.pop('items')
-                self.assertFalse(p.requires_full_build(payload,{},self.now+timedelta(hours=19)))
+                self.assertTrue(p.requires_full_build(payload,{},self.now+timedelta(hours=19)))
+                self.assertFalse(p.requires_full_build(payload,{},self.now+timedelta(hours=31)))
                 self.assertFalse(p.requires_full_build({'source_mailing_updated_at_utc':'other'},{},self.now))
                 p.write(sale,{'entries':{'changed':True}})
                 self.assertFalse(p.requires_full_build(payload,{},self.now))
@@ -908,7 +914,17 @@ class PublicationTest(unittest.TestCase):
             self.assertFalse(p.requires_full_build(wrong,{},clock))
         self.assertTrue(p.requires_full_build(payload,{},clock))
         self.assertFalse(p.usable(current,'different',clock))
-        self.assertFalse(p.usable(current,source,clock+timedelta(hours=19)))
+        start=m.timestamp(source)
+        self.assertTrue(p.usable(current,source,start+timedelta(hours=24)))
+        self.assertTrue(p.usable(current,source,start+timedelta(hours=30)))
+        self.assertFalse(p.usable(current,source,start+timedelta(hours=30,microseconds=1)))
+        if current['schema_version']==3:
+            from collect_commercial_snapshot_v3 import consolidated_bindings
+            rebound=deepcopy(current)
+            rebound['bindings']=consolidated_bindings()
+            self.assertTrue(p.usable(rebound,source,start+timedelta(hours=24)))
+            rebound['bindings']['scripts/collect_commercial_snapshot_v3.py']='0'*64
+            self.assertFalse(p.usable(rebound,source,start+timedelta(hours=24)))
         if current['schema_version']==1:
             self.assertEqual(p.git_blob(p.SIDE),p.LEGACY_SIDE_BLOB)
             self.assertEqual(expected['model_collection_sha256'],p.LEGACY_MODEL_COLLECTION)

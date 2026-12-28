@@ -145,7 +145,7 @@
   async function parseVerifiedPurchasePayload(raw,digest=sha256View){
     const payload=JSON.parse(raw);
     const status=payload?.purchase_v3_status,v=payload?.purchase_v3_view;
-    if(status?.status!=='available'||!v||!(/^[0-9a-f]{64}$/.test(status.verified_view_sha256||'')))return payload;
+    if(!['available','stale'].includes(status?.status)||!v||!(/^[0-9a-f]{64}$/.test(status.verified_view_sha256||'')))return payload;
     try{
       const canonical=canonicalPurchaseView(raw);
       if(canonical!==null&&await digest(canonical)===status.verified_view_sha256){
@@ -173,18 +173,23 @@
     if(month<1||month>12||day<1||day>days[month-1]||+hs>23||+mins>59||+ss>59)return NaN;
     return Date.parse(value);
   }
+  const COMMERCIAL_MAX_AGE_MS=30*3600000, LEGACY_SEAL_AGE_MS=18*3600000;
+  function sealMaxAge(v){
+    const contract=v?.commercial_freshness_contract;
+    return contract===undefined?LEGACY_SEAL_AGE_MS:contract==='COMMERCIAL-FRESHNESS-30H-V1'?COMMERCIAL_MAX_AGE_MS:NaN;
+  }
   function sealedAvailableView(payload,now,stamp){
     const v=payload.purchase_v3_view,status=payload.purchase_v3_status;
     const proof=verifiedAvailableViews.get(payload);
     const verified=sealTime(status.verified_at_utc);
     const observed=sealTime(v.commercial_observed_at_utc);
     const semantic=sealTime(v.semantic_snapshot_at_utc);
-    return proof?.view===v&&proof.status===status&&status.prices_historical!==true&&
+    return proof?.view===v&&proof.status===status&&(status.status==='available'?status.prices_historical!==true:status.prices_historical===true)&&
       stamp===sealTime(v.source_mailing_updated_at_utc)&&
       status.source_mailing_updated_at_utc===v.source_mailing_updated_at_utc&&
       [stamp,observed,semantic,verified,now].every(Number.isFinite)&&
       stamp<=observed&&observed<=semantic&&semantic<=verified&&verified<=now&&
-      verified-stamp<=18*3600000&&
+      verified-stamp<=sealMaxAge(v)&&
       ['source_observation_sha256','source_sale_sha256'].every(k=>/^[0-9a-f]{64}$/.test(v[k]||''))&&
       v.bindings&&typeof v.bindings==='object'&&!Array.isArray(v.bindings)&&
       Object.keys(v.bindings).length>0&&Object.values(v.bindings).every(x=>typeof x==='string'&&/^[0-9a-f]{64}$/.test(x));
@@ -201,15 +206,18 @@
     const producerHistorical=stale&&status.prices_historical===true&&
       status.source_mailing_updated_at_utc===v?.source_mailing_updated_at_utc&&
       /^[0-9a-f]{64}$/.test(status.verified_view_sha256||'')&&
-      Number.isFinite(verified)&&stamp<=verified&&verified<=now&&verified-stamp<=18*3600000;
-    const aged=now-stamp>18*3600000;
+      Number.isFinite(verified)&&stamp<=verified&&verified<=now&&verified-stamp<=sealMaxAge(v)&&
+      (v.commercial_freshness_contract===undefined||sealedAvailableView(payload,now,stamp));
+    const aged=now-stamp>COMMERCIAL_MAX_AGE_MS;
+    // Extending beyond the original 18h window requires the existing exact seal.
+    const requiresProof=now-stamp>LEGACY_SEAL_AGE_MS||v?.commercial_freshness_contract!==undefined;
     const agedAvailable=status?.status==='available'&&aged&&v?.source_mailing_updated_at_utc===source&&
       sealedAvailableView(payload,now,stamp);
     const historical=producerHistorical||agedAvailable;
     if((status?.status!=='available'&&!producerHistorical)||v?.mode!=='optional_purchase_ranking_v3'||
        v.publication_allowed!==true||
        !(v.canonical_v2_retained===true||(v.canonical_v2_retained===false&&v.ranking_authority==='PURCHASE-V3-ONLY-V1'))||
-       (!producerHistorical&&(v.source_mailing_updated_at_utc!==source||(aged&&!agedAvailable)))||
+       (!producerHistorical&&(v.source_mailing_updated_at_utc!==source||(requiresProof&&!sealedAvailableView(payload,now,stamp))))||
        !Number.isFinite(stamp)||!Number.isFinite(now)||stamp>now||
        !Array.isArray(v.items)||!Array.isArray(v.catalog_items)||!v.items.length||v.items.length>100||
        v.item_count!==v.items.length||v.catalog_items.length!==v.items.length)return null;
@@ -245,7 +253,7 @@
     const lastSource=payload?.commercial_source_mailing_updated_at_utc||payload?.source_mailing_updated_at_utc;
     const source=rows!==null?stamp:lastSource;
     const timestamp=typeof source==='string'&&Number.isFinite(Date.parse(source))&&Date.parse(source)<=now?source:null;
-    return {available:rows!==null, stale:rows!==null&&(payload?.purchase_v3_status?.status==='stale'||now-Date.parse(stamp)>18*3600000), timestamp, count:rows?.length??0};
+    return {available:rows!==null, stale:rows!==null&&(payload?.purchase_v3_status?.status==='stale'||now-Date.parse(stamp)>COMMERCIAL_MAX_AGE_MS), timestamp, count:rows?.length??0};
   }
 
   // Catalogue-only presentation order. Never mutate the published rank or feed queue.
