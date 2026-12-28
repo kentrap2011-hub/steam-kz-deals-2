@@ -1,0 +1,57 @@
+{
+  "schema": "TASTE-STEAM-REVIEW-DOSSIER-WORKER-GROUP-V1",
+  "schema_version": 1,
+  "snapshot_id": "2b1b6ad7fc3464f572133a6d07a7fe1f9b79ca68c844936bbc0ed6d976e901ec",
+  "prepared_required_sha256": "d54e758325cd9c58e3a70756873ba6b54cc67c3e0034db5105df9ab4f63facbb",
+  "group_plan_sha256": "0c194d3e87e1f54e07f61341b2bfa93742b0d7d9da82f855ef95c97862746f1a",
+  "group_count": 1638,
+  "web_evidence_contract_binding": {
+    "evidence_contract_schema": "TASTE-STEAM-REVIEW-DOSSIER-WEB-EVIDENCE-CONTRACT-V2",
+    "evidence_contract_version": 2,
+    "evidence_contract_revision": "github-derived-temporal-classification-2026-09-27",
+    "evidence_contract_sha256": "81d3feabea2f84f1605e82cae3f0f7c0a0f268c40a104ab01d5163d36788faed",
+    "worker_schema": "TASTE-STEAM-REVIEW-DOSSIER-WORKER-SCHEMA-V2",
+    "worker_schema_version": 2,
+    "worker_schema_revision": "github-derived-temporal-classification-2026-09-27",
+    "worker_schema_sha256": "3bc3486627f7a5eed3ab4c00fef8ef563550a6fbd83232fdccb1ec59fa6a2986",
+    "dossier_schema": "TASTE-STEAM-REVIEW-DOSSIER-V2",
+    "dossier_schema_version": 2,
+    "worker_prompt_revision": "web-evidence-v2-github-derived-temporal-classification-v1",
+    "worker_prompt_sha256": "b30aed8bd8768c9f9b074a655f1f15e82023363803bca5a4372aa662ef8285fb"
+  },
+  "sequence": 958,
+  "start_index": 2871,
+  "end_index_exclusive": 2874,
+  "appids": [
+    "503450",
+    "504800",
+    "508900"
+  ],
+  "items_sha256": "aee60d013a38a1244940d738c054c80b1864cf9faaae0d91f3d182da4387091e",
+  "scope_source": "daily_fixed_snapshot_of_full_current_canonical_taste_queue",
+  "source_queue_sha256": "89aa45a6be8cd5692bec5dce1b69212d0ecd4f873e5f78868f3249da02b4d10e",
+  "items": [
+    {
+      "key": "App_503450",
+      "appid": "503450",
+      "title": "Space Rangers: Quest",
+      "dossier_path": "data/cache/taste_steam_review_dossiers/App_503450.json",
+      "reason": "missing_dossier"
+    },
+    {
+      "key": "App_504800",
+      "appid": "504800",
+      "title": "Sorcery! Part 4",
+      "dossier_path": "data/cache/taste_steam_review_dossiers/App_504800.json",
+      "reason": "missing_dossier"
+    },
+    {
+      "key": "App_508900",
+      "appid": "508900",
+      "title": "Zup! X",
+      "dossier_path": "data/cache/taste_steam_review_dossiers/App_508900.json",
+      "reason": "missing_dossier"
+    }
+  ],
+  "group_sha256": "490610fe3df5cb1a0902f5afa6ba4fec0964572414a34011a925ecbd96ceb4ec"
+}
