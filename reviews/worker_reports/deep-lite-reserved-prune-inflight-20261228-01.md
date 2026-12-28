@@ -32,3 +32,37 @@ Explicit one-shot exception only: preview with exact current main pin, current w
 
 ## Local validation
 5 reserved Python tests, Node reserved delivery suite, two exact historical acceptance tests (including archived original, original ordinal and result hash, forge rejection, superseding newer result and receipt readback), 7 canonical persistence cases incl explicit pause guard and genuine concurrent main race; all pass. Archive tamper, pending and stale plan are refused; mixed unknown left unchanged. Initial full canonical actual-state census completed; independent actual-state filesystem replay is running at this report checkpoint. Exact-head CI to be recorded in PR after source submission. No production actions performed.
+
+
+## FINAL production execution and readback — 2026-12-28
+Last checkpoint UTC: 2026-12-28T10:26Z. Lifecycle: **completed / ready for director closeout** for the authorized conservative scope. The previous checkpoint's pending statements are superseded by this section.
+
+Registration #1013 merged `74f207cc175cc3a63cb1cd2213df89fb4ff58188`. Source PR #1014 exact head `cbfd37f370a221db0cf60586e9b5aa1d836e60a9`, all five exact-head workflows success (52268841996, 52268842026, 52268842089, 52268842025, 52268842204), merged `882da66a646371380afdd7ead4732ef4500adc09`. Prior isolated actual-state replay PASS: 104 removed / 702 remain, conditional 187 / 619; real historical late-result replay of actual #18 after hypothetical retirement verified all 40 original full authorization proofs, accepted 40/40, zero rejected/duplicate, original result hashes and points unchanged. Not production analysis.
+
+Owner explicitly confirmed Deep Lite stopped and that all earlier issued packages must be treated potentially started; zero never-started attestations. Fresh actual merged CLI previews at `fd019e6d677c88f12c63d87014a304d7ceff0f1e` and `4b0323f1f1e36e61f656c73fddaf64d40ce3bf00` were identical except exact base, confirmed 199. Normal canonical writer 52271548047 completed, refreshed broad work to 571, exact manifest `9e654370a26026efd9fabda472720455d99ef1e07eab89d4fc39ec6a446bb73f`. Owner authorized official GitHub CLI device login; verified proper account and authenticated non-force Git access. No connector-author bypass. First candidate `624f678c5f158bc5002de50bb05be7a9e726de94` checked plan successfully but rejected by Git's non-fast-forward guard when visual publication advanced main; candidate never persisted. Fresh reviewed base `1afabaf6ccd5901269a5c5bc60d04afe74177e33` differed only in site/visual snapshots, all 28 manifest file hashes and canonical work ID independently identical, no accepted-result/source changes, pending 0. Fresh reviewed plan SHA256 `4231d6e319d86d1b5acc4b2eed3c1b060373fe6d1190390ddca4b848e10c8976`; canonical writer independently rebuilt/compared full plan. Second non-force canonical writer succeeded, actual commit [d1b8f0f11](https://github.com/kentrap2011-hub/steam-kz-deals-2/commit/d1b8f0f11286a02528d5d62cd82bdf468e4a9ad8).
+
+Verified from fresh remote fetch (readback main `d1b8f0f11286a02528d5d62cd82bdf468e4a9ad8`), not just push stdout:
+
+| Metric | Before | After |
+|--|--:|--:|
+| Deliverable ready manifests | 28 | 22 |
+| Rows in deliverable manifests | 806 | 702 |
+| Confirmed obsolete rows in deliverable manifests | 199 | 95 |
+| Actually excluded from delivery | 0 | 104 |
+| Preserved current eligible rows | 571 | 571 |
+| Preserved other unknown rows | 36 | 36 |
+| Retired immutable original manifests | 0 | 6 |
+| Pending result JSON | 0 | 0 |
+
+All six archive payloads byte-identical with issued originals, exact canonical origin proof reproduced on actual remote current history via `committed_reserved_at`, no ready duplicates, every unmodified ready file exact SHA256 verified, no lost currently eligible AppID, accepted state and ingest report byte-identical. Only six exact renames in production commit, no result or semantic changes. Archive original issuance proof:
+
+|Sequence|Rows|Original canonical issuance|Original bytes SHA256|
+|--:|--:|--|--|
+|40|21|`17e9c9be18230d47eefe15afbfde7c41d7d5cbb5`|`4527ef242cb2b88e090c688e4f0593fc9de252ee865714b264a7d9c50cdc3cf5`|
+|41|22|`9892e01ea018ea3713edfede550221c3b49c1ea4`|`353096ce88fc38f811845f98265fb94a8a78f43fab44c9da66aa08999d5276ba`|
+|42|17|`107682434d1d3fe9631b7a5325abcf54bf8f69ae`|`e99c67dd3d9fa383fc8198ec8939b9362b39228028390253e151c8a365c80ce1`|
+|43|21|`8dabbb1acd1ef07380ac47d1c87ec83c9ad7185c`|`8c384f4ac58b8e848343048bc8cb8370e320fca78971958ffcf751ad6396b974`|
+|45|13|`42a1219658a1e5d5369400c074bb5b95f6c4c767`|`a306ac3331d7dc80523fb03cac869d5ebfaf6b1bb40f01af44ec5862a05a7283`|
+|46|10|`c8be76c410f15484a29b508d530d5dca41bf7c94`|`bd8a14a17ec331a2db2054a933301006105e76ccfbd790480ef87dcaf537027b`|
+
+No new semantic analysis, recovery, schedule, production dispatch, UI or scoring changes. The 95 remaining confirmed repeats are intentionally kept in potentially-started mixed #37/#38/#39/#44; no declaration that any batch is not started. #38 also has unknown residual AppID 430070. Leave all existing mixed work unchanged until normal terminal completion or separately proven safe disposition; no additional analyst obligations. Late original exact submissions remain resolvable and subject to normal original receipt, identity, score and supersession validation. No real post-cleanup result was submitted by this worker. The previously tested late-result scenario is proof, not a claim that new production results have been received. Owner can resume ordinary Deep Lite launch after cleanup. Report and actual transaction ready for director verification; no shared Board/registry changes here.
