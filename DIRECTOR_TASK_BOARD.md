@@ -5,6 +5,9 @@
 
 `DIRECTOR_HANDOFF_CURRENT.md` is the required compact entry point for the next Director chat. Do not reconstruct context by broadly scanning GitHub; read the handoff + current top Board state, then inspect only exact files needed for the user's current request.
 
+## НОВОЕ НАЗНАЧЕНИЕ — актуальность скидок 30 часов, 2026-12-28
+- **НОВЫЙ ЧАТ — ЧАТ 2**: `site-commercial-freshness-30h-20261228-01` → `WORKER_TASK_SITE_COMMERCIAL_FRESHNESS_30H_20261228_01.md`. Владелец согласовал 30 часов для текущих коммерческих данных с проверкой срока скидки и совместимостью существующих привязок. Без изменения расписания и неутверждённого визуала.
+
 ## НОВОЕ НАЗНАЧЕНИЕ — очистка пакетов Deep Lite, 2026-12-28
 - **СУЩЕСТВУЮЩИЙ ЧАТ 1**: `deep-lite-reserved-prune-inflight-20261228-01` → `WORKER_TASK_DEEP_LITE_RESERVED_PRUNE_INFLIGHT_20261228_01.md`. Пользователь поручил убрать подтверждённые лишние повторы и сохранить приём уже начатых разборов. Учесть смешанные пакеты и конкурентный приём.
 
