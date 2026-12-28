@@ -271,10 +271,33 @@ COMMERCIAL_POLICY_PREDECESSOR = (
 )
 
 
+# Exact previous and current collection-source digests for the 30h preparation
+# policy. Accept both predecessor files together, never a partial/mixed pair.
+PREPARATION_DISCOVERY_PAIR=('aa3acd57c6f1152f87b9685c8f10fda99ff62b9823380d742a11681426f3965f',
+                            'c385e3ad68a20d69492aca270354cf3b85fd9a70d5357714386dcbd90ccde394')
+PREPARATION_COLLECTOR_PAIR=(FRESHNESS_COLLECTOR_PAIR[1],
+                            'bff6815b228cf6c7315d4afd24ec9eff625dafe692dcfe32ca8a9dedd9fe618a')
+PREPARATION_PREDECESSOR='8c72fb9d3e06b835f54914c735d934e553ff68c7'
+PREPARATION_PUBLICATION_SHA256='a36aea2c2b0a50a1c66c6d5b827ee10ea7aab0206f929c9709a3777198745347'
+
+
 def member_metadata_compatible_bindings(doc, expected):
     prior = doc.get('bindings') or {}
     old_metadata = 'analysis_member_metadata' not in (doc.get('personal') or {})
+    discovery='scripts/discovery_freshness.py'
+    collector='scripts/collect_commercial_snapshot_v3.py'
+    previous_collector=prior.get(collector)
+    earlier_collector=(previous_collector == FRESHNESS_COLLECTOR_PAIR[0]
+                       or (old_metadata and member_metadata_collector_compatible(
+                           collector, previous_collector, FRESHNESS_COLLECTOR_PAIR[0])))
+    # Both files must come from the same reviewed predecessor generation.
+    preparation_compatible=(expected.get(discovery)==PREPARATION_DISCOVERY_PAIR[1]
+        and expected.get(collector)==PREPARATION_COLLECTOR_PAIR[1]
+        and prior.get(discovery)==PREPARATION_DISCOVERY_PAIR[0]
+        and (previous_collector==PREPARATION_COLLECTOR_PAIR[0] or earlier_collector))
     return {path: prior[path] if path in prior and (
+            (preparation_compatible and path in (discovery,collector))
+            or
             (path == 'config/mailing_policy.json'
              and (prior[path], value) == COMMERCIAL_POLICY_PREDECESSOR)
             or (path == 'scripts/collect_commercial_snapshot_v3.py'
@@ -994,6 +1017,16 @@ def freshness_predecessor_bindings(expected):
 
 def freshness_predecessor_compatible(prior,expected):
     try:
+        # The previous 30h seal remains valid with its ORIGINAL verification
+        # clock and full bindings. Only the exact reviewed publication file
+        # transition is compatible; never reseal or relabel historical bytes.
+        path='scripts/purchase_v3_publication.py'
+        if (expected.get(path)==digest(Path(__file__)) and isinstance(prior,dict)
+                and prior=={**expected,path:PREPARATION_PUBLICATION_SHA256}):
+            old=git_bytes('show',PREPARATION_PREDECESSOR+':'+path)
+            if (hashlib.sha256(old).hexdigest()==PREPARATION_PUBLICATION_SHA256
+                    and scoring_tail(old.decode())==scoring_tail(Path(__file__).read_text(encoding='utf-8'))):
+                return True
         predecessor=freshness_predecessor_bindings(expected)
         return predecessor is not None and prior==predecessor
     except (OSError,ValueError,TypeError,KeyError,StopIteration,SyntaxError,subprocess.CalledProcessError):

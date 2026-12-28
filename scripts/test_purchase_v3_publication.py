@@ -163,12 +163,12 @@ class PublicationTest(unittest.TestCase):
         self.assertFalse(p.fresh(dict(doc,observed_at_utc=None),self.source,self.now,{'x':'y'}))
         self.assertFalse(p.fresh([],self.source,self.now,{'x':'y'}))
 
-    def test_discovery_collection_deadline_remains_distinct_from_publication(self):
+    def test_new_collection_requires_current_cycle_but_publication_lasts_30h(self):
         import test_purchase_v3_real_response_parity as parity
         # The Dec 15 audit observed new prices against yesterday's mailing.
         # A new observation must never extend the original source deadline.
         source='2026-12-14T20:16:32.690579+00:00'
-        deadline=datetime.fromisoformat(source)+timedelta(hours=18)
+        deadline=datetime.fromisoformat('2026-12-15T19:59:59.999999+00:00')
         chain={
             parity.store.MANIFEST:dict(updated_at_utc=source,complete=True,shortlist_items=1),
             parity.store.SHORTLIST_INDEX:dict(source_updated_at_utc=source,source_complete=True,item_count=1),
@@ -186,7 +186,7 @@ class PublicationTest(unittest.TestCase):
                     if offset<=0:
                         self.assertEqual(parity.Capture().batches,[])
                     else:
-                        with self.assertRaisesRegex(RuntimeError,'discovery_source_older_than_allowed'):
+                        with self.assertRaisesRegex(RuntimeError,'candidate_universe_not_rebuilt_for_current_production_cycle'):
                             parity.Capture()
 
     def test_disabled_and_collect_only_leave_v2_unchanged(self):
@@ -842,6 +842,70 @@ class PublicationTest(unittest.TestCase):
                          {path: 'other'})
         doc['bindings'][path] = 'unknown'
         self.assertEqual(p.member_metadata_compatible_bindings(doc, expected), expected)
+
+    def test_pre_ai_rebuild_uses_existing_bound_materials_only(self):
+        import collect_commercial_snapshot_v3 as c
+        from datetime import datetime
+        source='2026-12-27T20:44:33.134220+00:00'
+        prior={'status':'complete','source_mailing_updated_at_utc':source}
+        chain={
+            c.store.MANIFEST:dict(updated_at_utc=source,complete=True,shortlist_items=1),
+            c.store.SHORTLIST_INDEX:dict(source_updated_at_utc=source,source_complete=True,item_count=1),
+            c.store.MAILING_INDEX:dict(source_updated_at_utc=source,source_complete=True,
+                                      manifest_complete=True,item_count=1,source_item_count=1),
+            p.SIDE:prior,
+        }
+        from unittest.mock import patch
+        import os
+        for age,existing,non_daily,allowed in (
+            (20.55,True,False,True),(25,True,True,True),(30,True,True,True),
+            (30.001,True,True,False),(25,True,False,False),(25,False,True,False)):
+            with self.subTest(age=age,existing=existing,non_daily=non_daily), \
+                 patch.object(p,'collection_scope',return_value={'source':source}), \
+                 patch.object(c,'projection_paths',return_value={}), \
+                 patch.object(c,'consolidated_bindings',return_value={}), \
+                 patch.object(c,'same_source',return_value=existing), \
+                 patch.object(m,'load',side_effect=chain.__getitem__), \
+                 patch.object(c,'datetime') as wall, \
+                 patch.object(c,'validate_bound_projection') as validate, \
+                 patch.object(p,'usable',return_value=True), \
+                 patch.object(c.tempfile,'TemporaryDirectory',side_effect=AssertionError('unexpected collection')), \
+                 patch.dict(os.environ,{'PRE_AI_ALLOW_BOUND_PRIOR_CYCLE_REUSE':str(non_daily).lower()}):
+                wall.now.return_value=datetime.fromisoformat(source)+timedelta(hours=age)
+                if allowed:
+                    c.main()
+                    validate.assert_called_once()
+                    self.assertTrue(validate.call_args.kwargs['require_reusable'])
+                else:
+                    with self.assertRaises(RuntimeError):
+                        c.main()
+                    validate.assert_not_called()
+
+    def test_preparation_transition_requires_exact_paired_collector_and_discovery(self):
+        discovery='scripts/discovery_freshness.py'
+        collector='scripts/collect_commercial_snapshot_v3.py'
+        old_d,new_d=p.PREPARATION_DISCOVERY_PAIR
+        old_c,new_c=p.PREPARATION_COLLECTOR_PAIR
+        self.assertEqual(p.digest(p.ROOT/discovery),new_d)
+        self.assertEqual(p.digest(p.ROOT/collector),new_c)
+        expected={discovery:new_d,collector:new_c,'other':'current'}
+        for old in (old_c,p.FRESHNESS_COLLECTOR_PAIR[0]):
+            prior={discovery:old_d,collector:old,'other':'current'}
+            doc={'bindings':prior,'personal':{'analysis_member_metadata':{}}}
+            self.assertEqual(p.member_metadata_compatible_bindings(doc,expected),prior)
+        for prior in ({discovery:old_d,collector:new_c,'other':'current'},
+                      {discovery:new_d,collector:old_c,'other':'current'},
+                      {discovery:'tampered',collector:old_c,'other':'current'}):
+            self.assertEqual(p.member_metadata_compatible_bindings({'bindings':prior},expected),expected)
+
+    def test_preparation_preserves_exact_previous_30h_seal_identity(self):
+        path='scripts/purchase_v3_publication.py'
+        expected=p.bindings()
+        prior={**expected,path:p.PREPARATION_PUBLICATION_SHA256}
+        self.assertTrue(p.freshness_predecessor_compatible(prior,expected))
+        self.assertFalse(p.freshness_predecessor_compatible({**prior,path:'tampered'},expected))
+        self.assertFalse(p.freshness_predecessor_compatible(
+            {**prior,'config/purchase_v3_publication.json':'tampered'},expected))
 
     def test_actual_stored_observations_and_new_schema_fail_closed(self):
         # Pin ALL commercial inputs to the same already accepted Git commit.

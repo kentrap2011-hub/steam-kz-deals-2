@@ -3,7 +3,7 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from zoneinfo import ZoneInfo
 
-MAX_DISCOVERY_AGE_HOURS = 18
+MAX_DISCOVERY_AGE_HOURS = 30
 PRODUCTION_CYCLE_TZ = ZoneInfo('Europe/Samara')
 
 
@@ -138,6 +138,21 @@ def require_fresh_discovery(
             + f"; discovery={result['discovery_generated_at_utc']}"
             + f"; commercial={result['commercial_observed_at_utc']}"
         )
+    return result
+
+
+def require_reusable_discovery(manifest, shortlist_index, mailing_index, now, *,
+                               allow_prior_cycle=False):
+    """Admission only for exact, already collected materials on a non-daily rebuild.
+
+    Never asserts discovery was rebuilt today. Caller must independently verify
+    the immutable commercial projection, actual observation, expiry and scope.
+    """
+    result = assess_discovery_freshness(manifest, shortlist_index, mailing_index, now)
+    if not result['fresh'] and not (allow_prior_cycle
+            and result['stale_reasons'] == ['candidate_universe_not_rebuilt_for_current_production_cycle']):
+        raise RuntimeError('Bound discovery reuse prerequisite failed: '
+                           + ','.join(result['stale_reasons']))
     return result
 
 

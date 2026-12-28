@@ -232,8 +232,8 @@ jobs:
           expected=current['bindings']
           commercial_deadline=source_clock+pub.COMMERCIAL_MAX_AGE
           assert pub.fresh(current,source,wall_clock,expected) == (wall_clock<=commercial_deadline)
-          after_discovery=source_clock+timedelta(hours=MAX_DISCOVERY_AGE_HOURS,microseconds=1)
-          assert pub.fresh(current,source,after_discovery,expected)
+          assert pub.COMMERCIAL_MAX_AGE==timedelta(hours=MAX_DISCOVERY_AGE_HOURS)
+          assert pub.fresh(current,source,source_clock+timedelta(hours=24),expected)
           assert pub.fresh(current,source,commercial_deadline,expected)
           assert not pub.fresh(current,source,commercial_deadline+timedelta(microseconds=1),expected)
           assert current['sale_sha256']==pub.digest(sale)

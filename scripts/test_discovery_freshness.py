@@ -1,8 +1,12 @@
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
+import json
+from pathlib import Path
 
 from discovery_freshness import (
     assess_discovery_freshness,
     require_fresh_discovery,
+    require_reusable_discovery,
+    MAX_DISCOVERY_AGE_HOURS,
     require_store_snapshot_freshness,
 )
 
@@ -104,6 +108,56 @@ def test_previous_local_cycle_fails_even_inside_age_limit():
     assert 'candidate_universe_not_rebuilt_for_current_production_cycle' in result['stale_reasons']
 
 
+def test_preparation_and_publication_share_the_same_age_contract():
+    root=Path(__file__).resolve().parents[1]
+    daily=json.loads((root/'config/daily_execution_contract.json').read_text())
+    publication=json.loads((root/'config/purchase_v3_publication.json').read_text())
+    assert MAX_DISCOVERY_AGE_HOURS==daily['night_input_freshness']['maximum_age_hours_at_preparation']==publication['maximum_collection_age_hours']==30
+
+
+def test_daily_preparation_and_non_daily_reuse_30h():
+    source = datetime.fromisoformat('2026-12-27T20:44:33.134220+00:00')
+    materials = docs(source.isoformat(), 2796)
+    # Exact December 28 merge-triggered incident now passes the discovery gate.
+    incident = datetime.fromisoformat('2026-12-28T17:17:51.702595+00:00')
+    assert MAX_DISCOVERY_AGE_HOURS == 30
+    assert require_fresh_discovery(*materials, incident)['fresh']
+    for hours in (18, 19, 23, 24, 30):
+        now = source + timedelta(hours=hours)
+        result = require_reusable_discovery(*materials, now, allow_prior_cycle=True)
+        if hours >= 24:
+            assert not result['candidate_universe_rebuilt_for_current_cycle']
+            try:
+                require_fresh_discovery(*materials, now)
+            except RuntimeError as exc:
+                assert 'candidate_universe_not_rebuilt_for_current_production_cycle' in str(exc)
+            else:
+                raise AssertionError('previous cycle must not authorize new collection')
+            try:
+                require_reusable_discovery(*materials, now)
+            except RuntimeError:
+                pass
+            else:
+                raise AssertionError('nightly reuse must require current discovery')
+    for now in (source+timedelta(hours=30,microseconds=1), source-timedelta(microseconds=1)):
+        try:
+            require_reusable_discovery(*materials, now, allow_prior_cycle=True)
+        except RuntimeError:
+            pass
+        else:
+            raise AssertionError('stale or future reuse must fail')
+    for index,key,value in ((0,'complete',False),(1,'source_has_known_gaps',True),
+                            (2,'source_item_count',2795),(2,'source_updated_at_utc',OBSERVED.isoformat())):
+        bad = docs(source.isoformat(),2796)
+        bad[index][key]=value
+        try:
+            require_reusable_discovery(*bad,source+timedelta(hours=25),allow_prior_cycle=True)
+        except RuntimeError:
+            pass
+        else:
+            raise AssertionError('invalid discovery evidence accepted')
+
+
 def test_store_snapshot_requires_exact_freshness_binding():
     result = assess_discovery_freshness(*docs(), OBSERVED)
     store = {
@@ -137,6 +191,8 @@ def main():
         test_candidate_count_mismatch_is_stale,
         test_known_catalog_gap_is_not_authoritative_fresh_discovery,
         test_previous_local_cycle_fails_even_inside_age_limit,
+        test_preparation_and_publication_share_the_same_age_contract,
+        test_daily_preparation_and_non_daily_reuse_30h,
         test_store_snapshot_requires_exact_freshness_binding,
         test_store_snapshot_rejects_price_only_legacy_shape,
     ]

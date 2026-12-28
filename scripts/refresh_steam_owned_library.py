@@ -206,13 +206,15 @@ def main():
     try:
         scope = pub.collection_scope()
         source = scope["source"]
+        if any(commercial.same_source(p, source) for p in (pub.SIDE, *commercial.projection_paths().values())):
+            # No owner HTTP on reused/partial same-source materials. The next
+            # commercial step verifies exact bound scope, age and integrity.
+            print("STEAM_OWNED_API_REFRESH=same_commercial_source_preserved")
+            return
         require_fresh_discovery(pub.model.load(commercial.store.MANIFEST),
                                 pub.model.load(commercial.store.SHORTLIST_INDEX),
                                 pub.model.load(commercial.store.MAILING_INDEX),
                                 datetime.now(timezone.utc))
-        if any(commercial.same_source(p, source) for p in (pub.SIDE, *commercial.projection_paths().values())):
-            print("STEAM_OWNED_API_REFRESH=same_commercial_source_preserved")
-            return
     except (OSError, ValueError, TypeError, KeyError, AttributeError, SystemExit):
         print("STEAM_OWNED_API_REFRESH=invalid_commercial_source_preserved")
         return
