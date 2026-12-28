@@ -702,8 +702,11 @@ def _accepted_matches(source, items, current_state, at, cfg, *, holds=None, veri
             continue
         work_id = item["work_id"]
         if not prior or prior["title"] != current["title"]:
-            if item["appid"] in definitive_history:
-                out.pop(work_id, None)
+            # A fresh exact match has already passed the legacy identity,
+            # authorization and strict Dossier clock. It does not claim
+            # historical reuse (including archived pilot and narrow reads).
+            # Only absent exact authority needs the historical work hold.
+            if item["appid"] in definitive_history and work_id not in out:
                 if holds is not None:
                     holds[work_id] = {"reason": "historical_acceptance_unproved"}
             continue
@@ -780,6 +783,10 @@ def _accepted_matches(source, items, current_state, at, cfg, *, holds=None, veri
             proof = compatible_current_evidence(prior, current, source, context,
                                                 sale_source=item, historical_reuse=True)
         if proof is None:
+            # Preserve the already-proved strict current match only when it
+            # is the latest result and does not require reserved-history proof.
+            if old_match and old_match[0] == prior and not prior.get("reserved_history_acceptance") and not changed:
+                continue
             out.pop(work_id, None)
             if holds is not None:
                 holds[work_id] = {"reason": "historical_acceptance_unproved"}
