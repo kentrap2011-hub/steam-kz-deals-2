@@ -5,6 +5,9 @@
 
 `DIRECTOR_HANDOFF_CURRENT.md` is the required compact entry point for the next Director chat. Do not reconstruct context by broadly scanning GitHub; read the handoff + current top Board state, then inspect only exact files needed for the user's current request.
 
+## НОВОЕ НАЗНАЧЕНИЕ — очистка пакетов Deep Lite, 2026-12-28
+- **СУЩЕСТВУЮЩИЙ ЧАТ 1**: `deep-lite-reserved-prune-inflight-20261228-01` → `WORKER_TASK_DEEP_LITE_RESERVED_PRUNE_INFLIGHT_20261228_01.md`. Пользователь поручил убрать подтверждённые лишние повторы и сохранить приём уже начатых разборов. Учесть смешанные пакеты и конкурентный приём.
+
 ## НОВОЕ НАЗНАЧЕНИЕ — ложные повторы Deep Lite, 2026-12-27
 - **НОВЫЙ ЧАТ — ЧАТ 1**: `deep-lite-reserved-receipt-fix-20261227-01` → `WORKER_TASK_DEEP_LITE_RESERVED_RECEIPT_FIX_20261227_01.md`. Пользователь поручил ограниченное исправление после отчёта #1010. Не менять существующие резервирования, политику, расписания и визуал.
 

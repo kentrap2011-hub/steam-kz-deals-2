@@ -2,7 +2,7 @@
   "schema_version": 1,
   "contract": "DIRECTOR-FORWARD-TASK-REGISTRY-V1",
   "source_board": "DIRECTOR_TASK_BOARD.md",
-  "last_curated_on": "2026-12-27",
+  "last_curated_on": "2026-12-28",
   "maintenance": "Director and task tooling must update this canonical forward registry together with the Board's forward sections. Publication validates current Board forward references and the Deep dependency map; historical accepted sections are not current state. Every changed item must receive its actual updated_at_utc timestamp (ISO UTC).",
   "items": [
     {
@@ -5049,7 +5049,7 @@
       "id": "deep-lite-reserved-receipt-fix-20261227-01",
       "title": "Deep Lite: исправить ложные повторы",
       "goal": "Исправить проверку принятых результатов и предотвратить ложные повторы из-за срока досье",
-      "status": "active",
+      "status": "complete",
       "effort": "высокая",
       "effort_reason": "Проверка исторических подтверждений и регрессионные тесты",
       "urgency": "высокая",
@@ -5059,8 +5059,26 @@
       "order": null,
       "depends_on": [],
       "blocker": "",
-      "updated_on": "2026-12-27",
-      "updated_at_utc": "2026-12-27T17:44:40.178Z",
+      "updated_on": "2026-12-28",
+      "updated_at_utc": "2026-12-28T09:27:10.521Z",
+      "recent_completion": true
+    },
+    {
+      "id": "deep-lite-reserved-prune-inflight-20261228-01",
+      "title": "Убрать лишние повторы из пакетов Deep Lite",
+      "goal": "Исключить ошибочные повторы и сохранить приём уже начатых разборов",
+      "status": "active",
+      "effort": "высокая",
+      "effort_reason": "Сохранение неизменяемых назначений и приём результатов в полёте",
+      "urgency": "высокая",
+      "urgency_reason": "Лишние задания уже закреплены в очереди",
+      "task_file": "WORKER_TASK_DEEP_LITE_RESERVED_PRUNE_INFLIGHT_20261228_01.md",
+      "worker_slot": "ЧАТ 1",
+      "order": null,
+      "depends_on": [],
+      "blocker": "",
+      "updated_on": "2026-12-28",
+      "updated_at_utc": "2026-12-28T09:27:10.521Z",
       "recent_completion": false
     }
   ]
