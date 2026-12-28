@@ -246,6 +246,11 @@ def _original_dossier_pin(receipt, original_work):
 
 
 def _accepted_dossier_valid(head, receipt, entry, original_work, original):
+    if original_work.get("reserved_batch"):
+        # Every reserved receipt (including ordinary and sale-inflight intake)
+        # owes its Dossier authority to the immutable original issuance.
+        proof = _accepted_reserved_issuance(receipt, entry, original_work, original)
+        return proof is not None
     historical = deep_lite.historical_dossier_authorized(original_work, original)
     marker = entry.get("reserved_history_acceptance") or {}
     when = marker.get("issued_at_utc", entry["accepted_at_utc"])
@@ -1118,6 +1123,47 @@ def _reserved_history_origin(head, origin, source_path, manifest):
     return work, deep_lite.utc(_git("show", "-s", "--format=%cI", origin).decode().strip())
 
 
+@lru_cache(maxsize=96)
+def _accepted_reserved_origin(receipt, path, manifest):
+    from deep_lite_reserved_batches import committed_reserved_work
+    parent = receipt + "^"
+    submission = _git("log", "--first-parent", "--diff-filter=A", "-1",
+                      "--format=%H", parent, "--", path).decode().strip()
+    if not submission:
+        return None
+    return committed_reserved_work(lambda *args: _git(*args).decode(), submission, manifest, path)
+
+
+def _accepted_reserved_issuance(receipt, entry, work, item):
+    """Resolve the canonical ready origin from the acceptance parent's history.
+
+    Never trust an intake marker or the current broad manifest as issuance.
+    Reuse the same immutable assignment/authorization proof as retired intake.
+    """
+    try:
+        parent = receipt + "^"
+        path = entry["source_path"]
+        proved = _accepted_reserved_origin(receipt, path, work["manual_manifest_id"])
+        if not proved or proved[0] != work:
+            return None
+        proof = reserved_history_proof(work, item, proved[1], path,
+                                       entry["accepted_at_utc"], head=parent)
+        if proof is None:
+            return None
+        marker = entry.get("reserved_history_acceptance")
+        if marker is not None and marker != proof:
+            return None
+        for name in ("sale_inflight_acceptance", "bundle_inflight_acceptance", "bundle_historical_acceptance"):
+            marker = entry.get(name)
+            if marker is not None and (marker.get("original_work_commit") != proof["original_work_commit"]
+                    or (name != "bundle_historical_acceptance" and
+                        marker.get("issued_at_utc") != proof["issued_at_utc"])):
+                return None
+        return proof
+    except (ValueError, KeyError, TypeError, OSError, subprocess.CalledProcessError):
+        return None
+
+
 def reserved_history_proof(work, item, origin, source_path, accepted_at, *, head=None):
     """Reprove original assignment and original Dossier, not current inputs.
 
@@ -1238,15 +1284,20 @@ def _verify_inflight_acceptance(commit, entry, original_work, original, current_
         try:
             import progressive_pass2
             parent = _git("rev-parse", commit + "^").decode().strip()
+            reserved = original_work.get("reserved_batch")
+            if reserved and not _accepted_reserved_issuance(commit, entry, original_work, original):
+                return False
             binding = _original_dossier_binding(
                 parent, original["dossier_path"], original["dossier_content_sha256"],
-                original["appid"], original["title"], accepted.isoformat(),
+                original["appid"], original["title"], (issued if reserved else accepted).isoformat(),
                 historical=deep_lite.historical_dossier_authorized(original_work, original),
-                historical_ref=parent)
+                historical_ref=origin if reserved else parent)
             historical_source = {"work_mode": "normal_first_pass",
                                  "dossier_compatibility_binding": binding,
                                  "score_evidence_contract": progressive_pass2.SCORE_EVIDENCE_CONTRACT}
         except (ValueError, KeyError, TypeError, OSError, subprocess.CalledProcessError):
+            if original_work.get("reserved_batch"):
+                return False
             historical_source = current_source
         if not profile_only_input(original, candidate, original_work, old_source,
                                   historical_source, verify_current_source=False):
