@@ -557,7 +557,16 @@ class PublicationTest(unittest.TestCase):
         old = dict(p.bindings())
         for path in (p.BUNDLE_SCOPE_MODEL_PATH,'scripts/purchase_v3_publication.py'):
             old[path] = hashlib.sha256(p.git_bytes('show',p.BUNDLE_SCOPE_PREDECESSOR+':'+path)).hexdigest()
+        # The predecessor had the 18h publication config, not the current
+        # 30h one. Reconstruct the exact old normalized config independently.
+        cfg_path='config/purchase_v3_publication.json'
+        old_cfg=json.loads(p.git_bytes('show',p.BUNDLE_SCOPE_PREDECESSOR+':'+cfg_path))
+        old_cfg.pop('mode',None)
+        self.assertEqual(old_cfg['maximum_collection_age_hours'],18)
+        old[cfg_path]=hashlib.sha256(json.dumps(old_cfg,sort_keys=True,separators=(',',':')).encode()).hexdigest()
         self.assertTrue(p.bundle_scope_predecessor_compatible(old,p.bindings()))
+        self.assertFalse(p.bundle_scope_predecessor_compatible(
+            dict(old,**{cfg_path:p.bindings()[cfg_path]}),p.bindings()))
         self.assertFalse(p.bundle_scope_predecessor_compatible(
             dict(old, **{p.BUNDLE_SCOPE_MODEL_PATH:'0'*64}),p.bindings()))
         self.assertFalse(p.bundle_scope_predecessor_compatible(

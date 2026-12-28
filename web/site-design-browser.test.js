@@ -12,6 +12,14 @@ const chrome=process.env.CHROME_BIN||['google-chrome','chromium','chromium-brows
 assert(chrome,'Chromium required');
 const {readVerifiedDec15Fixture}=require('./purchase-v3-test-fixture.cjs');
 const ageVisual=Buffer.from(readVerifiedDec15Fixture(),'utf8');
+const ageView=JSON.parse(ageVisual).purchase_v3_view;
+const ageSource=Date.parse(ageView.source_mailing_updated_at_utc);
+const ageBoundary=ageSource+30*3600000;
+const ageCount=(clock,historical)=>ageView.catalog_items.filter(g=>
+  (g.sale_end_utc==null?!historical:Date.parse(g.sale_end_utc)>clock)).length;
+const historicalClock=ageBoundary+1;
+const historicalCount=ageCount(historicalClock,true);
+
 const actualVisual=fs.readFileSync(path.join(base,'data/production/visual/current.json'));
 // Replay the same actual source with the producer, never the browser. No disk/state writes.
 const replay=spawnSync('python3',['-c',[
@@ -638,22 +646,31 @@ async function browserRun(mode,w,h,port){
         assert.equal(await evaluate("JSON.stringify(JSON.parse(localStorage.getItem('steam-deals-visual-state-v1')).games)"),savedBefore);
         await reloadFixture("typeof items!=='undefined'&&items.length===90&&items.every(g=>g.purchase_snapshot_stale)",'historical reload');
         console.log('V3_EXACT_AFTER_SKYHILL_BUNDLE_SORT_SEARCH_RELOAD_FAIL_CLOSED_AND_HISTORICAL_OK',w);
-        // Actual sealed incident bytes, with no producer rerun or synthetic seal.
-        await call('Page.addScriptToEvaluateOnNewDocument',{source:"Date.now=()=>Date.parse('2026-12-15T16:57:00Z')"});
+        // Actual sealed incident bytes: the approved 30h current window and
+        // original offer expiry, followed by unchanged historical presentation.
+        const firstClock=Date.parse('2026-12-15T16:57:00Z');
+        assert(firstClock>ageSource+18*3600000&&firstClock<ageBoundary);
+        await call('Page.addScriptToEvaluateOnNewDocument',{source:'Date.now=()=>'+firstClock});
         await call('Page.navigate',{url:'http://127.0.0.1:'+port+'/after-age/index.html'});
-        await painted('/after-age/index.html',"typeof items!=='undefined'&&items.length===100&&items.every(g=>g.purchase_snapshot_stale)&&!!document.querySelector('#homeView:not(.hidden) .home-hero')",'exact Dec 15 historical catalogue');
+        await painted('/after-age/index.html',"typeof items!=='undefined'&&items.length==="+ageCount(firstClock,false)+"&&items.every(g=>!g.purchase_snapshot_stale)&&!!document.querySelector('#homeView:not(.hidden) .home-hero')",'exact Dec 15 current catalogue after 18h');
+        assert.match(await evaluate(field('freshness')),/^Скидки: обновлено /);
+        const midClock=ageSource+24*3600000;
+        await call('Page.addScriptToEvaluateOnNewDocument',{source:'Date.now=()=>'+midClock});
+        await reloadFixture("typeof items!=='undefined'&&items.length==="+ageCount(midClock,false)+"&&items.every(g=>!g.purchase_snapshot_stale)",'exact Dec 15 24h current catalogue');
+        await call('Page.addScriptToEvaluateOnNewDocument',{source:'Date.now=()=>'+ageBoundary});
+        await reloadFixture("typeof items!=='undefined'&&items.length==="+ageCount(ageBoundary,false)+"&&items.every(g=>!g.purchase_snapshot_stale)",'exact Dec 15 30h current catalogue');
+        await call('Page.addScriptToEvaluateOnNewDocument',{source:'Date.now=()=>'+historicalClock});
+        await reloadFixture("typeof items!=='undefined'&&items.length==="+historicalCount+"&&items.every(g=>g.purchase_snapshot_stale)",'exact Dec 15 30h+ historical catalogue');
         assert.match(await evaluate(field('freshness')),/Цены могли измениться.*Рейтинг рассчитан по данным снимка/);
-        const dateLabel=await evaluate("new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}).format(new Date("+JSON.stringify(JSON.parse(ageVisual).purchase_v3_view.commercial_observed_at_utc)+"))");
+        const dateLabel=await evaluate("new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}).format(new Date("+JSON.stringify(ageView.commercial_observed_at_utc)+"))");
         assert((await evaluate(field('freshness'))).includes(dateLabel));
         await evaluate("document.querySelector('.tab[data-tab=catalog]').click()");
-        assert.equal(await evaluate("document.querySelectorAll('#catalogList .list-card').length"),100);
+        assert.equal(await evaluate("document.querySelectorAll('#catalogList .list-card').length"),historicalCount);
         await evaluate("document.querySelector('#catalogList [data-focus]').click()");
         assert.doesNotMatch(await evaluate(field('price')),/^Было:/);
         assert.doesNotMatch(await evaluate(field('discount')),/^Было:/);
         assert.equal(await evaluate(field('stageIndicators')),'');
         assert.match(await evaluate(field('personalScore')),/на дату снимка/);
-        await call('Page.addScriptToEvaluateOnNewDocument',{source:"Date.now=()=>Date.parse('2026-12-15T20:16:33Z')"});
-        await reloadFixture("typeof items!=='undefined'&&items.length===99&&items.every(g=>g.purchase_snapshot_stale)",'exact Dec 15 24h historical catalogue');
         await call('Page.addScriptToEvaluateOnNewDocument',{source:"Date.now=()=>Date.parse('2026-12-23T18:00:00Z')"});
         await reloadFixture("typeof items!=='undefined'&&items.length===0&&document.getElementById('homeContent').textContent.includes('историческ')",'exact Dec 15 historical empty state');
         console.log('V3_EXACT_DEC15_AGE_CONTINUITY_BROWSER_OK',w);
@@ -761,13 +778,13 @@ async function browserRun(mode,w,h,port){
     }
     await screenshot('strayed-offer-composition-'+mode);
     console.log('V3_STRAYED_BROWSER',mode,w);
-    // Presentation-only comparison against identical, original Dec15 response at 24h.
-    // No synthetic price/score projection or changes to the historical gate.
+    // Presentation comparison against the same original Dec15 response just
+    // beyond 30h, when both versions must show identical historical rows.
     await evaluate("localStorage.clear()");
-    await call('Page.addScriptToEvaluateOnNewDocument',{source:"Date.now=()=>Date.parse('2026-12-15T20:16:33Z')"});
+    await call('Page.addScriptToEvaluateOnNewDocument',{source:'Date.now=()=>'+historicalClock});
     const historicalPath='/'+mode+'-age/index.html';
     await call('Page.navigate',{url:'http://127.0.0.1:'+port+historicalPath});
-    await painted(historicalPath,"typeof items!=='undefined'&&items.length===99&&items.every(g=>g.purchase_snapshot_stale)&&!!document.querySelector('#homeView:not(.hidden) .home-hero')",'exact historical label comparison');
+    await painted(historicalPath,"typeof items!=='undefined'&&items.length==="+historicalCount+"&&items.every(g=>g.purchase_snapshot_stale)&&!!document.querySelector('#homeView:not(.hidden) .home-hero')",'exact historical label comparison');
     await evaluate("document.querySelector('.tab[data-tab=catalog]').click()");
     const historical=await evaluate(`(()=>{
       const stamp=document.getElementById('freshness'),cards=[...document.querySelectorAll('#catalogList .list-card')];
@@ -779,7 +796,7 @@ async function browserRun(mode,w,h,port){
         prefixes:cards.filter(c=>c.querySelector('.list-meta').textContent.includes('Было:')).length,badges:cards.filter(c=>c.querySelector('.stage-indicators-mini').textContent.includes('Разбор на дату снимка')).length,
         normalized,rows:items.map(g=>[g.id,g.priority_rank,g.purchase_v3.score,g.current_price_rub,g.discount_percent,g.sale_end_utc])};
     })()`);
-    assert.equal(historical.count,99);
+    assert.equal(historical.count,historicalCount);
     await screenshot('historical-catalog-labels');
     await evaluate("document.querySelector('#catalogList [data-focus]').click()");
     historical.feed=await evaluate(`(()=>({price:document.getElementById('price').textContent,discount:document.getElementById('discount').textContent,stage:document.getElementById('stageIndicators').textContent,oldPrice:document.getElementById('oldPrice').textContent,personal:document.getElementById('personalScore').textContent,title:document.getElementById('title').textContent,rank:document.getElementById('priorityWhy').textContent,deadline:document.getElementById('deadline').textContent}))()`);
