@@ -5,6 +5,9 @@
 
 `DIRECTOR_HANDOFF_CURRENT.md` is the required compact entry point for the next Director chat. Do not reconstruct context by broadly scanning GitHub; read the handoff + current top Board state, then inspect only exact files needed for the user's current request.
 
+## НОВОЕ НАЗНАЧЕНИЕ — подготовка свежих скидок, 2026-12-28
+- **СУЩЕСТВУЮЩИЙ ЧАТ 2**: `pre-ai-discovery-stale-failure-20261228-01` → `WORKER_TASK_PRE_AI_DISCOVERY_STALE_FAILURE_20261228_01.md`. Пользователь поручил выяснить причину ошибки источника и исправить подтверждённый технический дефект с сохранением проверок качества.
+
 ## НОВОЕ НАЗНАЧЕНИЕ — актуальность скидок 30 часов, 2026-12-28
 - **НОВЫЙ ЧАТ — ЧАТ 2**: `site-commercial-freshness-30h-20261228-01` → `WORKER_TASK_SITE_COMMERCIAL_FRESHNESS_30H_20261228_01.md`. Владелец согласовал 30 часов для текущих коммерческих данных с проверкой срока скидки и совместимостью существующих привязок. Без изменения расписания и неутверждённого визуала.
 

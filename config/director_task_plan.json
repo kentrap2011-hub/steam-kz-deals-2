@@ -5085,7 +5085,7 @@
       "id": "site-commercial-freshness-30h-20261228-01",
       "title": "Срок актуальности скидок 30 часов",
       "goal": "Обновлять топ при актуальных коммерческих данных до 30 часов с сохранением совместимости",
-      "status": "active",
+      "status": "complete",
       "effort": "высокая",
       "effort_reason": "Согласование публикации сайта и проверка исторических привязок",
       "urgency": "высокая",
@@ -5096,7 +5096,25 @@
       "depends_on": [],
       "blocker": "",
       "updated_on": "2026-12-28",
-      "updated_at_utc": "2026-12-28T10:46:49.168Z",
+      "updated_at_utc": "2026-12-28T17:44:45.515Z",
+      "recent_completion": true
+    },
+    {
+      "id": "pre-ai-discovery-stale-failure-20261228-01",
+      "title": "Проверить сбой подготовки свежих скидок",
+      "goal": "Установить причину отказа подготовки и исправить подтверждённый технический дефект",
+      "status": "active",
+      "effort": "средняя",
+      "effort_reason": "Проверка запусков и адресные регрессии",
+      "urgency": "высокая",
+      "urgency_reason": "Возможное влияние на сбор новых скидок",
+      "task_file": "WORKER_TASK_PRE_AI_DISCOVERY_STALE_FAILURE_20261228_01.md",
+      "worker_slot": "ЧАТ 2",
+      "order": null,
+      "depends_on": [],
+      "blocker": "",
+      "updated_on": "2026-12-28",
+      "updated_at_utc": "2026-12-28T17:44:45.515Z",
       "recent_completion": false
     }
   ]
