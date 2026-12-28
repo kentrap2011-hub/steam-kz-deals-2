@@ -146,9 +146,16 @@ jobs:
           offline=false
           if ! git diff --quiet "${{ github.event.pull_request.base.sha }}" HEAD -- scripts/purchase_v3_publication.py scripts/purchase_offer_model_v3_shadow.py config/purchase_v3_content_evidence.json config/purchase_offer_model_v3_shadow.json; then offline=true; fi
           echo "run_offline=$offline" >> "$GITHUB_OUTPUT"
+          schema3=false
+          if [[ "$offline" == true || "${{ github.event.pull_request.number }}" == 897 || "${{ github.event.pull_request.number }}" == 900 ]]; then
+            schema3="$(PYTHONPATH=scripts python -c 'import purchase_v3_publication as pub; print(str(pub.model.load(pub.SIDE).get("schema_version")==3).lower())')"
+          fi
+          echo "schema3=$schema3" >> "$GITHUB_OUTPUT"
 
-      - name: Verify actual bound full-scope historical publication without Steam requests
-        if: github.event.pull_request.number == 897 || github.event.pull_request.number == 900 || steps.model_audit_scope.outputs.run_offline == 'true'
+      # Older stored schemas retain the original runner-local private handoff.
+      # Schema 3 has an independent current-clock producer replay below.
+      - name: Verify actual bound full-scope historical publication without Steam requests (legacy)
+        if: steps.model_audit_scope.outputs.schema3 != 'true' && (github.event.pull_request.number == 897 || github.event.pull_request.number == 900 || steps.model_audit_scope.outputs.run_offline == 'true')
         run: python scripts/test_deep_lite_last_accepted_publication.py
 
       - name: Validate integrated read-only browser controls offline
@@ -304,3 +311,38 @@ jobs:
             ${{ runner.temp }}/purchase-model-v3-collection-metrics.json
             ${{ runner.temp }}/purchase-model-v3-real-response-fixture.json.gz
           if-no-files-found: warn
+
+  # Independent source+24h historical proof and real-response replay use
+  # different clocks. Run both in parallel on separate read-only runners;
+  # never transfer private personal inputs or reuse the wrong clock.
+  shadow-v3-frozen-history:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install existing deterministic dependencies
+        run: pip install requests beautifulsoup4
+      - name: Determine independent frozen-history audit scope
+        id: frozen_scope
+        shell: bash
+        run: |
+          set -euo pipefail
+          offline=false
+          if ! git diff --quiet "${{ github.event.pull_request.base.sha }}" HEAD -- scripts/purchase_v3_publication.py scripts/purchase_offer_model_v3_shadow.py config/purchase_v3_content_evidence.json config/purchase_offer_model_v3_shadow.json; then offline=true; fi
+          echo "run_offline=$offline" >> "$GITHUB_OUTPUT"
+          schema3=false
+          if [[ "$offline" == true || "${{ github.event.pull_request.number }}" == 897 || "${{ github.event.pull_request.number }}" == 900 ]]; then
+            schema3="$(PYTHONPATH=scripts python -c 'import purchase_v3_publication as pub; print(str(pub.model.load(pub.SIDE).get("schema_version")==3).lower())')"
+          fi
+          echo "schema3=$schema3" >> "$GITHUB_OUTPUT"
+      - name: Verify actual bound full-scope historical publication without Steam requests
+        if: steps.frozen_scope.outputs.schema3 == 'true' && (github.event.pull_request.number == 897 || github.event.pull_request.number == 900 || steps.frozen_scope.outputs.run_offline == 'true')
+        run: python scripts/test_deep_lite_last_accepted_publication.py
