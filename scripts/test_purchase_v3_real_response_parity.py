@@ -210,20 +210,27 @@ def freeze_personal_input(source, clock):
     assert pub.digest(visual_path)==visual_digest
     assert deep_lite.sha256(deep_lite.state())==state_digest
     result=captured[0]
+    result['source']=source
+    result['clock']=clock.isoformat()
     result['archive']=archive.collect(clock)
     assert result['archive']['as_of']==clock.isoformat()
     print('V3_FROZEN_PERSONAL_INPUT_READY',len(result['items']),source,clock.isoformat(),flush=True)
     return result
 
 
-def compare_full_view(results,clock):
+def compare_full_view(results,clock,*,frozen_inputs=None):
     import build_final_visual_payload as producer
     import build_pre_ai_chatgpt_payload as consumer
     import commercial_reconsideration_bridge as bridge
     import apply_fixed_package_purchase_options as package_options
     source=results['old']['doc']['scope']['source']
     assert source==results['new']['doc']['scope']['source']
-    inputs=freeze_personal_input(source,clock)
+    inputs=freeze_personal_input(source,clock) if frozen_inputs is None else frozen_inputs
+    # The independent worker must use the exact same source and audit clock.
+    # Its result is private process-local IPC, never a workflow artifact.
+    assert inputs['source']==source and inputs['clock']==clock.isoformat()
+    assert inputs['payload']['source_mailing_updated_at_utc']==source
+    assert inputs['archive']['as_of']==clock.isoformat()
     family=pub.model.load(consumer.FAMILIES)
     taste=pub.model.load(consumer.TASTE)
     deals=pub.model.load(consumer.DEALS)
@@ -307,7 +314,7 @@ def compare_full_view(results,clock):
     return validated, scenarios['new']
 
 
-def replay(capture,actual,out,*,wall_clock):
+def replay(capture,actual,out,*,wall_clock,frozen_inputs=None):
     clock=pub.model.timestamp(actual['observed_at_utc'])
     scope=pub.collection_scope()
     assert actual['scope']==scope and clock is not None
@@ -435,7 +442,7 @@ def replay(capture,actual,out,*,wall_clock):
             assert new['calls']['steam']<=65
             assert sum(v for k,v in new_phases.items() if k!='store_content_collection')<=59
         with patch.object(urllib.request,'urlopen',side_effect=AssertionError('unexpected scoring HTTP')):
-            validated_preview, joint_scenario=compare_full_view(results,clock)
+            validated_preview, joint_scenario=compare_full_view(results,clock,frozen_inputs=frozen_inputs)
         assert not calls
         print('V3_REAL_RESPONSE_PARITY',json.dumps({
             'source':source,'clock':clock.isoformat(),'real_capture_batches':len(capture.batches),
