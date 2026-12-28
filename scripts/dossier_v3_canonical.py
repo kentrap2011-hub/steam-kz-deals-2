@@ -76,6 +76,11 @@ def _git(root, *args):
 # than starting a process for each store/receipt/candidate/manifest read.
 # Never memoize an acceptance verdict, local bytes, policy or TTL.
 _READ_SCOPE = ContextVar("v3_read_only_git_snapshot", default=None)
+# Bound retained serialized bytes instead of dropping every item above the
+# former 4 MiB cliff. Immutable aliases cost no additional blob storage.
+_LARGE_OBJECT_BUDGET = 48 * 1024 * 1024
+_DECODED_MANIFEST_BUDGET = 24 * 1024 * 1024
+_LARGE_PATHS = {MANIFEST.as_posix(), "data/cache/deep_lite_state.json"}
 
 
 class _GitReadSession:
@@ -86,14 +91,16 @@ class _GitReadSession:
             raise ValueError("V3 Git snapshot HEAD is not an immutable commit")
         self.process = None
         self.broken = False
-        self.manifests = OrderedDict()
+        self.large_object_refs = OrderedDict()
         # Bounded exact Git blob inputs for this projection only. Never cache
         # working files, decoded mutable records, or eligibility decisions.
         self.blobs = OrderedDict()
         self.blob_bytes = 0
-        self.manifest_objects = OrderedDict()
+        self.large_objects = OrderedDict()
+        self.large_object_bytes = 0
         # Private read-only decoded manifest inputs, not acceptance results.
         self.decoded_manifests = OrderedDict()
+        self.decoded_manifest_bytes = 0
         self.history = OrderedDict()
         # One bounded full first-parent spine and immutable path histories.
         # A query from an ancestor on that spine is precisely a suffix of
@@ -115,10 +122,15 @@ class _GitReadSession:
             raise ValueError("V3 Git batch reader failed")
         commit = self.head if commit == "HEAD" else commit
         key = (commit, str(path))
-        # Only exact committed manifest bytes are shared, never working files.
-        if str(path) == str(MANIFEST) and key in self.manifests:
-            self.manifests.move_to_end(key)
-            return self.manifests[key]
+        # Aliases record only immutable commit/path -> Git object identity.
+        # An evicted object must be read again; no negative results are cached.
+        large = str(path) in _LARGE_PATHS
+        if large and key in self.large_object_refs:
+            oid = self.large_object_refs[key]
+            if oid in self.large_objects:
+                self.large_object_refs.move_to_end(key)
+                self.large_objects.move_to_end(oid)
+                return self.large_objects[oid]
         if key in self.blobs:
             self.blobs.move_to_end(key)
             return self.blobs[key]
@@ -131,8 +143,7 @@ class _GitReadSession:
         p = self.process
         try:
             spec = commit + ":" + str(path)
-            is_manifest = str(path) == str(MANIFEST)
-            if is_manifest:
+            if large:
                 p.stdin.write(("info " + spec + "\n").encode("utf-8"))
                 p.stdin.flush()
                 info = p.stdout.readline().rstrip(b"\n").split(b" ")
@@ -141,11 +152,16 @@ class _GitReadSession:
                 if (len(info) != 3 or not re.fullmatch(rb"[a-f0-9]{40}", info[0])
                         or info[1] != b"blob" or not info[2].isdigit()):
                     self.broken = True
-                    raise ValueError("V3 Git manifest object identity invalid")
+                    raise ValueError("V3 Git large object identity invalid")
                 oid = info[0]
-                if oid in self.manifest_objects:
-                    self.manifest_objects.move_to_end(oid)
-                    return self.manifest_objects[oid]
+                if oid in self.large_objects:
+                    raw = self.large_objects[oid]
+                    if len(raw) != int(info[2]):
+                        self.broken = True
+                        raise ValueError("V3 Git large object size changed")
+                    self.large_objects.move_to_end(oid)
+                    self._remember_large_ref(key, oid)
+                    return raw
                 spec = oid.decode("ascii")
             p.stdin.write(("contents " + spec + "\n").encode("utf-8"))
             p.stdin.flush()
@@ -166,21 +182,20 @@ class _GitReadSession:
                 raise ValueError("V3 Git batch object truncated")
             if parts[1] != b"blob":
                 raise ValueError("V3 Git authority requires committed file bytes")
-            if is_manifest and (parts[0] != oid or size != int(info[2])):
+            if large and (parts[0] != oid or size != int(info[2])):
                 self.broken = True
-                raise ValueError("V3 Git manifest identity changed")
-            if is_manifest and size <= 4 * 1024 * 1024:
-                self.manifest_objects[oid] = raw
-                if len(self.manifest_objects) > 24:
-                    self.manifest_objects.popitem(last=False)
+                raise ValueError("V3 Git large object identity changed")
+            if large and size <= _LARGE_OBJECT_BUDGET:
+                self.large_objects[oid] = raw
+                self.large_object_bytes += size
+                self._remember_large_ref(key, oid)
+                while self.large_object_bytes > _LARGE_OBJECT_BUDGET or len(self.large_objects) > 24:
+                    _, discarded = self.large_objects.popitem(last=False)
+                    self.large_object_bytes -= len(discarded)
         except OSError as exc:
             self.broken = True
             raise ValueError("V3 Git batch reader failed") from exc
-        if str(path) == str(MANIFEST):
-            self.manifests[key] = raw
-            if len(self.manifests) > 16:
-                self.manifests.popitem(last=False)
-        elif size <= 8 * 1024 * 1024:
+        if not large and size <= 8 * 1024 * 1024:
             # LRU memory and entry bounds also cover large historical states.
             self.blobs[key] = raw
             self.blob_bytes += size
@@ -188,6 +203,12 @@ class _GitReadSession:
                 _, discarded = self.blobs.popitem(last=False)
                 self.blob_bytes -= len(discarded)
         return raw
+
+    def _remember_large_ref(self, key, oid):
+        self.large_object_refs[key] = oid
+        self.large_object_refs.move_to_end(key)
+        while len(self.large_object_refs) > 4096:
+            self.large_object_refs.popitem(last=False)
 
     def close(self, *, check):
         if self.process is not None:
@@ -449,13 +470,15 @@ def _current_manifest(root, *, source_commit=None, _reuse_immutable=False):
     # path or mutable ref) identify an already validated immutable input.
     session = (_read_session(root) if _reuse_immutable
                and re.fullmatch(r"[a-f0-9]{40}", str(source_commit)) else None)
-    if session is None or len(raw) > 4 * 1024 * 1024:
+    if session is None or len(raw) > _DECODED_MANIFEST_BUDGET:
         return _decode_manifest(raw)
     cache = session.decoded_manifests
     if raw not in cache:
         cache[raw] = _decode_manifest(raw)
-        if len(cache) > 24:
-            cache.popitem(last=False)
+        session.decoded_manifest_bytes += len(raw)
+        while session.decoded_manifest_bytes > _DECODED_MANIFEST_BUDGET or len(cache) > 24:
+            discarded, _ = cache.popitem(last=False)
+            session.decoded_manifest_bytes -= len(discarded)
     else:
         cache.move_to_end(raw)
     return cache[raw]

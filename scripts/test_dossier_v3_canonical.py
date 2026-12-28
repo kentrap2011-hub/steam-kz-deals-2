@@ -218,7 +218,7 @@ class CanonicalV3Tests(unittest.TestCase):
                 self.assertEqual(v3._current_manifest(
                     self.root, source_commit=second, _reuse_immutable=True), expected)
                 self.assertEqual(decode.call_count, 1)
-                self.assertEqual(len(v3._read_session(self.root).manifest_objects), 1)
+                self.assertEqual(len(v3._read_session(self.root).large_objects), 1)
                 # Default/public calls cannot modify the shared private input.
                 public, _ = v3._current_manifest(self.root, source_commit=second)
                 public["items"].clear()
@@ -235,6 +235,92 @@ class CanonicalV3Tests(unittest.TestCase):
                 self.assertEqual(v3._current_manifest(
                     self.root, source_commit=second, _reuse_immutable=True), expected)
                 self.assertEqual(decode.call_count, 5)
+
+    def test_large_immutable_manifest_reuse_and_budget_eviction(self):
+        # Real Git blobs above the old 4 MiB cutoff, distinct exact pins and
+        # identical aliases. Exercise budget eviction without timing assertions.
+        revisions = []
+        expected = []
+        for tag in ("a", "b", "c"):
+            doc = {**self.manifest, "padding": tag * (5 * 1024 * 1024)}
+            write_json(self.root, v3.MANIFEST, doc)
+            git(self.root, "add", ".")
+            git(self.root, "commit", "-qm", "Large manifest " + tag)
+            rev = git(self.root, "rev-parse", "HEAD")
+            revisions.append(rev)
+            expected.append(v3._current_manifest(self.root, source_commit=rev))
+            if tag == "a":
+                git(self.root, "commit", "--allow-empty", "-qm", "Identical large manifest")
+                alias = git(self.root, "rev-parse", "HEAD")
+        with patch.object(v3, "_LARGE_OBJECT_BUDGET", 12 * 1024 * 1024), \
+             patch.object(v3, "_DECODED_MANIFEST_BUDGET", 12 * 1024 * 1024), \
+             patch.object(v3, "_decode_manifest", wraps=v3._decode_manifest) as decode:
+            with v3._read_only_git_scope():
+                for rev in (revisions[0], alias, revisions[0], alias):
+                    self.assertEqual(v3._current_manifest(
+                        self.root, source_commit=rev, _reuse_immutable=True), expected[0])
+                self.assertEqual(decode.call_count, 1)
+                session = v3._read_session(self.root)
+                self.assertEqual(len(session.large_objects), 1)
+                self.assertEqual(len(session.large_object_refs), 2)
+                for index in (1, 2):
+                    self.assertEqual(v3._current_manifest(
+                        self.root, source_commit=revisions[index], _reuse_immutable=True),
+                        expected[index])
+                self.assertEqual(decode.call_count, 3)
+                self.assertLessEqual(session.large_object_bytes, v3._LARGE_OBJECT_BUDGET)
+                self.assertLessEqual(session.decoded_manifest_bytes, v3._DECODED_MANIFEST_BUDGET)
+                self.assertEqual(len(session.large_objects), 2)
+                self.assertEqual(len(session.decoded_manifests), 2)
+                # First alias survived, but its blob was evicted. Resolve it
+                # anew; never return stale data from another revision.
+                self.assertEqual(v3._current_manifest(
+                    self.root, source_commit=alias, _reuse_immutable=True), expected[0])
+                self.assertEqual(decode.call_count, 4)
+                public, _ = v3._current_manifest(self.root, source_commit=alias)
+                public["items"].clear()
+                self.assertEqual(v3._current_manifest(
+                    self.root, source_commit=alias, _reuse_immutable=True), expected[0])
+                self.assertEqual(decode.call_count, 5)
+            with v3._read_only_git_scope():
+                self.assertEqual(v3._current_manifest(
+                    self.root, source_commit=alias, _reuse_immutable=True), expected[0])
+                self.assertEqual(decode.call_count, 6)
+        # Oversized inputs remain usable after fresh exact reads, and never
+        # bypass the configured memory budget or poison the next lookup.
+        with patch.object(v3, "_LARGE_OBJECT_BUDGET", 1024), \
+             patch.object(v3, "_DECODED_MANIFEST_BUDGET", 1024):
+            with v3._read_only_git_scope():
+                self.assertEqual(v3._current_manifest(
+                    self.root, source_commit=alias, _reuse_immutable=True), expected[0])
+                self.assertEqual(v3._current_manifest(
+                    self.root, source_commit=revisions[2], _reuse_immutable=True), expected[2])
+                session = v3._read_session(self.root)
+                self.assertEqual(session.large_object_bytes, 0)
+                self.assertEqual(session.decoded_manifest_bytes, 0)
+
+    def test_large_deep_state_blob_uses_exact_git_identity(self):
+        state = Path("data/cache/deep_lite_state.json")
+        raw = b'{"padding":"' + b'a' * (9 * 1024 * 1024) + b'"}'
+        path = self.root / state
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(raw)
+        git(self.root, "add", ".")
+        git(self.root, "commit", "-qm", "Large state")
+        first = git(self.root, "rev-parse", "HEAD")
+        git(self.root, "commit", "--allow-empty", "-qm", "Same state")
+        second = git(self.root, "rev-parse", "HEAD")
+        changed = raw.replace(b"aaaa", b"baaa", 1)
+        path.write_bytes(changed)
+        git(self.root, "add", ".")
+        git(self.root, "commit", "-qm", "Changed state")
+        third = git(self.root, "rev-parse", "HEAD")
+        with v3._read_only_git_scope():
+            original = v3._git_bytes(self.root, first, state)
+            self.assertEqual(original, raw)
+            self.assertIs(v3._git_bytes(self.root, second, state), original)
+            self.assertEqual(v3._git_bytes(self.root, third, state), changed)
+            self.assertEqual(len(v3._read_session(self.root).large_objects), 2)
 
     def test_archived_count_reuses_only_exact_unchanged_writer_pair(self):
         import site_v3_statistics as stats

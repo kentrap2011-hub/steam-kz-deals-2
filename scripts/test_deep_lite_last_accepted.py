@@ -214,6 +214,24 @@ class LastAccepted(unittest.TestCase):
             finally:
                 history._accepted_receipts.cache_clear()
 
+    def test_receipt_state_reader_reuses_exact_large_bytes_only(self):
+        import json
+        from unittest.mock import patch
+        # Identical bytes across different immutable revisions share decoding;
+        # edits (including same-length edits) are always decoded independently.
+        doc_a = b'{"entries":{},"padding":"' + b'a' * (9 * 1024 * 1024) + b'"}'
+        doc_b = doc_a.replace(b'aaaa', b'baaa', 1)
+        with patch("dossier_v3_canonical._git_bytes",
+                   side_effect=[doc_a, bytes(bytearray(doc_a)), doc_b, doc_a]) as reads, \
+             patch.object(history.json, "loads", wraps=json.loads) as decode:
+            reader = history._receipt_state_reader()
+            first = reader("a" * 40)
+            self.assertIs(reader("b" * 40), first)
+            self.assertNotEqual(reader("c" * 40), first)
+            self.assertIs(reader("d" * 40), first)
+            self.assertEqual(reads.call_count, 4)
+            self.assertEqual(decode.call_count, 2)
+
     def test_receipt_replay_scale_counts_distinct_history_reads(self):
         # Simulate increasing counts of completed 40-row canonical batches,
         # without touching production. This measures exact algorithmic I/O
@@ -244,7 +262,8 @@ class LastAccepted(unittest.TestCase):
             history._accepted_receipts.cache_clear()
             try:
                 with patch.object(history,"_git",return_value="\n".join(reversed(lines)).encode()) as git, \
-                     patch.object(history,"_committed_json",side_effect=lambda c,p:docs[c,p]) as read:
+                     patch.object(history,"_committed_json",side_effect=lambda c,p:docs[c,p]) as read, \
+                     patch.object(history,"_receipt_state_reader",return_value=lambda c:read(c,history.STATE_PATH)):
                     result=history._accepted_receipts(head,digest)
                     self.assertEqual(result,expected)
                     self.assertEqual(git.call_count,1)
