@@ -21,6 +21,7 @@ SIDE=PRE/'purchase_v3_current_observations.json'
 SALE=PRE/'purchase_v3_bundle_sale_observations.json'
 VIEW='purchase_v3_view'
 RANKING_AUTHORITY='PURCHASE-V3-ONLY-V1'
+HISTORICAL_SEMANTIC_POLICY={'contract':'V3-HISTORICAL-COMMERCIAL-SEMANTIC-V1','maximum_source_age_hours':24}
 FILES=('config/purchase_v3_publication.json','config/purchase_offer_model_v3_shadow.json',
        'config/steam_owned_library.json','config/mailing_policy.json',
        'config/purchase_v3_content_evidence.json',
@@ -44,6 +45,9 @@ def bindings():
     result.update({p:digest(ROOT/p) for p in PERSONAL_PROJECTION_FILES})
     cfg=model.load(CONFIG)
     cfg.pop('mode',None)
+    # The exact additive publication policy leaves the previous commercial/scoring identity intact.
+    if cfg.get('historical_semantic_refresh')==HISTORICAL_SEMANTIC_POLICY:
+        cfg.pop('historical_semantic_refresh')
     result['config/purchase_v3_publication.json']=hashlib.sha256(
         json.dumps(cfg,sort_keys=True,separators=(',',':')).encode()).hexdigest()
     return result
@@ -111,6 +115,8 @@ def collection_config_identity():
     """
     cfg=model.load(CONFIG)
     cfg.pop('mode',None)
+    if cfg.get('historical_semantic_refresh')==HISTORICAL_SEMANTIC_POLICY:
+        cfg.pop('historical_semantic_refresh')
     if (cfg.get('publication_policy')=='v3_only_verified_last_good_or_unavailable'
             and cfg.get('canonical_fallback')=='none'):
         cfg.pop('publication_policy')
@@ -311,6 +317,47 @@ def fresh(doc, source, now, expected):
     return (isinstance(doc,dict) and doc.get('status')=='complete' and doc.get('source_mailing_updated_at_utc')==source
             and doc.get('bindings')==expected and end is not None and start is not None
             and start<=end<=now and now-start<=timedelta(hours=18))
+
+
+def historical_semantic_clock(doc,source,now):
+    """Validate the exact current schema-3 materials at their recorded completion.
+
+    This is not a fresh commercial result or authorization to recollect. The
+    current scope, hashes, evidence and FX must still match. Only a full semantic
+    projection in the same nominal daily cycle may use this historical proof.
+    """
+    try:
+        if (model.load(CONFIG).get('historical_semantic_refresh')!=HISTORICAL_SEMANTIC_POLICY
+                or doc.get('schema_version')!=3
+                or doc.get('source_mailing_updated_at_utc')!=source):
+            return None
+        start=model.timestamp(source)
+        observed=model.timestamp(doc['observed_at_utc'])
+        completed=model.timestamp(doc['projection_manifest']['completed_at_utc'])
+        if (not start or not observed or not completed or not start<=observed<=completed<=now
+                or completed-start>timedelta(hours=18)
+                or not timedelta(hours=18)<now-start<=timedelta(hours=24)):
+            return None
+        return completed if usable(doc,source,completed) else None
+    except (OSError,ValueError,TypeError,KeyError,AttributeError,IndexError):
+        return None
+
+
+def historical_semantic_timing(view,verified,now):
+    try:
+        proof=view['historical_commercial_snapshot']
+        start=model.timestamp(view['source_mailing_updated_at_utc'])
+        observed=model.timestamp(view['commercial_observed_at_utc'])
+        completed=model.timestamp(proof['validated_at_utc'])
+        semantic=model.timestamp(view['semantic_snapshot_at_utc'])
+        return (proof=={'contract':HISTORICAL_SEMANTIC_POLICY['contract'],
+                        'validated_at_utc':completed.isoformat()}
+                and start<=observed<=completed<=semantic<=verified<=now
+                and completed-start<=timedelta(hours=18)
+                and timedelta(hours=18)<semantic-start<=verified-start<=timedelta(hours=24)
+                and all(model.timestamp(row.get('end_utc'))>verified for row in view['items']))
+    except (OSError,ValueError,TypeError,KeyError,AttributeError,IndexError):
+        return False
 
 
 def write(path,doc):
@@ -707,6 +754,32 @@ def seal_verified_view(ready,now):
         clear_view(ready,'v3_projection_integrity')
 
 
+def seal_publication_view(ready,now):
+    """Seal new historical semantics separately; never assert fresh prices."""
+    view=ready.get(VIEW)
+    if not isinstance(view,dict) or 'historical_commercial_snapshot' not in view:
+        return seal_verified_view(ready,now)
+    status=ready.get('purchase_v3_status') or {}
+    try:
+        if (status.get('status')!='available' or not historical_semantic_timing(view,now,now)
+                or not verified_view_structure(view) or view.get('bindings')!=bindings()
+                or status.get('source_mailing_updated_at_utc')!=view['source_mailing_updated_at_utc']
+                or view['source_observation_sha256']!=digest(SIDE)
+                or view['source_sale_sha256']!=digest(SALE)):
+            raise ValueError('unverified historical semantic projection')
+        status.update(status='stale',reason='historical_commercial_semantic_refresh',prices_historical=True,
+                      verified_view_sha256=view_sha256(view),verified_at_utc=now.isoformat())
+    except (OSError,ValueError,TypeError,KeyError,AttributeError,IndexError):
+        clear_view(ready,'v3_projection_integrity')
+
+
+def current_projection(ready):
+    status=ready.get('purchase_v3_status') or {}
+    return (status.get('status')=='available' or
+            (status.get('status')=='stale' and status.get('reason')=='historical_commercial_semantic_refresh'
+             and 'historical_commercial_snapshot' in (ready.get(VIEW) or {})))
+
+
 def collection_delayed(doc,source,now):
     """A missing/older collection is not equivalent to corrupt fresh evidence."""
     if doc is None:
@@ -932,6 +1005,21 @@ def display_compatible_bindings(prior, expected):
                     for name in ('scoring_evidence','collect_in_existing_step','verified_view_structure','seal_verified_view')))
 
 
+def historical_refresh_predecessor_compatible(prior,expected):
+    """Only the exact main predecessor may carry its original fresh seal."""
+    path='scripts/purchase_v3_publication.py'
+    if not isinstance(prior,dict) or set(prior)!=set(expected):
+        return False
+    try:
+        old=git_bytes('show','62ed149fa8b414c31e035d72b75396ca0ceb002e:'+path)
+        return (prior[path]==hashlib.sha256(old).hexdigest()
+                and expected[path]==digest(Path(__file__))
+                and all(prior[k]==expected[k] for k in prior if k!=path)
+                and scoring_tail(old.decode())==scoring_tail(Path(__file__).read_text(encoding='utf-8')))
+    except (OSError,ValueError,TypeError,KeyError,StopIteration,SyntaxError,subprocess.CalledProcessError):
+        return False
+
+
 def carry_last_good_view(ready,previous,now):
     """Carry one exact previously verified canonical view, without new scoring.
 
@@ -953,6 +1041,7 @@ def carry_last_good_view(ready,previous,now):
                      status.get('archive_compatibility_bindings')==expected) or
                     display_compatible_bindings(view.get('bindings'),expected) or
                     bundle_scope_predecessor_compatible(view.get('bindings'),expected) or
+                    historical_refresh_predecessor_compatible(view.get('bindings'),expected) or
                     (status.get('archive_origin')==ARCHIVE_ORIGIN and
                      (display_compatible_bindings(status.get('archive_compatibility_bindings'),expected)
                       or bundle_scope_predecessor_compatible(status.get('archive_compatibility_bindings'),expected))))
@@ -960,7 +1049,10 @@ def carry_last_good_view(ready,previous,now):
                 or status.get('source_mailing_updated_at_utc')!=view['source_mailing_updated_at_utc']
                 or not start or not observed or not semantic or not verified
                 or not start<=observed<=semantic<=verified<=now
-                or verified-start>timedelta(hours=18)
+                or ('historical_commercial_snapshot' in view and
+                    (status.get('status')!='stale' or status.get('prices_historical') is not True
+                     or not historical_semantic_timing(view,verified,now)))
+                or ('historical_commercial_snapshot' not in view and verified-start>timedelta(hours=18))
                 or not compatible
                 or status.get('verified_view_sha256')!=view_sha256(view)
                 or not verified_view_structure(view)):
@@ -1000,7 +1092,9 @@ def attach_view(ready,items,payload,now):
         except FileNotFoundError:
             current=None
         expected=bindings()
-        if not usable(current,source,now):
+        fresh_collection=usable(current,source,now)
+        historical=None if fresh_collection else historical_semantic_clock(current,source,now)
+        if not fresh_collection and historical is None:
             clear_view(ready,'missing_or_stale_collection' if collection_delayed(current,source,now)
                        else 'invalid_collection')
             return
@@ -1012,6 +1106,23 @@ def attach_view(ready,items,payload,now):
         # Existing frozen local evidence, display metadata only. The scoring tail is unchanged.
         project=partial(project_view, metadata=model.load(PRE/'content_metadata.json'),
                         fixed=model.load(PRE/'fixed_package_options.json'), store=model.load(PRE/'store_snapshot.json'))
+        if historical:
+            # Unknown or expired offers may not be ranked from historical prices.
+            for row in current['public']['public_offer_observations']:
+                end=model.timestamp(row.get('end_utc'))
+                if not end or end<=now:
+                    row['status']='expired_or_unknown_historical_end'
+            for row in current['personal']['rows']:
+                end=model.timestamp(row.get('public_package_evidence',{}).get('end_utc'))
+                if not end or end<=now:
+                    row['conditional_estimate']['status']='expired_or_unknown_historical_end'
+            original_project=project
+            def project(*args,**kwargs):
+                view=original_project(*args,**kwargs)
+                view['historical_commercial_snapshot']={
+                    'contract':HISTORICAL_SEMANTIC_POLICY['contract'],
+                    'validated_at_utc':historical.isoformat()}
+                return view
         clock=model.timestamp(current['observed_at_utc'])
         public=current['public']
         personal=current['personal']

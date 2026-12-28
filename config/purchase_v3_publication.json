@@ -11,5 +11,9 @@
   "canonical_fallback": "none",
   "semantic_scope_unchanged": true,
   "notes": "V3 is the only public purchase ranking. Disabled and collect are legacy non-visible collector controls, not rollback to V2. Historical ranking requires a verified compatible previous V3 snapshot. No new scheduler or same-cycle collection.",
+  "historical_semantic_refresh": {
+    "contract": "V3-HISTORICAL-COMMERCIAL-SEMANTIC-V1",
+    "maximum_source_age_hours": 24
+  },
   "publication_policy": "v3_only_verified_last_good_or_unavailable"
 }

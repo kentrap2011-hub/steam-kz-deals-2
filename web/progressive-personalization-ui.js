@@ -145,7 +145,7 @@
   async function parseVerifiedPurchasePayload(raw,digest=sha256View){
     const payload=JSON.parse(raw);
     const status=payload?.purchase_v3_status,v=payload?.purchase_v3_view;
-    if(status?.status!=='available'||!v||!(/^[0-9a-f]{64}$/.test(status.verified_view_sha256||'')))return payload;
+    if((status?.status!=='available'&&!(status?.status==='stale'&&v?.historical_commercial_snapshot))||!v||!(/^[0-9a-f]{64}$/.test(status.verified_view_sha256||'')))return payload;
     try{
       const canonical=canonicalPurchaseView(raw);
       if(canonical!==null&&await digest(canonical)===status.verified_view_sha256){
@@ -190,6 +190,26 @@
       Object.keys(v.bindings).length>0&&Object.values(v.bindings).every(x=>typeof x==='string'&&/^[0-9a-f]{64}$/.test(x));
   }
 
+  function sealedHistoricalSemanticView(payload,now,stamp){
+    const v=payload.purchase_v3_view,status=payload.purchase_v3_status;
+    const proof=verifiedAvailableViews.get(payload);
+    const marker=v.historical_commercial_snapshot;
+    const completed=sealTime(marker?.validated_at_utc);
+    const observed=sealTime(v.commercial_observed_at_utc);
+    const semantic=sealTime(v.semantic_snapshot_at_utc);
+    const verified=sealTime(status.verified_at_utc);
+    return proof?.view===v&&proof.status===status&&
+      marker?.contract==='V3-HISTORICAL-COMMERCIAL-SEMANTIC-V1'&&Object.keys(marker).length===2&&
+      stamp===sealTime(v.source_mailing_updated_at_utc)&&
+      [stamp,observed,completed,semantic,verified,now].every(Number.isFinite)&&
+      stamp<=observed&&observed<=completed&&completed<=semantic&&semantic<=verified&&verified<=now&&
+      completed-stamp<=18*3600000&&semantic-stamp>18*3600000&&verified-stamp<=24*3600000&&
+      ['source_observation_sha256','source_sale_sha256'].every(k=>/^[0-9a-f]{64}$/.test(v[k]||''))&&
+      v.bindings&&typeof v.bindings==='object'&&!Array.isArray(v.bindings)&&
+      Object.keys(v.bindings).length>0&&Object.values(v.bindings).every(x=>typeof x==='string'&&/^[0-9a-f]{64}$/.test(x))&&
+      Array.isArray(v.items)&&v.items.every(row=>sealTime(row?.end_utc)>verified);
+  }
+
   // Validate exactly one producer-published catalogue atomically, then hide known expired rows.
   function validatedPurchaseCatalog(payload,now=Date.now()){
     const v=payload?.purchase_v3_view;
@@ -201,12 +221,14 @@
     const producerHistorical=stale&&status.prices_historical===true&&
       status.source_mailing_updated_at_utc===v?.source_mailing_updated_at_utc&&
       /^[0-9a-f]{64}$/.test(status.verified_view_sha256||'')&&
-      Number.isFinite(verified)&&stamp<=verified&&verified<=now&&verified-stamp<=18*3600000;
+      Number.isFinite(verified)&&stamp<=verified&&verified<=now&&
+      (Object.hasOwn(v||{},'historical_commercial_snapshot')?sealedHistoricalSemanticView(payload,now,stamp):verified-stamp<=18*3600000);
     const aged=now-stamp>18*3600000;
     const agedAvailable=status?.status==='available'&&aged&&v?.source_mailing_updated_at_utc===source&&
       sealedAvailableView(payload,now,stamp);
     const historical=producerHistorical||agedAvailable;
-    if((status?.status!=='available'&&!producerHistorical)||v?.mode!=='optional_purchase_ranking_v3'||
+    if((status?.status!=='available'&&!producerHistorical)||
+       (status?.status==='available'&&Object.hasOwn(v||{},'historical_commercial_snapshot'))||v?.mode!=='optional_purchase_ranking_v3'||
        v.publication_allowed!==true||
        !(v.canonical_v2_retained===true||(v.canonical_v2_retained===false&&v.ranking_authority==='PURCHASE-V3-ONLY-V1'))||
        (!producerHistorical&&(v.source_mailing_updated_at_utc!==source||(aged&&!agedAvailable)))||
