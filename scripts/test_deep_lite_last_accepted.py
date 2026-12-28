@@ -1359,7 +1359,10 @@ class SaleEpisode(unittest.TestCase):
             with self.assertRaises(ValueError):
                 historical_legacy_blob(root, "HEAD", path.relative_to(root))
 
-    def test_late_reserved_history_replays_exact_original_after_dossier_and_profile_change(self):
+    def test_late_reserved_history_after_canonical_prune(self):
+        self.test_late_reserved_history_replays_exact_original_after_dossier_and_profile_change(retire=True)
+
+    def test_late_reserved_history_replays_exact_original_after_dossier_and_profile_change(self, retire=False):
         import hashlib
         import os
         import subprocess
@@ -1408,6 +1411,12 @@ class SaleEpisode(unittest.TestCase):
             d.write_bytes(b'{"changed":true}')
             git("add", ".")
             git("commit", "-m", "replace Dossier")
+            if retire:
+                archive = ready.with_name(ready.name.replace("ready_", "retired_", 1))
+                ready.rename(archive)
+                ready = archive
+                git("add", ".")
+                git("commit", "-m", reserved.WRITER_MESSAGE)
             path, batch = self.result(work)
             deep_lite.dump(root / path, batch)
             git("add", ".")
