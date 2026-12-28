@@ -146,9 +146,16 @@ jobs:
           offline=false
           if ! git diff --quiet "${{ github.event.pull_request.base.sha }}" HEAD -- scripts/purchase_v3_publication.py scripts/purchase_offer_model_v3_shadow.py config/purchase_v3_content_evidence.json config/purchase_offer_model_v3_shadow.json; then offline=true; fi
           echo "run_offline=$offline" >> "$GITHUB_OUTPUT"
+          schema3=false
+          if [[ "$offline" == true || "${{ github.event.pull_request.number }}" == 897 || "${{ github.event.pull_request.number }}" == 900 ]]; then
+            schema3="$(PYTHONPATH=scripts python -c 'import purchase_v3_publication as pub; print(str(pub.model.load(pub.SIDE).get("schema_version")==3).lower())')"
+          fi
+          echo "schema3=$schema3" >> "$GITHUB_OUTPUT"
 
-      - name: Verify actual bound full-scope historical publication without Steam requests
-        if: github.event.pull_request.number == 897 || github.event.pull_request.number == 900 || steps.model_audit_scope.outputs.run_offline == 'true'
+      # Older stored schemas retain the original runner-local private handoff.
+      # Schema 3 has an independent current-clock producer replay below.
+      - name: Verify actual bound full-scope historical publication without Steam requests (legacy)
+        if: steps.model_audit_scope.outputs.schema3 != 'true' && (github.event.pull_request.number == 897 || github.event.pull_request.number == 900 || steps.model_audit_scope.outputs.run_offline == 'true')
         run: python scripts/test_deep_lite_last_accepted_publication.py
 
       - name: Validate integrated read-only browser controls offline
@@ -167,7 +174,8 @@ jobs:
           PYTHONPATH: scripts
         run: |
           python - <<'PY'
-          import json, os, subprocess, tempfile
+          import json, os, subprocess, tempfile, time, multiprocessing
+          from concurrent.futures import ProcessPoolExecutor
           from datetime import datetime, timedelta, timezone
           from pathlib import Path
           from unittest.mock import patch
@@ -175,7 +183,7 @@ jobs:
           import purchase_offer_model_v3_shadow as model
           import build_fixed_package_purchase_options as fixed
           import collect_purchase_archive_history_v3 as archive
-          from test_purchase_v3_real_response_parity import Capture, isolated_collection_clock, replay
+          from test_purchase_v3_real_response_parity import Capture, isolated_collection_clock, replay, freeze_personal_input
           from test_purchase_v3_audit_clock import choose_audit_clock
           import build_pre_ai_store_snapshot as store
           from discovery_freshness import assess_discovery_freshness, MAX_DISCOVERY_AGE_HOURS
@@ -190,21 +198,44 @@ jobs:
           clock=choose_audit_clock(model.load(store.MANIFEST),
                                    model.load(store.SHORTLIST_INDEX),
                                    model.load(store.MAILING_INDEX),wall_clock)
-          capture=Capture(clock)
+          source_for_freeze=model.load(store.MAILING_INDEX)['source_updated_at_utc']
           print('V3_ISOLATED_AUDIT_CLOCK',json.dumps({'clock':clock.isoformat(),
                 'wall_clock':wall_clock.isoformat(),'production_write':False,
                 'historical_price_evidence':False}),flush=True)
-          with isolated_collection_clock(clock), patch.object(urllib.request,'urlopen',side_effect=capture), patch.object(pub,'mode',return_value='collect'), patch.object(pub,'SIDE',side), patch.object(pub,'SALE',sale), patch.object(fixed,'OUT',out/'fixed_package_options.json'):
-              pub.collect_in_existing_step()
+          # The identical pre-cap personal input is independent of the raw
+          # HTTP audit: it uses the committed, source-bound personal inputs,
+          # the same frozen clock, and explicitly forbids collection/HTTP.
+          # Start one private local process before any collector monkeypatch.
+          # No cross-job artifact or unbound historical input is used.
+          started=time.perf_counter()
+          with ProcessPoolExecutor(max_workers=1,mp_context=multiprocessing.get_context('fork')) as pool:
+              pending=pool.submit(freeze_personal_input,source_for_freeze,clock)
+              capture=Capture(clock)
+              with isolated_collection_clock(clock), patch.object(urllib.request,'urlopen',side_effect=capture), patch.object(pub,'mode',return_value='collect'), patch.object(pub,'SIDE',side), patch.object(pub,'SALE',sale), patch.object(fixed,'OUT',out/'fixed_package_options.json'):
+                  pub.collect_in_existing_step()
+              collected=time.perf_counter()
+              frozen_inputs=pending.result()
+          print('V3_PERSONAL_CAPTURE_OVERLAP',json.dumps({'collection_seconds':round(collected-started,3),'combined_seconds':round(time.perf_counter()-started,3),'source':source_for_freeze,'clock':clock.isoformat()}),flush=True)
           current=model.load(side)
           assert current['status']=='complete',current
           assert model.timestamp(current['observed_at_utc'])==clock
           if clock < wall_clock:
               assert not assess_discovery_freshness(model.load(store.MANIFEST),
                   model.load(store.SHORTLIST_INDEX),model.load(store.MAILING_INDEX),wall_clock)['fresh']
-          if wall_clock-model.timestamp(current['source_mailing_updated_at_utc']) > timedelta(hours=MAX_DISCOVERY_AGE_HOURS):
-              assert not pub.fresh(current,current['source_mailing_updated_at_utc'],
-                                   wall_clock,current['bindings'])
+          # The isolated collection clock remains on the original discovery
+          # cycle; publication freshness is a separate, source-relative gate.
+          # A fresh-looking isolated sample is NOT production price evidence.
+          source=current['source_mailing_updated_at_utc']
+          assert source==source_for_freeze==frozen_inputs['source']
+          assert frozen_inputs['clock']==clock.isoformat()
+          source_clock=model.timestamp(source)
+          expected=current['bindings']
+          commercial_deadline=source_clock+pub.COMMERCIAL_MAX_AGE
+          assert pub.fresh(current,source,wall_clock,expected) == (wall_clock<=commercial_deadline)
+          after_discovery=source_clock+timedelta(hours=MAX_DISCOVERY_AGE_HOURS,microseconds=1)
+          assert pub.fresh(current,source,after_discovery,expected)
+          assert pub.fresh(current,source,commercial_deadline,expected)
+          assert not pub.fresh(current,source,commercial_deadline+timedelta(microseconds=1),expected)
           assert current['sale_sha256']==pub.digest(sale)
           metrics=current['metrics']
           assert metrics['optimization_audit']['mode']=='actual_optimized_collection'
@@ -232,7 +263,7 @@ jobs:
               assert set(recovered)==set(sales['entries'])
               assert all(x['daily_prices'][0]['source_commit']==sha for x in recovered.values())
               assert all(x['observation_days']==1 for x in recovered.values())
-          replay(capture,current,out,wall_clock=wall_clock)
+          replay(capture,current,out,wall_clock=wall_clock,frozen_inputs=frozen_inputs)
           print('V3_ACTUAL_OPTIMIZED_PERSISTENCE',json.dumps({'http_batches':sum(metrics['requests_by_phase'].values()),'requests_by_phase':metrics['requests_by_phase'],'pruned_bundles':metrics['optimization_audit']['pruned_bundles'],'durable_series_recovered':len(recovered),'sale_bytes':sale.stat().st_size,'current_bytes':side.stat().st_size,'isolated_git_commit':True,'production_write':False}))
           PY
       - name: Replay frozen baseline and joint live conditional ranking
@@ -295,3 +326,38 @@ jobs:
             ${{ runner.temp }}/purchase-model-v3-collection-metrics.json
             ${{ runner.temp }}/purchase-model-v3-real-response-fixture.json.gz
           if-no-files-found: warn
+
+  # Independent source+24h historical proof and real-response replay use
+  # different clocks. Run both in parallel on separate read-only runners;
+  # never transfer private personal inputs or reuse the wrong clock.
+  shadow-v3-frozen-history:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install existing deterministic dependencies
+        run: pip install requests beautifulsoup4
+      - name: Determine independent frozen-history audit scope
+        id: frozen_scope
+        shell: bash
+        run: |
+          set -euo pipefail
+          offline=false
+          if ! git diff --quiet "${{ github.event.pull_request.base.sha }}" HEAD -- scripts/purchase_v3_publication.py scripts/purchase_offer_model_v3_shadow.py config/purchase_v3_content_evidence.json config/purchase_offer_model_v3_shadow.json; then offline=true; fi
+          echo "run_offline=$offline" >> "$GITHUB_OUTPUT"
+          schema3=false
+          if [[ "$offline" == true || "${{ github.event.pull_request.number }}" == 897 || "${{ github.event.pull_request.number }}" == 900 ]]; then
+            schema3="$(PYTHONPATH=scripts python -c 'import purchase_v3_publication as pub; print(str(pub.model.load(pub.SIDE).get("schema_version")==3).lower())')"
+          fi
+          echo "schema3=$schema3" >> "$GITHUB_OUTPUT"
+      - name: Verify actual bound full-scope historical publication without Steam requests
+        if: steps.frozen_scope.outputs.schema3 == 'true' && (github.event.pull_request.number == 897 || github.event.pull_request.number == 900 || steps.frozen_scope.outputs.run_offline == 'true')
+        run: python scripts/test_deep_lite_last_accepted_publication.py

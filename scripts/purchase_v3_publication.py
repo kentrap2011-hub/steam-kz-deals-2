@@ -21,6 +21,24 @@ SIDE=PRE/'purchase_v3_current_observations.json'
 SALE=PRE/'purchase_v3_bundle_sale_observations.json'
 VIEW='purchase_v3_view'
 RANKING_AUTHORITY='PURCHASE-V3-ONLY-V1'
+COMMERCIAL_MAX_AGE=timedelta(hours=30)
+LEGACY_COMMERCIAL_MAX_AGE=timedelta(hours=18)
+FRESHNESS_CONTRACT='COMMERCIAL-FRESHNESS-30H-V1'
+FRESHNESS_PREDECESSOR='9a9c674898fe9b7b71c915042c740afe02fd6be6'
+FRESHNESS_PREDECESSOR_SHA256='878117c5d53d2349bc8ade2a1d008434ddd52a98bc709def8ed9793291c16eac'
+FRESHNESS_COLLECTOR_PAIR=('1c395f0dc1442baed1441abcf17f1277f82b5118efc99ea3a7715945a482a8d9',
+                          'ec6d1374735d19040e5c61b32c85c5ce24fd711cd3e015fbd6149f648cd628bf')
+
+
+def sealed_max_age(view):
+    # Old seals are never retroactively authorized at a newer verification time.
+    contract=view.get('commercial_freshness_contract')
+    if contract is None:
+        return LEGACY_COMMERCIAL_MAX_AGE
+    if contract==FRESHNESS_CONTRACT:
+        return COMMERCIAL_MAX_AGE
+    raise ValueError('unknown freshness seal contract')
+
 FILES=('config/purchase_v3_publication.json','config/purchase_offer_model_v3_shadow.json',
        'config/steam_owned_library.json','config/mailing_policy.json',
        'config/purchase_v3_content_evidence.json',
@@ -111,6 +129,10 @@ def collection_config_identity():
     """
     cfg=model.load(CONFIG)
     cfg.pop('mode',None)
+    # Publication lifetime is not a collection input. Preserve the exact old
+    # collection fingerprint; other config changes remain bound.
+    if cfg.get('maximum_collection_age_hours')==30:
+        cfg['maximum_collection_age_hours']=18
     if (cfg.get('publication_policy')=='v3_only_verified_last_good_or_unavailable'
             and cfg.get('canonical_fallback')=='none'):
         cfg.pop('publication_policy')
@@ -255,7 +277,12 @@ def member_metadata_compatible_bindings(doc, expected):
     return {path: prior[path] if path in prior and (
             (path == 'config/mailing_policy.json'
              and (prior[path], value) == COMMERCIAL_POLICY_PREDECESSOR)
-            or (old_metadata and member_metadata_collector_compatible(path, prior[path], value)))
+            or (path == 'scripts/collect_commercial_snapshot_v3.py'
+                and (prior[path], value) == FRESHNESS_COLLECTOR_PAIR)
+            or (old_metadata and (member_metadata_collector_compatible(path, prior[path], value)
+                or (path == 'scripts/collect_commercial_snapshot_v3.py'
+                    and value == FRESHNESS_COLLECTOR_PAIR[1]
+                    and member_metadata_collector_compatible(path, prior[path], FRESHNESS_COLLECTOR_PAIR[0])))))
             else value for path, value in expected.items()}
 
 
@@ -310,7 +337,7 @@ def fresh(doc, source, now, expected):
     start=model.timestamp(doc.get('source_mailing_updated_at_utc'))
     return (isinstance(doc,dict) and doc.get('status')=='complete' and doc.get('source_mailing_updated_at_utc')==source
             and doc.get('bindings')==expected and end is not None and start is not None
-            and start<=end<=now and now-start<=timedelta(hours=18))
+            and start<=end<=now and now-start<=COMMERCIAL_MAX_AGE)
 
 
 def write(path,doc):
@@ -698,10 +725,15 @@ def seal_verified_view(ready,now):
         if (not verified_view_structure(view) or view.get('bindings')!=bindings()
                 or status.get('source_mailing_updated_at_utc')!=view['source_mailing_updated_at_utc']
                 or not start or not observed or not semantic
-                or not start<=observed<=semantic<=now or now-start>timedelta(hours=18)
+                or not start<=observed<=semantic<=now or now-start>COMMERCIAL_MAX_AGE
                 or not all(re.fullmatch(r'[0-9a-f]{64}',view.get(k,'')) for k in
                            ('source_observation_sha256','source_sale_sha256'))):
             raise ValueError('unverified V3 projection')
+        if now-start>LEGACY_COMMERCIAL_MAX_AGE:
+            view['commercial_freshness_contract']=FRESHNESS_CONTRACT
+        elif 'commercial_freshness_contract' in view:
+            if view['commercial_freshness_contract']!=FRESHNESS_CONTRACT:
+                raise ValueError('unknown freshness seal contract')
         status.update(verified_view_sha256=view_sha256(view),verified_at_utc=now.isoformat())
     except (OSError,ValueError,TypeError,KeyError,AttributeError,IndexError):
         clear_view(ready,'v3_projection_integrity')
@@ -717,7 +749,7 @@ def collection_delayed(doc,source,now):
     observed=model.timestamp(doc.get('observed_at_utc'))
     wanted=model.timestamp(source)
     return bool(start and observed and wanted and start<=observed<=now
-        and (now-start>timedelta(hours=18) or start<wanted))
+        and (now-start>COMMERCIAL_MAX_AGE or start<wanted))
 
 
 # Exact known pre-cutover canonical fallback and preceding verified snapshot.
@@ -781,6 +813,9 @@ def bundle_scope_predecessor_compatible(prior,expected):
         return False
     try:
         pub_path='scripts/purchase_v3_publication.py'
+        predecessor=freshness_predecessor_bindings(expected)
+        if predecessor is not None:
+            expected=predecessor
         for path,sha in prior.items():
             if path==BUNDLE_SCOPE_MODEL_PATH:
                 if not bundle_scope_model_compatible(sha,expected[path]):
@@ -791,8 +826,9 @@ def bundle_scope_predecessor_compatible(prior,expected):
             elif expected[path]!=sha and not member_metadata_collector_compatible(path,sha,expected[path]):
                 return False
         old=git_bytes('show',BUNDLE_SCOPE_PREDECESSOR+':'+pub_path).decode()
-        new=Path(__file__).read_text(encoding='utf-8')
-        return (expected[pub_path]==digest(Path(__file__))
+        new=(git_bytes('show',FRESHNESS_PREDECESSOR+':'+pub_path).decode()
+             if predecessor is not None else Path(__file__).read_text(encoding='utf-8'))
+        return (expected[pub_path]==hashlib.sha256(new.encode()).hexdigest()
                 and scoring_tail(old)==scoring_tail(new)
                 and all(ast.dump(function_ast(old,name))==ast.dump(function_ast(new,name))
                         for name in ('scoring_evidence','collect_in_existing_step','verified_view_structure','seal_verified_view')))
@@ -917,6 +953,9 @@ def display_compatible_bindings(prior, expected):
     """Only the exact reviewed predecessor may carry without the new fields."""
     if not isinstance(prior, dict) or set(prior) != set(expected):
         return False
+    predecessor=freshness_predecessor_bindings(expected)
+    if predecessor is not None:
+        expected=predecessor
     if any(prior.get(k) != v for k,v in DISPLAY_PREDECESSOR_BINDINGS.items()):
         return False
     if any(expected[k] != v and not (k==BUNDLE_SCOPE_MODEL_PATH and bundle_scope_model_compatible(v,expected[k]))
@@ -926,10 +965,39 @@ def display_compatible_bindings(prior, expected):
     if git_blob(ROOT/'scripts/project_purchase_model_v3_site_preview.py') != ARCHIVE_COMPATIBLE_PROJECTOR_BLOB:
         return False
     old_source=git_bytes('show',DISPLAY_PREDECESSOR+':scripts/purchase_v3_publication.py').decode()
-    new_source=Path(__file__).read_text(encoding='utf-8')
+    new_source=(git_bytes('show',FRESHNESS_PREDECESSOR+':scripts/purchase_v3_publication.py').decode()
+                if predecessor is not None else Path(__file__).read_text(encoding='utf-8'))
     return (scoring_tail(old_source)==scoring_tail(new_source)
             and all(ast.dump(function_ast(old_source,name))==ast.dump(function_ast(new_source,name))
                     for name in ('scoring_evidence','collect_in_existing_step','verified_view_structure','seal_verified_view')))
+
+
+def freshness_predecessor_bindings(expected):
+    path='scripts/purchase_v3_publication.py'
+    cfg_path='config/purchase_v3_publication.json'
+    if path not in expected or cfg_path not in expected:
+        return None
+    old=git_bytes('show',FRESHNESS_PREDECESSOR+':'+path)
+    cfg=json.loads(git_bytes('show',FRESHNESS_PREDECESSOR+':'+cfg_path))
+    cfg.pop('mode',None)
+    current=model.load(CONFIG)
+    current.pop('mode',None)
+    if (hashlib.sha256(old).hexdigest()!=FRESHNESS_PREDECESSOR_SHA256
+            or current!={**cfg,'maximum_collection_age_hours':30}
+            or expected[path]!=digest(Path(__file__))
+            or expected[cfg_path]!=hashlib.sha256(json.dumps(current,sort_keys=True,separators=(',',':')).encode()).hexdigest()
+            or scoring_tail(old.decode())!=scoring_tail(Path(__file__).read_text(encoding='utf-8'))):
+        return None
+    return {**expected,path:FRESHNESS_PREDECESSOR_SHA256,
+            cfg_path:hashlib.sha256(json.dumps(cfg,sort_keys=True,separators=(',',':')).encode()).hexdigest()}
+
+
+def freshness_predecessor_compatible(prior,expected):
+    try:
+        predecessor=freshness_predecessor_bindings(expected)
+        return predecessor is not None and prior==predecessor
+    except (OSError,ValueError,TypeError,KeyError,StopIteration,SyntaxError,subprocess.CalledProcessError):
+        return False
 
 
 def carry_last_good_view(ready,previous,now):
@@ -949,18 +1017,20 @@ def carry_last_good_view(ready,previous,now):
         verified=model.timestamp(status.get('verified_at_utc'))
         expected=bindings()
         compatible=(view.get('bindings')==expected or
+                    freshness_predecessor_compatible(view.get('bindings'),expected) or
                     (status.get('archive_origin')==ARCHIVE_ORIGIN and
                      status.get('archive_compatibility_bindings')==expected) or
                     display_compatible_bindings(view.get('bindings'),expected) or
                     bundle_scope_predecessor_compatible(view.get('bindings'),expected) or
                     (status.get('archive_origin')==ARCHIVE_ORIGIN and
-                     (display_compatible_bindings(status.get('archive_compatibility_bindings'),expected)
+                     (freshness_predecessor_compatible(status.get('archive_compatibility_bindings'),expected)
+                       or display_compatible_bindings(status.get('archive_compatibility_bindings'),expected)
                       or bundle_scope_predecessor_compatible(status.get('archive_compatibility_bindings'),expected))))
         if (status.get('status') not in ('available','stale')
                 or status.get('source_mailing_updated_at_utc')!=view['source_mailing_updated_at_utc']
                 or not start or not observed or not semantic or not verified
                 or not start<=observed<=semantic<=verified<=now
-                or verified-start>timedelta(hours=18)
+                or verified-start>sealed_max_age(view)
                 or not compatible
                 or status.get('verified_view_sha256')!=view_sha256(view)
                 or not verified_view_structure(view)):

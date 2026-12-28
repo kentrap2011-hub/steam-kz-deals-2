@@ -768,9 +768,14 @@ assert.deepStrictEqual(ui.selectCatalogItems(v3Day,Date.parse(v3Source)+18*36000
   const original=JSON.parse(raw),st=original.purchase_v3_status,v=original.purchase_v3_view;
   const hash=s=>createHash('sha256').update(s,'utf8').digest('hex');
   const parsed=await ui.parseVerifiedPurchasePayload(raw,hash);
-  const boundary=Date.parse(v.source_mailing_updated_at_utc)+18*3600000;
+  const oldBoundary=Date.parse(v.source_mailing_updated_at_utc)+18*3600000;
+  const boundary=Date.parse(v.source_mailing_updated_at_utc)+30*3600000;
   const incident=Date.parse('2026-12-15T16:57:00Z');
-  const cases=[[boundary-1,100,false],[boundary,100,false],[boundary+1,100,true],[incident,100,true],[boundary+6*3600000,99,true],[boundary+30*3600000,83,true],[Date.parse('2026-12-23T18:00:00Z'),0,true]];
+  const clocks=[oldBoundary-1,oldBoundary,oldBoundary+1,incident,boundary-1,boundary,boundary+1,boundary+6*3600000,boundary+30*3600000,Date.parse('2026-12-23T18:00:00Z')];
+  const cases=clocks.map(now=>[now,v.catalog_items.filter(card=>{
+    const end=card.sale_end_utc==null?null:Date.parse(card.sale_end_utc);
+    return (end==null||end>now)&&(now<=boundary||end!=null);
+  }).length,now>boundary]);
   // Exercise the real render helpers over the same sealed catalogue. No
   // production clock, verification time or discovery timestamp replaces the
   // original commercial observation in the historical notice.
@@ -852,7 +857,17 @@ assert.deepStrictEqual(ui.selectCatalogItems(v3Day,Date.parse(v3Source)+18*36000
   const oldSource='2026-12-14T20:00:00Z',oldVerify='2026-12-15T10:00:00Z';
   const ends=['2026-12-15T16:00:00Z','2026-12-16T18:00:00Z',null];
   const aged=await ui.parseVerifiedPurchasePayload(synthetic(ends,oldSource,oldVerify),hash);
-  assert.deepEqual(ui.selectCatalogItems(aged,incident).map(x=>x.priority_rank),[2]);
+  assert.deepEqual(ui.selectCatalogItems(aged,incident).map(x=>x.priority_rank),[2,3]);
+  const cutoff=Date.parse(oldSource)+30*3600000;
+  assert.equal(ui.purchaseRankingStatus(aged,cutoff).stale,false);
+  assert.deepEqual(ui.selectCatalogItems(aged,cutoff+1).map(x=>x.priority_rank),[2]);
+  const extendedVerify='2026-12-15T20:00:00Z';
+  const extension=await ui.parseVerifiedPurchasePayload(synthetic(ends,oldSource,extendedVerify,{commercial_freshness_contract:'COMMERCIAL-FRESHNESS-30H-V1'}),hash);
+  assert.equal(ui.purchaseRankingStatus(extension,cutoff).stale,false);
+  const oldSeal=await ui.parseVerifiedPurchasePayload(synthetic(ends,oldSource,extendedVerify),hash);
+  assert.equal(ui.purchaseRankingStatus(oldSeal,cutoff).available,false);
+  const badContract=await ui.parseVerifiedPurchasePayload(synthetic(ends,oldSource,extendedVerify,{commercial_freshness_contract:'tampered'}),hash);
+  assert.equal(ui.purchaseRankingStatus(badContract,cutoff).available,false);
   assert.deepEqual(ui.purchaseRankingStatus(aged,Date.parse(ends[1])),{available:true,stale:true,timestamp:oldSource,count:0});
   const incompatible=await ui.parseVerifiedPurchasePayload(synthetic(ends,oldSource,oldVerify,{ranking_authority:'unknown'}),hash);
   assert.equal(ui.purchaseRankingStatus(incompatible,incident).available,false);
