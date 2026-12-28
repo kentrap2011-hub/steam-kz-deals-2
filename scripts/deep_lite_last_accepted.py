@@ -6,7 +6,7 @@ historical authority. The caller must supply the exact current product identity.
 """
 from __future__ import annotations
 
-from collections import defaultdict, namedtuple
+from collections import OrderedDict, defaultdict, namedtuple
 from functools import lru_cache
 import hashlib
 import json
@@ -126,6 +126,37 @@ def latest_definitive(current_state):
     return out
 
 
+def _receipt_state_reader():
+    """Only one receipt traversal may reuse decoded exact committed states.
+
+    Adjacent canonical receipt transactions commonly have a parent state
+    identical to the next older receipt's state, even across intervening
+    non-state commits. Re-read Git authority for each commit/path; memoize
+    only decoding identical bytes. No result or caller-owned state is cached.
+    """
+    from dossier_v3_canonical import _git_bytes
+    cache = OrderedDict()
+    retained = 0
+    budget = 32 * 1024 * 1024
+
+    def read(commit):
+        nonlocal retained
+        raw = _git_bytes(ROOT, commit, STATE_PATH)
+        if len(raw) > budget:
+            return json.loads(raw)
+        if raw not in cache:
+            cache[raw] = json.loads(raw)
+            retained += len(raw)
+            while retained > budget or len(cache) > 2:
+                discarded, _ = cache.popitem(last=False)
+                retained -= len(discarded)
+        else:
+            cache.move_to_end(raw)
+        return cache[raw]
+
+    return read
+
+
 @lru_cache(maxsize=2)
 def _accepted_receipts(head, state_digest):
     """Bind immutable state entries to the GitHub canonical writer transaction.
@@ -134,7 +165,8 @@ def _accepted_receipts(head, state_digest):
     state plus the matching accepted report is the durable acceptance authority,
     never the presence of a candidate file. Require unchanged state bytes.
     """
-    current = _committed_json(head, STATE_PATH)
+    read_state = _receipt_state_reader()
+    current = read_state(head)
     if deep_lite.sha256(current) != state_digest:
         return {}
     wanted = current.get("entries") or {}
@@ -163,9 +195,9 @@ def _accepted_receipts(head, state_digest):
                           and row["item_id"] in wanted and row["item_id"] not in verified]
             if not candidates:
                 continue
-            doc = _committed_json(commit, STATE_PATH)
+            doc = read_state(commit)
             try:
-                prior = _committed_json(parent, STATE_PATH)
+                prior = read_state(parent)
             except (ValueError, subprocess.CalledProcessError):
                 if STATE_PATH in _git("ls-tree", "-r", "--name-only", parent, "--", STATE_PATH).decode().splitlines():
                     continue
