@@ -5,6 +5,9 @@
 
 `DIRECTOR_HANDOFF_CURRENT.md` is the required compact entry point for the next Director chat. Do not reconstruct context by broadly scanning GitHub; read the handoff + current top Board state, then inspect only exact files needed for the user's current request.
 
+## НОВОЕ НАЗНАЧЕНИЕ — проверка ежедневной передачи, 2026-12-29
+- **СУЩЕСТВУЮЩИЙ ЧАТ 2**: `daily-handoff-incomplete-check-20261229-01` → `WORKER_TASK_DAILY_HANDOFF_INCOMPLETE_CHECK_20261229_01.md`. Пользователь согласовал диагностику ошибки незавершённых данных и исправление доказанного дефекта без ослабления проверок и изменения расписания.
+
 ## НОВОЕ НАЗНАЧЕНИЕ — подготовка свежих скидок, 2026-12-28
 - **СУЩЕСТВУЮЩИЙ ЧАТ 2**: `pre-ai-discovery-stale-failure-20261228-01` → `WORKER_TASK_PRE_AI_DISCOVERY_STALE_FAILURE_20261228_01.md`. Пользователь поручил выяснить причину ошибки источника и исправить подтверждённый технический дефект с сохранением проверок качества.
 

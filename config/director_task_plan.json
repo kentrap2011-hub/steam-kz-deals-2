@@ -2,7 +2,7 @@
   "schema_version": 1,
   "contract": "DIRECTOR-FORWARD-TASK-REGISTRY-V1",
   "source_board": "DIRECTOR_TASK_BOARD.md",
-  "last_curated_on": "2026-12-28",
+  "last_curated_on": "2026-12-29",
   "maintenance": "Director and task tooling must update this canonical forward registry together with the Board's forward sections. Publication validates current Board forward references and the Deep dependency map; historical accepted sections are not current state. Every changed item must receive its actual updated_at_utc timestamp (ISO UTC).",
   "items": [
     {
@@ -5103,7 +5103,7 @@
       "id": "pre-ai-discovery-stale-failure-20261228-01",
       "title": "Проверить сбой подготовки свежих скидок",
       "goal": "Установить причину отказа подготовки и исправить подтверждённый технический дефект",
-      "status": "active",
+      "status": "complete",
       "effort": "средняя",
       "effort_reason": "Проверка запусков и адресные регрессии",
       "urgency": "высокая",
@@ -5113,8 +5113,26 @@
       "order": null,
       "depends_on": [],
       "blocker": "",
-      "updated_on": "2026-12-28",
-      "updated_at_utc": "2026-12-28T17:44:45.515Z",
+      "updated_on": "2026-12-29",
+      "updated_at_utc": "2026-12-29T04:45:48.967Z",
+      "recent_completion": true
+    },
+    {
+      "id": "daily-handoff-incomplete-check-20261229-01",
+      "title": "Проверить ошибку ежедневной передачи",
+      "goal": "Установить причину незавершённых входных данных и исправить подтверждённый дефект",
+      "status": "active",
+      "effort": "средняя",
+      "effort_reason": "Сверка времени запуска и состояния данных с проверкой регрессий",
+      "urgency": "высокая",
+      "urgency_reason": "Нужно подтвердить ежедневную передачу данных",
+      "task_file": "WORKER_TASK_DAILY_HANDOFF_INCOMPLETE_CHECK_20261229_01.md",
+      "worker_slot": "ЧАТ 2",
+      "order": null,
+      "depends_on": [],
+      "blocker": "",
+      "updated_on": "2026-12-29",
+      "updated_at_utc": "2026-12-29T04:45:48.967Z",
       "recent_completion": false
     }
   ]
