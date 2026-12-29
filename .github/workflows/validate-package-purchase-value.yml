@@ -30,6 +30,7 @@ on:
       - "config/deal_quality_contract.json"
       - "scripts/test_purchase_v3_real_response_parity.py"
       - "scripts/test_purchase_v3_audit_clock.py"
+      - "scripts/test_purchase_v3_frozen_report.py"
       - "scripts/ci_validation_scope.py"
       - "scripts/test_ci_validation_scope.py"
       - "scripts/collect_purchase_archive_history_v3.py"
@@ -131,6 +132,7 @@ jobs:
           python scripts/test_purchase_offer_model_v3_shadow.py
           python scripts/test_purchase_v3_publication.py
           python scripts/test_purchase_v3_audit_clock.py
+          python scripts/test_purchase_v3_frozen_report.py
       - name: Preserve accepted model audit on integration-only revisions
         id: model_audit_scope
         shell: bash
@@ -207,68 +209,89 @@ jobs:
           # the same frozen clock, and explicitly forbids collection/HTTP.
           # Start one private local process before any collector monkeypatch.
           # No cross-job artifact or unbound historical input is used.
-          started=time.perf_counter()
-          with ProcessPoolExecutor(max_workers=1,mp_context=multiprocessing.get_context('fork')) as pool:
-              pending=pool.submit(freeze_personal_input,source_for_freeze,clock)
-              capture=Capture(clock)
-              with isolated_collection_clock(clock), patch.object(urllib.request,'urlopen',side_effect=capture), patch.object(pub,'mode',return_value='collect'), patch.object(pub,'SIDE',side), patch.object(pub,'SALE',sale), patch.object(fixed,'OUT',out/'fixed_package_options.json'):
-                  pub.collect_in_existing_step()
-              collected=time.perf_counter()
-              frozen_inputs=pending.result()
-          print('V3_PERSONAL_CAPTURE_OVERLAP',json.dumps({'collection_seconds':round(collected-started,3),'combined_seconds':round(time.perf_counter()-started,3),'source':source_for_freeze,'clock':clock.isoformat()}),flush=True)
-          current=model.load(side)
-          assert current['status']=='complete',current
-          assert model.timestamp(current['observed_at_utc'])==clock
-          if clock < wall_clock:
-              assert not assess_discovery_freshness(model.load(store.MANIFEST),
-                  model.load(store.SHORTLIST_INDEX),model.load(store.MAILING_INDEX),wall_clock)['fresh']
-          # The isolated collection clock remains on the original discovery
-          # cycle; publication freshness is a separate, source-relative gate.
-          # A fresh-looking isolated sample is NOT production price evidence.
-          source=current['source_mailing_updated_at_utc']
-          assert source==source_for_freeze==frozen_inputs['source']
-          assert frozen_inputs['clock']==clock.isoformat()
-          source_clock=model.timestamp(source)
-          expected=current['bindings']
-          commercial_deadline=source_clock+pub.COMMERCIAL_MAX_AGE
-          assert pub.fresh(current,source,wall_clock,expected) == (wall_clock<=commercial_deadline)
-          after_discovery=source_clock+timedelta(hours=MAX_DISCOVERY_AGE_HOURS,microseconds=1)
-          assert pub.fresh(current,source,after_discovery,expected)
-          assert pub.fresh(current,source,commercial_deadline,expected)
-          assert not pub.fresh(current,source,commercial_deadline+timedelta(microseconds=1),expected)
-          assert current['sale_sha256']==pub.digest(sale)
-          metrics=current['metrics']
-          assert metrics['optimization_audit']['mode']=='actual_optimized_collection'
-          assert metrics['regular_price_polling_added'] is False
-          for name,doc in [('public-bundles',current['public']),('personal-bundles',current['personal']),('collection-metrics',metrics)]:
-              pub.write(out/('purchase-model-v3-'+name+'.json'),doc)
-          sales=model.load(sale)
-          assert sales['entries'], 'no sale observations'
-          with tempfile.TemporaryDirectory(prefix='v3-durable-history-') as td:
-              root=Path(td)
-              def git(*args):
-                  return subprocess.check_output(['git',*args],cwd=root,text=True)
-              git('init','-q')
-              git('config','user.name','V3 isolated test')
-              git('config','user.email','v3-test@example.invalid')
-              target=root/archive.DYNAMIC_PATH
-              target.parent.mkdir(parents=True)
-              target.write_bytes(sale.read_bytes())
-              git('add',archive.DYNAMIC_PATH)
-              git('commit','-qm','Isolated actual sale observation')
-              sha=git('rev-parse','HEAD').strip()
-              as_of=model.timestamp(sales['observed_at_utc'])+timedelta(days=1)
-              with patch.object(archive,'git',side_effect=git):
-                  recovered=archive.collect_dynamic(as_of,180)
-              assert set(recovered)==set(sales['entries'])
-              assert all(x['daily_prices'][0]['source_commit']==sha for x in recovered.values())
-              assert all(x['observation_days']==1 for x in recovered.values())
-          replay(capture,current,out,wall_clock=wall_clock,frozen_inputs=frozen_inputs)
-          print('V3_ACTUAL_OPTIMIZED_PERSISTENCE',json.dumps({'http_batches':sum(metrics['requests_by_phase'].values()),'requests_by_phase':metrics['requests_by_phase'],'pruned_bundles':metrics['optimization_audit']['pruned_bundles'],'durable_series_recovered':len(recovered),'sale_bytes':sale.stat().st_size,'current_bytes':side.stat().st_size,'isolated_git_commit':True,'production_write':False}))
+          # Run the independent frozen visual-clock baseline concurrently.
+          # Same runner, same archive, no private input transfer between jobs.
+          historical_report=out/'purchase-model-v3-frozen-baseline-local.json'
+          historical_log=out/'purchase-model-v3-frozen-baseline-local.log'
+          with historical_log.open('w') as log:
+              historical=subprocess.Popen([
+                  'python','scripts/replay_purchase_offer_model_v3_shadow.py',
+                  '--owner-snapshot','config/steam_owned_library.json',
+                  '--archive-history',str(out/'purchase-model-v3-archive-history.json'),
+                  '--prepare-frozen-report','--output',str(historical_report)
+              ],stdout=log,stderr=subprocess.STDOUT)
+          try:
+              started=time.perf_counter()
+              with ProcessPoolExecutor(max_workers=1,mp_context=multiprocessing.get_context('fork')) as pool:
+                  pending=pool.submit(freeze_personal_input,source_for_freeze,clock)
+                  capture=Capture(clock)
+                  with isolated_collection_clock(clock), patch.object(urllib.request,'urlopen',side_effect=capture), patch.object(pub,'mode',return_value='collect'), patch.object(pub,'SIDE',side), patch.object(pub,'SALE',sale), patch.object(fixed,'OUT',out/'fixed_package_options.json'):
+                      pub.collect_in_existing_step()
+                  collected=time.perf_counter()
+                  frozen_inputs=pending.result()
+              print('V3_PERSONAL_CAPTURE_OVERLAP',json.dumps({'collection_seconds':round(collected-started,3),'combined_seconds':round(time.perf_counter()-started,3),'source':source_for_freeze,'clock':clock.isoformat()}),flush=True)
+              current=model.load(side)
+              assert current['status']=='complete',current
+              assert model.timestamp(current['observed_at_utc'])==clock
+              if clock < wall_clock:
+                  assert not assess_discovery_freshness(model.load(store.MANIFEST),
+                      model.load(store.SHORTLIST_INDEX),model.load(store.MAILING_INDEX),wall_clock)['fresh']
+              # The isolated collection clock remains on the original discovery
+              # cycle; publication freshness is a separate, source-relative gate.
+              # A fresh-looking isolated sample is NOT production price evidence.
+              source=current['source_mailing_updated_at_utc']
+              assert source==source_for_freeze==frozen_inputs['source']
+              assert frozen_inputs['clock']==clock.isoformat()
+              source_clock=model.timestamp(source)
+              expected=current['bindings']
+              commercial_deadline=source_clock+pub.COMMERCIAL_MAX_AGE
+              assert pub.fresh(current,source,wall_clock,expected) == (wall_clock<=commercial_deadline)
+              assert pub.COMMERCIAL_MAX_AGE==timedelta(hours=MAX_DISCOVERY_AGE_HOURS)
+              assert pub.fresh(current,source,source_clock+timedelta(hours=24),expected)
+              assert pub.fresh(current,source,commercial_deadline,expected)
+              assert not pub.fresh(current,source,commercial_deadline+timedelta(microseconds=1),expected)
+              assert current['sale_sha256']==pub.digest(sale)
+              metrics=current['metrics']
+              assert metrics['optimization_audit']['mode']=='actual_optimized_collection'
+              assert metrics['regular_price_polling_added'] is False
+              for name,doc in [('public-bundles',current['public']),('personal-bundles',current['personal']),('collection-metrics',metrics)]:
+                  pub.write(out/('purchase-model-v3-'+name+'.json'),doc)
+              sales=model.load(sale)
+              assert sales['entries'], 'no sale observations'
+              with tempfile.TemporaryDirectory(prefix='v3-durable-history-') as td:
+                  root=Path(td)
+                  def git(*args):
+                      return subprocess.check_output(['git',*args],cwd=root,text=True)
+                  git('init','-q')
+                  git('config','user.name','V3 isolated test')
+                  git('config','user.email','v3-test@example.invalid')
+                  target=root/archive.DYNAMIC_PATH
+                  target.parent.mkdir(parents=True)
+                  target.write_bytes(sale.read_bytes())
+                  git('add',archive.DYNAMIC_PATH)
+                  git('commit','-qm','Isolated actual sale observation')
+                  sha=git('rev-parse','HEAD').strip()
+                  as_of=model.timestamp(sales['observed_at_utc'])+timedelta(days=1)
+                  with patch.object(archive,'git',side_effect=git):
+                      recovered=archive.collect_dynamic(as_of,180)
+                  assert set(recovered)==set(sales['entries'])
+                  assert all(x['daily_prices'][0]['source_commit']==sha for x in recovered.values())
+                  assert all(x['observation_days']==1 for x in recovered.values())
+              replay(capture,current,out,wall_clock=wall_clock,frozen_inputs=frozen_inputs)
+              print('V3_ACTUAL_OPTIMIZED_PERSISTENCE',json.dumps({'http_batches':sum(metrics['requests_by_phase'].values()),'requests_by_phase':metrics['requests_by_phase'],'pruned_bundles':metrics['optimization_audit']['pruned_bundles'],'durable_series_recovered':len(recovered),'sale_bytes':sale.stat().st_size,'current_bytes':side.stat().st_size,'isolated_git_commit':True,'production_write':False}))
+              historical_status=historical.wait()
+              print(historical_log.read_text(),flush=True)
+              if historical_status != 0:
+                  raise subprocess.CalledProcessError(historical_status,historical.args)
+              assert historical_report.is_file()
+          finally:
+              if historical.poll() is None:
+                  historical.terminate()
+                  historical.wait()
           PY
       - name: Replay frozen baseline and joint live conditional ranking
         if: steps.model_audit_scope.outputs.run_live == 'true'
-        run: python scripts/replay_purchase_offer_model_v3_shadow.py --owner-snapshot config/steam_owned_library.json --archive-history "$RUNNER_TEMP/purchase-model-v3-archive-history.json" --public-observations "$RUNNER_TEMP/purchase-model-v3-public-bundles.json" --current-bundles "$RUNNER_TEMP/purchase-model-v3-personal-bundles.json" --isolated-joint "$RUNNER_TEMP/purchase-model-v3-isolated-joint.json" --isolated-preview "$RUNNER_TEMP/purchase-model-v3-site-preview.json" --output "$RUNNER_TEMP/purchase-model-v3-replay.json"
+        run: python scripts/replay_purchase_offer_model_v3_shadow.py --owner-snapshot config/steam_owned_library.json --archive-history "$RUNNER_TEMP/purchase-model-v3-archive-history.json" --public-observations "$RUNNER_TEMP/purchase-model-v3-public-bundles.json" --current-bundles "$RUNNER_TEMP/purchase-model-v3-personal-bundles.json" --isolated-joint "$RUNNER_TEMP/purchase-model-v3-isolated-joint.json" --isolated-preview "$RUNNER_TEMP/purchase-model-v3-site-preview.json" --frozen-report "$RUNNER_TEMP/purchase-model-v3-frozen-baseline-local.json" --output "$RUNNER_TEMP/purchase-model-v3-replay.json"
       - name: Validate read-only site preview from the exact current-scope parity artifact
         if: steps.model_audit_scope.outputs.run_live == 'true'
         shell: bash

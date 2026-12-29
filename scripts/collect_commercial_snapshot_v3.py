@@ -7,6 +7,7 @@ Legacy projections are retained for existing readers and price history.
 import hashlib
 import json
 import math
+import os
 import re
 import tempfile
 import time
@@ -19,7 +20,8 @@ import build_fixed_package_purchase_options as fixed
 import build_pre_ai_fx_snapshot as fx
 import purchase_v3_publication as pub
 from purchase_v3_shared_collection import SharedFetch
-from discovery_freshness import require_fresh_discovery, require_store_snapshot_freshness
+from discovery_freshness import (require_fresh_discovery, require_reusable_discovery,
+                                 require_store_snapshot_freshness)
 
 REQUEST = {
     'endpoint': 'IStoreBrowseService/GetItems/v1',
@@ -324,11 +326,15 @@ def main():
     scope = pub.collection_scope()
     source = scope['source']
     now = datetime.now(timezone.utc)
-    require_fresh_discovery(pub.model.load(store.MANIFEST),pub.model.load(store.SHORTLIST_INDEX),
-                            pub.model.load(store.MAILING_INDEX),now)
+    discovery = (pub.model.load(store.MANIFEST),pub.model.load(store.SHORTLIST_INDEX),
+                 pub.model.load(store.MAILING_INDEX))
     expected = consolidated_bindings()
     outputs = projection_paths()
     if any(same_source(path,source) for path in (pub.SIDE,*outputs.values())):
+        # Only the existing non-daily GitHub trigger may reuse a previous
+        # cycle, and only through the exact bound projection checks below.
+        require_reusable_discovery(*discovery,now,
+            allow_prior_cycle=os.environ.get('PRE_AI_ALLOW_BOUND_PRIOR_CYCLE_REUSE')=='true')
         try:
             previous = pub.model.load(pub.SIDE)
             validate_bound_projection(previous,scope,now,require_reusable=True)
@@ -342,6 +348,8 @@ def main():
         print('COMMERCIAL_COLLECTION=REUSED http_batches=0 elapsed_seconds='+str(round(time.monotonic()-started,3)))
         return
 
+    # A new collection always needs a complete current-cycle discovery.
+    require_fresh_discovery(*discovery,now)
     with tempfile.TemporaryDirectory(prefix='commercial-v3-') as td:
         tmp = Path(td)
         staged = {k: tmp/p.name for k,p in outputs.items()}

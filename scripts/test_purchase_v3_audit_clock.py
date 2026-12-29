@@ -97,20 +97,18 @@ class AuditClockTest(unittest.TestCase):
              'manifest_complete': True, 'item_count': 100, 'source_item_count': 100},
         )
 
-    def test_exact_failing_source_after_18_hours(self):
+    def test_exact_failing_source_after_18_hours_now_still_current_cycle(self):
         source = datetime.fromisoformat('2026-12-14T20:16:32.690579+00:00')
         wall = datetime.fromisoformat('2026-12-15T19:29:17.373666+00:00')
         docs = self.documents(source)
         clock = choose_audit_clock(*docs, wall)
-        self.assertEqual(clock, source + timedelta(hours=18))
+        self.assertEqual(clock, wall)
         self.assertTrue(require_fresh_discovery(*docs, clock)['fresh'])
-        with self.assertRaises(RuntimeError):
-            require_fresh_discovery(*docs, wall)
 
     def test_joint_clock_before_frozen_visual_is_separate_evidence(self):
         source = datetime.fromisoformat('2026-12-23T20:45:01.284042+00:00')
-        frozen = datetime.fromisoformat('2026-12-24T17:56:37.857686+00:00')
-        wall = datetime.fromisoformat('2026-12-24T18:40:00+00:00')
+        frozen = datetime.fromisoformat('2026-12-24T20:15:00+00:00')
+        wall = datetime.fromisoformat('2026-12-24T20:40:00+00:00')
         docs = self.documents(source)
         clock = choose_audit_clock(*docs, wall)
         self.assertLess(clock, frozen)

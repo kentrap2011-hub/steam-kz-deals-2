@@ -165,6 +165,10 @@ jobs:
         run: python scripts/refresh_steam_owned_library.py
 
       - name: Build or reuse bound Store, fixed, V3 and FX commercial snapshot
+        env:
+          # Nightly mailing completion still requires this cycle's discovery.
+          # Push and history-only rebuild may consume exact existing evidence.
+          PRE_AI_ALLOW_BOUND_PRIOR_CYCLE_REUSE: ${{ github.event_name == 'push' || (github.event_name == 'workflow_run' && github.event.workflow_run.name == 'Checkpoint SteamDB history') }}
         run: python scripts/collect_commercial_snapshot_v3.py
 
       - name: Build mechanical content rules

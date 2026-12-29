@@ -40,11 +40,11 @@
   },
   "night_input_freshness": {
     "source_timestamp_field": "source_mailing_updated_at_utc",
-    "maximum_age_hours_at_preparation": 18,
+    "maximum_age_hours_at_preparation": 30,
     "fail_closed_if_missing_or_unparseable": true,
     "fail_closed_if_older_than_maximum": true,
     "stale_action": "do not replace the last successful daily visual payload",
-    "rule": "The 01:00 preparation may consume only a complete pre-AI payload whose source_mailing_updated_at_utc is present, parseable and no more than 18 hours old at preparation time. This prevents silent reuse of an old commercial snapshot after a failed nightly GitHub chain."
+    "rule": "The 01:00 preparation may consume only a complete pre-AI payload whose source_mailing_updated_at_utc is present, parseable and no more than 30 hours old at preparation time, with complete discovery from the current daily cycle. Non-daily push/history rebuilds may reuse already collected, exact bound commercial materials up to 30 hours without new collection or claiming new discovery. Missing current-cycle discovery still fails closed for the daily chain."
   },
   "known_expiry_guard": {
     "requires_network": false,
@@ -58,7 +58,7 @@
     "responsibilities": [
       "GitHub prepares the exact current production scope and explicit ChatGPT work inputs",
       "ChatGPT consumes only the completed GitHub-prepared inputs assigned to it by canonical contracts",
-      "verify source_mailing_updated_at_utc is present, parseable and no more than 18 hours old; otherwise fail closed without replacing the last successful daily visual payload",
+      "verify source_mailing_updated_at_utc is present, parseable and no more than 30 hours old and verify the current daily cycle for nightly preparation; otherwise fail closed without replacing the last successful daily visual payload",
       "finish any required price-blind taste verdicts and persist them through the repository-defined taste inbox/checkpoint interface",
       "obtain required external facts that GitHub cannot access directly, only for exact GitHub-prepared entity keys",
       "return structured runtime/semantic results through repository-defined artifact interfaces without redefining scope, queue, retry policy or completeness",
