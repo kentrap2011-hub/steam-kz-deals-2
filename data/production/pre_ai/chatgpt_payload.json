@@ -2,19 +2,19 @@
   "schema_version": 5,
   "purpose": "chatgpt_consumer_bundle_with_context_bound_price_blind_taste_fit_evidence_state_and_grounded_negative_readiness",
   "status": "degraded",
-  "source_mailing_updated_at_utc": "2026-12-28T20:44:55.613724+00:00",
+  "source_mailing_updated_at_utc": "2026-12-29T20:45:21.471294+00:00",
   "profile_binding": {
     "canonical_profile_blob_sha": "937624b7c35627f6d1ed48f199a346a970fbfa4e",
     "taste_model_version": "taste-v3",
     "candidate_context_contract_blob_sha": "077dd7cf1f1c300f5029a34be87f056d25d01804",
-    "content_metadata_blob_sha": "2a7ec241b7b6638dbcf1aa573bfd6c152ab8e15d"
+    "content_metadata_blob_sha": "04c72cd33918e890257871a7eabc7fb4dee96e22"
   },
   "wishlist_binding": {
-    "blob_sha": "4d173b9e1ca40f2fec4f4496fc8c948bb569a613",
-    "entry_count": 98,
+    "blob_sha": "3aed20fa4b36a07dc6f61c4664b48fee9f49f1fa",
+    "entry_count": 99,
     "is_context_only_not_taste_proof": true,
     "bundle_member_context": {
-      "observed_at_utc": "2026-12-28T20:48:52.560110+00:00",
+      "observed_at_utc": "2026-12-29T20:48:45.103176+00:00",
       "checked_appids": [
         "10",
         "20",
@@ -91,8 +91,6 @@
         "9420",
         "9710",
         "9800",
-        "10250",
-        "10260",
         "10500",
         "11200",
         "11250",
@@ -2390,7 +2388,6 @@
         "1912630",
         "1917850",
         "1918450",
-        "1920480",
         "1921980",
         "1922560",
         "1924360",
@@ -2438,7 +2435,6 @@
         "1964820",
         "1965270",
         "1966900",
-        "1967260",
         "1968180",
         "1969440",
         "1969810",
@@ -3201,6 +3197,7 @@
         "3126340",
         "3126530",
         "3128220",
+        "3129360",
         "3133020",
         "3133060",
         "3136330",
@@ -3739,8 +3736,8 @@
     }
   },
   "fx_binding": {
-    "kzt_per_rub": 5.562204,
-    "provider_updated_at_utc": "2026-12-28T00:02:31+00:00"
+    "kzt_per_rub": 5.557676,
+    "provider_updated_at_utc": "2026-12-29T00:02:31+00:00"
   },
   "contract": {
     "minimum_taste_fit": "moderate",
@@ -3800,18 +3797,16 @@
     "purchase_context_jsonl": "data/production/pre_ai/chatgpt_purchase_context.jsonl",
     "line_alignment": "taste_queue line N == purchase_context line N for 1..ai_queue_count",
     "ready_context_start_line": null,
-    "progressive_candidate_context_jsonl": "data/production/pre_ai/progressive_candidate_context.jsonl",
-    "russian_description_translation_queue_jsonl": "data/production/pre_ai/chatgpt_ru_description_queue.jsonl",
-    "russian_description_translation_status_json": "data/production/pre_ai/chatgpt_ru_description_status.json"
+    "progressive_candidate_context_jsonl": "data/production/pre_ai/progressive_candidate_context.jsonl"
   },
-  "source_family_count": 2687,
-  "candidate_description_known_count": 2625,
-  "candidate_description_missing_count": 62,
-  "candidate_description_coverage": 0.976926,
-  "ai_queue_count": 2608,
+  "source_family_count": 2684,
+  "candidate_description_known_count": 2623,
+  "candidate_description_missing_count": 61,
+  "candidate_description_coverage": 0.977273,
+  "ai_queue_count": 2605,
   "ready_without_ai_count": 0,
-  "purchase_context_line_count": 2608,
-  "progressive_candidate_count": 2608,
+  "purchase_context_line_count": 2605,
+  "progressive_candidate_count": 2605,
   "deterministically_excluded_without_ai_count": 79,
   "deterministic_exclusion_counts": {
     "deal_excludes_even_if_strong": 58,
@@ -3821,7 +3816,7 @@
   "fixed_package_bridge_evidence": {
     "status": "complete",
     "source_aligned": true,
-    "stable_positive_family_count": 531,
+    "stable_positive_family_count": 530,
     "reconsiderable_candidate_count": 0,
     "strict_savings_candidate_count": 0,
     "bridge_family_ids": []
@@ -3833,7 +3828,7 @@
   "negative_analysis": {
     "work_code": "resolve_grounded_negative_analysis",
     "negative_backfill_queue_count": 0,
-    "negative_full_evaluation_queue_count": 2608,
+    "negative_full_evaluation_queue_count": 2605,
     "negative_ready_without_ai_count": 0,
     "evidence_backfill_queue_count": 0,
     "normal_ready_requires_confirmed_negative": true
@@ -3841,7 +3836,7 @@
   "sale_end_coverage": 1.0,
   "sale_end_missing_count": 0,
   "sale_end_missing_primary_keys": [],
-  "source_pre_ai_artifact_bytes": 10273048,
+  "source_pre_ai_artifact_bytes": 10261382,
   "deterministically_excluded_primary_keys": [
     "Sub_12357",
     "Sub_15253",
@@ -3923,17 +3918,17 @@
     "App_976730",
     "Sub_33925"
   ],
-  "elapsed_seconds": 2.167,
+  "elapsed_seconds": 2.253,
   "semantic_completeness": {
     "status": "degraded",
     "scope_partition_complete": true,
     "sufficiently_complete_for_publication": false,
-    "unresolved_semantic_count": 2608,
+    "unresolved_semantic_count": 2605,
     "resolved_semantic_count": 0,
-    "total_relevant_semantic_scope": 2608,
-    "source_family_count": 2687,
-    "unresolved_scope_source_mailing_updated_at_utc": "2026-12-28T20:44:55.613724+00:00",
-    "unresolved_scope_age_seconds": 26920,
+    "total_relevant_semantic_scope": 2605,
+    "source_family_count": 2684,
+    "unresolved_scope_source_mailing_updated_at_utc": "2026-12-29T20:45:21.471294+00:00",
+    "unresolved_scope_age_seconds": 273,
     "unresolved_age_basis": "source_mailing_updated_at_utc"
   },
   "semantic_runtime_observability": {
@@ -3947,33 +3942,11 @@
     "last_successful_semantic_execution_at_utc": "2026-09-12T11:51:43+00:00",
     "last_accepted_semantic_progress_at_utc": "2026-09-12T11:51:43+00:00",
     "last_accepted_source_mailing_updated_at_utc": "2026-09-11T22:45:29.586278+00:00",
-    "current_scope_source_mailing_updated_at_utc": "2026-12-28T20:44:55.613724+00:00",
+    "current_scope_source_mailing_updated_at_utc": "2026-12-29T20:45:21.471294+00:00",
     "current_scope_progress_observed": false,
     "last_queue_before_count": 609,
     "last_queue_after_count": 608,
     "last_queue_delta_count": 1,
     "queue_presence_is_not_heartbeat": true
-  },
-  "semantic_work": {
-    "taste": {
-      "work_type": "taste",
-      "queue_path": "data/production/pre_ai/chatgpt_taste_queue.jsonl",
-      "queue_count": 2608,
-      "result_contract": "config/taste_result_contract.json"
-    },
-    "russian_description_translation": {
-      "work_type": "russian_description_translation",
-      "contract": "RUSSIAN-DESCRIPTION-TRANSLATION-V1",
-      "result_contract": "RUSSIAN-DESCRIPTION-TRANSLATION-RESULT-V1",
-      "cache_contract": "RUSSIAN-DESCRIPTION-TRANSLATION-CACHE-ENTRY-V1",
-      "queue_path": "data/production/pre_ai/chatgpt_ru_description_queue.jsonl",
-      "status_path": "data/production/pre_ai/chatgpt_ru_description_status.json",
-      "queue_count": 153,
-      "diagnostic_path": "data/cache/russian_description_translation_diagnostics.json",
-      "diagnostic_count": 1,
-      "submission_glob": "data/ai_inbox/russian_descriptions/*.json",
-      "runtime_owner": "scheduled_chatgpt_runtime_data_plane",
-      "control_plane_owner": "github_control_plane"
-    }
   }
 }
