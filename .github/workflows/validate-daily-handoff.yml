@@ -2,6 +2,14 @@ name: Validate daily mailing handoff
 
 on:
   workflow_dispatch:
+  pull_request:
+    paths:
+      - "data/production/daily_ready/**"
+      - "scripts/validate_daily_handoff.py"
+      - "scripts/test_daily_handoff_guard.py"
+      - "config/daily_execution_contract.json"
+      - "config/progressive_personalization_contract.json"
+      - ".github/workflows/validate-daily-handoff.yml"
   push:
     branches: [main]
     paths:
@@ -9,6 +17,7 @@ on:
       - "scripts/validate_daily_handoff.py"
       - "scripts/test_daily_handoff_guard.py"
       - "config/daily_execution_contract.json"
+      - "config/progressive_personalization_contract.json"
       - ".github/workflows/validate-daily-handoff.yml"
 
 permissions:
@@ -25,14 +34,5 @@ jobs:
           python-version: "3.12"
       - name: Regression tests
         run: python scripts/test_daily_handoff_guard.py
-      - name: Validate current pre-AI input freshness
-        run: python scripts/validate_daily_handoff.py input
-      - name: Validate ready artifact when present
-        shell: bash
-        run: |
-          set -euo pipefail
-          if [[ -e data/production/daily_ready/latest.json || -e data/production/daily_ready/latest.md ]]; then
-            python scripts/validate_daily_handoff.py ready
-          else
-            echo "No daily_ready artifact yet; input contract only was validated."
-          fi
+      - name: Validate exact committed handoff for current contract
+        run: python scripts/validate_daily_handoff.py committed
