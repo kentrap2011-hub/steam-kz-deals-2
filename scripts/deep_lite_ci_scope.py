@@ -35,6 +35,7 @@ LITE_CI_COMPANIONS = frozenset({
     "scripts/test_deep_lite_reserved_batches.py", "scripts/test_deep_lite_reserved_delivery.cjs",
     "scripts/test_deep_lite_legacy_compatibility.py", "scripts/test_deep_lite_archived_replay.py",
     "reviews/worker_reports/deep-lite-resume-fixed-reserved-batches-01.md",
+    "reviews/worker_reports/deep-lite-six-month-top100-queue-20261229-01.md",
     ".github/workflows/validate-backlog-disposition.yml",
     ".github/workflows/validate-site-tasks-page.yml",
     ".github/workflows/validate-execution-ownership.yml",

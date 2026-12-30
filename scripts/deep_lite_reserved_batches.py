@@ -204,8 +204,8 @@ def ready_appids(inbox):
 def prune_preview(work, matches, inbox, pin, never_started=()):
     """Bounded, reviewable preview; never infer non-started from absent JSON.
 
-    Only proved ordinary same-sale retained results absent from broad work
-    qualify. Mixed batches require explicit operator evidence that the batch
+    Only proved ordinary same-sale or calendar-deferred retained results
+    absent from broad work qualify. Mixed batches require explicit operator evidence that the batch
     was not started and every survivor is available in current canonical work.
     """
     if not PIN.fullmatch(pin):
@@ -217,7 +217,10 @@ def prune_preview(work, matches, inbox, pin, never_started=()):
         proof = item.get("current_compatibility") or {}
         relation = (proof.get("sale_episode") or {}).get("relation")
         if (entry.get("fit_status") in {"fit", "not_fit"}
-                and relation == "same" and item["appid"] not in current
+                and (relation == "same" or (relation == "new"
+                     and proof.get("repeat_deferred_by_calendar") is True
+                     and proof.get("accepted_item_id") == entry.get("item_id")))
+                and item["appid"] not in current
                 and proof.get("assessment_profile_status") in
                     {"current_for_sale", "retained_ordinary_history"}):
             confirmed[item["appid"]] = entry["item_id"]

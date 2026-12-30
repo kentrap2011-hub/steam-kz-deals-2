@@ -161,6 +161,24 @@ class Reservations(unittest.TestCase):
         self.assertIsNone(r.committed_reserved_work(git,git("rev-parse","HEAD"),
                                                    old["manual_manifest_id"],old["manual_submission_path"]))
 
+    def test_calendar_deferred_prune_preview_requires_exact_proof_and_absence(self):
+        r.issue_ready_batches(work([1,2,3], "old"), "1"*40, self.inbox)
+        current = work([3], "new")
+        matches = {}
+        for app in ("1","2","3"):
+            accepted_id = deep_lite.sha256(app)
+            proof = {"sale_episode": {"relation":"new"}, "repeat_deferred_by_calendar": True,
+                     "assessment_profile_status":"retained_ordinary_history",
+                     "accepted_item_id":accepted_id if app!="2" else "0"*64}
+            matches[app] = ({"fit_status":"fit","item_id":accepted_id},
+                            {"appid":app,"current_compatibility":proof})
+        original = self.ready()[0].read_bytes()
+        plan = r.prune_preview(current,matches,self.inbox,"1"*40)
+        self.assertEqual(plan["batches"][0]["confirmed"],
+                         [{"appid":"1","accepted_item_id":deep_lite.sha256("1")}])
+        self.assertEqual(plan["batches"][0]["action"],"keep")
+        self.assertEqual(self.ready()[0].read_bytes(),original)
+
     def test_late_old_and_replacement_pending_order_and_terminal_release(self):
         self.inbox.mkdir(parents=True)
         old="0"*64

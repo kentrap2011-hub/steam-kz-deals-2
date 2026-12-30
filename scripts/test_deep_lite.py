@@ -16,6 +16,92 @@ IDS = ("1222680", "1328670", "1222700", "1153640", "1225580", "1262600")
 
 
 class DeepLiteWorkPriorityTest(unittest.TestCase):
+    def test_verified_top100_winners_not_alternatives_and_stable_groups(self):
+        import purchase_v3_publication as pub
+        policy = {"contract": "DEEP-LITE-QUEUE-POLICY-V1",
+                  "ordinary_repeat_minimum_calendar_months": 6, "calendar_timezone": "Europe/Samara",
+                  "group_order": ["top100_bundle", "standalone", "other_bundle"], "top100_limit": 100}
+        cfg = {"queue_policy": policy}
+        stamp = "2026-12-29T10:00:00+00:00"
+        end = "2027-01-03T00:00:00+00:00"
+        now = deep_lite.utc("2026-12-29T11:00:00Z")
+        def member(a, key):
+            return {"appid": a, "title": "Game "+a, "offer_ids": [key],
+                    "offer_observations": {key: {"observed_at_utc": stamp, "end_utc": end}}}
+        def inventory(a):
+            return {"appid": a, "title": "Game "+a, "app_type": "game", "ownership": "unowned"}
+        def offer(rank, ids):
+            key = "Sub_"+str(rank)
+            url = "https://store.steampowered.com/sub/"+str(rank)+"/"
+            return {"offer_id": key, "rank": rank, "anchor_family_id": "game:"+str(9000+rank),
+                    "score": 40, "price_rub": 100, "price_kzt": 500, "end_utc": end,
+                    "store_url": url, "automatic_purchase_authorized": False,
+                    "content_inventory": [inventory(a) for a in ids],
+                    "purchase_alternatives": [{"offer_id": "Sub_101",
+                                                "content_inventory": [inventory("8"), inventory("9")]}]}
+        def card(row):
+            return {"id": row["anchor_family_id"], "priority_rank": row["rank"], "purchase_v3": row,
+                    "current_price_rub": row["price_rub"], "current_price_kzt": row["price_kzt"],
+                    "sale_end_utc": row["end_utc"], "web_url": row["store_url"]}
+        offers = [offer(n, [str(9000+n)]) for n in range(1,99)] + [
+            offer(99, ["1","2"]), offer(100, ["3","4"])]
+        view = {"mode": "optional_purchase_ranking_v3", "publication_allowed": True,
+                "canonical_v2_retained": False, "ranking_authority": pub.RANKING_AUTHORITY,
+                "source_mailing_updated_at_utc": stamp, "commercial_observed_at_utc": stamp,
+                "semantic_snapshot_at_utc": stamp, "source_observation_sha256": "a"*64,
+                "source_sale_sha256": "a"*64, "bindings": {}, "items": offers,
+                "catalog_items": list(map(card, offers)), "item_count": 100}
+        status = {"status": "available", "source_mailing_updated_at_utc": stamp,
+                  "verified_at_utc": stamp, "verified_view_sha256": pub.view_sha256(view)}
+        visual = {"purchase_ranking_authority": pub.RANKING_AUTHORITY, pub.VIEW: view,
+                  "purchase_v3_status": status}
+        source = {"analysis_bundle_observed_at_utc": stamp, "analysis_bundle_only_appids": ["1","3","8"],
+                  "analysis_bundle_members": {a: member(a, k) for a,k in
+                    [("1","Sub_99"),("2","Sub_99"),("3","Sub_100"),("4","Sub_100"),
+                     ("8","Sub_101"),("9","Sub_101"),("9001","Sub_1")]}}
+        def game(a, variant=""):
+            return {"appid": a, "title": "Game "+a, "item_id": a+variant,
+                    "family_id": "game:"+a, "taste_subject_key": "App_"+a,
+                    "semantic_input": {"semantic_condition": {"base_appids": [a]}}}
+        original = [game(a) for a in ["8","2","5","3","1","9","4","6","9001"]]
+        state = {"entries": {"old": {"appid": "2"}, "old2": {"appid": "5"}}}
+        with patch.object(deep_lite, "load", return_value=visual), \
+             patch.object(pub, "mode", return_value="visible"), \
+             patch.object(pub, "bindings", return_value={}), \
+             patch.object(pub, "digest", return_value="a"*64):
+            items = copy.deepcopy(original)
+            evidence = deep_lite.queue_priority(source, items, state, now, cfg)
+            self.assertEqual(evidence["ranking_status"], "verified")
+            self.assertEqual([x["appid"] for x in items], ["3","1","4","2","9","6","9001","5","8"])
+            self.assertEqual(evidence["items"]["3"]["top100_offers"], {"Sub_100":100})
+            self.assertEqual(evidence["items"]["9"]["group"], "standalone")
+            self.assertEqual(evidence["items"]["8"]["group"], "other_bundle")
+            self.assertEqual(evidence["items"]["9001"]["group"], "standalone")
+            # An ambiguous AppID cannot be promoted/rebind the issued identity.
+            duplicates = [game("2","original"), game("2","other"), game("6")]
+            ev = deep_lite.queue_priority(source, duplicates, state, now, cfg)
+            self.assertEqual([x["item_id"] for x in duplicates], ["6","2original","2other"])
+            self.assertEqual(ev["items"]["2original"]["classification"], "ambiguous_appid")
+            status["status"] = "stale"
+            unknown = copy.deepcopy(original)
+            ev = deep_lite.queue_priority(source, unknown, state, now, cfg)
+            self.assertEqual(ev["ranking_status"], "unknown")
+            self.assertFalse(any(x["group"] == "top100_bundle" for x in ev["items"].values()))
+            self.assertEqual(ev["items"]["3"]["classification"], "unknown_rank_or_scope")
+            status["status"] = "available"
+            status["verified_view_sha256"] = "0"*64
+            self.assertEqual(deep_lite.current_top100_bundle_members(source,now,policy), (None,{}))
+            status["verified_view_sha256"] = pub.view_sha256(view)
+            different = {**source, "analysis_bundle_observed_at_utc": "2026-12-29T09:00:00Z"}
+            self.assertEqual(deep_lite.current_top100_bundle_members(different,now,policy), (None,{}))
+            # A genuine ranking change is evaluated anew, not memoized.
+            offers[-1]["content_inventory"] = [inventory("8"), inventory("9")]
+            source["analysis_bundle_members"]["8"] = member("8","Sub_100")
+            source["analysis_bundle_members"]["9"] = member("9","Sub_100")
+            status["verified_view_sha256"] = pub.view_sha256(view)
+            self.assertIn("8", deep_lite.current_top100_bundle_members(source,now,policy)[1])
+            self.assertNotIn("3", deep_lite.current_top100_bundle_members(source,now,policy)[1])
+
     def test_retired_scope_cannot_authorize_ordinary_or_still_live_assignment(self):
         old = {"bundle_analysis_scope": {"contract": "BUNDLE-MEMBER-ANALYSIS-SCOPE-V1",
             "observed_at_utc": "2026-12-10T08:00:00Z", "appids": ["3"], "private_appids": []}}

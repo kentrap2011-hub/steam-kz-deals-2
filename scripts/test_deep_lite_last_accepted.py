@@ -43,6 +43,7 @@ def legacy_repin_policy(fn):
         cfg = copy.deepcopy(deep_lite.contract())
         cfg.pop("sale_episode_policy", None)
         cfg.pop("refresh_policy", None)
+        cfg.pop("queue_policy", None)
         with patch.object(deep_lite, "contract", return_value=cfg):
             return fn(*args, **kwargs)
     return run
@@ -716,6 +717,7 @@ class SaleEpisode(unittest.TestCase):
         # policy instead verifies it for reuse; preserve this historical test.
         cfg = deep_lite.contract()
         cfg.pop("refresh_policy", None)
+        cfg.pop("queue_policy", None)
         guard = patch.object(deep_lite, "contract", return_value=cfg)
         guard.start()
         self.addCleanup(guard.stop)
@@ -894,6 +896,7 @@ class SaleEpisode(unittest.TestCase):
     def test_shared_queue_protection_unknown_new_sale_and_reuse(self):
         cfg = deep_lite.contract()
         cfg.pop("refresh_policy", None)
+        cfg.pop("queue_policy", None)
         guard = patch.object(deep_lite, "contract", return_value=cfg)
         guard.start()
         self.addCleanup(guard.stop)
@@ -1106,6 +1109,7 @@ class SaleEpisode(unittest.TestCase):
         # This is the exact pre-refresh-policy historical regression.
         cfg = deep_lite.contract()
         cfg.pop("refresh_policy", None)
+        cfg.pop("queue_policy", None)
         guard = patch.object(deep_lite, "contract", return_value=cfg)
         guard.start()
         self.addCleanup(guard.stop)
@@ -1283,6 +1287,39 @@ class SaleEpisode(unittest.TestCase):
                         profile_changed=changed, relation=relation),
                         not private and changed and relation == "new")
 
+    def test_six_calendar_months_exact_boundary_and_timezone(self):
+        policy = deep_lite.queue_policy(deep_lite.contract())
+        # Historical fixtures deliberately retain their original contract.
+        if policy is None:
+            policy = {"ordinary_repeat_minimum_calendar_months": 6,
+                      "calendar_timezone": "Europe/Samara"}
+        for start, boundary in (
+            ("2026-01-31T12:34:56+04:00", "2026-07-31T12:34:56+04:00"),
+            ("2025-08-31T23:59:59+04:00", "2026-02-28T23:59:59+04:00"),
+            ("2023-08-31T23:59:59+04:00", "2024-02-29T23:59:59+04:00"),
+            ("2024-02-29T00:00:00+04:00", "2024-08-29T00:00:00+04:00"),
+            ("2026-11-30T23:30:00+04:00", "2027-05-30T19:30:00Z"),
+            ("2026-08-30T21:00:00Z", "2027-02-27T21:00:00Z"),
+        ):
+            from datetime import timedelta
+            at = deep_lite.utc(boundary)
+            with self.subTest(start=start, boundary=boundary):
+                self.assertFalse(deep_lite.repeat_interval_elapsed(start, at-timedelta(microseconds=1), policy))
+                self.assertTrue(deep_lite.repeat_interval_elapsed(start, at, policy))
+                self.assertTrue(deep_lite.repeat_interval_elapsed(start, at+timedelta(microseconds=1), policy))
+        for bad in (None, "", "2026-01-01", "garbage", "2028-01-01T10:00:00Z"):
+            self.assertFalse(deep_lite.repeat_interval_elapsed(bad, "2027-01-01T10:00:00Z", policy))
+        for private in (False, True):
+            for changed in (False, True):
+                for relation in ("same", "unknown", "new"):
+                    self.assertEqual(deep_lite.repeat_required(private=private, profile_changed=changed,
+                        relation=relation, accepted_at="2026-01-01T10:00:00Z",
+                        at="2026-07-01T10:00:00Z", policy=policy),
+                        not private and changed and relation=="new")
+                    self.assertFalse(deep_lite.repeat_required(private=private, profile_changed=changed,
+                        relation=relation, accepted_at="2026-01-01T10:00:00Z",
+                        at="2026-06-30T10:00:00Z", policy=policy))
+
     def test_inflight_original_primary_proof_survives_later_dossier_change(self):
         a, b = self.source("a"), self.source("b")
         original, candidate_work = self.manual(a, "1"), self.manual(b, "2")
@@ -1404,6 +1441,7 @@ class SaleEpisode(unittest.TestCase):
         new = self.manual(b, "2")
         cfg = deep_lite.contract()
         cfg["refresh_policy"] = {"contract": "DEEP-LITE-REFRESH-POLICY-V1"}
+        cfg.pop("queue_policy", None)  # exercise original pre-calendar contract
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             env = {**os.environ, "GIT_AUTHOR_DATE": "2026-12-01T01:00:00+00:00",
@@ -1516,6 +1554,7 @@ class SaleEpisode(unittest.TestCase):
         before = copy.deepcopy(saved)
         cfg = deep_lite.contract()
         cfg["refresh_policy"] = {"contract": "DEEP-LITE-REFRESH-POLICY-V1"}
+        cfg.pop("queue_policy", None)  # exercise original pre-calendar contract
         first = self.observation(3, end="2026-12-03T12:00:00+00:00")
         second = self.observation(4, end="2026-12-10T12:00:00+00:00")
         def proof(e, item, source, context, *, sale_source=None, historical_reuse=False):
@@ -1583,6 +1622,7 @@ class SaleEpisode(unittest.TestCase):
                                                 accepted_at="2026-12-01T01:00:00+00:00")
         cfg = deep_lite.contract()
         cfg["refresh_policy"] = {"contract": "DEEP-LITE-REFRESH-POLICY-V1"}
+        cfg.pop("queue_policy", None)  # exercise original pre-calendar contract
         now = deep_lite.utc("2026-12-05T01:00:00+00:00")
         with patch.object(deep_lite, "contract", return_value=cfg), \
              patch.object(deep_lite, "_current_v3_backfill", return_value=[]), \
@@ -1619,6 +1659,7 @@ class SaleEpisode(unittest.TestCase):
                      "reserved_issuance": issuance, "accepted_entry": copy.deepcopy(prior)}}
         cfg = deep_lite.contract()
         cfg["refresh_policy"] = {"contract": "DEEP-LITE-REFRESH-POLICY-V1"}
+        cfg.pop("queue_policy", None)  # exercise original pre-calendar contract
         now = deep_lite.utc("2026-12-05T01:00:00+00:00")
         with patch.object(deep_lite, "contract", return_value=cfg), \
              patch.object(deep_lite, "_current_v3_backfill", return_value=[]), \
@@ -1652,6 +1693,7 @@ class SaleEpisode(unittest.TestCase):
         last = history.latest_definitive(saved)["123"]["item_id"]
         cfg = deep_lite.contract()
         cfg["refresh_policy"] = {"contract": "DEEP-LITE-REFRESH-POLICY-V1"}
+        cfg.pop("queue_policy", None)  # exercise original pre-calendar contract
         now = deep_lite.utc("2026-12-05T01:00:00+00:00")
         def proof(e, item, source, context, *, sale_source=None, historical_reuse=False):
             return {"original_private_bundle": False, "accepted_item_id": e["item_id"]} if historical_reuse else None
@@ -1670,7 +1712,24 @@ class SaleEpisode(unittest.TestCase):
             sale.return_value = {"relation": "unknown"}
             self.assertEqual(deep_lite.build_work(a, saved, now)["items"], [])
             sale.return_value = {"relation": "new"}
-            work = deep_lite.build_work(a, saved, now)
+            # Same immutable history is retained, not reissued before its latest
+            # definitive calendar anniversary. No timer for a never-analyzed game.
+            live_policy = {"contract": "DEEP-LITE-QUEUE-POLICY-V1",
+                "ordinary_repeat_minimum_calendar_months": 6, "calendar_timezone": "Europe/Samara",
+                "group_order": ["top100_bundle", "standalone", "other_bundle"], "top100_limit": 100}
+            cfg["queue_policy"] = live_policy
+            with patch.object(deep_lite, "current_top100_bundle_members", return_value=(None, {})):
+                self.assertEqual(deep_lite.build_work(a, saved, now)["items"], [])
+                self.assertEqual(len(deep_lite.build_work(a, state(), now)["items"]), 1)
+                # Only-insufficient history does not start the calendar interval.
+                insufficient = entry("9", "insufficient")
+                self.assertEqual(len(deep_lite.build_work(a, state(insufficient), now)["items"]), 1)
+                selected = deep_lite._accepted_matches(a, a["items"], saved, now, cfg)
+                pair = next(iter(selected.values()))
+                self.assertEqual(pair[0]["item_id"], last)
+                self.assertTrue(pair[1]["current_compatibility"]["repeat_deferred_by_calendar"])
+                now = deep_lite.utc("2027-06-03T01:00:00Z")
+                work = deep_lite.build_work(a, saved, now)
             self.assertEqual(len(work["items"]), 1)
             item = work["items"][0]
             self.assertEqual(item["refresh_after_item_id"], last)
