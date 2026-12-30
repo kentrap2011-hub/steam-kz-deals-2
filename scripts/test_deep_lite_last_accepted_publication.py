@@ -8,6 +8,7 @@ import copy
 import types
 import os
 import tempfile
+import argparse
 from contextlib import ExitStack
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -128,7 +129,7 @@ def test_rank_scope_partition_regression():
         raise AssertionError('invalid rank partition/route accepted')
 
 
-def main():
+def main(*, require_provisional=False):
     test_rank_scope_partition_regression()
     frozen_partition()
     current=model.load(pub.SIDE)
@@ -143,13 +144,26 @@ def main():
         assert not pub.usable(current,payload['source_mailing_updated_at_utc'],clock+timedelta(hours=6,microseconds=1))
     before_state=deep_lite.sha256(deep_lite.state())
     before_prices=pub.digest(pub.SIDE),pub.digest(pub.SALE)
-    states=progressive.build_state_index()
-    old_fit={k for k,s in states.items() if (s.get('last_accepted_publication') or {}).get('fit_status')=='fit'}
-    assert old_fit, 'expected real historical positive evaluations'
     class FrozenDateTime(datetime):
         @classmethod
         def now(cls,tz=None):
             return clock.astimezone(tz) if tz else clock.replace(tzinfo=None)
+    # Compare independent acceptance and the producer at the SAME frozen clock.
+    # A live six-calendar-month policy can legitimately retain all prior
+    # assessments as current, rather than provisional. The pinned pre-calendar
+    # scenario separately requires the old historical route end to end.
+    with patch.object(deep_lite,'datetime',FrozenDateTime), patch.object(progressive,'datetime',FrozenDateTime):
+        states=progressive.build_state_index()
+    old_fit={k for k,s in states.items() if (s.get('last_accepted_publication') or {}).get('fit_status')=='fit'}
+    current_fit={k for k,s in states.items() if s.get('deep_authoritative_completed')
+                 and s.get('analysis_semantic_source')=='deep_lite'
+                 and (s.get('deep_lite') or {}).get('fit_status')=='fit'}
+    assert old_fit or current_fit, 'expected real verified positive evaluations'
+    assert not old_fit & current_fit
+    require_provisional = require_provisional or current.get('schema_version') in (1,2)
+    if require_provisional:
+        assert old_fit, 'frozen pre-calendar scenario requires historical positive evaluations'
+    print('V3_VERIFIED_POSITIVE_SCOPE',len(current_fit),'current',len(old_fit),'provisional')
     class Captured(Exception):
         pass
     captured=[]
@@ -199,7 +213,7 @@ def main():
         stack.enter_context(patch.object(urllib.request,'urlopen',side_effect=AssertionError('unexpected HTTP')))
         stack.enter_context(patch.object(requests.sessions.Session,'request',side_effect=AssertionError('unexpected HTTP')))
         for module in (producer,producer.base_builder,producer.base_builder.visual_builder,
-                       progressive,producer.priority_ranking,producer.commercial_refresh):
+                       deep_lite,progressive,producer.priority_ranking,producer.commercial_refresh):
             if hasattr(module,'datetime'):
                 stack.enter_context(patch.object(module,'datetime',FrozenDateTime))
         try:
@@ -222,7 +236,16 @@ def main():
     items=ready['items']
     by_id={r['id']:r for r in items}
     prior=[r for r in items if r.get('deep_lite_publication')]
-    assert prior
+    assert {r['id'] for r in prior}==old_fit.intersection(by_id), 'provisional card partition mismatch'
+    if require_provisional:
+        assert prior, 'frozen historical positive cards did not reach producer'
+    current_rows=[r for r in items if r['id'] in current_fit]
+    for row in current_rows:
+        strict=states[row['id']]
+        assert row['analysis_semantic_source']=='deep_lite',row['id']
+        assert row.get('deep_lite_publication') is None,row['id']
+        assert row['deep_lite']==strict['deep_lite'],row['id']
+        assert row['deep_lite_fit_points']==strict['deep_lite_fit_points'],row['id']
     assert len(by_id)==len(items)
     # Presentation is validated by the final site publication workflow.
     # This pre-cap replay checks ranking and accepted-evidence identity only.
@@ -256,7 +279,16 @@ def main():
         assert all(not model.timestamp(r.get('end_utc')) or model.timestamp(r['end_utc'])>clock for r in view['items'])
     by_id={r['id']:r for r in attach_inputs[0][0]}
     anchors=[r for r in view['items'] if r.get('anchor_publication_provenance')]
-    assert anchors,'historical anchor did not reach V3'
+    expected_anchors=[r for r in view['items'] if by_id[r['anchor_family_id']].get('deep_lite_publication')]
+    assert anchors==expected_anchors,'historical anchor provenance partition mismatch'
+    if require_provisional:
+        assert anchors,'frozen historical anchor did not reach V3'
+    elif not anchors:
+        current_anchors=[r for r in view['items'] if r['anchor_family_id'] in current_fit]
+        assert current_anchors,'no verified current ordinary positive anchor reached V3'
+        for offer in current_anchors:
+            row=by_id[offer['anchor_family_id']]
+            assert row['deep_lite']==states[row['id']]['deep_lite'],row['id']
     for offer in anchors:
         row=by_id[offer['anchor_family_id']]
         assert offer['anchor_publication_provenance']==row['deep_lite_publication']
@@ -266,4 +298,6 @@ def main():
 
 
 if __name__=='__main__':
-    main()
+    parser=argparse.ArgumentParser()
+    parser.add_argument('--require-provisional',action='store_true')
+    main(require_provisional=parser.parse_args().require_provisional)
