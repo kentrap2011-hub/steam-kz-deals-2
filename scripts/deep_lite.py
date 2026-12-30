@@ -5,10 +5,12 @@ No model/API call, Steam lookup, taste approximation or autonomous scheduling oc
 """
 from __future__ import annotations
 
+import calendar
 import hashlib
 import json
 from datetime import datetime, timezone
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 from dossier_v3_canonical import read_only_git_snapshot
 
@@ -656,9 +658,154 @@ def current_work_dossier(item, at, cfg):
     return True
 
 
-def repeat_required(*, private, profile_changed, relation):
-    """A positive boundary is required; unknown is not a new episode."""
-    return not private and profile_changed and relation == "new"
+def queue_policy(cfg):
+    """The one live queue policy; absent only on historical contracts."""
+    policy = cfg.get("queue_policy")
+    if policy is None:
+        return None
+    if (policy.get("contract") != "DEEP-LITE-QUEUE-POLICY-V1"
+            or policy.get("ordinary_repeat_minimum_calendar_months") != 6
+            or policy.get("calendar_timezone") != "Europe/Samara"
+            or policy.get("group_order") != ["top100_bundle", "standalone", "other_bundle"]
+            or policy.get("top100_limit") != 100):
+        raise ValueError("unrecognized Deep Lite queue policy")
+    return policy
+
+
+def repeat_interval_elapsed(accepted_at, at, policy):
+    """Calendar anniversary in the owner's civil timezone, then compare instants."""
+    try:
+        if accepted_at is None or at is None:
+            return False
+        accepted = utc(accepted_at)
+        now = utc(at)
+        if accepted > now:
+            return False
+        zone = ZoneInfo(policy["calendar_timezone"])
+        local = accepted.astimezone(zone)
+        year, month0 = divmod(local.year * 12 + local.month - 1
+                              + policy["ordinary_repeat_minimum_calendar_months"], 12)
+        month = month0 + 1
+        anniversary = local.replace(year=year, month=month,
+                                    day=min(local.day, calendar.monthrange(year, month)[1]))
+        return now >= anniversary.astimezone(timezone.utc)
+    except (ValueError, KeyError, TypeError, OverflowError):
+        return False
+
+
+def repeat_required(*, private, profile_changed, relation, accepted_at=None, at=None, policy=None):
+    """Unknown sale is not new; a new live repeat also needs the calendar interval.
+
+    Absent policy is the original historical contract, not today's production setting.
+    """
+    return (not private and profile_changed and relation == "new"
+            and (policy is None or repeat_interval_elapsed(accepted_at, at, policy)))
+
+
+def current_top100_bundle_members(source, now, policy):
+    """Only sealed, available, current V3 winner offers may promote an exact game.
+
+    The current scope and ranking must refer to the same commercial observation.
+    An old or unverified view is unknown, not proof of rank or absence.
+    """
+    import purchase_v3_publication as pub
+    try:
+        visual = load(ROOT / "data/production/visual/current.json")
+        view = visual.get(pub.VIEW) or {}
+        status = visual.get("purchase_v3_status") or {}
+        start = utc(view["source_mailing_updated_at_utc"])
+        observed = utc(view["commercial_observed_at_utc"])
+        semantic = utc(view["semantic_snapshot_at_utc"])
+        verified = utc(status["verified_at_utc"])
+        if (pub.mode() != "visible" or status.get("status") != "available"
+                or status.get("prices_historical") is True
+                or visual.get("purchase_ranking_authority") != pub.RANKING_AUTHORITY
+                or view.get("ranking_authority") != pub.RANKING_AUTHORITY
+                or view.get("canonical_v2_retained") is not False
+                or not start <= observed <= semantic <= verified <= now
+                or now - start > pub.sealed_max_age(view)
+                or verified - start > pub.sealed_max_age(view)
+                or utc(source["analysis_bundle_observed_at_utc"]) != observed
+                or view.get("bindings") != pub.bindings()
+                or view.get("source_observation_sha256") != pub.digest(pub.SIDE)
+                or view.get("source_sale_sha256") != pub.digest(pub.SALE)):
+            return None, {}
+        cards = pub.verified_diagnostic_cards(visual)
+        if not cards or len(cards) > policy["top100_limit"]:
+            return None, {}
+        ranked = {}
+        for rank, card in enumerate(cards, 1):
+            offer = card["purchase_v3"]
+            offer_id = offer["offer_id"]
+            if offer["rank"] != rank or card["priority_rank"] != rank:
+                return None, {}
+            if not offer_id.startswith(("Sub_", "Bundle_")):
+                continue
+            if offer.get("end_utc") and utc(offer["end_utc"]) <= now:
+                continue
+            inventory = offer.get("content_inventory") or []
+            typed = {row["appid"]: row for row in inventory
+                     if row.get("app_type") == "game" and isinstance(row.get("appid"), str)
+                     and row["appid"].isdigit()}
+            if len(typed) < 2:
+                continue
+            for appid, row in typed.items():
+                member = (source.get("analysis_bundle_members") or {}).get(appid) or {}
+                route = (member.get("offer_observations") or {}).get(offer_id) or {}
+                if (member.get("appid") != appid or not member.get("title")
+                        or row.get("title") != member["title"] or row.get("ownership") == "owned"
+                        or offer_id not in (member.get("offer_ids") or [])
+                        or not route or utc(route["observed_at_utc"]) != observed
+                        or (route.get("end_utc") and utc(route["end_utc"]) <= now)):
+                    continue
+                ranked.setdefault(appid, {})[offer_id] = rank
+        proof = {"verified_view_sha256": status["verified_view_sha256"],
+                 "commercial_observed_at_utc": observed.isoformat(),
+                 "verified_at_utc": verified.isoformat()}
+        return proof, ranked
+    except (OSError, ValueError, KeyError, TypeError, AttributeError, IndexError):
+        return None, {}
+
+
+def queue_priority(source, items, current_state, now, cfg):
+    """Stable three groups; rank uncertainty cannot become bundle priority."""
+    from deep_lite_last_accepted import exact_game_item
+    policy = queue_policy(cfg)
+    proof, ranked = current_top100_bundle_members(source, now, policy)
+    known_private = set(source.get("analysis_bundle_only_appids") or [])
+    live_private = private_scope_appids(source, items, now)
+    analyzed = {str(e["appid"]) for e in (current_state.get("entries") or {}).values()
+                if isinstance(e, dict) and e.get("appid") is not None}
+    groups = {}
+    evidence = {}
+    appid_counts = {}
+    for item in items:
+        appid_counts[str(item["appid"])] = appid_counts.get(str(item["appid"]), 0) + 1
+    for item in items:
+        appid = str(item["appid"])
+        exact = exact_game_item(item)
+        member = (source.get("analysis_bundle_members") or {}).get(appid) or {}
+        top = ranked.get(appid) if exact and item.get("title") == member.get("title") else None
+        if appid_counts[appid] > 1:
+            # Do not let a role change choose a different identity for the same
+            # AppID. The existing reservation writer deduplicates AppIDs in order.
+            group = "other_bundle"
+            evidence[item["item_id"]] = {"group": group, "classification": "ambiguous_appid"}
+        elif top:
+            group = "top100_bundle"
+            evidence[item["item_id"]] = {"group": group, "top100_offers": top}
+        elif exact and appid not in known_private:
+            group = "standalone"
+            evidence[item["item_id"]] = {"group": group}
+        else:
+            group = "other_bundle"
+            evidence[item["item_id"]] = {"group": group, "classification":
+                ("known_bundle_only" if exact and appid in live_private and proof is not None
+                 else "unknown_rank_or_scope")}
+        groups[item["item_id"]] = policy["group_order"].index(group)
+    items.sort(key=lambda row: (groups[row["item_id"]], str(row["appid"]) in analyzed))
+    return {"contract": policy["contract"], "ranking_status": "verified" if proof else "unknown",
+            "ranking_evidence": proof, "items": evidence}
 
 
 def _accepted_matches(source, items, current_state, at, cfg, *, holds=None, verified_inflight=None, sale_projection=None, refreshes=None):
@@ -805,7 +952,11 @@ def _accepted_matches(source, items, current_state, at, cfg, *, holds=None, veri
                 # App episode. A later genuine ordinary binding can do so.
                 relation = {"relation": "unknown", "reason": "original_private_app_sale_unproved"}
                 ordinary_baseline = True
-            if repeat_required(private=False, profile_changed=changed, relation=relation["relation"]):
+            policy = queue_policy(cfg)
+            due_without_interval = repeat_required(private=False, profile_changed=changed,
+                                                   relation=relation["relation"])
+            if repeat_required(private=False, profile_changed=changed, relation=relation["relation"],
+                               accepted_at=prior["accepted_at_utc"], at=now, policy=policy):
                 # Never fall back to an older assessment on profile reversion.
                 out.pop(work_id, None)
                 if holds is not None:
@@ -854,7 +1005,9 @@ def _accepted_matches(source, items, current_state, at, cfg, *, holds=None, veri
                                                else "retained_ordinary_history"),
                  "current_profile_semantic_sha256": semantic,
                  "refresh_pending": False,
-                 **({"sale_episode": relation} if relation is not None else {})}
+                 **({"sale_episode": relation} if relation is not None else {}),
+                 **({"repeat_deferred_by_calendar": True} if not is_private and policy is not None
+                    and due_without_interval and utc(prior["accepted_at_utc"]) <= now else {})}
         # Only the existing same-sale selection may seed changed-profile
         # anchors. Newly retained historical rows are coverage, not new ratings.
         selected = {**item, "current_compatibility": proof}
@@ -953,8 +1106,12 @@ def build_work(source=None, current_state=None, at=None, *, verified_inflight=No
         from bundle_member_analysis import live_members
         priority = set(live_members(source.get("analysis_bundle_members") or {},
                                     at or datetime.now(timezone.utc)))
-    out.sort(key=lambda row: (str(row["appid"]) not in priority,
-                              str(row["appid"]) in analyzed_appids))
+    queue_evidence = None
+    if queue_policy(cfg) is not None:
+        queue_evidence = queue_priority(source, out, current_state, at or datetime.now(timezone.utc), cfg)
+    else:
+        out.sort(key=lambda row: (str(row["appid"]) not in priority,
+                                  str(row["appid"]) in analyzed_appids))
     manifest = {
         "contract": WORK_CONTRACT, "schema_version": 1,
         "mode": cfg["status"], "active": cfg["active"],
@@ -966,6 +1123,8 @@ def build_work(source=None, current_state=None, at=None, *, verified_inflight=No
         "profile_pin": profile, "semantic_bindings": source.get("semantic_bindings"),
         "items": out, "blocked": blocked,
     }
+    if queue_evidence is not None:
+        manifest["queue_policy"] = {k: v for k, v in queue_evidence.items() if k != "items"}
     if (cfg.get("sale_episode_policy") or {}).get("contract") == "DEEP-LITE-SALE-EPISODE-V1":
         manifest["sale_observation_sha256"] = sha256(load(ROOT / "data/production/pre_ai/store_snapshot.json"))
         bindings = {}

@@ -84,9 +84,13 @@ jobs:
       - name: Validate current live work read-only with the current profile
         run: |
           PYTHONPATH=scripts python - <<'PY'
-          import deep_lite
+          import deep_lite, deep_lite_reserved_batches as reserved
+          from datetime import datetime, timezone
+          import subprocess
           source = deep_lite.load(deep_lite.SOURCE_WORK)
-          work = deep_lite.build_work(source)
+          saved = deep_lite.state()
+          clock = datetime.now(timezone.utc)
+          work = deep_lite.build_work(source, saved, clock)
           assert work["source_work_sha256"] == deep_lite.sha256(source)
           assert work["active"] == deep_lite.contract()["active"]
           assert len({row["item_id"] for row in work["items"]}) == len(work["items"])
@@ -103,6 +107,50 @@ jobs:
           print("LOSSLESS_SHARED_ANCHORS", len(json.dumps(work, ensure_ascii=False)),
                 len(json.dumps(compact, ensure_ascii=False)))
           print("LIVE_WORK_IDENTITY_PASS", len(work["items"]))
+          cfg = deep_lite.contract()
+          policy = deep_lite.queue_policy(cfg)
+          if policy is not None:
+              from collections import Counter
+              from deep_lite_last_accepted import latest_definitive, exact_game_item
+              latest = latest_definitive(saved)
+              history = {e["appid"] for e in saved["entries"].values()}
+              before = deep_lite.expand_work(deep_lite.load(deep_lite.WORK))
+              reserved_apps = reserved.ready_appids(deep_lite.INBOX)
+              ready = sorted(deep_lite.INBOX.glob("ready_*.work"))
+              def census(items):
+                  items = list(items)
+                  evidence = deep_lite.queue_priority(source, items, saved, clock, cfg)
+                  groups = Counter(e["group"] for e in evidence["items"].values())
+                  unknown = Counter(e.get("classification") for e in evidence["items"].values()
+                                    if e.get("classification"))
+                  return dict(total=len(items), first=sum(i["appid"] not in history for i in items),
+                      only_insufficient=sum(i["appid"] in history and i["appid"] not in latest for i in items),
+                      definitive=sum(i["appid"] in latest for i in items),
+                      reserved=sum(i["appid"] in reserved_apps for i in items),
+                      groups={g:groups[g] for g in policy["group_order"]}, unknown=dict(unknown),
+                      ranking_status=evidence["ranking_status"], ranking_evidence=evidence["ranking_evidence"])
+              for i in work["items"]:
+                  if exact_game_item(i) and i["appid"] in latest:
+                      assert deep_lite.repeat_interval_elapsed(latest[i["appid"]]["accepted_at_utc"],clock,policy)
+              reserved_items = [i for path in ready for i in deep_lite.load(path)["items"]]
+              assert len(reserved_items) == len(reserved_apps)
+              def git(*args):
+                  return subprocess.check_output(["git", *args], text=True).strip()
+              print("DEEP_LITE_QUEUE_POLICY_ACTUAL_DRY_RUN", json.dumps({
+                  "checkout":git("rev-parse","HEAD"), "clock":clock.isoformat(),
+                  "source_blob":git("hash-object",str(deep_lite.SOURCE_WORK)),
+                  "state_blob":git("hash-object",str(deep_lite.STATE)),
+                  "visual_blob":git("hash-object","data/production/visual/current.json"),
+                  "before_source_matches":before["source_work_sha256"]==work["source_work_sha256"],
+                  "before_manifest":before["manual_manifest_id"],"after_manifest":work["manual_manifest_id"],
+                  "before":census(before["items"]),"after":census(work["items"]),
+                  "reserved_manifest_count":len(ready),"reserved_rows":census(reserved_items),
+                  "pending_files":len(list(deep_lite.INBOX.glob("batch_*.json"))),
+                  "removed_from_broad":len({i["item_id"] for i in before["items"]}-
+                                           {i["item_id"] for i in work["items"]}),
+                  "new_to_broad":len({i["item_id"] for i in work["items"]}-
+                                      {i["item_id"] for i in before["items"]}),
+              },sort_keys=True),flush=True)
           PY
       - name: Prepare frozen original pilot source, overlay exact CI code
         shell: bash
