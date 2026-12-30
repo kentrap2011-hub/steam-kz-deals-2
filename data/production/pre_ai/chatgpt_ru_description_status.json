@@ -2,7 +2,7 @@
   "schema_version": 1,
   "contract": "RUSSIAN-DESCRIPTION-TRANSLATION-V1",
   "status": "translation_required",
-  "generated_at_utc": "2026-12-29T20:52:41.253821+00:00",
+  "generated_at_utc": "2026-12-30T15:16:35.992020+00:00",
   "source_mailing_updated_at_utc": "2026-12-29T20:45:21.471294+00:00",
   "scope_source": "data/production/pre_ai/chatgpt_purchase_context.jsonl",
   "scope_record_count": 2605,
@@ -473,12 +473,10 @@
     "App_1343240",
     "App_1344990",
     "App_1350650",
-    "App_13520",
     "App_13530",
     "App_1353270",
     "App_13560",
     "App_13570",
-    "App_13600",
     "App_1360000",
     "App_1361320",
     "App_1361510",
@@ -1762,7 +1760,7 @@
     "App_998400",
     "App_999220"
   ],
-  "resolved_direct_ru_count": 1590,
+  "resolved_direct_ru_count": 1588,
   "resolved_translation_cache_source_keys": [
     "App_1000360",
     "App_1007040",
@@ -2437,6 +2435,16 @@
   "nontranslatable_blockers": [
     {
       "key": "App_107310",
+      "description_status": "missing_source",
+      "description_source_quality": "missing"
+    },
+    {
+      "key": "App_13520",
+      "description_status": "missing_source",
+      "description_source_quality": "missing"
+    },
+    {
+      "key": "App_13600",
       "description_status": "missing_source",
       "description_source_quality": "missing"
     },
@@ -3196,8 +3204,8 @@
       "description_source_quality": "missing"
     }
   ],
-  "nontranslatable_blocker_count": 152,
-  "untranslated_game_count": 314,
+  "nontranslatable_blocker_count": 154,
+  "untranslated_game_count": 316,
   "last_translation_attempt_at_utc": "2026-12-10T16:41:23.767451+00:00",
   "last_successful_translation_at_utc": "2026-12-10T16:41:23.767451+00:00",
   "retry_and_completeness_owner": "github_control_plane",
