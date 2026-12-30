@@ -931,6 +931,11 @@ function selectReservedBatch(entries){
     .sort((a,b)=>a.name.localeCompare(b.name));
   const pendingRetiredSequences=new Set(entries.filter(x=>x.type==="file")
       .map(x=>RETIRED_NAME.exec(x.name)).filter(x=>x&&pending.has(x[2])).map(x=>x[1]));
+  // A rebuffer overlap hold protects possibly started new assignments.
+  // Pending retired work without a same-sequence successor may overlap
+  // any new sequence; do not deliver new work until canonical intake.
+  if(entries.some(x=>x.type==="file"&&/^rebuffer_hold_[0-9a-f]{64}\.work$/.test(x.name))
+      ||[...pendingRetiredSequences].some(seq=>!ready.some(x=>READY_NAME.exec(x.name)[1]===seq)))return null;
   const next=ready.find(x=>!pending.has(READY_NAME.exec(x.name)[2])
     &&!pendingRetiredSequences.has(READY_NAME.exec(x.name)[1]));
   if(!next)return null;

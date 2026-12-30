@@ -4,6 +4,7 @@ import subprocess
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 import deep_lite
 import deep_lite_reserved_batches as r
@@ -35,32 +36,62 @@ class Reservations(unittest.TestCase):
     def apps(self, path):
         return [i["appid"] for i in deep_lite.load(path)["items"]]
 
-    def test_immutable_scope_drift_pending_and_release(self):
-        self.assertEqual(len(r.issue_ready_batches(work(range(1, 97), "old"), "1"*40, self.inbox)), 3)
-        a, b, c = self.ready()
-        self.assertEqual([len(self.apps(p)) for p in (a,b,c)], [40,40,16])
+    def test_two_packet_buffer_immutable_drift_pending_and_fresh_refill(self):
+        self.assertEqual(r.ready_batch_limit(), 2)
+        self.assertEqual(len(r.issue_ready_batches(work(range(1, 543), "old"), "1"*40, self.inbox)), 2)
+        a, b = self.ready()
+        self.assertEqual([len(self.apps(p)) for p in (a,b)], [40,40])
         self.assertEqual(self.apps(a), list(map(str, range(1,41))))
-        original = a.read_bytes()
-        # A session saved 12; GitHub sees profile/queue drift but not Page rows.
-        # Original assignment must remain byte-identical.
-        r.issue_ready_batches(work(range(1,101), "new"), "2"*40, self.inbox)
-        self.assertEqual(a.read_bytes(), original)
-        all_ids = [n for p in self.ready() for n in self.apps(p)]
-        self.assertEqual(len(all_ids), len(set(all_ids)))
-        self.assertEqual(len(all_ids), 100)
+        self.assertEqual(self.apps(b), list(map(str, range(41,81))))
+        originals = {p: p.read_bytes() for p in (a,b)}
+        # New priority games arrive and old unreserved work leaves. No new
+        # reserve while both slots are occupied; neither issued input changes.
+        current = [1000,1001] + list(range(41, 100))
+        self.assertEqual(r.issue_ready_batches(work(current, "new"), "2"*40, self.inbox), [])
+        self.assertEqual({p: p.read_bytes() for p in self.ready()}, originals)
         pending = self.inbox / ("batch_"+deep_lite.load(a)["manual_manifest_id"]+".json")
         pending.write_text("{}")
-        self.assertEqual(r.issue_ready_batches(work(range(1,105),"new"),"3"*40,self.inbox), [])
-        self.assertEqual(a.read_bytes(), original)
-        self.assertFalse(set(self.apps(a)) & set(self.apps(b)))
-        # Only terminal intake releases A; accepted siblings absent from current work.
+        self.assertEqual(r.issue_ready_batches(work(current,"new"),"3"*40,self.inbox), [])
+        self.assertEqual(a.read_bytes(), originals[a])
+        # Delivery may already have selected B; A's terminal intake frees
+        # only one slot. New C follows the latest actual broad order.
         pending.unlink()
         r.release_processed(self.inbox,pending)
         self.assertFalse(a.exists())
-        self.assertEqual(len(r.issue_ready_batches(work([1,2,101,102,103,104],"new"),"4"*40,self.inbox)),1)
-        self.assertEqual(self.apps(self.ready()[-1]),["1","2","101","102","103","104"])
+        self.assertEqual(len(r.issue_ready_batches(work(current,"new"),"4"*40,self.inbox)),1)
+        self.assertEqual(b.read_bytes(), originals[b])
+        self.assertEqual(self.apps(self.ready()[-1]),["1000","1001"]+list(map(str,range(81,100))))
         self.assertEqual(len({n for p in self.ready() for n in self.apps(p)}),
                          sum(len(self.apps(p)) for p in self.ready()))
+
+    def test_legacy_overfull_buffer_grandfathered_until_terminal_release(self):
+        with patch.object(r, "ready_batch_limit", return_value=None):
+            self.assertEqual(len(r.issue_ready_batches(work(range(1, 97), "old"), "1"*40, self.inbox)), 3)
+        a,b,c = self.ready()
+        original = {p:p.read_bytes() for p in self.ready()}
+        self.assertEqual(r.issue_ready_batches(work(range(100,300),"new"),"2"*40,self.inbox), [])
+        self.assertEqual({p:p.read_bytes() for p in self.ready()},original)
+        for p in (a,b):
+            r.release_processed(self.inbox,deep_lite.load(p)["manual_submission_path"])
+            issued = r.issue_ready_batches(work(range(100,300),"new"),"3"*40,self.inbox)
+            self.assertEqual(len(issued), 0 if p==a else 1)
+        self.assertEqual(c.read_bytes(),original[c])
+        self.assertEqual(len(self.ready()),2)
+        self.assertEqual(self.apps(self.ready()[-1]),list(map(str,range(100,140))))
+
+    def test_small_scope_and_config_fail_closed(self):
+        self.assertEqual(r.issue_ready_batches(work([], "old"), "1"*40, self.inbox), [])
+        self.assertEqual(len(r.issue_ready_batches(work(range(1,46), "old"), "2"*40, self.inbox)),2)
+        a,b=self.ready()
+        self.assertEqual([len(self.apps(p)) for p in (a,b)],[40,5])
+        self.assertEqual(r.issue_ready_batches(work(range(1,100), "new"), "3"*40,self.inbox), [])
+        for value in (True, 0, 3, "2", None):
+            with patch.object(deep_lite,"contract",return_value={
+                "manual_execution":{"resume":{"reserved_batch_policy":{"max_ready_batches":value}}}}):
+                with self.assertRaises(ValueError):
+                    r.ready_batch_limit()
+        with patch.object(deep_lite,"contract",return_value={}):
+            self.assertIsNone(r.ready_batch_limit())
 
     def test_legacy_pending_not_bypassed(self):
         self.inbox.mkdir(parents=True)
@@ -105,7 +136,8 @@ class Reservations(unittest.TestCase):
         git("config", "user.name", "steam-kz-bot")
         git("config", "user.email", r.WRITER_EMAIL)
         git("commit", "--allow-empty", "-m", "source")
-        r.issue_ready_batches(work(range(1, 84), "old"), git("rev-parse","HEAD"), self.inbox)
+        with patch.object(r, "ready_batch_limit", return_value=None):
+            r.issue_ready_batches(work(range(1, 84), "old"), git("rev-parse","HEAD"), self.inbox)
         git("add", ".")
         git("commit", "-m", r.WRITER_MESSAGE)
         a,b,c = self.ready()
@@ -161,6 +193,66 @@ class Reservations(unittest.TestCase):
         self.assertIsNone(r.committed_reserved_work(git,git("rev-parse","HEAD"),
                                                    old["manual_manifest_id"],old["manual_submission_path"]))
 
+    def test_operator_rebuffer_protected_original_and_cross_sequence_late_hold(self):
+        def git(*args):
+            return subprocess.check_output(["git","-C",str(self.root),*args],text=True,
+                                           stderr=subprocess.DEVNULL).strip()
+        git("init","-b","main")
+        git("config","user.name","steam-kz-bot")
+        git("config","user.email",r.WRITER_EMAIL)
+        git("commit","--allow-empty","-m","source")
+        with patch.object(r,"ready_batch_limit",return_value=None):
+            r.issue_ready_batches(work(range(1,97),"old"),git("rev-parse","HEAD"),self.inbox)
+        git("add",".")
+        git("commit","-m",r.WRITER_MESSAGE)
+        base=git("rev-parse","HEAD")
+        a,b,c=self.ready()
+        original={p:p.read_bytes() for p in (a,b,c)}
+        active=deep_lite.load(a)["manual_manifest_id"]
+        old=deep_lite.expand_work(deep_lite.load(b))
+        known=[deep_lite.load(p)["manual_manifest_id"] for p in (b,c)]
+        current=work(range(1,86),"new")
+        with self.assertRaises(ValueError):
+            r.prune_preview(current,{},self.inbox,base,known[:1],rebuffer_keep=active)
+        pending=self.inbox/Path(old["manual_submission_path"]).name
+        pending.write_text("{}")
+        with self.assertRaises(ValueError):
+            r.prune_preview(current,{},self.inbox,base,known,rebuffer_keep=active)
+        pending.unlink()
+        plan=r.prune_preview(current,{},self.inbox,base,known,rebuffer_keep=active)
+        self.assertEqual([x["action"] for x in plan["batches"]],["keep","retire_unstarted","retire_unstarted"])
+        self.assertEqual(r.apply_prune(plan,current,{},self.inbox,base,git=git),56)
+        self.assertEqual(a.read_bytes(),original[a])
+        for p in (b,c):
+            self.assertFalse(p.exists())
+            self.assertEqual(p.with_name(p.name.replace("ready_","retired_")).read_bytes(),original[p])
+        self.assertEqual(len(r.issue_ready_batches(current,base,self.inbox)),1)
+        fresh=self.ready()[-1]
+        self.assertEqual(self.apps(fresh),list(map(str,range(41,81))))
+        self.assertEqual(deep_lite.load(fresh)["reserved_batch"]["sequence"],4)
+        git("add",".")
+        git("commit","-m",r.WRITER_MESSAGE)
+        pending.write_text("{}")
+        git("add",".")
+        git("commit","-m","unexpected late original submission")
+        late=git("rev-parse","HEAD")
+        self.assertEqual(r.committed_reserved_work(git,late,old["manual_manifest_id"],
+                                                   old["manual_submission_path"]),(old,base))
+        fresh_result=self.inbox/Path(deep_lite.load(fresh)["manual_submission_path"]).name
+        fresh_result.write_text("{}")
+        self.assertLess(r.submission_order(self.inbox).index(fresh_result),
+                        r.submission_order(self.inbox).index(pending))
+        fresh_result.unlink()
+        pending.unlink()
+        r.release_processed(self.inbox,pending,["41"])
+        self.assertTrue(fresh.exists())
+        self.assertTrue(a.exists())
+        self.assertEqual(len(list(self.inbox.glob("rebuffer_hold_*.work"))),1)
+        self.assertEqual(r.issue_ready_batches(current,base,self.inbox),[])
+        r.release_processed(self.inbox,fresh_result)
+        self.assertEqual(list(self.inbox.glob("rebuffer_hold_*.work")),[])
+        self.assertTrue(a.exists())
+
     def test_calendar_deferred_prune_preview_requires_exact_proof_and_absence(self):
         r.issue_ready_batches(work([1,2,3], "old"), "1"*40, self.inbox)
         current = work([3], "new")
@@ -197,6 +289,30 @@ class Reservations(unittest.TestCase):
         r.release_processed(self.inbox,old_result,["1"])
         self.assertFalse(a.exists())
         self.assertFalse(replacement.exists())
+
+    def test_owner_one_off_exact_snapshot_guard(self):
+        import copy
+        import deep_lite_rebuffer_once_20261230 as ops
+        approved = ops.approved_rows()
+        base = "a"*40
+        rows = copy.deepcopy(approved)
+        for row in rows:
+            row["action"] = "keep" if row["manifest"] == ops.ACTIVE else "retire_unstarted"
+        plan = {"contract":"DEEP-LITE-RESERVED-PRUNE-V1", "base":base,
+                "pending":False, "rebuffer_keep":ops.ACTIVE,
+                "never_started":[row["manifest"] for row in rows if row["manifest"] != ops.ACTIVE],
+                "batches":rows}
+        self.assertEqual(len(ops.validate(plan,base,approved)),18)
+        for mutate in (lambda p:p["never_started"].pop(),
+                       lambda p:p["batches"][1].update(file_sha256="0"*64),
+                       lambda p:p.update(pending=True),
+                       lambda p:p["batches"][1].update(action="replace")):
+            bad = copy.deepcopy(plan)
+            mutate(bad)
+            with self.assertRaises(ValueError):
+                ops.validate(bad,base,approved)
+        with self.assertRaises(ValueError):
+            ops.validate(plan,"b"*40,approved)
 
 
 if __name__=="__main__":
