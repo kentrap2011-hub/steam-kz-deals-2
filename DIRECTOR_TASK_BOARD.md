@@ -5,6 +5,9 @@
 
 `DIRECTOR_HANDOFF_CURRENT.md` is the required compact entry point for the next Director chat. Do not reconstruct context by broadly scanning GitHub; read the handoff + current top Board state, then inspect only exact files needed for the user's current request.
 
+## НОВОЕ НАЗНАЧЕНИЕ — King's Bounty и дата появления, 2026-12-30
+- **НОВЫЙ ЧАТ — ЧАТ 2**: `kings-bounty-catalog-date-recon-20261230-01` → `WORKER_TASK_KINGS_BOUNTY_CATALOG_DATE_RECON_20261230_01.md`. Пользователь поручил выяснить причину исчезновения Armored Princess и предложить исправление даты; только диагностика, без изменений данных и интерфейса. ЧАТ 1 работает над очередью Deep Lite.
+
 ## НОВОЕ НАЗНАЧЕНИЕ — проверка ежедневной передачи, 2026-12-29
 - **СУЩЕСТВУЮЩИЙ ЧАТ 2**: `daily-handoff-incomplete-check-20261229-01` → `WORKER_TASK_DAILY_HANDOFF_INCOMPLETE_CHECK_20261229_01.md`. Пользователь согласовал диагностику ошибки незавершённых данных и исправление доказанного дефекта без ослабления проверок и изменения расписания.
 
