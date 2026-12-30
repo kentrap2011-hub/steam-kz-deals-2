@@ -4,6 +4,8 @@ on:
     paths:
       - '.github/workflows/deep-lite-rebuffer-once-20261230.yml'
       - 'scripts/deep_lite_rebuffer_once_20261230.py'
+      - 'scripts/run_deep_lite_rebuffer_once_20261230.sh'
+      - 'scripts/test_deep_lite_rebuffer_runner.py'
   workflow_dispatch:
     inputs:
       confirmation:
@@ -31,6 +33,8 @@ jobs:
       - run: python scripts/test_deep_lite_reserved_batches.py
       - run: node scripts/test_deep_lite_reserved_delivery.cjs
       - run: python -m py_compile scripts/deep_lite_rebuffer_once_20261230.py
+      - run: bash -n scripts/run_deep_lite_rebuffer_once_20261230.sh
+      - run: python scripts/test_deep_lite_rebuffer_runner.py
   apply-once:
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.run_attempt == 1
     runs-on: ubuntu-latest
@@ -57,26 +61,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Exact current preview with original owner-attested snapshot
-        run: |
-          set -euo pipefail
-          base="$(git rev-parse HEAD)"
-          test "$base" = "$GITHUB_SHA"
-          git fetch origin main:refs/remotes/origin/main
-          test "$(git rev-parse refs/remotes/origin/main)" = "$base"
-          python scripts/deep_lite_rebuffer_once_20261230.py manifests > "$RUNNER_TEMP/never-started"
-          args=()
-          while IFS= read -r mid; do args+=(--never-started "$mid"); done < "$RUNNER_TEMP/never-started"
-          python scripts/ingest_deep_lite.py --prune-preview --rebuffer-keep 9f8303ad26982372e296ad8ec4550f271eacfcb01b4f450faa74f639d6e19756 "${args[@]}" > "$RUNNER_TEMP/rebuffer.json"
-          python scripts/deep_lite_rebuffer_once_20261230.py validate "$RUNNER_TEMP/rebuffer.json" "$base"
-          printf '%s\n' "$base" > "$RUNNER_TEMP/rebuffer-base"
-          git diff --exit-code
-      - name: Existing canonical writer (no direct queue edits)
+      - name: Fresh exact main preview, canonical transaction and readback
         env:
           DEEP_LITE_PRUNE_DELIVERY_PAUSED: '1'
-        run: bash scripts/persist_deep_lite.sh --prune-plan "$RUNNER_TEMP/rebuffer.json"
-      - name: Verify originals, active and actual current spare
-        run: |
-          set -euo pipefail
-          git fetch origin main:refs/remotes/origin/main
-          python scripts/deep_lite_rebuffer_once_20261230.py readback "$RUNNER_TEMP/rebuffer.json" "$(cat "$RUNNER_TEMP/rebuffer-base")" --tip "$(git rev-parse refs/remotes/origin/main)"
+        run: bash scripts/run_deep_lite_rebuffer_once_20261230.sh
