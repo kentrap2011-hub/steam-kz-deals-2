@@ -1,0 +1,47 @@
+name: Deep Lite reserved prune read-only preview (temporary recon)
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/recon-deep-lite-reserved-prune-preview-20261230.yml'
+permissions:
+  contents: read
+jobs:
+  preview:
+    if: github.head_ref == 'recon/deep-lite-reserved-prune-preview-20261230-01'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Canonical exact-main preview (no apply, no writes, no never-started claims)
+        shell: bash
+        run: |
+          set -euo pipefail
+          git rev-parse HEAD
+          python scripts/ingest_deep_lite.py --prune-preview > "$RUNNER_TEMP/plan.json"
+          python - "$RUNNER_TEMP/plan.json" <<'PY'
+          import json, sys
+          from collections import Counter
+          plan=json.load(open(sys.argv[1]))
+          active="9f8303ad26982372e296ad8ec4550f271eacfcb01b4f450faa74f639d6e19756"
+          guarded=[r for r in plan["batches"] if r["manifest"]==active]
+          assert len(guarded)==1 and guarded[0]["action"]=="keep", "active package must remain intact"
+          assert not plan["never_started"]
+          print("CANONICAL_PRUNE_PLAN", json.dumps(plan, sort_keys=True))
+          print("CANONICAL_PRUNE_SUMMARY", json.dumps(dict(
+              base=plan["base"], broad_manifest=plan["work_manifest_id"], pending=plan["pending"],
+              package_actions=dict(Counter(r["action"] for r in plan["batches"])),
+              confirmed=sum(len(r["confirmed"]) for r in plan["batches"]),
+              removable=sum(len(r["confirmed"]) for r in plan["batches"] if r["action"]!="keep"),
+              keep_confirmed=sum(len(r["confirmed"]) for r in plan["batches"] if r["action"]=="keep"),
+              rows=[dict(path=r["path"], action=r["action"], confirmed=len(r["confirmed"]), survivors=len(r["survivors"])) for r in plan["batches"]]
+          ),sort_keys=True))
+          PY
+          git diff --exit-code
+          test -z "$(git status --porcelain --untracked-files=no)"
