@@ -80,7 +80,7 @@ def main():
         'all_chunks': p['paid_discovery']['read_all_chunks'] is True,
         'qa_fail_closed': p['ingest_qa']['fail_closed'] is True,
         'qa_no_candidate_volume_gate': not any('needs_tuning' in key for key in p['ingest_qa']),
-        'max_age_18': p['ingest_qa']['maximum_snapshot_age_hours'] == 18,
+        'max_age_30': p['ingest_qa']['maximum_snapshot_age_hours'] == 30,
         'review_threshold_profile': rtc['profile'] == 'personal-calibrated-v1',
         'review_thresholds': rtc['thresholds'] == expected_review_thresholds,
         'review_threshold_qa_binding': p['ingest_qa']['required_review_threshold_profile'] == rtc['profile'] and p['ingest_qa']['require_review_threshold_map_match'] is True,

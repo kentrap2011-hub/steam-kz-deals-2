@@ -271,6 +271,12 @@ COMMERCIAL_POLICY_PREDECESSOR = (
 )
 
 
+# Exact QA-only policy revision. It changes no collected fact or score.
+QA_30H_PREDECESSOR = 'b668e5860db9464f7d1930ca8f7ddf8a79cc65e1'  # immutable main source for transition
+QA_30H_OLD_POLICY = 'd3e678a8563df66a22adc7bd7a5c0e84806710cf7a4a2c5266107e7861f73c73'
+QA_30H_NEW_POLICY = '8c596e24dc4f09de28fb9de4457e47a662e7dc7bca80a0a7648e4c3bc0210792'
+QA_30H_OLD_PUBLICATION = 'cab50db97bf80937a82e6295248926c4cb54fcfa6d573a63f2f486503636acc9'
+
 # Exact previous and current collection-source digests for the 30h preparation
 # policy. Accept both predecessor files together, never a partial/mixed pair.
 PREPARATION_DISCOVERY_PAIR=('aa3acd57c6f1152f87b9685c8f10fda99ff62b9823380d742a11681426f3965f',
@@ -299,7 +305,9 @@ def member_metadata_compatible_bindings(doc, expected):
             (preparation_compatible and path in (discovery,collector))
             or
             (path == 'config/mailing_policy.json'
-             and (prior[path], value) == COMMERCIAL_POLICY_PREDECESSOR)
+             and ((prior[path], value) == COMMERCIAL_POLICY_PREDECESSOR
+                  or (prior[path] in (COMMERCIAL_POLICY_PREDECESSOR[0], QA_30H_OLD_POLICY)
+                      and value == QA_30H_NEW_POLICY)))
             or (path == 'scripts/collect_commercial_snapshot_v3.py'
                 and (prior[path], value) == FRESHNESS_COLLECTOR_PAIR)
             or (old_metadata and (member_metadata_collector_compatible(path, prior[path], value)
@@ -1033,6 +1041,30 @@ def freshness_predecessor_compatible(prior,expected):
         return False
 
 
+def qa_30h_predecessor_compatible(prior, expected):
+    """Accept only the exact old seal across the QA-only policy transition."""
+    try:
+        policy_path = 'config/mailing_policy.json'
+        pub_path = 'scripts/purchase_v3_publication.py'
+        if not isinstance(prior, dict) or set(prior) != set(expected):
+            return False
+        old_policy = git_bytes('show', QA_30H_PREDECESSOR + ':' + policy_path)
+        old_pub = git_bytes('show', QA_30H_PREDECESSOR + ':' + pub_path)
+        new_policy = (ROOT / policy_path).read_bytes()
+        if (hashlib.sha256(old_policy).hexdigest() != QA_30H_OLD_POLICY
+                or hashlib.sha256(new_policy).hexdigest() != QA_30H_NEW_POLICY
+                or hashlib.sha256(old_pub).hexdigest() != QA_30H_OLD_PUBLICATION
+                or expected.get(policy_path) != QA_30H_NEW_POLICY
+                or expected.get(pub_path) != digest(Path(__file__))
+                or scoring_tail(old_pub.decode()) != scoring_tail(Path(__file__).read_text())):
+            return False
+        return prior == {**expected, policy_path: QA_30H_OLD_POLICY,
+                         pub_path: QA_30H_OLD_PUBLICATION}
+    except (OSError, ValueError, TypeError, KeyError, SyntaxError,
+            subprocess.CalledProcessError):
+        return False
+
+
 def carry_last_good_view(ready,previous,now):
     """Carry one exact previously verified canonical view, without new scoring.
 
@@ -1050,6 +1082,7 @@ def carry_last_good_view(ready,previous,now):
         verified=model.timestamp(status.get('verified_at_utc'))
         expected=bindings()
         compatible=(view.get('bindings')==expected or
+                    qa_30h_predecessor_compatible(view.get('bindings'),expected) or
                     freshness_predecessor_compatible(view.get('bindings'),expected) or
                     (status.get('archive_origin')==ARCHIVE_ORIGIN and
                      status.get('archive_compatibility_bindings')==expected) or
@@ -1228,7 +1261,10 @@ def retain_or_clear_view(ready,now,previous=None):
                     and view.get('fx_rate_from_frozen_payload')!=doc['projection_manifest']['fx_rate'])
                 or any(c.get('end_utc') is not None and model.timestamp(c.get('end_utc')) is None
                        for c in view.get('items',[]))):
+            predecessor = qa_30h_predecessor_compatible(view.get('bindings'), bindings())
             clear_view(ready,'full_scope_rebuild_required')
+            if predecessor:
+                carry_last_good_view(ready, previous, now)
     except (OSError,ValueError,TypeError,KeyError,AttributeError):
         clear_view(ready,'full_scope_rebuild_required')
 

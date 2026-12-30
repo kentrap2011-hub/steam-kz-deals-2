@@ -4,6 +4,7 @@ import subprocess
 import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
+from policy_binding_compatibility import policy_binding_matches
 
 POLICY = Path('config/mailing_policy.json')
 CONTRACT = Path('config/deal_quality_contract.json')
@@ -61,21 +62,21 @@ family_sha = sha('data/cache/offer_family.validation.json')
 store_sha = sha('data/cache/store_state.validation.json')
 steamdb_sha = sha('data/cache/steamdb_cache.validation.json')
 
-if ledger['bindings'].get('policy_blob_sha') != policy_sha:
+if not policy_binding_matches(ledger['bindings'].get('policy_blob_sha'), policy_sha):
     raise SystemExit('Taste ledger stale versus policy')
 if ledger['bindings'].get('taste_index_blob_sha') != taste_index_sha:
     raise SystemExit('Taste ledger stale versus taste index')
-if checkpoint['bindings'].get('policy_blob_sha') != policy_sha:
+if not policy_binding_matches(checkpoint['bindings'].get('policy_blob_sha'), policy_sha):
     raise SystemExit('Taste checkpoint stale versus policy')
 if checkpoint['bindings'].get('ledger_validation_blob_sha') != ledger_sha:
     raise SystemExit('Taste checkpoint stale versus taste ledger')
-if families['bindings'].get('policy_blob_sha') != policy_sha:
+if not policy_binding_matches(families['bindings'].get('policy_blob_sha'), policy_sha):
     raise SystemExit('Offer families stale versus policy')
-if store['bindings'].get('policy_blob_sha') != policy_sha:
+if not policy_binding_matches(store['bindings'].get('policy_blob_sha'), policy_sha):
     raise SystemExit('Store validation stale versus policy')
 if store['bindings'].get('offer_family_blob_sha') != family_sha:
     raise SystemExit('Store validation stale versus families')
-if steamdb['bindings'].get('policy_blob_sha') != policy_sha:
+if not policy_binding_matches(steamdb['bindings'].get('policy_blob_sha'), policy_sha):
     raise SystemExit('SteamDB classification stale versus policy')
 if steamdb['bindings'].get('store_state_validation_blob_sha') != store_sha:
     raise SystemExit('SteamDB classification stale versus store')

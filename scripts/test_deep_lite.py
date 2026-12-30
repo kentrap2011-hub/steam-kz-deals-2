@@ -234,7 +234,7 @@ class DeepLiteWorkPriorityTest(unittest.TestCase):
         with patch("bundle_member_analysis.committed_relevance_history",
                    side_effect=AssertionError("impossible current proof must not read history")):
             for source in ({}, scope(now), scope(None),
-                           scope(now + timedelta(days=1), now - timedelta(hours=19))):
+                           scope(now + timedelta(days=1), now - timedelta(hours=31))):
                 self.assertIsNone(current_relevance_proof("3", accepted.isoformat(), source, now,
                                                          head="a"*40))
         # A viable current route still requires and consumes historical evidence.

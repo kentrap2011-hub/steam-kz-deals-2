@@ -456,13 +456,13 @@ class UniqueGameStatisticsTests(unittest.TestCase):
         self.assertFalse(scope - daily)
         self.assertEqual(daily - scope, set('2500 11200 40950 40980 223470 401680 425210 707030 824270 1057180 1136160 1200230 1295220 1329540 1359980 1394960 1506620 1689190 2479290 2688780 2731330 2881660 3017330 3126530 3163790 5034850'.split()))
         # Same actual frozen producer observation, later read clock. All
-        # 1516 routes have the same timestamp; the existing 18h freshness
+        # 1516 routes have the same timestamp; the current 30h freshness
         # policy, not a new exclusion, removes private work at this point.
         observations = [route['observed_at_utc'] for member in work['analysis_bundle_members'].values()
                         for route in member['offer_observations'].values()]
         self.assertEqual(len(observations), 1516)
         self.assertEqual(set(observations), {'2026-12-12T10:37:05.194067+00:00'})
-        stale_live = live_members(work['analysis_bundle_members'], datetime.fromisoformat('2026-12-13T05:56:21+00:00'))
+        stale_live = live_members(work['analysis_bundle_members'], datetime.fromisoformat('2026-12-13T16:37:05.194068+00:00'))
         self.assertEqual(stale_live, {})
         self.assertEqual(_unique_game_scope({r['family_id']: r for r in queue}, stale_live)[0],
                          scope - (set(live) - {t[0] for t in direct.values()}))

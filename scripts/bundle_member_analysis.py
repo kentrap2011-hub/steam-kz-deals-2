@@ -188,7 +188,7 @@ def live_members(members, now):
             stamp = model.timestamp(row.get("observed_at_utc"))
             end = model.timestamp(row.get("end_utc"))
             if (model.canonical_key(key) and stamp and stamp <= now
-                    and now - stamp <= timedelta(hours=18)
+                    and now - stamp <= timedelta(hours=30)
                     and (not row.get("end_utc") or (end and end > now))):
                 current[key] = row
         if current:
@@ -248,7 +248,7 @@ def continuous_bundle_relevance(appid, accepted_at, current, archive, now):
     if not anchors:
         return None
     start = anchors[-1]
-    if accepted_at - ordered[start][0] > timedelta(hours=18):
+    if accepted_at - ordered[start][0] > timedelta(hours=30):
         return None
     # A known end must cover the handoff. Unknown expiry can prove only a
     # single fresh observation, not an interval to a later collection.

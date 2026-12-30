@@ -103,7 +103,7 @@ class ChangedTasteIncident(unittest.TestCase):
         # stale or expired independently supplied bundle evidence opens no work.
         chosen = next(iter(extra))
         for observation in (
-                {"observed_at_utc": (NOW - timedelta(hours=19)).isoformat(), "end_utc": None},
+                {"observed_at_utc": (NOW - timedelta(hours=31)).isoformat(), "end_utc": None},
                 {"observed_at_utc": NOW.isoformat(), "end_utc": NOW.isoformat()}):
             invalid = {chosen: {**members[chosen], "offer_observations": {"Sub_1": observation}}}
             self.assertEqual(live_members(invalid, NOW), {})

@@ -1,6 +1,7 @@
 import json
 import subprocess
 from pathlib import Path
+from policy_binding_compatibility import policy_binding_matches
 
 POLICY = Path('config/mailing_policy.json')
 CONTRACT = Path('config/final_self_check_contract.json')
@@ -60,7 +61,7 @@ def check(name, value):
 
 
 # Ingest and exact current-feed identity.
-check('policy_loaded_before_ingest_mechanically_compatible', feed.get('bindings', {}).get('policy_blob_sha') == policy_sha)
+check('policy_loaded_before_ingest_mechanically_compatible', policy_binding_matches(feed.get('bindings', {}).get('policy_blob_sha'), policy_sha))
 check('production_qa_passed', feed.get('status') == 'complete')
 check('all_chosen_chunks_read_via_exact_producer_validation', feed.get('source_to_mailing_row_projection_lossless') is True and feed.get('all_source_rows_column_validated') is True)
 check('rows_equal_item_count', feed.get('source_rows_verified') == feed.get('source_item_count') == feed.get('mailing_rows_verified') == feed.get('item_count'))

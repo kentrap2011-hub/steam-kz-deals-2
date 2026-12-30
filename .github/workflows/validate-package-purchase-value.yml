@@ -374,13 +374,61 @@ jobs:
         run: |
           set -euo pipefail
           offline=false
-          if ! git diff --quiet "${{ github.event.pull_request.base.sha }}" HEAD -- scripts/purchase_v3_publication.py scripts/purchase_offer_model_v3_shadow.py config/purchase_v3_content_evidence.json config/purchase_offer_model_v3_shadow.json; then offline=true; fi
+          if ! git diff --quiet "${{ github.event.pull_request.base.sha }}" HEAD -- scripts/purchase_v3_publication.py scripts/purchase_offer_model_v3_shadow.py config/purchase_v3_content_evidence.json config/purchase_offer_model_v3_shadow.json scripts/test_deep_lite_last_accepted_publication.py scripts/bundle_member_analysis.py scripts/dossier_review_category.py config/mailing_policy.json config/dossier_v3_canonical_contract.json .github/workflows/validate-package-purchase-value.yml; then offline=true; fi
           echo "run_offline=$offline" >> "$GITHUB_OUTPUT"
           schema3=false
           if [[ "$offline" == true || "${{ github.event.pull_request.number }}" == 897 || "${{ github.event.pull_request.number }}" == 900 ]]; then
             schema3="$(PYTHONPATH=scripts python -c 'import purchase_v3_publication as pub; print(str(pub.model.load(pub.SIDE).get("schema_version")==3).lower())')"
           fi
           echo "schema3=$schema3" >> "$GITHUB_OUTPUT"
-      - name: Verify actual bound full-scope historical publication without Steam requests
+      - name: Verify actual bound full-scope current publication without Steam requests
         if: steps.frozen_scope.outputs.schema3 == 'true' && (github.event.pull_request.number == 897 || github.event.pull_request.number == 900 || steps.frozen_scope.outputs.run_offline == 'true')
         run: python scripts/test_deep_lite_last_accepted_publication.py
+
+  shadow-v3-pre-calendar-history:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install existing deterministic dependencies
+        run: pip install requests beautifulsoup4
+      - name: Determine independent frozen-history audit scope
+        id: frozen_scope
+        shell: bash
+        run: |
+          set -euo pipefail
+          offline=false
+          if ! git diff --quiet "${{ github.event.pull_request.base.sha }}" HEAD -- scripts/purchase_v3_publication.py scripts/purchase_offer_model_v3_shadow.py config/purchase_v3_content_evidence.json config/purchase_offer_model_v3_shadow.json scripts/test_deep_lite_last_accepted_publication.py scripts/bundle_member_analysis.py scripts/dossier_review_category.py config/mailing_policy.json config/dossier_v3_canonical_contract.json .github/workflows/validate-package-purchase-value.yml; then offline=true; fi
+          echo "run_offline=$offline" >> "$GITHUB_OUTPUT"
+          schema3=false
+          if [[ "$offline" == true || "${{ github.event.pull_request.number }}" == 897 || "${{ github.event.pull_request.number }}" == 900 ]]; then
+            schema3="$(PYTHONPATH=scripts python -c 'import purchase_v3_publication as pub; print(str(pub.model.load(pub.SIDE).get("schema_version")==3).lower())')"
+          fi
+          echo "schema3=$schema3" >> "$GITHUB_OUTPUT"
+      - name: Verify actual historical provisional publication on immutable pre-calendar evidence
+        if: steps.frozen_scope.outputs.schema3 == 'true' && (github.event.pull_request.number == 897 || github.event.pull_request.number == 900 || steps.frozen_scope.outputs.run_offline == 'true')
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Actual pre-#1024 catalogue: 21 of its 100 published cards were
+          # provisional. Keep the original Deep Lite contract and data.
+          pin=cd4b4e82db2031359770148b6b519f40c1d5cc38
+          fixture="$RUNNER_TEMP/v3-pre-calendar"
+          git worktree add --detach "$fixture" "$pin"
+          trap 'git -C "$GITHUB_WORKSPACE" worktree remove --force "$fixture"' EXIT
+          test "$(git -C "$fixture" rev-parse HEAD:config/deep_lite_contract.json)" = 73fb35af77e42eec3b354589174c9d1bcd0a6257
+          # Exercise the proposed freshness readers with real immutable old
+          # evidence and original acceptance receipts, not today's queue.
+          for f in scripts/test_deep_lite_last_accepted_publication.py scripts/purchase_v3_publication.py scripts/purchase_offer_model_v3_shadow.py scripts/bundle_member_analysis.py scripts/dossier_review_category.py config/mailing_policy.json config/dossier_v3_canonical_contract.json config/purchase_v3_content_evidence.json config/purchase_offer_model_v3_shadow.json; do
+            cp "$f" "$fixture/$f"
+          done
+          cd "$fixture"
+          python scripts/test_deep_lite_last_accepted_publication.py --require-provisional

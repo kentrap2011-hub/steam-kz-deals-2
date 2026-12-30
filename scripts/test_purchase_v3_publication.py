@@ -832,7 +832,7 @@ class PublicationTest(unittest.TestCase):
     def test_ownership_policy_transition_exact_commercial_only(self):
         path = 'config/mailing_policy.json'
         old, new = p.COMMERCIAL_POLICY_PREDECESSOR
-        self.assertEqual(p.digest(p.ROOT / path), new)
+        self.assertEqual(p.digest(p.ROOT / path), p.QA_30H_NEW_POLICY)
         doc = {'bindings': {path: old, OWNER_PATH: 'old-owner'},
                'personal': {'analysis_member_metadata': {}}}
         expected = {path: new, OWNER_PATH: 'new-owner'}
@@ -842,6 +842,38 @@ class PublicationTest(unittest.TestCase):
                          {path: 'other'})
         doc['bindings'][path] = 'unknown'
         self.assertEqual(p.member_metadata_compatible_bindings(doc, expected), expected)
+
+    def test_qa_30h_transition_exact_bound_material_and_sealed_view(self):
+        pin = p.QA_30H_PREDECESSOR
+        previous = json.loads(p.git_bytes('show', pin + ':' + p.ARCHIVE_VISUAL))
+        view = previous[p.VIEW]
+        expected = p.bindings()
+        self.assertTrue(p.qa_30h_predecessor_compatible(view['bindings'], expected))
+        self.assertFalse(p.qa_30h_predecessor_compatible(
+            {**view['bindings'], 'config/mailing_policy.json': '0'*64}, expected))
+        self.assertFalse(p.qa_30h_predecessor_compatible(
+            {**view['bindings'], OWNER_PATH: '0'*64}, expected))
+        for old in (p.QA_30H_OLD_POLICY, p.COMMERCIAL_POLICY_PREDECESSOR[0]):
+            doc = {'bindings': {'config/mailing_policy.json': old}}
+            self.assertEqual(p.member_metadata_compatible_bindings(doc,
+                {'config/mailing_policy.json': p.QA_30H_NEW_POLICY}), doc['bindings'])
+        verified = m.timestamp(previous['purchase_v3_status']['verified_at_utc'])
+        with patch.object(p, 'mode', return_value='visible'):
+            ready = {}
+            self.assertTrue(p.carry_last_good_view(ready, previous, verified + timedelta(minutes=1)))
+            self.assertEqual(ready[p.VIEW], view)
+            self.assertEqual(ready['purchase_v3_status']['verified_view_sha256'],
+                             previous['purchase_v3_status']['verified_view_sha256'])
+            # A partial refresh cannot rebuild/reseal, but must carry the exact
+            # verified predecessor instead of clearing its public list.
+            partial = deepcopy(previous)
+            with patch.object(p, 'usable', return_value=True):
+                p.retain_or_clear_view(partial, verified + timedelta(minutes=1))
+            self.assertEqual(partial[p.VIEW], view)
+            self.assertEqual(partial['purchase_v3_status']['status'], 'stale')
+            broken = deepcopy(previous)
+            broken[p.VIEW]['items'][0]['title'] += ' modified'
+            self.assertFalse(p.carry_last_good_view({}, broken, verified + timedelta(minutes=1)))
 
     def test_pre_ai_rebuild_uses_existing_bound_materials_only(self):
         import collect_commercial_snapshot_v3 as c
