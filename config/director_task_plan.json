@@ -2,7 +2,7 @@
   "schema_version": 1,
   "contract": "DIRECTOR-FORWARD-TASK-REGISTRY-V1",
   "source_board": "DIRECTOR_TASK_BOARD.md",
-  "last_curated_on": "2026-12-29",
+  "last_curated_on": "2026-12-30",
   "maintenance": "Director and task tooling must update this canonical forward registry together with the Board's forward sections. Publication validates current Board forward references and the Deep dependency map; historical accepted sections are not current state. Every changed item must receive its actual updated_at_utc timestamp (ISO UTC).",
   "items": [
     {
@@ -5121,7 +5121,7 @@
       "id": "daily-handoff-incomplete-check-20261229-01",
       "title": "Проверить ошибку ежедневной передачи",
       "goal": "Установить причину незавершённых входных данных и исправить подтверждённый дефект",
-      "status": "active",
+      "status": "complete",
       "effort": "средняя",
       "effort_reason": "Сверка времени запуска и состояния данных с проверкой регрессий",
       "urgency": "высокая",
@@ -5131,8 +5131,26 @@
       "order": null,
       "depends_on": [],
       "blocker": "",
-      "updated_on": "2026-12-29",
-      "updated_at_utc": "2026-12-29T04:45:48.967Z",
+      "updated_on": "2026-12-30",
+      "updated_at_utc": "2026-12-30T03:48:30.328Z",
+      "recent_completion": true
+    },
+    {
+      "id": "kings-bounty-catalog-date-recon-20261230-01",
+      "title": "King’s Bounty: проверить исчезновение и новую дату",
+      "goal": "Установить причину исчезновения игры и предложить точную сортировку по новизне",
+      "status": "active",
+      "effort": "высокая",
+      "effort_reason": "Сверка цепочки опубликованных списков и оснований исключения",
+      "urgency": "высокая",
+      "urgency_reason": "Сортировка показывает повторное появление как новое",
+      "task_file": "WORKER_TASK_KINGS_BOUNTY_CATALOG_DATE_RECON_20261230_01.md",
+      "worker_slot": "ЧАТ 2",
+      "order": null,
+      "depends_on": [],
+      "blocker": "",
+      "updated_on": "2026-12-30",
+      "updated_at_utc": "2026-12-30T03:48:30.328Z",
       "recent_completion": false
     }
   ]
