@@ -252,6 +252,7 @@ def main():
     parser.add_argument("--live-ingest", action="store_true")
     parser.add_argument("--prune-preview", action="store_true")
     parser.add_argument("--never-started", action="append", default=[])
+    parser.add_argument("--rebuffer-keep", help="exact protected ready manifest for owner-attested one-off rebuffer")
     parser.add_argument("--prune-plan", type=Path)
     args = parser.parse_args()
     modes = sum([args.pilot, args.live_build, args.live_ingest, args.prune_preview])
@@ -259,14 +260,14 @@ def main():
         parser.error("select exactly one mode")
     if args.prune_plan and not args.live_build:
         parser.error("--prune-plan requires --live-build")
-    if args.never_started and not args.prune_preview:
-        parser.error("--never-started requires --prune-preview")
+    if (args.never_started or args.rebuffer_keep) and not args.prune_preview:
+        parser.error("--never-started/--rebuffer-keep require --prune-preview")
     if args.prune_preview:
         pin = subprocess.check_output(["git", "-C", str(ROOT), "rev-parse", "HEAD"], text=True).strip()
         at = datetime.now(timezone.utc)
         outcome = reserved.prune_preview(deep_lite.build_work(at=at),
             deep_lite.accepted_current_index(at=at, _only_appids=reserved.ready_appids(deep_lite.INBOX)),
-            deep_lite.INBOX, pin, args.never_started)
+            deep_lite.INBOX, pin, args.never_started, rebuffer_keep=args.rebuffer_keep)
     else:
         outcome = pilot() if args.pilot else live_build(deep_lite.load(args.prune_plan) if args.prune_plan else None) if args.live_build else live_ingest()
     print(json.dumps(outcome, ensure_ascii=False, sort_keys=True))

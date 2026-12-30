@@ -1,0 +1,82 @@
+name: One-off Deep Lite two-packet rebuffer 20261230
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/deep-lite-rebuffer-once-20261230.yml'
+      - 'scripts/deep_lite_rebuffer_once_20261230.py'
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: 'REBUFFER-17-KEEP-23 (owner attests all other 17 never started)'
+        type: string
+        required: true
+      delivery_paused:
+        description: 'Exclusive Deep Lite remains paused'
+        type: boolean
+        default: false
+        required: true
+permissions:
+  contents: read
+jobs:
+  guard-tests:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python scripts/test_deep_lite_reserved_batches.py
+      - run: node scripts/test_deep_lite_reserved_delivery.cjs
+      - run: python -m py_compile scripts/deep_lite_rebuffer_once_20261230.py
+  apply-once:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    concurrency:
+      group: taste-steam-review-dossier-canonical-writer
+      queue: max
+      cancel-in-progress: false
+    steps:
+      - name: Require exact owner attestation
+        env:
+          CONFIRMATION: ${{ inputs.confirmation }}
+          DELIVERY_PAUSED: ${{ inputs.delivery_paused }}
+        run: |
+          set -euo pipefail
+          test "$CONFIRMATION" = REBUFFER-17-KEEP-23
+          test "$DELIVERY_PAUSED" = true
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Exact current preview with original owner-attested snapshot
+        run: |
+          set -euo pipefail
+          base="$(git rev-parse HEAD)"
+          test "$base" = "$GITHUB_SHA"
+          git fetch origin main:refs/remotes/origin/main
+          test "$(git rev-parse refs/remotes/origin/main)" = "$base"
+          python scripts/deep_lite_rebuffer_once_20261230.py manifests > "$RUNNER_TEMP/never-started"
+          args=()
+          while IFS= read -r mid; do args+=(--never-started "$mid"); done < "$RUNNER_TEMP/never-started"
+          python scripts/ingest_deep_lite.py --prune-preview --rebuffer-keep 9f8303ad26982372e296ad8ec4550f271eacfcb01b4f450faa74f639d6e19756 "${args[@]}" > "$RUNNER_TEMP/rebuffer.json"
+          python scripts/deep_lite_rebuffer_once_20261230.py validate "$RUNNER_TEMP/rebuffer.json" "$base"
+          printf '%s\n' "$base" > "$RUNNER_TEMP/rebuffer-base"
+          git diff --exit-code
+      - name: Existing canonical writer (no direct queue edits)
+        env:
+          DEEP_LITE_PRUNE_DELIVERY_PAUSED: '1'
+        run: bash scripts/persist_deep_lite.sh --prune-plan "$RUNNER_TEMP/rebuffer.json"
+      - name: Verify originals, active and actual current spare
+        run: |
+          set -euo pipefail
+          git fetch origin main:refs/remotes/origin/main
+          python scripts/deep_lite_rebuffer_once_20261230.py readback "$RUNNER_TEMP/rebuffer.json" "$(cat "$RUNNER_TEMP/rebuffer-base")" --tip "$(git rev-parse refs/remotes/origin/main)"

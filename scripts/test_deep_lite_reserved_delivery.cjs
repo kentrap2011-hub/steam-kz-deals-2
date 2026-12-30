@@ -28,6 +28,8 @@ const replacement=ready(1,h("replacement"));
 assert.equal(selectReservedBatch([retired,replacement,B]).manifest_id,h("replacement"));
 assert.equal(selectReservedBatch([retired,replacement,B,result(a)]).manifest_id,b);
 assert.equal(selectReservedBatch([retired]),null);
+assert.equal(selectReservedBatch([retired,B,result(a)]),null);
+assert.equal(selectReservedBatch([B,{name:"rebuffer_hold_"+a+".work",type:"file"}]),null);
 (async()=>{
   let entries=[A,B],reads=0;
   const response=x=>({result:{content:JSON.stringify(x)}});

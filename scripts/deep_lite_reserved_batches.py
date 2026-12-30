@@ -13,6 +13,7 @@ INBOX_PATH = "data/ai_inbox/deep_lite/results"
 READY = re.compile(r"ready_(\d{12})_([0-9a-f]{64})\.work")
 RETIRED = re.compile(r"retired_(\d{12})_([0-9a-f]{64})\.work")
 RESULT = re.compile(r"batch_([0-9a-f]{64})\.json")
+REBUFFER_HOLD = re.compile(r"rebuffer_hold_([0-9a-f]{64})\.work")
 PIN = re.compile(r"[0-9a-f]{40}")
 CONTRACT = "DEEP-LITE-RESERVED-BATCH-V1"
 WRITER_EMAIL = "steam-kz-bot@users.noreply.github.com"
@@ -23,6 +24,18 @@ SIZE = 40
 def enabled():
     return (deep_lite.contract().get("manual_execution", {}).get("resume", {})
             .get("reserved_batch_policy", {}).get("enabled") is True)
+
+
+def ready_batch_limit():
+    """Only live opted-in contracts cap ready reservations; old pins replay as issued."""
+    policy = (deep_lite.contract().get("manual_execution", {}).get("resume", {})
+              .get("reserved_batch_policy", {}))
+    if "max_ready_batches" not in policy:
+        return None  # pre-buffer historical contract
+    limit = policy["max_ready_batches"]
+    if type(limit) is not int or limit != 2:
+        raise ValueError("unrecognized Deep Lite ready buffer limit")
+    return limit
 
 
 def reservation_path(work):
@@ -57,12 +70,14 @@ def issue_ready_batches(work, pin, inbox):
 
     Pending legacy submissions must reach terminal intake before first issuance.
     Existing ready files are immutable, even when the broad current work repins.
-    Git's atomic writer commit is the reservation transaction.
+    Git's atomic writer commit is the reservation transaction. A full ready
+    buffer does not reserve the remaining dynamic broad queue. Old overfull
+    inboxes are preserved until reviewed retirement or normal terminal release.
     """
     inbox = Path(inbox)
     if not PIN.fullmatch(pin):
         raise ValueError("exact committed Dossier source pin required")
-    if any(inbox.glob("*.json")):
+    if any(inbox.glob("*.json")) or any(inbox.glob("rebuffer_hold_*.work")):
         return []
     reserved, sequences = set(), set()
     for path in sorted(inbox.glob("ready_*.work")):
@@ -75,6 +90,10 @@ def issue_ready_batches(work, pin, inbox):
         sequences.add(seq)
     if work.get("reserved_batch") or work.get("contract") != deep_lite.WORK_CONTRACT or not work.get("active"):
         raise ValueError("expected canonical live work for issuance")
+    limit = ready_batch_limit()
+    slots = None if limit is None else max(0, limit - len(sequences))
+    if slots == 0:
+        return []
     work = deep_lite.expand_work(work)
     selected = []
     for item in work["items"]:
@@ -82,6 +101,8 @@ def issue_ready_batches(work, pin, inbox):
         if appid not in reserved:
             selected.append(item)
             reserved.add(appid)
+            if slots is not None and len(selected) == slots * SIZE:
+                break
     # Do not reuse a retired sequence: a pending old submission and its
     # replacement are correlated by sequence until terminal intake.
     retired_sequences = {int(m.group(1)) for p in inbox.glob("retired_*.work")
@@ -131,7 +152,41 @@ def release_processed(inbox, submitted_path, accepted_appids=()):
             doc = deep_lite.load(replacement)
             if set(accepted_appids).intersection(_check_shape(doc, replacement.name)):
                 replacement.unlink()
+        # Unexpected late acceptance after cross-sequence rebuffer: never
+        # silently delete another possibly started assignment. Stop future
+        # delivery until the overlapping originals finish or are reviewed.
+        affected = []
+        for other in Path(inbox).glob("ready_*.work"):
+            if READY.fullmatch(other.name).group(1) == seq:
+                continue
+            doc = deep_lite.load(other)
+            overlap = sorted(set(accepted_appids).intersection(_check_shape(doc, other.name)))
+            if overlap:
+                affected.append({"path": other.name, "manifest": doc["manual_manifest_id"],
+                                 "appids": overlap})
+        if affected:
+            hold = Path(inbox)/f"rebuffer_hold_{match.group(1)}.work"
+            if hold.exists():
+                raise ValueError("unresolved rebuffer overlap collision")
+            deep_lite.dump(hold, {"contract": "DEEP-LITE-REBUFFER-HOLD-V1",
+                                  "old_manifest": match.group(1),
+                                  "affected": sorted(affected, key=lambda x:x["path"])})
         retired[0].unlink()
+    # An active original can still finish using its pinned Page. Release a
+    # hold only after all exact affected ready manifests reached terminal
+    # release; missing evidence is never permission to reissue them here.
+    for hold in Path(inbox).glob("rebuffer_hold_*.work"):
+        doc = deep_lite.load(hold)
+        if (doc.get("contract") != "DEEP-LITE-REBUFFER-HOLD-V1"
+                or not REBUFFER_HOLD.fullmatch(hold.name)
+                or doc.get("old_manifest") != REBUFFER_HOLD.fullmatch(hold.name).group(1)):
+            raise ValueError("invalid rebuffer overlap hold")
+        if matches:
+            remaining = [row for row in doc["affected"] if row["manifest"] != match.group(1)]
+            if not remaining:
+                hold.unlink()
+            elif remaining != doc["affected"]:
+                deep_lite.dump(hold, {**doc, "affected": remaining})
 
 
 def refresh(work):
@@ -201,7 +256,7 @@ def ready_appids(inbox):
             for app in _check_shape(deep_lite.load(p), p.name)}
 
 
-def prune_preview(work, matches, inbox, pin, never_started=()):
+def prune_preview(work, matches, inbox, pin, never_started=(), *, rebuffer_keep=None):
     """Bounded, reviewable preview; never infer non-started from absent JSON.
 
     Only proved ordinary same-sale or calendar-deferred retained results
@@ -211,6 +266,8 @@ def prune_preview(work, matches, inbox, pin, never_started=()):
     if not PIN.fullmatch(pin):
         raise ValueError("exact main pin required")
     inbox = Path(inbox)
+    if any(inbox.glob("rebuffer_hold_*.work")):
+        raise ValueError("unresolved late-result rebuffer hold")
     current = {i["appid"]: i for i in work["items"]}
     confirmed = {}
     for entry, item in matches.values():
@@ -247,11 +304,31 @@ def prune_preview(work, matches, inbox, pin, never_started=()):
                      "confirmed": removed, "survivors": remain,
                      "start_status": "operator_not_started" if manifest in known else "potentially_started",
                      "action": action})
-    if known - {row["manifest"] for row in rows}:
+    manifests = {row["manifest"] for row in rows}
+    if known - manifests:
         raise ValueError("unknown operator manifest")
-    return {"contract": "DEEP-LITE-RESERVED-PRUNE-V1", "base": pin,
+    plan = {"contract": "DEEP-LITE-RESERVED-PRUNE-V1", "base": pin,
             "pending": pending, "work_manifest_id": work["manual_manifest_id"],
             "never_started": sorted(known), "batches": rows}
+    if rebuffer_keep is not None:
+        # Owner-attested migration, not an ordinary prune. Exactly one
+        # protected original; every other ready manifest affirmatively
+        # never started. Preserve every original even if no longer eligible.
+        if (ready_batch_limit() != 2 or pending
+                or any(inbox.glob("rebuffer_hold_*.work"))
+                or rebuffer_keep not in manifests
+                or known != manifests - {rebuffer_keep}
+                or len(manifests) <= 2):
+            raise ValueError("rebuffer requires excess ready work, one protected original, and complete never-started evidence")
+        for row in rows:
+            if row["manifest"] == rebuffer_keep:
+                row["action"] = "keep"
+            else:
+                if READY.fullmatch(row["path"]).group(1) in retired_sequences:
+                    raise ValueError("rebuffer would collide with a retired sequence")
+                row["action"] = "retire_unstarted"
+        plan["rebuffer_keep"] = rebuffer_keep
+    return plan
 
 
 def apply_prune(plan, work, matches, inbox, pin, *, git):
@@ -262,7 +339,8 @@ def apply_prune(plan, work, matches, inbox, pin, *, git):
     """
     inbox = Path(inbox)
     work = deep_lite.expand_work(work)
-    if plan != prune_preview(work, matches, inbox, pin, plan["never_started"]):
+    if plan != prune_preview(work, matches, inbox, pin, plan["never_started"],
+                             rebuffer_keep=plan.get("rebuffer_keep")):
         raise ValueError("reserved prune plan drift; review fresh preview")
     if plan["pending"]:
         raise ValueError("pending submission; complete normal intake first")
@@ -302,7 +380,8 @@ def apply_prune(plan, work, matches, inbox, pin, *, git):
         original.rename(archived)
         if replacement:
             deep_lite.dump_work(replacement, batch)
-    return sum(len(row["confirmed"]) for row in plan["batches"] if row["action"] != "keep")
+    return sum(len(row["confirmed"]) + (len(row["survivors"]) if row["action"] == "retire_unstarted" else 0)
+               for row in plan["batches"] if row["action"] != "keep")
 
 
 def submission_order(inbox):
@@ -321,10 +400,19 @@ def submission_order(inbox):
         old = by_name.get(f"batch_{m.group(2)}.json")
         if old is None:
             continue
-        for replacement in inbox.glob(f"ready_{m.group(1)}_*.work"):
+        # Same-sequence replacements always have the old priority rule.
+        # Across new sequences, order only actual overlapping pending pairs
+        # so a late old result cannot supersede a newer pending result.
+        old_apps = {str(x["appid"]) for x in deep_lite.load(path).get("items", [])}
+        for replacement in inbox.glob("ready_*.work"):
             ready = READY.fullmatch(replacement.name)
             new = by_name.get(f"batch_{ready.group(2)}.json") if ready else None
-            if new is not None and paths.index(old) < paths.index(new):
+            if new is None:
+                continue
+            if ready.group(1) != m.group(1):
+                if not old_apps.intersection(_check_shape(deep_lite.load(replacement), replacement.name)):
+                    continue
+            if paths.index(old) < paths.index(new):
                 paths.remove(old)
                 paths.insert(paths.index(new) + 1, old)
     return paths
