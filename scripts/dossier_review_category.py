@@ -14,7 +14,9 @@ INDEX = Path("data/production/shortlist/index.json")
 MANIFEST = Path("data/production/pre_ai/taste_steam_review_dossier_work.json")
 FIELD = "native_review_observations"
 SOURCE = "storebrowse_summary_filtered"
-MAX_AGE = timedelta(hours=18)
+MAX_AGE = timedelta(hours=30)
+# Original historical issuance was validated under its then-current rule.
+HISTORICAL_MAX_AGE = timedelta(hours=18)
 SHA = re.compile(r"[0-9a-f]{40}\Z")
 APPID = re.compile(r"[1-9][0-9]*\Z")
 
@@ -29,13 +31,13 @@ def utc(value):
         return None
 
 
-def observations(doc, *, at, commit):
+def observations(doc, *, at, commit, max_age=MAX_AGE):
     """Validate actual per-App observations at the specified source boundary."""
     if not isinstance(doc, dict):
         return {}
     stamp = utc(doc.get("source_updated_at_utc"))
     rows = doc.get(FIELD)
-    if (stamp is None or stamp > at or at - stamp > MAX_AGE
+    if (stamp is None or stamp > at or at - stamp > max_age
             or not isinstance(rows, dict)):
         return {}
     out = {}
@@ -46,7 +48,7 @@ def observations(doc, *, at, commit):
             continue
         seen = utc(row.get("observed_at_utc"))
         score, count = row.get("review_score"), row.get("review_count")
-        if (seen is None or seen > stamp or at - seen > MAX_AGE
+        if (seen is None or seen > stamp or at - seen > max_age
                 or type(score) is not int or not 0 <= score <= 9
                 or type(count) is not int or count < 0
                 or (score == 0) != (count < 10)):
@@ -105,7 +107,7 @@ class CategoryHistory:
                 stamp = utc(old.get("source_updated_at_utc"))
                 if stamp is None or stamp > now:
                     continue
-                for aid, row in observations(old, at=stamp, commit=commit).items():
+                for aid, row in observations(old, at=stamp, commit=commit, max_age=HISTORICAL_MAX_AGE).items():
                     clock = row["observed_at_utc"]
                     prior = self.history[aid].get(clock)
                     if prior is not None and any(prior[k] != row[k] for k in ("review_score", "review_count")):
@@ -145,7 +147,13 @@ class CategoryHistory:
                     or prepared is None or prepared > accepted_at):
                 return None
             index = json.loads(self.git("show", authority + ":" + str(INDEX)))
-            row = observations(index, at=prepared, commit=authority).get(appid)
+            # Bind issuance-time validation to the contract committed at that
+            # authority, never retroactively extend an earlier 18h issuance.
+            contract = json.loads(self.git("show", authority + ":config/dossier_v3_canonical_contract.json"))
+            hours = contract.get("source_authority", {}).get("review_category_evidence", {}).get("maximum_observation_age_hours")
+            if hours not in (18, 30) or type(hours) is not int:
+                return None
+            row = observations(index, at=prepared, commit=authority, max_age=timedelta(hours=hours)).get(appid)
             if row and (appid, row["observed_at_utc"]) not in self.conflicts:
                 return {**row, "kind": "original_assignment"}
         except (ValueError, TypeError, KeyError, OSError, AttributeError, subprocess.SubprocessError):

@@ -450,7 +450,7 @@ class NativeReviewCategoryProjection(unittest.TestCase):
             # Unknown or stale is never a trigger; returning to baseline drops
             # only unissued work. The original observation remains unchanged.
             self.assertNotIn("1", {i["appid"] for i in build_projection(
-                self.root, now=later + timedelta(hours=19))["ordered_items"]})
+                self.root, now=later + timedelta(hours=31))["ordered_items"]})
             later += timedelta(hours=1)
             observe(later, {1: 5, 2: 5})
             self.assertEqual(build_projection(self.root, now=later)["review_category_pending_appids"], ["1"])

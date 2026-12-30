@@ -50,6 +50,9 @@ on:
       - "scripts/site_v3_statistics.py"
       - "scripts/test_site_v3_statistics.py"
       - "scripts/test_site_publication_resilience.py"
+      - "scripts/test_freshness_30h_boundaries.py"
+      - "scripts/bundle_member_analysis.py"
+      - "scripts/dossier_review_category.py"
       - "scripts/test_commercial_dossier_failure_isolation.py"
       - "scripts/refresh_steam_owned_library.py"
       - "scripts/test_steam_owned_library_refresh.py"
@@ -94,6 +97,9 @@ on:
       - "scripts/build_site_status.py"
       - "scripts/build_site_status_verified.py"
       - "scripts/test_site_publication_resilience.py"
+      - "scripts/test_freshness_30h_boundaries.py"
+      - "scripts/bundle_member_analysis.py"
+      - "scripts/dossier_review_category.py"
       - "web/app.js"
       - "web/progressive-personalization-ui.js"
       - "web/progressive-personalization-ui.test.js"
@@ -126,6 +132,7 @@ jobs:
       - name: Validate publication resilience
         run: |
           set -euo pipefail
+          python scripts/test_freshness_30h_boundaries.py
           python scripts/test_site_publication_resilience.py
           python scripts/test_site_v3_statistics.py
           python scripts/test_progressive_visual_activation_routing.py

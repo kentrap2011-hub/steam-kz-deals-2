@@ -28,7 +28,7 @@
       "producer": "scripts/steam_partial_publish_runner.py",
       "source_field": "IStoreBrowseService.GetItems.reviews.summary_filtered.review_score",
       "reader": "scripts/dossier_review_category.py",
-      "maximum_observation_age_hours": 18,
+      "maximum_observation_age_hours": 30,
       "missing": "unknown_never_refresh",
       "baseline": "original committed assignment source or first independently observed category after acceptance, reconstructed from first-parent committed index history; not reset by daily observations",
       "no_additional_requests": true
