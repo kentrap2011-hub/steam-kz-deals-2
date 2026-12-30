@@ -1,0 +1,80 @@
+name: One-off Deep Lite retirement 20261230 (#1023)
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/deep-lite-prune-once-20261230.yml'
+      - 'scripts/deep_lite_prune_once_20261230.py'
+      - 'scripts/test_deep_lite_prune_once_20261230.py'
+      - 'reviews/worker_reports/deep-lite-six-month-top100-queue-20261229-01-approved-prune.json'
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: 'Type RETIRE-88-KEEP-23 (the exact reviewed five-packet operation)'
+        required: true
+        type: string
+      delivery_paused:
+        description: 'Exclusive manual Deep Lite delivery remains paused'
+        required: true
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  guard-tests:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python scripts/test_deep_lite_prune_once_20261230.py
+      - run: python scripts/test_deep_lite_persistence.py
+  apply-once:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    concurrency:
+      group: taste-steam-review-dossier-canonical-writer
+      queue: max
+      cancel-in-progress: false
+    steps:
+      - name: Require explicit operator attestation
+        env:
+          CONFIRMATION: ${{ inputs.confirmation }}
+          DELIVERY_PAUSED: ${{ inputs.delivery_paused }}
+        run: |
+          set -euo pipefail
+          test "$CONFIRMATION" = RETIRE-88-KEEP-23
+          test "$DELIVERY_PAUSED" = true
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Fresh canonical preview and strict reviewed bounds
+        run: |
+          set -euo pipefail
+          base="$(git rev-parse HEAD)"
+          test "$base" = "$GITHUB_SHA"
+          git fetch origin main:refs/remotes/origin/main
+          test "$(git rev-parse refs/remotes/origin/main)" = "$base"
+          python scripts/ingest_deep_lite.py --prune-preview > "$RUNNER_TEMP/approved-plan.json"
+          python scripts/deep_lite_prune_once_20261230.py validate "$RUNNER_TEMP/approved-plan.json" "$base"
+          printf '%s\n' "$base" > "$RUNNER_TEMP/prune-base"
+          git diff --exit-code
+      - name: Existing canonical writer (no direct queue edits)
+        env:
+          DEEP_LITE_PRUNE_DELIVERY_PAUSED: '1'
+        run: bash scripts/persist_deep_lite.sh --prune-plan "$RUNNER_TEMP/approved-plan.json"
+      - name: Exact production readback
+        run: |
+          set -euo pipefail
+          git fetch origin main:refs/remotes/origin/main
+          python scripts/deep_lite_prune_once_20261230.py readback "$RUNNER_TEMP/approved-plan.json" "$(cat "$RUNNER_TEMP/prune-base")" --tip "$(git rev-parse refs/remotes/origin/main)"
