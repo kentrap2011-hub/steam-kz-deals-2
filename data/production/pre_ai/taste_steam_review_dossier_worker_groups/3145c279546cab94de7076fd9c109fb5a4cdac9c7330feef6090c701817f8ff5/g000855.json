@@ -1,0 +1,57 @@
+{
+  "schema": "TASTE-STEAM-REVIEW-DOSSIER-WORKER-GROUP-V1",
+  "schema_version": 1,
+  "snapshot_id": "3145c279546cab94de7076fd9c109fb5a4cdac9c7330feef6090c701817f8ff5",
+  "prepared_required_sha256": "72c89b86f0d5d009cf9589698a9eb0158a607cd4ea03f739256596447966c772",
+  "group_plan_sha256": "24e6116d3352288292b0f2e354066713483ba1d031401126c49a4f0a222143f0",
+  "group_count": 1636,
+  "web_evidence_contract_binding": {
+    "evidence_contract_schema": "TASTE-STEAM-REVIEW-DOSSIER-WEB-EVIDENCE-CONTRACT-V2",
+    "evidence_contract_version": 2,
+    "evidence_contract_revision": "github-derived-temporal-classification-2026-09-27",
+    "evidence_contract_sha256": "81d3feabea2f84f1605e82cae3f0f7c0a0f268c40a104ab01d5163d36788faed",
+    "worker_schema": "TASTE-STEAM-REVIEW-DOSSIER-WORKER-SCHEMA-V2",
+    "worker_schema_version": 2,
+    "worker_schema_revision": "github-derived-temporal-classification-2026-09-27",
+    "worker_schema_sha256": "3bc3486627f7a5eed3ab4c00fef8ef563550a6fbd83232fdccb1ec59fa6a2986",
+    "dossier_schema": "TASTE-STEAM-REVIEW-DOSSIER-V2",
+    "dossier_schema_version": 2,
+    "worker_prompt_revision": "web-evidence-v2-github-derived-temporal-classification-v1",
+    "worker_prompt_sha256": "b30aed8bd8768c9f9b074a655f1f15e82023363803bca5a4372aa662ef8285fb"
+  },
+  "sequence": 855,
+  "start_index": 2562,
+  "end_index_exclusive": 2565,
+  "appids": [
+    "15930",
+    "15970",
+    "16020"
+  ],
+  "items_sha256": "b6a7713e748c3f865eb1e2dd50eebc9dc7b4b0dd807f415b4e982848b35c3e44",
+  "scope_source": "daily_fixed_snapshot_of_full_current_canonical_taste_queue",
+  "source_queue_sha256": "fd03e5573d007c72692f6331d1337da6213b4d04dd3f9b535f9ea641a355dd48",
+  "items": [
+    {
+      "key": "App_15930",
+      "appid": "15930",
+      "title": "Luxor 3",
+      "dossier_path": "data/cache/taste_steam_review_dossiers/App_15930.json",
+      "reason": "missing_dossier"
+    },
+    {
+      "key": "App_15970",
+      "appid": "15970",
+      "title": "Luxor",
+      "dossier_path": "data/cache/taste_steam_review_dossiers/App_15970.json",
+      "reason": "missing_dossier"
+    },
+    {
+      "key": "App_16020",
+      "appid": "16020",
+      "title": "Samantha Swift and the Hidden Roses of Athena",
+      "dossier_path": "data/cache/taste_steam_review_dossiers/App_16020.json",
+      "reason": "missing_dossier"
+    }
+  ],
+  "group_sha256": "bb0ccd7cbc80f318b7fc466c5eb52370fbe9049d82e653cb546c781215432b49"
+}
