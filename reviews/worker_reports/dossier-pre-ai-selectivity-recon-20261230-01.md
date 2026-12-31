@@ -269,3 +269,46 @@ Isolated criteria unsafe: in 152 highest fit (before guard) 45 core=0, 86 core<=
 Calibrated cutoff defers 40 train and 45 test, no high-fit misses, but Among Ashes (published personal 35.1) would be deferred when not protected; not zero errors against both labels. Bottom 20% later high misses Heroes of Might & Magic V, Bionic Bay, SpellForce 3 Soul Harvest; bottom 30% additionally Overlord II. The latter is not acceptable as permanent rejection. Lowest current likely reserve examples: Reversion - The Escape (1st Chapter), The Stalked, WORLD END ECONOMiCA episode.02/.03, BLOOD MALL: RETAPED, Yoko no Hanashi, The Cursed Tape, Masochisia. These are model outputs, not owner ratings or verified negative gameplay judgments.
 
 **Recommendation.** No irreversible filter justified even at low reduction. If owner wants savings, separate shadow contract for low-priority lane with all prior winner/member routes protected, no depth change, no exclusion due to missing evidence, prospective holdout, sampled audit of low-priority items, promotion on discount/profile/catalog changes, and starvation prevention. 134 (11.4% of 1180) would leave 1046 main ordinary immediate; +123 private purely arithmetic 1169 if unchanged (not a joint simulation because new seeds may vary). More ambitious second-stage inexpensive evidence-only screening (not lower-depth replacement for Dossier) needs independent validation on intentionally sampled low-priority games before any actual exclusion; use gameplay mechanics, variety, co-op, pacing, achievement/skill structure and grounded negative signals, not guessed genre fit. No new game evaluations or user ratings generated, no rank/algorithm/queue/site/schedule/depth changes, no merge. Status remains NEEDS_OWNER_DECISION.
+
+
+## Owner follow-up: mathematical ceiling and growing top-150 cutoff (2026-12-31)
+
+Owner rejected predictive cue/tag screening and requested checking individual score ceilings with dynamic priority. RECON only. Main rechecked unchanged at 818dcbc7eef641ec68400257282cb31c86ecf10e; PR #1034 remains report-only. No new semantic results, algorithm/queue/rank/site/schedule changes.
+
+**Two different objectives.** Top 150 independent games by personal score (seed scope for bundle research) and top 150 commercial V3 offer families are different rankings. Canonical published V3 output only contains 100 winners, not 150. Code `scripts/priority_ranking.py::build_personal_breakdown` uses Deep Lite comparative fit 0–56 + existing wishlist contribution 0/4 (no change to canonical calculation or use of wishlist to select new candidates). Thus unknown personal maximum is 56 (1163 current ordinary pending with context wishlist=false) or 60 (17 with true), conditional on same fixed context. Compare previous observed top150 fit boundary 38.23676 / published personal sample 35: **0/1180** can be ruled out from independent seed selection on these descriptive thresholds. Even if every unknown is processed in best-first order, all remaining unknowns retain maximum 56 or 60 until acceptance or another valid constraint; a threshold below 56 cannot prune a single one. Current actual top-150 boundary is unpublished; it may differ. No tie-safe guarantee at equality; keep ties.
+
+**Actual V3 selection.** Source `scripts/purchase_offer_model_v3_shadow.py` blob ce58a6825ed7f9339f66a7148df2d559a7aa7015, weights 763006bc8b627f69940009438474f3f8b0a76f10. `score_offers` uses max personal 60, anchor 45, slots 8/3/1 up to 12, completeness up to 8, novelty 5, history 10, rarity 10, savings 5, price 5*max(0,1-rub/750). `replay` sorts first by stage_rank, then score, then offer ID; anchor selection, grouping and route selection can shift with additional accepted games. A valid lower bound needs 150 distinct stable surviving families, same/higher stage, stable route winners or bounds over all alternatives, exact tie policy and proven eligible offers. Current 100 distinct published families all current_or_provisional_as_bound, scores 44.7906–52.262, counts >=45:87, >=48:20, >=50:4, >=52:1. Even current 100th score is a descriptive benchmark only; 150th same-stage score would be <=44.7906 only if rank order were all same stage, which is not established by compact review. Do not equate 150th independent fit to commercial threshold or treat existing provisional numbers as certified lower bounds.
+
+**Measured price-and-route ceiling proxy.** From W/M current 1180 ordinary AppIDs; 524 validated multi-game members; 656 outside that scope; exact C contexts for all 1180; all 1180 deal_if_strong INCLUDE, 1145 deal_if_moderate INCLUDE and 35 EXCLUDE. Therefore none has a new unconditional direct gate under maximal fit. Used current price, context wishlist max 56/60, and stored route evidence: fixed_package_options 318 packages (ed9daaa7ed500ec9d9d2b300f2340e098ce87380), purchase_v3_bundle_sale_observations 4903 entries (0cc5070097c5dc29aad9876e22fca41e6096c6af), content_metadata e4c0ea4b39c8d2acbfd006d93a0af9771461bdd9, C b22600ba820bab18593975d9cb1c27ef34fe4b26, store_snapshot 1a179f6722ca68301cd922e65194eaff41ce0879, PASS2 5373f186183fe1d3aae939b00d76a6674a42e133. Exact current V3 observations sidecar is 21,562,566 bytes, full fetch returned Transport closed and line-range L1-L40 out of range (compact file). current visual full file likewise inaccessible; review is cap100. Hence no complete exact offer replay or proof of per-family bounds.
+
+Reproducible *diagnostic*, not strict production ceiling: direct context cap = 45*(56 or 60)/60 + (12 if AppID in manifest bundle_member_priority_appids else 0) +8+5+10+10+5 +5*max(0,1-current_price_rub_unrounded/750). Preserve unknown DLC potential and all other component maxima. For each fixed package complete included content and bundle paid entitlement list, use positive price <=750 RUB and <=4500 KZT, discount >=50, rate 5.529597; count possible games conservatively (unknown treated as game), additional cap 0/8/11/12 for <=1/2/3/4+ possible games, DLC potential 8 if known DLC or unknown metadata, otherwise 0, same remaining maxima and route price. Associate every matching ordinary member with its route cap; retain maximum over direct proxy and observed routes. This treats member as possible anchor at best own score; other members could score differently, and the proxy cannot bound all indirect effects/unknown routes. 640 ordinary pending have at least one stored qualifying fixed/bundle observation; counts overlap multi-game scope and can include single-game+DLC routes. Guard current ready/refresh (50 ordinary distinct); retain missing evidence. Actual safe production action requires full route ledger, stronger proofs, and wider existing assignment/winner guards. No route catalog completeness asserted.
+
+| Hypothetical score cutoff (strict below) | Proxy deferred before guard | After ready/refresh guard |
+|---:|---:|---:|
+| 44.7906 | 0 | 0 |
+| 45 | 0 | 0 |
+| 50 | 0 | 0 |
+| 55 | 0 | 0 |
+| 60 | 0 | 0 |
+| 65 | 0 | 0 |
+| 70 | 0 | 0 |
+| 75 | 0 | 0 |
+| 80 | 0 | 0 |
+| 85 | 518 | 515 |
+| 90 | 535 | 532 |
+| 95 | 732 | 717 |
+| 100 | 1180 | 1130 |
+
+Proxy cap range 80.0846–99.2766; for multi scope min 92.7562. This loose cap is deliberately conservative; the 80/85/90+ hypothetical thresholds are vastly above today's displayed score range and not a prediction. To challenge conservatism, also test **deliberately restrictive and not safe** direct-only scenario for 656 outside multi-game scope: anchor max + C history tier points + fixed neutral rarity 5 + price component, assume no novelty, no DLC, no savings or competing offers, even if those assumptions are unproven. Current no-multi history counts 586 unverified, 44 well_above_history, 23 record, 3 good_vs_history. Min 48.0335 (Crysis Remastered); at benchmark 44.7906 zero deferred even in this simplified scenario. Other lowest: ANTONBLAST 48.5519, Devil May Cry 5 48.7122.
+| Hypothetical score cutoff | Restrictive direct-only scenario deferred /656 |
+|---:|---:|
+| 44.7906 | 0 |
+| 45 | 0 |
+| 48 | 0 |
+| 50 | 7 |
+| 52.262 | 66 |
+| 55 | 376 |
+| 60 | 640 |
+| 65 | 656 |
+
+This is an sensitivity test, not a bound: actual rarity/history/route/novelty can differ, and multi-game effects are excluded. At hypothetical 50, only 7/656, 55 gives 376/656 under unsupported assumptions. Current 100 winners only four >=50; no substantiated evidence future 150th cutoff rises to 55. Best-first ordering may improve early useful results but cannot be replayed as a full no-loss dynamic stop with unknown labels and no current 150-family lower bound. No claim of realized savings. Recommendation: do not use mathematical stop on current evidence. Keep independent-top150 private-bundle proposal separate. A deterministic best-first ordering using score bounds could improve latency, but no supported count reduction; owner requested no quality loss. Existing scope remains unchanged. Status NEEDS_OWNER_DECISION.
