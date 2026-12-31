@@ -105,7 +105,17 @@
     "base_support_only_behavior": "exclude_from_dossier_scope",
     "identity": "appid",
     "dedupe": "first_occurrence_by_appid_preserving_canonical_queue_order",
-    "bundle_member_analysis_policy": "Existing validated current V3 multi-game Sub/Bundle scope, including alternatives: exact typed eligible game members are additive analysis-only identities. Preserve same-day frozen snapshot; next daily build includes priority members without manufacturing standalone discounts, prices or public families.",
+    "bundle_member_analysis_policy": "Existing validated current V3 multi-game Sub/Bundle scope, including alternatives, remains the full exact typed analysis-only identity and immutable intake scope. The existing active V3 manual work projection selects only new private work under bundle_work_selectivity; never manufacture standalone discounts, prices or public families.",
+    "bundle_work_selectivity": {
+      "contract": "BUNDLE-PRIVATE-TOP150-WORK-V1",
+      "owner": "github_control_plane",
+      "authorization": "2026-12-31 owner approved bundle-only top150 (top100 plus 50 reserve), rejected ordinary filtering, and explicitly authorized implementation in the existing worker conversation; RECON PR 1034",
+      "scope": "Full otherwise eligible ordinary scope and all typed current private identities remain in the immutable manifest for intake, receipts, commercial relevance and history. Only new private semantic work may be deferred, never classified as accepted, not_fit or permanently excluded.",
+      "ranking": "At existing next daily preparation, rank all exact independent ordinary base games with verified latest definitive Deep Lite publication history using the existing canonical personal 0-60 formula and current context wishlist contribution; exclude definitive not_fit from seeds, do not invent unknown scores. Rank descending; stable numeric AppID order, include all ties at position 150. A partial rank is provisional, not the actual public commercial top150. Retained history does not prove a new assessment or current-profile completion.",
+      "protection": "Include every current validated route of ranked seeds and sealed prior/current winner anchors, plus validated current routes of the sealed winner/alternative offer IDs. Prior ready and refresh AppID/title matches are conservative work guards. Prior sealed commercial evidence protects only current validated member routes, never creates current offers or price evidence.",
+      "unknown": "With no verified definitive rank, unavailable sealed winner guard, or an incomplete rank without enough known fit scores to fill the independent seed range, preserve the full eligible private scope; a valid partial known rank with the seed range filled may defer other private work reversibly. Always retain ordinary work. Promote on next existing daily snapshot as scores, ordinary eligibility, validated routes and winner/alternative guards change. No second queue or quota.",
+      "snapshot": "Selectivity metadata is immutable and bound to the existing daily snapshot identity. No same-day mutation of old snapshots. Ordinary work before selected private work; preserve existing relative order within groups. Already issued assignments retain original authorization and validators. Complete selected runnable work does not mean deferred private work was analyzed; report deferred pending separately."
+    },
     "active_pin_role": "downstream_semantic_input_only_not_dossier_scope",
     "snapshot_membership_rule": "fixed_from_daily_preparation_until_next_daily_preparation",
     "one_time_bundle_scope_expansion_20261211": {

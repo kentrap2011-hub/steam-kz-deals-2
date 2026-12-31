@@ -54,6 +54,14 @@ DEEP_LITE_CANONICAL_WRITERS = {
     ".github/workflows/ingest-deep-lite.yml",
 }
 
+# These reviewed one-time reservation maintenance operations use the existing
+# Deep Lite writer, not the legacy Dossier reconcile path. They share the
+# same lock and must retain their exact manual, fresh-plan and readback gates.
+DEEP_LITE_ONE_SHOT_WRITERS = {
+    ".github/workflows/deep-lite-prune-once-20261230.yml": "RETIRE-88-KEEP-23",
+    ".github/workflows/deep-lite-rebuffer-once-20261230.yml": "REBUFFER-17-KEEP-23",
+}
+
 
 def _write_json(path, value):
     path = Path(path)
@@ -270,7 +278,8 @@ class CanonicalWriterCoalescingLivenessTests(unittest.TestCase):
                 text_by_path[rel] = text
 
         self.assertEqual(actual, WRITERS | ISOLATED_SANDBOX_ONLY_WRITERS |
-                         V3_CANONICAL_WRITERS | DEEP_LITE_CANONICAL_WRITERS)
+                         V3_CANONICAL_WRITERS | DEEP_LITE_CANONICAL_WRITERS |
+                         set(DEEP_LITE_ONE_SHOT_WRITERS))
         for rel in sorted(actual):
             # Shared GitHub Actions group uses 2026 queue:max rather than
             # cancelling the previous pending run under a later event.
@@ -383,6 +392,83 @@ class CanonicalWriterCoalescingLivenessTests(unittest.TestCase):
         recovery_script = (ROOT / "scripts/authorize_progressive_pass2_recovery.py").read_text(encoding="utf-8")
         self.assertIn("build_progressive_pass2_work.build_work_document()", recovery_script)
 
+    def test_deep_lite_one_shot_writers_keep_exact_manual_transaction_gates(self):
+        for rel, confirmation in sorted(DEEP_LITE_ONE_SHOT_WRITERS.items()):
+            with self.subTest(workflow=rel):
+                workflow = (ROOT / rel).read_text(encoding="utf-8")
+                header, apply = workflow.split("  apply-once:", 1)
+                self.assertIn("workflow_dispatch:", header)
+                self.assertIn("pull_request:", header)
+                self.assertNotIn("schedule:", workflow)
+                self.assertNotIn("  push:", workflow)
+                self.assertNotIn("workflow_run:", workflow)
+                self.assertIn("permissions:\n  contents: read", header)
+                self.assertIn("if: github.event_name == 'pull_request'", header)
+                self.assertIn("persist-credentials: false", header)
+                self.assertNotIn("contents: write", header)
+                self.assertIn(
+                    "if: github.event_name == 'workflow_dispatch' && "
+                    "github.ref == 'refs/heads/main' && github.run_attempt == 1",
+                    apply,
+                )
+                for gate in (
+                    "contents: write",
+                    WRITER_GROUP,
+                    "queue: max",
+                    "cancel-in-progress: false",
+                    'test "$DELIVERY_PAUSED" = true',
+                    'ref: ${{ github.sha }}',
+                    "DEEP_LITE_PRUNE_DELIVERY_PAUSED: '1'",
+                ):
+                    self.assertIn(gate, apply)
+                self.assertLess(
+                    apply.index('test "$CONFIRMATION" = ' + confirmation),
+                    apply.index("uses: actions/checkout@v4"),
+                )
+                self.assertLess(
+                    apply.index('test "$DELIVERY_PAUSED" = true'),
+                    apply.index("uses: actions/checkout@v4"),
+                )
+                self.assertNotIn("git push", apply)
+                for command in (RECONCILE, VALIDATE, DEEP_RECOMPUTE):
+                    self.assertNotIn(command, workflow)
+
+        prune = (ROOT / ".github/workflows/deep-lite-prune-once-20261230.yml").read_text()
+        prune_steps = (
+            'test "$base" = "$GITHUB_SHA"',
+            'test "$(git rev-parse refs/remotes/origin/main)" = "$base"',
+            "python scripts/ingest_deep_lite.py --prune-preview",
+            "python scripts/deep_lite_prune_once_20261230.py validate",
+            "bash scripts/persist_deep_lite.sh --prune-plan",
+            "python scripts/deep_lite_prune_once_20261230.py readback",
+        )
+        self.assertEqual(sorted(prune.index(step) for step in prune_steps),
+                         [prune.index(step) for step in prune_steps])
+
+        rebuffer = (ROOT / ".github/workflows/deep-lite-rebuffer-once-20261230.yml").read_text()
+        self.assertIn("run: bash scripts/run_deep_lite_rebuffer_once_20261230.sh", rebuffer)
+        runner = (ROOT / "scripts/run_deep_lite_rebuffer_once_20261230.sh").read_text()
+        rebuffer_steps = (
+            'base="$(fetch_main)"',
+            'git merge-base --is-ancestor "$GITHUB_SHA" "$base"',
+            'git diff --quiet "$GITHUB_SHA" "$base" -- "${policy_paths[@]}"',
+            "python scripts/ingest_deep_lite.py --prune-preview",
+            "python scripts/deep_lite_rebuffer_once_20261230.py validate",
+            "bash scripts/persist_deep_lite.sh --prune-plan",
+            "python scripts/deep_lite_rebuffer_once_20261230.py readback",
+        )
+        self.assertEqual(sorted(runner.index(step) for step in rebuffer_steps),
+                         [runner.index(step) for step in rebuffer_steps])
+        self.assertIn('if ! safe_advance "$base" "$tip"', runner)
+        self.assertIn('git diff --quiet "$base" "$tip" -- "${protected_paths[@]}"', runner)
+        self.assertIn('git log --full-history --format=%H "$base..$tip" -- "${protected_paths[@]}"', runner)
+        self.assertNotIn("git push", runner)
+
+        writer = (ROOT / "scripts/persist_deep_lite.sh").read_text()
+        self.assertIn('[[ $# == 2 && "$1" == "--prune-plan" ]]', writer)
+        self.assertIn('[[ "${DEEP_LITE_PRUNE_DELIVERY_PAUSED:-}" == 1 ]]', writer)
+        self.assertIn('python scripts/ingest_deep_lite.py --live-build "${prune_args[@]}"', writer)
+        self.assertIn('main advanced during reserved prune; obtain fresh reviewed plan', writer)
 
 
 if __name__ == "__main__":
