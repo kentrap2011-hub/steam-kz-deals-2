@@ -1050,10 +1050,14 @@ def build_work(source=None, current_state=None, at=None, *, verified_inflight=No
     # The daily manifest is also the new-work gate for private Deep Lite.
     # Do NOT narrow the source/backfill/matches used for accepted publication
     # or original reserved-batch intake.
-    from bundle_work_selectivity import selection_from_manifest, deferred_private
     dossier_manifest = load(ROOT / "data/production/pre_ai/taste_steam_review_dossier_work.json")
-    selectivity = selection_from_manifest(dossier_manifest)
-    deferred = deferred_private(dossier_manifest, private)
+    selectivity, deferred = None, set()
+    # Frozen historical replays intentionally overlay this producer without
+    # future policy modules. A pre-policy manifest must remain independent.
+    if "bundle_work_selectivity" in dossier_manifest:
+        from bundle_work_selectivity import selection_from_manifest, deferred_private
+        selectivity = selection_from_manifest(dossier_manifest)
+        deferred = deferred_private(dossier_manifest, private)
     newly_private = (private - (set(dossier_manifest["ordered_appids"]) -
                                 set(dossier_manifest["bundle_only_analysis_appids"]))
                      if selectivity else private)

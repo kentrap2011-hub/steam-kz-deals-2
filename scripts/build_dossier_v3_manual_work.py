@@ -161,9 +161,11 @@ def build_projection(root, *, now=None):
     # The daily manifest is the existing fixed scope authority. Priority
     # alone is not private scope: ordinary overlaps retain ordinary policy.
     private = set(manifest.get("bundle_only_analysis_appids") or []) & set(by_id)
-    from bundle_work_selectivity import selection_from_manifest, deferred_private
-    selectivity = selection_from_manifest(manifest)
-    deferred = deferred_private(manifest, private)
+    selectivity, deferred = None, set()
+    if "bundle_work_selectivity" in manifest:
+        from bundle_work_selectivity import selection_from_manifest, deferred_private
+        selectivity = selection_from_manifest(manifest)
+        deferred = deferred_private(manifest, private)
 
     external_excluded = []
     # Frozen pre-policy worktrees have no native observation field, and do

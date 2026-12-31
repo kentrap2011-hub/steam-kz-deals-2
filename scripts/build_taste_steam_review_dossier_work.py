@@ -235,9 +235,9 @@ def build_or_preserve_daily_work(
         v3_category_candidates=v3_category_candidates,
     )
     if include_current_bundle_members and v3_category_candidates:
-        from bundle_work_selectivity import CONTRACT, FIELD, prepare
         policy = contract["scope"].get("bundle_work_selectivity")
         if policy is not None:
+            from bundle_work_selectivity import CONTRACT, FIELD, prepare
             if policy.get("contract") != CONTRACT or policy.get("owner") != "github_control_plane":
                 raise ValueError("unrecognized bundle work selectivity policy")
             manifest[FIELD] = prepare(manifest, bundle_members, Path(__file__).resolve().parents[1], now)
