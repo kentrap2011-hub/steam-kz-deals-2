@@ -5,6 +5,9 @@
 
 `DIRECTOR_HANDOFF_CURRENT.md` is the required compact entry point for the next Director chat. Do not reconstruct context by broadly scanning GitHub; read the handoff + current top Board state, then inspect only exact files needed for the user's current request.
 
+## НОВОЕ НАЗНАЧЕНИЕ — сокращение Dossier, 2026-12-30
+- **НОВЫЙ ЧАТ — ЧАТ 1**: `dossier-pre-ai-selectivity-recon-20261230-01` → `WORKER_TASK_DOSSIER_PRE_AI_SELECTIVITY_RECON_20261230_01.md`. Владелец одобрил RECON без изменений алгоритма, очереди или глубины исследования. Предыдущая очистка Deep Lite успешно завершена run 52796826188.
+
 ## РЕГИСТРАЦИЯ — King's Bounty и аудит 18 часов, 2026-12-30
 - **СУЩЕСТВУЮЩИЙ ЧАТ 2**: `kings-bounty-catalog-date-recon-20261230-01` → `WORKER_TASK_KINGS_BOUNTY_CATALOG_DATE_RECON_20261230_01.md`. Владелец расширил диагностику проверкой и исправлением устаревших ограничений 18 часов; PR реализации 1027. Согласование регистрации с текущей доской вместо конфликтующего регистрационного PR. ЧАТ 1 отдельно ведёт очистку очереди.
 
