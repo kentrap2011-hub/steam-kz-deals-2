@@ -220,3 +220,52 @@ Read W/M/P/R and ranking_review at immutable feature commits; for each ranking r
 Current feature/source SHAs as in main report plus d31 ready 475869f3915238d29ffd9a85da8b0a5fb2da50a5. Historical feature refs from previous table Dec28/29/30/31 (Dec30 initial 90436af09e1588d9214b6bb764134770da54c1b9, Dec31 latest 818dcbc7eef641ec68400257282cb31c86ecf10e). Earlier score refs Dec27 62ed149fa8b414c31e035d72b75396ca0ceb002e (rank blob 9b6aa62108bdd071b0c6e8c7e59df64f32b1c56e), Dec28 41184a456a4d0b67fcddd54cefa4325ba8ddfcda, Dec29 8c72fb9d3e06b835f54914c735d934e553ff68c7, Dec30/31 above. Later labels Dec28 1afabaf6ccd5901269a5c5bc60d04afe74177e33, Dec29 6cd3ef73e089eca124b1c0546f358982bf7973ed, Dec30/31 feature pins (earlier score inputs strictly preceding). Each snapshot source W/M/P/R exact refs previously listed, no live rebuild.
 
 **Follow-up conclusion:** top150 + explicit current winner protection is a more targeted and plausible tradeoff than crude keyword screening. Recommend separate owner-approved CONTRACT / shadow-only test if owner accepts reserve deferral and potential delay. It may achieve around 56% immediate reduction at frozen snapshot but not guarantee no quality loss. Before implementation GitHub must expose reviewed full-scope independent game ranking (specify price/discount role separate from taste, tie handling, unknown/unrated/unscored games, existing eligible full scope), freeze/pin exact seeds, cover current verified winners and alternative routes, re-evaluate new winners/anchor candidates and unknown/explicit interest, prevent starvation, retain immutable in-flight original assignments, accepted results and reversible reserve. Do not treat 100/150/200 as arbitrary global Dossier cap. No source/queue/rank/site/schedule changes, no merge. Status remains NEEDS_OWNER_DECISION.
+
+
+## Owner follow-up: ordinary-game preselection (2026-12-31, RECON only)
+
+Owner asks for empirical criteria distinguishing games unlikely to reach top 150, following bundle-only top-150 simulation. No policy implementation. The 1303 previous estimate was a frozen simulation (1180 ordinary + 123 private), not an applied queue change.
+
+**Evidence.** Pin 818dcbc7eef641ec68400257282cb31c86ecf10e; same ordinary exact App scope 2506, 1180 pending. Read complete entries section of data/cache/deep_lite_state.json (blob d76c295488add9908fcbb14f7371481d4279b23c, lines 1–119643, order starts 119644) via 24 contiguous GitHub line-range reads. Parse exact entries JSON, 2565 historical entries (2461 fit, 99 not_fit, 5 insufficient), latest definitive by accepted_at for 2030 unique AppIDs; 1327 exact current ordinary AppID/title intersections (1278 fit, 49 not_fit), two also current pending because historical acceptance is not current authoritative acceptance. Six historical profile semantic keys (901/196/44/80/44/62), not guaranteed compatible. Use numeric fit_points (0–56) and not_fit as lower group, not current final ranking. 150th score 38.23676470588236, inclusive ties 152 high and 1175 lower. Also independently compare 218 distinct ordinary IDs with numeric accepted_personal_score in current/previous published winners/alternatives (Dec27–31 pins above); 150th score 35, inclusive 151 high. This is a sparse selected published sample, not the top 150 site offers or a full independent ranking. No score inferred for unreviewed AppIDs. All data observed historically, selection bias substantial, current price/reviews not necessarily same at historical acceptance.
+
+Current pre-AI features from exact Q/C, core_fit_count, fit_tags, four regex cue groups as above, purchases discount and unrounded RUB price, global review count/positive %, discovery reasons. For descriptive current experiment guard = exact issued/ready, refresh, explicit wishlist (protection only, not a feature or score), normalized exact profile rated title, unknown metadata. 76/1180 protected. The experiment is not a replacement for earlier wider winner-route guard. No use of wishlist to rank/admit. Rule counts below are after guard; high samples include protected in denominator.
+
+| Rule to defer | Current ordinary deferred | Known high fit lost /152 | Known published score high lost /151 |
+|---|---:|---:|---:|
+| core0 | 314 | 45 | 37 |
+| core&lt;=1 | 644 | 81 | 75 |
+| cue0 | 422 | 34 | 30 |
+| core0+cue0 | 129 | 9 | 9 |
+| core&lt;=1+cue&lt;2 | 495 | 54 | 47 |
+| discount&lt;60 | 282 | 11 | 5 |
+| price>500 | 44 | 19 | 0 |
+| reviews&lt;500 | 93 | 1 | 4 |
+| positive&lt;80 | 112 | 17 | 12 |
+| positive&lt;70 | 7 | 1 | 0 |
+| core0+cue0+discount&lt;60 | 28 | 0 | 0 |
+| core&lt;=1+cue0+discount&lt;60 | 69 | 0 | 0 |
+| core&lt;=1+cue0+reviews&lt;2000+discount&lt;75 | 30 | 0 | 0 |
+| core&lt;=1+cue0+discount&lt;75 | 125 | 5 | 2 |
+| core&lt;=1+cue0+noStrongFit | 140 | 10 | 10 |
+| core&lt;=1+cue0+noStrongFit+discount&lt;60 | 34 | 0 | 0 |
+| core&lt;=1+cue0+noStrongFit+discount&lt;75 | 66 | 2 | 2 |
+| core0+cue0+reviews&lt;2000 | 2 | 0 | 0 |
+| core&lt;=1+cue0+positive&lt;80+discount&lt;75 | 6 | 0 | 0 |
+| core&lt;=1+cue0+positive&lt;85+discount&lt;75 | 27 | 1 | 0 |
+| core&lt;=1+cue0+price>300+discount&lt;75 | 41 | 3 | 2 |
+| noStrongFit+cue0+discount&lt;60 | 36 | 0 | 0 |
+
+Isolated criteria unsafe: in 152 highest fit (before guard) 45 core=0, 86 core<=1, 39 cue=0, 21 direct price >500; 2 below 500 reviews, one below 70% positive. Tags in high vs lower: Action 91/294, Souls-like 12/22, Third Person 24/60, Horror 14/185, Story Rich 20/273, Sci-fi 4/98, JRPG 3/55, Emotional 0/26, Narrative 0/10. Small samples and selected evaluated games forbid excluding even zero-observed tag groups.
+
+**Temporal challenge.** Dec27 features at 62ed149fa8b414c31e035d72b75396ca0ceb002e (UTC cutoff 2026-12-26 21:02), exact current/historical AppID/title, description and fit_tags unchanged, 1321 joined. 771 latest definitive acceptances before cutoff, 550 afterward. Threshold from training only: 150th fit 37.56666666666666; 150 train and 65 test high. Historical core, discount, price, reviews, wishlist read from d27 Q/C; current normalized rated title guard and missing discount used; guard not complete as-of historical prior rank, latest definitive state may omit earlier acceptance, profiles mixed. Thus temporal challenge of frozen features, not independent preregistered or exact historical ranking replay. Rule core<=1, cues=0, discount<60 deferred 15 train (0 high) and 19 test (2 high: The Planet Crafter, Nuclear Throne). Broaden discount<75: 55/4 train, 38/4 test. core=0, cues=0: 87/12 train, 51/4 test. core<=1, cues<2: 342/53 train, 211/24 test. No hard exclusion supported.
+
+**Exploratory transparent multivariate model (not production score).** Fit regularized logistic binary high-fit classifier on 771 train only, labels numeric fit >= train threshold. Features intercept, core/2, cue/2, (discount-70)/20, log10(max(1,global reviews))-3.5, ((positive??80)-85)/10, log10(max(1,price))-2.3, binary fit tags present >=10 times in training. Zero-init weights, 2000 batch gradient updates, learning rate .15, L2 .015 except intercept, no outcome from test used in training. Train cutoff = minimum logit among unprotected train-high, strictly below means reserve. Spec: `{"names":["intercept","core","signal","discount","logReviews","positive","logPrice","Action","RPG","Hack and Slash","Choices Matter","Detective","Exploration","Adventure","Singleplayer","Story Rich","Horror","Sci-fi","Third Person","Fantasy","Mystery","Crime","Open World","Survival Horror","JRPG","Action RPG","Stealth","Action-Adventure","Dark Fantasy","Cyberpunk","Souls-like"],"w":[-2.4494248712513675,0.21852475825653814,0.5362167510961352,0.23015553740005082,0.6507219906659705,-0.001925359692826175,0.5478885518851804,0.7618450974425021,-0.14064626531211938,0.15314810253208092,-0.0584579942011201,-0.009443344570785547,-0.016015649176912134,0.21906064851294546,-0.00020630322621918755,-0.08486015984756193,-0.19848711392996407,-0.2973021787340701,0.3618634060933118,-0.09735765588882582,-0.142283776763466,-0.012024416340696299,0.09092540422436371,-0.03209748980062444,-0.12185251405927419,0.1491542455234771,0.13361227978066878,0.13803366632767772,0.03717459333203897,-0.01596177926965243,0.5698226942709741],"v":-2.705376210873746}`. Candidate ranking is pre-AI priority only; no commercial price increase recommended from positive price correlation. Price can proxy popularity/production scale, not a causal taste indicator. Current comparison:
+| rule | ordinary deferred | train high lost /150 | later high lost /65 | current fit high lost /152 | published high lost /151 |
+|---|---:|---:|---:|---:|---:|
+| train-calibrated cutoff |134|0|0|0|1|
+| bottom 20% unprotected |220|3|3|2|4|
+| bottom 30% unprotected |331|6|4|6|11|
+
+Calibrated cutoff defers 40 train and 45 test, no high-fit misses, but Among Ashes (published personal 35.1) would be deferred when not protected; not zero errors against both labels. Bottom 20% later high misses Heroes of Might & Magic V, Bionic Bay, SpellForce 3 Soul Harvest; bottom 30% additionally Overlord II. The latter is not acceptable as permanent rejection. Lowest current likely reserve examples: Reversion - The Escape (1st Chapter), The Stalked, WORLD END ECONOMiCA episode.02/.03, BLOOD MALL: RETAPED, Yoko no Hanashi, The Cursed Tape, Masochisia. These are model outputs, not owner ratings or verified negative gameplay judgments.
+
+**Recommendation.** No irreversible filter justified even at low reduction. If owner wants savings, separate shadow contract for low-priority lane with all prior winner/member routes protected, no depth change, no exclusion due to missing evidence, prospective holdout, sampled audit of low-priority items, promotion on discount/profile/catalog changes, and starvation prevention. 134 (11.4% of 1180) would leave 1046 main ordinary immediate; +123 private purely arithmetic 1169 if unchanged (not a joint simulation because new seeds may vary). More ambitious second-stage inexpensive evidence-only screening (not lower-depth replacement for Dossier) needs independent validation on intentionally sampled low-priority games before any actual exclusion; use gameplay mechanics, variety, co-op, pacing, achievement/skill structure and grounded negative signals, not guessed genre fit. No new game evaluations or user ratings generated, no rank/algorithm/queue/site/schedule/depth changes, no merge. Status remains NEEDS_OWNER_DECISION.
