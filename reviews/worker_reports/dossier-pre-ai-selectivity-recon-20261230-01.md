@@ -1,0 +1,169 @@
+# Dossier pre-AI selectivity RECON — 2026-12-30/31
+
+**Task:** dossier-pre-ai-selectivity-recon-20261230-01, ЧАТ 1. Registration #1033, immutable task HEAD d603872fde52067e40ffe292e80916b05ee451e1, task blob f32cabe392bfe9727d4e0658c1e1fc518542641b. Owner approved report-only RECON. Registration remained open at both checks (later merge conflict on registration metadata; not rejected or altered). No registration repair or merge performed. Status: **NEEDS_OWNER_DECISION** (needs_user_decision).
+
+## Verified facts / conclusion
+
+**Do not hard-exclude 70–80% of Dossier work on the available evidence.** A deterministic aggressive deferral simulation reaches 73.8%, but temporal replay shows later top-100 bundle members and an anchor missed. Even the conservative rule misses later bundle members. Retain the current baseline under the existing quality/completeness contract; the owner may consider a separate reversible priority/reserve contract and prospective evaluation, not deletion or a lower-depth Dossier. The largest structural source of volume is whole eligible multi-game offer membership, including alternatives: not repeat Dossiers or duplicate AppIDs.
+
+### START / architecture preflight
+
+Read CHAT_PROTOCOL, CHAT_CONTEXT, DIRECTOR_PROTOCOL, exact named task from pending immutable HEAD, relevant PROJECT_ROUTES / PROJECT_DECISIONS (TASTE-004, TASTE-009; bundle-only reuse and ownership routes), PROJECT_RULES and the applicable canonical execution, Dossier and Deep/Deep Lite contracts from main. Scope: freeze live GitHub inputs, count, compare offline policies, temporal replay, report only. No code, rules, queue, scoring, site, schedules, prompts, canonical data, semantic research/dispatch or self merge. No shared CURRENT_TASK edits while registration pending, and task expressly allows only the report PR.
+1. GitHub control plane owns deterministic selection, ordering, immutable scope, current/reserved assignment, acceptance and persistence; manual semantic workers are data plane only.
+2. Current Dossier contract explicitly selects full current eligible Taste backlog + validated typed bundle members; PASS2 contract requires all-current eventual Deep coverage, not just top-100. No existing authorization for a new deferral/exclusion rule. R06 RESUME remains a 40-item transport boundary, not a quota.
+3. No responsibilities should move to ChatGPT, UI or scheduler.
+4. Any future reserve/promotion semantics needs owner-reviewed canonical policy and defined completeness meaning, not a second independently managed queue or recurring worker. No IMPLEMENT authorization follows from RECON.
+
+### Frozen census (initial main 90436af09e1588d9214b6bb764134770da54c1b9)
+
+Snapshot fb7023bf7b462d775c58b7425b37f7db18c3ed40b99e40763ca39d575ce0648c, prepared 2026-12-29 20:50:55 UTC / Dec 30 Samara. Manual projection source blob equals manifest blob; RESUME ready binds same snapshot/source. All 4,909 manifest AppIDs and all 2,962 work AppIDs distinct, ready contains first 40 exact work identities, eligible_count=2962. Ready pin 0df717dba7a039b8be3d561d4caf7bfb9599cd7b; do not treat ready as a reservation or infer absence of active external Library plan. Preserve all original historical and active assignments, not just currently visible 40.
+
+| scope | all distinct | pending missing | pending refresh | total pending | excluded from manual work by reuse |
+|---|---:|---:|---:|---:|---:|
+| Ordinary, no bundle membership |1211|651|4|655|556|
+| Ordinary, also member |1295|518|6|524|771|
+| Bundle-only private analysis |2403|1781|2|1783|620|
+| Total |4909|2950|12|2962|1947|
+
+60.2% of pending is bundle-only; first/missing reason 99.6%, refresh 0.4%. Missing reason is projection's classification, not proof no prior abandoned attempt ever occurred. 1947 reusable: 813 fresh V3, 1113 historical ordinary, 21 historical bundle; no separate fresh-legacy/current-snapshot accepted/submitted/blocked receipt buckets in this projection. 856 review-category evidence entries, 2 category changes and 2 pending AppIDs. Twelve refreshes not necessarily twelve category changes (invalid/stale/projection reason can also produce refresh). Ready known batch metadata 47 terminal batches; 1398 accepted rows, 1 rejected validation, 1 duplicate ticket, 9 excluded current scope; these are transport row statuses, not unique complete lifetime acceptance. 0 exact positively owned AppIDs in entire manifest and pending when intersected with config/steam_owned_library.json (189 recorded apps; snapshot observed Dec 5). Unknown/unlisted ownership is not proof unowned in real world; 37 owned offers already removed by family producer. No additional evidenced owned-game saving.
+
+**Why ~3000:** shortlist funnel raw 73,430 -> paid shortlist 2794 (already screens reviews, discount, price, non-game, obvious extras, obscure-low-signal 15,364). Family producer removes mechanical 56, positively owned 37, inactive 13 -> 2688 assigned items, 2684 families. Payload partition 2605 taste rows, 0 ready without AI, 79 deterministically excluded from AI (58 deal_excludes_even_if_strong, 21 package_member_taste_pending; pending is not a permanent taste rejection). All 2605 queue rows have a qualifying semantic work marker: 2018 taste_cache_key_missing, 587 canonical_profile_blob_changed_for_entry; fit_evidence_state and negative_analysis_status null for all. 2506 direct exact App rows, 21 package mappings with 46 resolved member references, 58 blocked identity rows (package_offer_has_no_authoritative_game_members; separate from 58 deal exclusions), 41 deduplicated references. No standalone story DLC considered. Resolve member AppID once, then add 2403 private-only typed IDs; 3698 bundle member IDs include 1295 ordinary overlaps. Source manifest has 4909 prepared required candidates, whereas manual projection reduces to 2962 via existing accepted history. Legacy manifest's 4909 remaining count is not actual V3 work. PASS2 projection shows 2605 current ordinary coverage target, 2356 waiting Dossier, 249 ready/pending, 0 current-profile authoritative PASS2 completions at that pin; do not confuse this legacy/progressive counter with Deep Lite or private work. Deep Lite work 0 at pin does not mean Dossier done.
+
+Ordinary pending 1179 all exact queue metadata and description; 971 cache missing / 208 profile changed; core counts 0:321, 1:357, 2:367, 3:112, 4:22. All 1179 purchase contexts have review count. Nonexclusive discovery reasons strong_fit 550, strong_niche_fit 461, substantive_content 21, mainstream_quality 459, exceptional_discount 414, very_high_rating 353, recent_fit 69, high_confidence_adjacent 75. Bundle-only metadata is fundamentally weaker (generated analysis-only queue uses empty tags/core=0, no release date, no independent sale); 75 of 1783 missing descriptions, 1708 descriptions present. Do NOT equate absent tags with negative fit. All current private identities have typed current bundle membership; across full member set 3600 distinct offer IDs, 2229 with pending members. Twenty-two pending exact wishlist AppIDs (17 ordinary, 5 private), 14 exact-title rating matches. Wishlist used here only as protective interest signal for postponement, not admission, score or proof of fit.
+
+Actual code: scripts/build_taste_steam_review_dossier_work.py -> scripts/taste_steam_review_dossier_web.py::resolve_dossier_scope_identities / build_daily_work_manifest_web (dedup, per-game package aggregation, story gate; additive private IDs) -> scripts/bundle_member_analysis.py::current_scope/select_members (validated V3 commercial offers, typed eligible games, ownership, including alternatives; no invented App sale) -> scripts/build_dossier_v3_manual_work.py::build_projection (accepted receipt/store, compatible OLD, native review category changes; private historical reuse; orders bundle-priority first, then never-researched, then oldest). scripts/build_dossier_v3_resume_ready.py supplies existing exact <=40 handoff with occupancy. No arbitrary cap. Historical dates and unknown categories do not by themselves trigger a repeat. Current full-manifest completeness policy deliberately supersedes any notion of only researching rank winners.
+
+## Offline policies and current counts (no live change)
+
+Experimental deterministic rules; **defer means not in proposed immediate lane, not remove from universe or declare not fit**. None is a proven safe bound. Use only inputs already available at decision time; same-day winner catalog already published at current decision is a protection feature, not a target label when measuring predictive quality. For temporal replay guard prior published catalog and measure later catalog separately. Prior older catalog is only a positive interest guard of matching AppID/route, never evidence of current rank or missing rank. Production's current verified top100 promotion remains its existing exact authority.
+
+Common protect: exact current ready 40; refresh reason; exact wishlist AppID or purchase context wishlist flag; any exact normalized title in contemporaneous profile stopgame_cards (known rating, positive or negative); any previously published winner anchor, typed non-owned game inventory member, current membership route matching earlier winner offer ID, or exact independent purchase key matching winner; any missing/blank description, ordinary no exact queue/core integer, or private with no mapped route. Unknown rank does not justify hard exclusion; candidate not protected by a prior winner is still reserve-eligible, never negative. Core used for ordinary only; private descriptions are the sole experimental content signal. Use no popularity/review threshold and no blanket genre/tag denial. Broad English keyword groups proxy explicit profile interests (story, movement, skilled combat, variety, exploration, progress, social gameplay) only. Exact guard protected 168 unique pending AppIDs; component counts overlap: ready40, refresh12, wishlist22, rated14, rank route11, unknown75. No title-level semantic research. Contextual profile preferences beyond exact stopgame cards and keyword proxy not exhaustively mapped; this is a limitation, not permission to exclude.
+
+- C conservative: defer only unprotected private with zero matching cue groups.
+- B balanced: defer unprotected private with fewer than two groups; ordinary only when core=0 and zero cue groups.
+- A aggressive: defer all unprotected private regardless of cue group; ordinary when core<=1 and fewer than two groups.
+
+| Dec 30 policy | deferred (private + ordinary) | immediate | reduction | estimated R06 batches immediate* | pending member routes touched / all pending members deferred |
+|---|---:|---:|---:|---:|---:|
+| baseline |0|2962|0%|75|0/0|
+| C |573 (573+0)|2389|19.3%|60|699/386|
+| B |1414 (1285+129)|1548|47.7%|39|1541/974|
+| A |2185 (1691+494)|777|73.8%|20|2042/1608|
+
+*ceil(immediate/40), including protected current ready; assumes no new daily entrants/refreshes/blocks and full transport completion. Deferral saves no lifetime batches if everything is eventually promoted. No runtime applied, no estimates of actual wall time/limit usage. Pending bundle route counts count distinct offer IDs affected by at least one postponed current member / all currently pending members postponed, not offer removals or all content inventory unscored. Existing accepted members preserved. Current top-100: all 100 winners Sub/Bundle (64 Sub and 36 Bundle), 10 exact pending inventory/anchor AppIDs across 3 offers, 11 protected by wider route guard. Zero current top-100 pending losses by construction; **not evidence of no future losses**. The aggressive policy avoids charted strong_niche_fit ordinary candidates (461/461 retained, B also 461/461), but cannot establish private niche coverage from sparse metadata. False-negative candidate examples: A postpones Deadlink (1676130, core 1, signal 1), although skill-based action is a relevant profile interest; B postpones SpeedRunners, Thronefall; C even postpones Commandos and Company of Heroes legacy. These are inspection of canonical titles/metadata and heuristic behavior, not new user ratings or research.
+
+### Main advanced during research — Dec 31 recheck
+
+At continuation main 818dcbc7eef641ec68400257282cb31c86ecf10e, snapshot 3145c279546cab94de7076fd9c109fb5a4cdac9c7330feef6090c701817f8ff5. Re-ran exact same criteria on current frozen projection, not the old snapshot. 4906 distinct (2506 ordinary, 2400 private; 3695 bundle members including 1295 ordinary overlap), 2961 pending distinct, 2949 missing/12 refresh, 1945 reusable (809 fresh V3,1115 historical ordinary,21 historical private). Pending private 1781 (1779 missing+2 refresh), ordinary overlap 524 (518+6), ordinary no bundle 656 (652+4); 0 positive owned intersections; same 75 unknown, 22 wishlist, 14 profile rating title matches, 11 top-protected, 40 exact ready first prefix, 168 protected. Source 2605 queue rows, 58 identity blocked, 21 mappings, 41 duplicate references. Current catalog rank 1–100 available, source observation 2026-12-30 20:46 UTC. 10 exact pending top members, all protected by construction. 2227 distinct bundle offer IDs with pending members.
+
+| Dec 31 policy | deferred | immediate | reduction | batches | bundle route any/all-pending deferred |
+|---|---:|---:|---:|---:|---:|
+| baseline |0|2961|0%|75|0/0|
+| C |573|2388|19.4%|60|700/385|
+| B |1412 (1283 private +129 ordinary)|1549|47.7%|39|1539/973|
+| A |2184 (1689 private +495 ordinary)|777|73.8%|20|2040/1607|
+
+## Temporal replay (real historical snapshots; missingness explicit)
+
+Feature inputs pinned to historical commits, contemporaneous profile and wishlist blobs, only earlier rank as positive guard; *never* use later rank/accepted result/rating to select. All sampled snapshots and rules fitted to no future label; however this is exploratory design informed by current profile and project, not preregistered independent test. Dec 12 profile dated Dec 11, Dec 17 profile dated Dec 12, Dec 27–30 profile dated Dec 26. Current policy keyword choices are project/profile-derived broad themes, not a trained model; temporal cross-version replay is diagnostic, not validation of a policy learned only on past data. December 27 sample named by prepared_for_date (UTC commit Dec 26). Later catalog labels same observation for Dec 28/29, later commercial/profile state for Dec 12/17/27, so outcome variation has confounders. Earlier Dec 11/12/23/27/28 catalog guards available; Dec 12 outcome Dec 17 is stale/historical, NOT current valid rank evidence. Dec 17 future Dec 23 label is available but commercial observation differs and Dec 23 Dossier manifest was still Dec 17; don't treat it as aligned stand-alone current cohort. No historical replay label used to simulate same-day published top membership protection except descriptive Dec 30/31 checks.
+
+| feature day | baseline | C deferred | B deferred | A deferred | baseline / C/B/A batches | later top100 pending members / offers |
+|---|---:|---:|---:|---:|---|---:|
+| Dec12 |439|137|264|352|11 / 8/5/3|4 / 4 (stale label)|
+| Dec17 |48|0|1|4|2 / 2/2/2|2 / 2|
+| Dec27 |2967|574|1415|2186|75 / 60/39/20|0 / 0|
+| Dec28 |2963|574|1412|2185|75 / 60/39/20|10 / 3|
+| Dec29 |2965|575|1417|2194|75 / 60/39/20|10 / 3|
+
+| feature day | C later top members/offers/anchors deferred | B | A |
+|---|---|---|---|
+| Dec12 (stale)|0/0/0|1/1/1|1/1/1|
+| Dec17|0/0/0|0/0/0|0/0/0|
+| Dec27|0/0/0|0/0/0|0/0/0|
+| Dec28|1/1/0|1/1/0|3/2/0|
+| Dec29|3/2/0|4/2/0|8/3/0|
+
+All denominators are distinct pending AppID per snapshot, 100 published winner offers per label; anchor includes exact game family anchor. Offers counted once when any pending typed nonowned inventory game or anchor postponed, not a claim that the offer would disappear or change rank by a specified amount. All impacted later offers are Sub/Bundle. A postpones all pending members on 2 of 3 affected later offers on Dec28 and 2 of 3 on Dec29; C/B do not postpone all current pending members for those days. For Dec12 A/B postpone one entire pending anchor cohort (stale label). Do not pool daily rows as independent games/independent observations; overlap large. Examples: Dec28 Sub_75825 (Van Helsing III, 359900 signal 0; A also Van Helsing II, 272470 signal 2), Sub_466140 (LEGO Movie 2, 881320 signal 2, A). Dec29 same Van Helsing route and Sub_55062: Edna & Harvey: Harvey's New Eyes (219910), Chaos on Deponia (220740), B also Goodbye Deponia (241910), A additionally A New Beginning (105000) and The Whispered World (268540). Narrative/puzzle/coop breadth illustrates why ignoring missing keyword matches or private content is risky. Dec12 QUICKERFLAK (1836120) later anchor Sub_66335, B/A; historical stale label only. Current rank guard later protects these examples, but would not have timely protected them before publication. A Dec17 also defers Mark of the Ninja Remastered and Spyro Reignited Trilogy (short metadata, core 1). No assumption that these titles are definitely liked.
+
+**Accepted Dossiers replay:** compare historical W pending IDs to distinct accepted AppIDs in later ready GitHub terminal outcomes not in feature ready's known accepted IDs. This is GitHub-asserted acceptance via ready projection, not independent per-receipt validation of every row. Dec12 397/439 later accepted across snapshots (80 within exact originally frozen Dossier snapshot), C/B/A defer 134/255/339 of 397, of exact-snapshot 80 defer 6/23/38. Dec17 48/48 later accepted (12 exact-snapshot), C/B/A 0/1/4 of 48, 0/0/0 of 12. Dec27,28,29 no later accepted outcomes for pending AppIDs observed in available ready metadata at initial pin; zero denominator, not zero false negatives. These are evidence coverage labels, NOT user fit labels. Historical acceptance-selected sample is biased by actual baseline order and availability. Later published ranking inventories contain numeric accepted personal score for only 2/397 Dec12 and 2/48 Dec17: KARMA: The Dark World 37.1 retained, QUICKERFLAK 32.8 deferred B/A; Children of Morta 38.3 and SCARLET NEXUS 37.7 retained. 395/397 and 46/48 missing paired numerical label in these diagnostics; not negative examples. Actual score status may include provisional sources; do not assert definitive personal fit or counterfactual ranking. A full historical Deep-result label replay is blocked by oversized full deep_lite_state.json connector response and no verified compact all-history score extract used here. Ranking review is compact published output, not proof of all unranked candidates' scores. Canonical full visual also exceeded connector transport; compact ranking_review exact pinned sources used instead. No unrequested live semantic research.
+
+**User ratings:** ratings.json 124 entries (blob 89f274d36ef413e8862fc42fef10a09f3b867b70, current retrieved). Strict normalized exact title join, no fuzzy edition assumptions; define positive >=4/5 solely for diagnostic. Dec12 and Dec17 pending exact match 0, later Dec27–30 14 matched, 1 positive (A Plague Tale: Innocence 752590, 4); all policies retain it, and all 14 were known profile titles already (guard, leakage if treated as independent recall). Other matched examples DOOM 3 2.5, Half-Life 2 3.5, Portal 3.5, Fallout 4 2, Devil May Cry 5 3.5. Five current ratings were not exact-title present in historical stopgame cards (Monument Valley, The Great Escape, Idol Party, Final Fantasy VII Remake: Episode Intermission, The Last of Us Part II); none matches the historical full manifest under strict join; held-out positive denominator 0 (The Last of Us Part II is positive but outside matching scope). No per-rating time metadata in ratings feed; cannot prove independent time-separated direct ratings labels. Thus false-negative rate on new user-liked games unidentifiable, not 0%. No claim of zero loss. Prior wishlist as separate interest protection is not validation.
+
+### Can we prove a safe top-100 bound?
+
+V3 scorer (scripts/purchase_offer_model_v3_shadow.py::score_offers, actual publication route scripts/purchase_v3_publication.py; weights config/purchase_offer_model_v3_shadow.json) uses anchor 45, other games 12, completeness 8, novelty 5, history 10, rarity 10, comparable savings 5, price 5. Anchor = 45 * personal_score/60; any unknown otherwise eligible game might score 60, giving an upper bound of **45 from anchor alone**, before other nonnegative terms. Current 100th total 44.7954 Dec30 and 44.7906 Dec31. Even 45 alone exceeds both observed cutoffs, and observed cutoffs are not stable proven lower bounds (all 100 current initial rows current_or_provisional_as_bound and provisional_personal_evidence present). Cannot rule out a potential top100 unknown game by metadata or current cutoff. Also a private game can add points, change anchor, alter winner route and comparable savings; route/winner ties and aliases matter. A safe commercial *snapshot* bound needs complete eligible acquisition routes, exact ownership/price/expiry facts, all possible anchors, conservative component ceilings, proven lower bound for at least 100 distinct surviving winners across alternative route grouping (including tie handling); prove monotonic bounds or use global 100 ceiling. Missing/unknown -> no exclusion. A current batch of guaranteed dominated offers may be empty; we have not proven nonzero safe savings. Current 0 owned AppIDs and pre-existing hard gates give no new known permanent exclusions. Any bound valid only for identified snapshot/policy, not long-term fit; retain history. Do not equate lack of current standalone discount with no value in bundles.
+
+## Recommendation, owner decision, future scope
+
+Retain current baseline; 70–80% reduction not justified on evidence. If user specifically accepts **latency tradeoff** (not quality equivalence), next bounded work is CONTRACT/replay design for a reversible reserve inside current GitHub-owned projection, not permanent elimination. Start shadow/read-only; test conservative priority, including known standalone and private candidates with complete metadata and likely high value. Require positive promotion when user preference/explicit title or wishlist, rank becomes relevant, bundle membership/anchor/alternative changed, price or sale episode makes upper bound competitive, metadata was resolved or refreshed, review category change, profile update or reserve age warrants reevaluation. Reserve cannot silently disappear at day turnover; GitHub owns reason/version/first-seen age and dedup, keeps accepted evidence and immutable issued/Library plan exact, current lane completeness and full eligible backlog must remain separate. Starvation countermeasure: age-based promotion/oldest reserve when higher-priority lane drains, expiry-triggered promotion where relevant, no fixed number per day; contract must define finite waiting or explicit tradeoff and avoid circular "needs Dossier to reach top100." No arbitrary cut/cap, no lower Dossier quality or ranking change. Re-run prospective time-separated labels, include explicitly rated held-out positives, accepted outcomes outside top100 with canonical score provenance, exact winner + alternatives including unranked/unknown offers, report confidence intervals and minimum detectable loss with adequate denominators; shadow score bounds need proof and replay. If owner requires absolutely no loss, no hard cut on present evidence. Report exact carryover and promotions, revert to baseline any policy drift. This does not propose enabling a scheduler or adding separate queue authority.
+
+## Reproducibility / evidence
+
+Primary repo kentrap2011-hub/steam-kz-deals-2. All data reads immutable refs; no execution of production scripts. Calculations JavaScript offline in connected code mode; read JSON or newline JSON, use Set/Map keyed exact AppID and offer ID, count intersections, no edits. Compact reproducible policy pseudocode:
+
+    norm(s) = NFKC(s).lower().remove(™®©).collapse_whitespace().trim()
+    ordinary = map Q rows where taste_subject_key == "App_"+appid
+    purchase = map purchase rows by taste_subject_key
+    B = PASS2.analysis_bundle_members; private = set(M.bundle_only_analysis_appids)
+    ids = W.ordered_items (unique); issued = R.ordered_items exact ids
+    prior_apps = exact game:N anchor ids + inventory app_type=="game" and ownership!="owned"
+    prior_offers = prior ranking_review.offer_id
+    desc = Qexact.short_description OR B[appid].short_description OR ""
+    cue = number of independent groups below matching desc, case-insensitive
+    unknown = !desc.trim() OR (!private AND (!Qexact OR !integer(core))) OR (private AND !B.offer_ids.length)
+    guard = issued OR refresh_required OR wishlist AppID OR purchase.context_only.wishlist == true
+            OR norm(title) in historical profile.stopgame_cards
+            OR appid in prior_apps OR any B.offer_ids in prior_offers
+            OR purchase.purchase.key in prior_offers OR unknown
+    defer_C = !guard AND private AND cue==0
+    defer_B = !guard AND (private ? cue<2 : core==0 AND cue==0)
+    defer_A = !guard AND (private ? true : core<=1 AND cue<2)
+    batch_estimate=ceil((len(ids)-len(deferred))/40)
+    label offer affected = union(typed nonowned inventory AppIDs, exact game:N anchor) intersects deferred
+    all-pending affected = nonempty label_pending and subset deferred
+    route count = grouped B.offer_ids for pending AppIDs; any or all pending grouped IDs deferred
+    later accepted = set(all later terminal rows state=="accepted") minus set(feature ready accepted AppIDs)
+                     intersect feature pending; exact-snapshot filter by known_batches path snapshot
+    rating match = norm(title) equals norm(ratings.games.title); positive >= 4
+    no external lookup, no semantic classification or fuzzy joins.
+
+Regex groups (JS /.../i):
+1. \b(story|narrative|cinematic|characters?|emotional|mystery|investigat\w*)\b
+2. \b(parkour|platform\w*|movement|travers\w*|acrobat\w*|flight|flying|precision)\b
+3. \b(combat|action|fight\w*|martial arts|sword\w*|stealth|tactic\w*|challeng\w*|master\w*|skill\w*)\b
+4. \b(puzzle\w*|explor\w*|adventure|atmospher\w*|metroidvania|progress\w*|upgrad\w*|variety|racing|rhythm|co-?op|local multiplayer)\b
+
+Exact inputs at initial 90436af... and latest 818dcbc... (Git blob SHAs):
+| path | initial | latest recheck |
+|---|---|---|
+| data/production/pre_ai/taste_steam_review_dossier_work.json |de909fb25c3c9537994e954f14fe214cc510f234|64d9638eda917adb39faf41c49533cd5d4988da0|
+| data/production/pre_ai/dossier_v3_manual_work.json |1c6711686a3adf7b8d807343e03b3ab77f5c68fb|f9b5320ac5be7c6e695b8461ea322881de4be313|
+| data/production/pre_ai/dossier_v3_resume_ready.json |55144c013870b5d5673d667033d9c9f6f93f137a|475869f3915238d29ffd9a85da8b0a5fb2da50a5|
+| data/production/pre_ai/chatgpt_taste_queue.jsonl |fd422cb2049538e618616b9106f14b6397317611|76c06e8b11d45fdd0d7f3a483ddd7f3b24adf2d3|
+| data/production/pre_ai/chatgpt_purchase_context.jsonl |218dcda5adb0574a7f07854b305a7702799ac2f8|b22600ba820bab18593975d9cb1c27ef34fe4b26|
+| data/production/pre_ai/progressive_pass2_work.json |9a8c9c55f7ca75e04f5ff3ee505afce415d82e3d|5373f186183fe1d3aae939b00d76a6674a42e133|
+| data/production/pre_ai/chatgpt_payload.json |e57ea1a0235e9a524d1ffdd8afe990a7436eb622|4cdb4381339f618c07e35c02431c2e2918458bcf|
+| data/production/pre_ai/family_graph.json |b07b4b6c8f3705aae3d4d66d8a9b2b09d976013e|4fc44f93b2d9655efc576925a7c96aefb7f50b25|
+| data/production/visual/ranking_review.jsonl |1e6d0cbe79c8c03072279f4f061212814b72eb65|85ac8cbe32793fcec0451a5d9cfed7ea78f18369|
+| config/steam_owned_library.json |cc2039396b9485d45c5801c3a093656888d308e6|same|
+
+Initial supporting blobs: shortlist/index.json under data/production/shortlist 8553047b76c8f16d3ee6c783f3a485947df6c86c; pre_ai content_metadata 04c72cd33918e890257871a7eabc7fb4dee96e22; deep_lite_work d79ca72dc033fadbfa3cb4feb06605578fc34875; site/current_status 7b57dc79492be157b17383585ac187720f86e149. Canonical Dossier V3 store tree 9aabda4c3b04e989cad4095f4b4806d90da82a41 and receipt tree 127987b7ea127a018ea606b3bd3b77b803be5b4c from site-status bindings. Canonical ownership contract blob 10354f3191b77d466e9a7614aee70493f4816788, Dossier scope fb0af55587799788fd1551d4791b52a673ba3d54, V3 canonical f674eb157a5b39de884746e5ab30c14140be853f, PASS2 f123546768fbf7f37b48db1aedee7f5d914a8989, Deep Lite e76d753ee25b074087e214a8247efbddeb84c5c1.
+Source script blobs: manual c278c36a71eef860a5c118dee37b62bf6c8382dd, resume 8b3bdfc21590e408122fa4d0629cf93c03f3da72, work builder a7ef76059e51b829c49526fc2789b4cf8f5df6f7, dossier web 5305b1b989d9f8b065c11701d32540e273a8da95, bundle member ee6841b02be3e5ff11ed01b403a6b93fad83b9fb, purchase V3 scoring ce58a6825ed7f9339f66a7148df2d559a7aa7015, weights 763006bc8b627f69940009438474f3f8b0a76f10.
+
+Historical references, all same repo, paths as above, feature pins include W/M/Q/purchase/P/R/payload; guard/label pins read ranking_review only:
+| feature date | feature commit | prior catalog commit | later catalog commit |
+|---|---|---|---|
+| Dec12 |16cc134913c8eb97f940a1ed5e34b1f8dbc493e9|0a16adb73976ac2b282bcc5704d8c92c4575a077|0fc7a9209b7badcf7ca3bf7adfdd7578502b29e9 (stale)|
+| Dec17 |0fc7a9209b7badcf7ca3bf7adfdd7578502b29e9|16cc134913c8eb97f940a1ed5e34b1f8dbc493e9|3c55d428130084e08fbf126270fa417fb622d0b5|
+| Dec27 |62ed149fa8b414c31e035d72b75396ca0ceb002e|3c55d428130084e08fbf126270fa417fb622d0b5|41184a456a4d0b67fcddd54cefa4325ba8ddfcda|
+| Dec28 |41184a456a4d0b67fcddd54cefa4325ba8ddfcda|62ed149fa8b414c31e035d72b75396ca0ceb002e|1afabaf6ccd5901269a5c5bc60d04afe74177e33|
+| Dec29 |8c72fb9d3e06b835f54914c735d934e553ff68c7|41184a456a4d0b67fcddd54cefa4325ba8ddfcda|6cd3ef73e089eca124b1c0546f358982bf7973ed|
+
+Historical W blobs in order c14391b90e6f808e9eba7bc3cd1f5a5cc8de6713, 6962bc1999683317f0bb02e5249c72af2d7580de, a9278f9e778316c79989db81115cb658b08934f3, 24b851a603dc3bcf84644579b11f435cf8832eb0, ce24ad81d7c84bc86da2d0ba0754b9477c702c3e. Later ranking labels c9f5c0347c24b482c8ddb79c313d3fbd63ba5054, 1d6d51e87b3dee002c130f8d93c533e496d0e94d, 769d4f9e853c3b69be6703ea8eb7de18c839a7c8, f3ce1a112bd666478457c6ebfab36e179a707de7, 8604b13969629b11c8397c7aa5ffea870d6720ab. Feature R blobs cfce4685cc497d723ccf3667097624654f5e7396,15023f056bc895da4a7c3866cfd6975cd1b75be2,8fa90a911826749b58ca92fe5abf4733c0e3a77b,507db7f2b6debda82f9228e127ab3d8b6682c594,ebf165910ef0e3ca241a2b7adc95544117f758e0.
+
+Profile/wishlist blobs read from kentrap2011-hub/stopgame-ratings-data, exact payload bindings: Dec12 profile 6115c1462d72b381d1b671511021505f6abfee48, wishlist 689593410214153078d70d1b707438a53e0f88b2; Dec17 22c7f6a7dd1757181a6f1105f78e876712a58cdf, wishlist 8e8ed8135c6594608f2be885c314dbd2a26bad44; Dec27/28/29 profile 937624b7c35627f6d1ed48f199a346a970fbfa4e, wishlist 4d173b9e1ca40f2fec4f4496fc8c948bb569a613; current profile same, wishlist 3aed20fa4b36a07dc6f61c4664b48fee9f49f1fa. Current ratings file blob above. No current external Steam research.
+
+## Changes / Validation / Unresolved / status
+
+Changes: solely this report on independent report branch, no production/source changes, no CI/workflow dispatch, no merge. Reproducible offline data intersections, exact source and snapshot binding, distinct IDs, coverage partition sums and current ready first 40 verified on both current snapshots; historical time/profile joins and counterexamples verified as described. Full real-world no-loss claim not established; new user-rated positives absent; missing complete historical Deep outcomes; ranking labels selection-biased and provisional, not counterfactual replay of actual rank after policy change. No changes proposed to rating or ranking itself. Report only; no runtime test requested. **NEEDS_OWNER_DECISION**. Recommended next step: director reviews report and asks whether to retain baseline (recommended for no quality loss) or approve separately specified shadow-only reversible priority/reserve CONTRACT with explicit latency/quality acceptance criteria. No active changes until owner decision.
+Efficiency / reusable lesson: route candidate PROJECT_ROUTES — historical compact data/production/visual/ranking_review.jsonl (pin exact commit; validate snapshot_status, prices_historical, source observation, sequential ranks; use typed content_inventory plus anchor; no visual blob required; not proof of unranked score); direct pinned JSON/JSONL counts inside connector code mode avoid loading raw bulky artifacts into model context.
