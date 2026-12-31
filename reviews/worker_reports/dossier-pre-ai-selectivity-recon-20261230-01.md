@@ -312,3 +312,108 @@ Proxy cap range 80.0846–99.2766; for multi scope min 92.7562. This loose cap i
 | 65 | 656 |
 
 This is an sensitivity test, not a bound: actual rarity/history/route/novelty can differ, and multi-game effects are excluded. At hypothetical 50, only 7/656, 55 gives 376/656 under unsupported assumptions. Current 100 winners only four >=50; no substantiated evidence future 150th cutoff rises to 55. Best-first ordering may improve early useful results but cannot be replayed as a full no-loss dynamic stop with unknown labels and no current 150-family lower bound. No claim of realized savings. Recommendation: do not use mathematical stop on current evidence. Keep independent-top150 private-bundle proposal separate. A deterministic best-first ordering using score bounds could improve latency, but no supported count reduction; owner requested no quality loss. Existing scope remains unchanged. Status NEEDS_OWNER_DECISION.
+
+
+## Owner follow-up: primary discovery admission rules (2026-12-31)
+
+Owner requested investigation of the upstream admission funnel after mathematical ceilings failed. Main remains 818dcbc7eef641ec68400257282cb31c86ecf10e; RECON / report-only.
+
+**Inputs and scope.** Read actual `scripts/steam_production.py` (2d7446884277eb9b2cc5ddd484b4c70323835e1b), `scripts/steam_targeted_paid_lanes.py` (ada0ef5584f82182a81e3b7f448486d5f884fc65), canonical mailing_policy (56d4d5ecccdfd015cf83670b3081b49e4b90c767) and prior discovery scope studies. Current shortlist index e991e63dd2caf830f015da7058e81aa930448b20 and all 19 verified optimized mailing chunks from same source observation (index 5c1f6af6a52aac61ab8db3a8113a925c89cba564): 73,484 source rows -> 37,309 base candidates entering lightweight suitability -> 7,583 broad shortlist -> 2,666 admitted base games +130 independent Sub packages =2,796 paid shortlist rows. Early losses include 20,486 discount below 50, 15,395 obscure low-signal; source-side price bound and hard exclusions already operate. Canonical code `refined_reasons` uses eight OR routes after broad reasons, not additive mandatory gates. Independent Sub lane is separate. Exact current manifest ordinary AppIDs 2,506 all matched raw mailing AppID & title; 1,180 pending, matching discovery reasons in C for 2,505/2,506 (Mafia one historical/pipeline context mismatch; use actual mailing for this test). 524 pending ordinary also participate in validated multi-game routes; 656 outside this scope. Actual admission rule removal does not necessarily remove Dossier work: a removed ordinary may become bundle-only. Fixed current accepted history, no new source traversal, no alternate algorithms run in production.
+
+Re-extracted full Deep Lite entries section at immutable current blob d76c295488add9908fcbb14f7371481d4279b23c, 2,565 entries, latest definitive per AppID, 1,327 exact title/current ordinary matches, 152 high personal-fit incl 150th tie (38.23676470588236), mixed profile versions; 218 existing published personal scores from Dec27–31 catalog inventories, 151 high at >=35 incl ties. Same selected/partial historical proxies as earlier; neither is actual full V3 top150. Current ordinary ready/refresh/current winner guard 50 (40 ready, 10 refresh, current winner ordinary pending intersection zero). No wishlist feature. Historic d27 source mailing index be1f5d9aee9620f8fa0920c88f341824f7763cd2 at 62ed149fa8b414c31e035d72b75396ca0ceb002e; all 19 chunks, join exact AppID/title to current definitive labels: 1,323 total, 773 latest acceptances before 2026-12-26 21:02 UTC (150 high at training-only threshold 37.56666666666666), 550 after (65 high). Historical current-state labels and mixed profile versions, selection bias, not independent preregistered sample. Use raw TSV world reviews and Russian fallback (world count always required; Russian count >=min(rule count,500), Russian rounded half-up, global unrounded as stored). All recorded current/historical refined reasons pass their baseline numeric predicates in raw TSV. Restrict changes to recorded reasons, so cannot create new admission; do not infer missing data for rejected candidates.
+
+### Contribution of each route (current ordinary 2,506)
+| Route | Total matches | Pending matches | Exclusive ordinary | Exclusive pending | Exclusive historical evaluated | Exclusive high fit |
+|---|---:|---:|---:|---:|---:|---:|
+| mainstream_quality | 1017 | 458 | 54 | 27 | 27 | 4 |
+| strong_fit | 1270 | 549 | 278 | 134 | 144 | 10 |
+| strong_niche_fit | 982 | 462 | 445 | 241 | 206 | 3 |
+| exceptional_discount | 995 | 415 | 150 | 67 | 83 | 13 |
+| very_high_rating | 760 | 352 | 59 | 34 | 25 | 2 |
+| recent_fit | 135 | 69 | 36 | 24 | 12 | 1 |
+| substantive_content | 30 | 21 | 20 | 14 | 6 | 0 |
+| high_confidence_adjacent | 164 | 75 | 0 | 0 | 0 | 0 |
+
+Overlapping counts not additive. `high_confidence_adjacent` is a strict predicate subset of mainstream_quality (10000 global >=88, price<=2500 vs 5000 >=80 price<=4500, both discount>=50 and same Russian fallback); removing the route saves zero under current OR admission. `strong_niche_fit` (>=2 core, >=300 reviews, >=78%, <=2500 KZT, >=50% discount) is largest exclusive source; three current high-fit exclusives Strayed Lights (311 reviews), Gori: Cuddly Carnage (1482), Super Cane Magic ZERO. Published personal proxy has 19 high-score exclusives, e.g. The Knightling, Mindcop, Trinity Fusion, Greak: Memories of Azur, DeathSprint 66; no assumption of owner rating. `substantive_content` broad title regex matches expansion/season pass/story pack or DLC/episode/chapter/campaign, even if actual base-game identity; sole route 20 ordinary, 14 pending, 6 historically evaluated (5 fit below high threshold, 1 not_fit). Current standalone DLC discovery disabled. This route merits narrow policy review but only small workload reduction, with sparse sample.
+
+### Offline tighter admission experiments
+
+For each current/historical App, retain all unchanged recorded reasons; for a modified reason apply stricter numeric predicate (tuple global count, rating %, min discount, max KZT, min core); false removes lane. Reject only when no remaining route. No new positive reasons, no changes to upstream source. Candidate counts before guard unless noted.
+| Rule | Ordinary pending removed | After ready/refresh guard | Current high fit lost /152 | Published high personal lost /151 | Later high fit lost /65 (Dec27 feature replay) |
+|---|---:|---:|---:|---:|---:|
+| remove mainstream_quality | 27 | 27 | 4 | 0 | 2 |
+| remove strong_fit | 134 | 124 | 10 | 10 | 6 |
+| remove strong_niche_fit | 241 | 224 | 3 | 19 | 5 |
+| remove exceptional_discount | 67 | 66 | 13 | 8 | 2 |
+| remove very_high_rating | 34 | 34 | 2 | 3 | 1 |
+| remove recent_fit | 24 | 23 | 1 | 2 | 1 |
+| remove substantive_content | 14 | 12 | 0 | 0 | 0 |
+| remove high_confidence_adjacent | 0 | 0 | 0 | 0 | 0 |
+| remove generic | 336 | 330 | 50 | 40 | 19 |
+| strong_niche_fit 500/78/50/2500/2 | 87 | 82 | 2 | 5 | 1 |
+| strong_niche_fit 750/78/50/2500/2 | 150 | 142 | 2 | 10 | 4 |
+| strong_niche_fit 1000/78/50/2500/2 | 188 | 175 | 2 | 12 | 4 |
+| strong_niche_fit 300/80/50/2500/2 | 27 | 25 | 1 | 2 | 2 |
+| strong_niche_fit 300/82/50/2500/2 | 47 | 43 | 1 | 2 | 2 |
+| strong_niche_fit 300/85/50/2500/2 | 75 | 70 | 1 | 7 | 3 |
+| strong_niche_fit 500/80/50/2500/2 | 99 | 93 | 2 | 6 | 2 |
+| strong_niche_fit 750/84/50/2500/2 | 171 | 160 | 2 | 12 | 4 |
+| strong_niche_fit 1000/85/50/2500/2 | 200 | 186 | 2 | 14 | 4 |
+| strong_fit 2000/78/50/4500/1 | 58 | 53 | 7 | 3 | 1 |
+| strong_fit 3000/78/50/4500/1 | 120 | 112 | 10 | 10 | 6 |
+| strong_fit 1500/80/50/4500/1 | 9 | 9 | 0 | 1 | 1 |
+| strong_fit 1500/82/50/4500/1 | 19 | 19 | 0 | 2 | 1 |
+| strong_fit 1500/85/50/4500/1 | 37 | 35 | 1 | 2 | 3 |
+| strong_fit 3000/85/50/4500/1 | 128 | 120 | 10 | 10 | 6 |
+| strong_fit 1500/78/50/4500/2 | 127 | 119 | 10 | 10 | 6 |
+| mainstream_quality 7500/80/50/4500/0 | 12 | 12 | 2 | 0 | 1 |
+| mainstream_quality 10000/80/50/4500/0 | 15 | 15 | 3 | 0 | 1 |
+| mainstream_quality 5000/85/50/4500/0 | 14 | 14 | 2 | 0 | 2 |
+| mainstream_quality 10000/85/50/4500/0 | 23 | 23 | 4 | 0 | 2 |
+| mainstream_quality 20000/90/50/4500/0 | 27 | 27 | 4 | 0 | 2 |
+| exceptional_discount 3000/75/80/3500/0 | 20 | 20 | 4 | 0 | 1 |
+| exceptional_discount 3000/75/85/3500/0 | 47 | 46 | 8 | 1 | 1 |
+| exceptional_discount 3000/80/75/3500/0 | 34 | 34 | 6 | 3 | 2 |
+| exceptional_discount 5000/80/80/3500/0 | 67 | 66 | 13 | 8 | 2 |
+| exceptional_discount 10000/88/85/3500/0 | 67 | 66 | 13 | 8 | 2 |
+| very_high_rating 5000/90/50/4000/0 | 34 | 34 | 2 | 3 | 1 |
+| very_high_rating 3000/92/50/4000/0 | 8 | 8 | 0 | 1 | 0 |
+| very_high_rating 3000/95/50/4000/0 | 25 | 25 | 1 | 3 | 1 |
+| recent_fit 1000/78/50/4000/1 | 13 | 13 | 1 | 1 | 1 |
+| recent_fit 1500/78/50/4000/1 | 24 | 23 | 1 | 2 | 1 |
+| recent_fit 750/82/50/4000/1 | 4 | 4 | 0 | 0 | 0 |
+| substantive_content 300/78/50/3000/0 | 8 | 8 | 0 | 0 | 0 |
+| substantive_content 100/85/50/3000/0 | 6 | 6 | 0 | 0 | 0 |
+
+Caution: generic quality/commercial routes (mainstream/exceptional/very-high/adjacent) preserve popular off-core action, racing, co-op, fighting; removing all would cut 336 ordinary pending but lose 50 current high fit and 40 published high, examples Titanfall 2, Crypt of the NecroDancer, TEKKEN 7, Rogue Legacy, Dead Cells (later). Raise niche global count 300->500: 87 pending (49 standalone after guard), two current high fit, five published high, one later high. 300->750: 150 pending (89 standalone after guard), two current high fit, ten published high, four later high; examples Strayed Lights, Perennial Order, Trinity Fusion, HunterX. Removing whole niche lane: 241 pending, 91 also bundle, 148 standalone after guard; 3/19/5 high lost. Generic removal 168 standalone after guard vs 336 nominal. No safe large cut.
+
+### Combined exploration and temporal challenge
+
+296 single-coordinate tightening options (including unchanged/removal), greedy search for increased low-label exclusion. Baseline tuples: mainstream [5000,80,50,4500,0], strong [1500,78,50,4500,1], niche [300,78,50,2500,2], exceptional [3000,75,75,3500,0], very-high [3000,90,50,4000,0], recent [750,78,50,4000,1], substantive [100,78,50,3000,0], adjacent [10000,88,50,2500,0]. Substantive’s extra original condition and recent broad requirement stay in recorded reasons. Candidate grids: reviews [100,300,400,500,600,750,1000,1250,1500,1750,2000,2500,3000,4000,5000,7500,10000,15000,20000]; ratings [78,79,80,81,82,83,84,85,86,88,90,92,95]; discount [50,55,60,65,70,75,80,85,90]; KZT ceiling [4500,4000,3500,3000,2500,2000,1500,1000]; core [0,1,2,3,4]; only stricter values than baseline. Up to 16 rounds, select largest strict improvement (first in stable iteration on ties), train-only objective maximizes train rejected count with zero high train losses, second diagnostic maximizes current unprotected pending with zero high on all observed labels (explicit in-sample, do not claim independent validation).
+- Train-only parameters `{"strong_fit":[1500,84,50,4500,1],"strong_niche_fit":[300,78,60,2500,2],"mainstream_quality":[5000,85,50,4500,0],"recent_fit":[750,83,50,4000,1],"very_high_rating":[3000,90,50,1500,0],"substantive_content":false,"exceptional_discount":[3000,75,75,3000,0]}`. 67 train deferrals/0 high; 63 test deferrals/8 high (HunterX, SpellForce 3 Soul Harvest, Gestalt: Steam & Cinder, Bionic Bay, HARDCORE MECHA, Ember Knights, Abyssus, Deadzone: Rogue); 171 pending nominal, 166 after guard, 115 standalone after guard, five current fit high and five published high lost.
+- All-observed exploratory parameters `{"strong_niche_fit":[300,78,50,2000,2],"substantive_content":false,"strong_fit":[1500,78,50,3000,1],"recent_fit":[750,78,50,3000,1],"mainstream_quality":[5000,82,50,4500,0],"exceptional_discount":[3000,75,75,3000,0],"very_high_rating":[3000,90,50,3500,0]}`. 55 ordinary pending nominal, 51 after guard, 15 also bundle scope, 40 standalone after guard; no known high losses by construction on selected observed labels, 38 historically evaluated removed. This is data-selected, no generalization guarantee. Examples of current unreviewed exclusions Nioh: Complete Edition, WARRIORS: Abyss, Total Chaos, Toukiden 2, Kona II: Brume; no new semantic analysis/owner assessment. Those examples reinforce concern about using tightened price gates for long-term taste scope.
+- Narrow simple scenario remove title-only substantive route and recent threshold 78->82: 18 nominal, 16 after guard, 13 standalone after guard, nine evaluated, no observed high misses, too small to certify.
+
+### Global source gates (raw App rows, before admission recomputation)
+| Gate | Pending removed | Standalone after guard | Current high fit lost | Published high lost | Later high fit lost |
+|---|---:|---:|---:|---:|---:|
+| discount≥55 | 269 | 168 | 11 | 5 | 11 |
+| discount≥60 | 295 | 181 | 11 | 6 | 11 |
+| discount≥65 | 420 | 259 | 25 | 17 | 21 |
+| discount≥70 | 497 | 299 | 34 | 28 | 24 |
+| discount≥75 | 591 | 351 | 48 | 44 | 33 |
+| price≤4000 | 2 | 2 | 0 | 0 | 0 |
+| price≤3500 | 10 | 9 | 2 | 0 | 0 |
+| price≤3000 | 37 | 28 | 10 | 0 | 6 |
+| price≤2500 | 89 | 57 | 32 | 6 | 14 |
+| price≤2000 | 170 | 109 | 44 | 13 | 16 |
+| reviews≥500 | 99 | 60 | 2 | 5 | 1 |
+| reviews≥750 | 163 | 100 | 2 | 10 | 4 |
+| reviews≥1000 | 221 | 140 | 3 | 13 | 5 |
+| reviews≥1500 | 293 | 180 | 4 | 21 | 6 |
+| reviews≥3000 | 504 | 304 | 24 | 44 | 16 |
+| reviews≥5000 | 694 | 401 | 48 | 67 | 29 |
+
+With current source KZT and recorded source discount, raising minimum discount 50->60 excludes 295 nominal (181 standalone), loses 11 current high/6 published high/11 later high. Price gate 4500->4000 KZT removes only two nominal/standalone, zero observed high, already existing downstream budget nearly eliminates expensive edge; negligible. Broad 5000 reviews floor removes 694 ordinary/401 standalone, loses 48/67/29 high. Counts differ from earlier C-price diagnostics because this is original discovery source, not later selected purchase context. No source rule change justified for quality-equivalent reduction of hundreds.
+
+**Decision:** no robust large saving from upstream gate tightening. Largest marginal source niche lane is also meaningful recall for niche games; generic lanes essential for off-tag high-fit. Investigate title-based substantive route only if owner wants small reversible change and separately validate sample (not implemented). Could prioritize ordinary discovery lanes to improve latency, but same completeness risk if hard cutoff or if lane never serviced. Preserve prior top150 bundle seed proposal separately, not implemented. Direct eligibility change could also change raw source, later family graph and route eligibility, so standalone-after-guard counts are frozen-scope illustrations, not counterfactual execution. No new semantic results, queue, scoring, Dossier depth, site or schedule changes. Status NEEDS_OWNER_DECISION.
