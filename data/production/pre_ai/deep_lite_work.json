@@ -6105,10 +6105,10 @@
     ]
   },
   "contract": "DEEP-LITE-WORK-V1",
-  "eligible_backfill_sha256": "c6670c71fe5c6e2cde0efa9c14daa03a4e14937bef16c85ba93fac14e137e3a9",
+  "eligible_backfill_sha256": "438d79638d087eacf4f7a132bae980b2487e382bf20cab044c7837af91a45cf0",
   "items": [],
-  "manual_manifest_id": "f5f40c81744dcdd34e5143efce7ae137d30b6e78b4f1da2251acda2eb3032fa2",
-  "manual_submission_path": "data/ai_inbox/deep_lite/results/batch_f5f40c81744dcdd34e5143efce7ae137d30b6e78b4f1da2251acda2eb3032fa2.json",
+  "manual_manifest_id": "4215492b78fd9c6c3df10421118919460ac6c73cc2fe238f18c42dc03caeeafb",
+  "manual_submission_path": "data/ai_inbox/deep_lite/results/batch_4215492b78fd9c6c3df10421118919460ac6c73cc2fe238f18c42dc03caeeafb.json",
   "mode": "production_active",
   "profile_pin": {
     "authority": "github_pre_semantic_immutable_live_profile",
@@ -6127,8 +6127,12 @@
   },
   "queue_policy": {
     "contract": "DEEP-LITE-QUEUE-POLICY-V1",
-    "ranking_evidence": null,
-    "ranking_status": "unknown"
+    "ranking_evidence": {
+      "commercial_observed_at_utc": "2026-12-30T20:50:22.375257+00:00",
+      "verified_at_utc": "2026-12-31T16:03:57.224707+00:00",
+      "verified_view_sha256": "3036d411580ee40eafafcf57c0cd72a25340c762482d830b280b28190ffbef54"
+    },
+    "ranking_status": "verified"
   },
   "refresh_policy_contract": "DEEP-LITE-REFRESH-POLICY-V1",
   "sale_episode_bindings": {
@@ -16970,5 +16974,5 @@
     "taste_model_version": "taste-v3",
     "taste_semantics_sha256": "0dbcc4c167a995bf6505b4e1e361e38103c5eacb254a308b4ba6d5ae13eb2828"
   },
-  "source_work_sha256": "20accf6e3985f862a61c7d70ca5c0a81c280dd18172eb43b6d2b414079ee3074"
+  "source_work_sha256": "72dcacc2b9596ab70ff56f28fd016f5e60ffe0b48f6fb72bb868cfd1118f4778"
 }
