@@ -367,6 +367,9 @@ def validate_manifest(manifest, contract):
         raise ValueError("Daily dossier snapshot contains duplicate appids")
     if any(not appid.isdigit() for appid in prepared_appids):
         raise ValueError("Daily dossier prepared scope contains invalid appid")
+    if "bundle_work_selectivity" in manifest:
+        from bundle_work_selectivity import selection_from_manifest
+        selection_from_manifest(manifest)
     if manifest.get("submission_group_plan") is not None:
         validate_group_plan(manifest, contract, required=True)
     if manifest.get("group_progress") is not None:

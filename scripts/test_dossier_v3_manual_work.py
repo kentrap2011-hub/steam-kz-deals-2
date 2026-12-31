@@ -8,6 +8,7 @@ from pathlib import Path
 import tempfile
 import unittest
 from unittest.mock import patch
+from test_bundle_work_selectivity import BundleWorkSelectivityTest  # existing CI suite
 
 from build_dossier_v3_manual_work import (
     ROOT, MANIFEST, STORE, RECEIPTS, INBOX, LEGACY, DOC_SCHEMA,
@@ -252,6 +253,73 @@ class PriorityProjectionTests(unittest.TestCase):
         self.write(MANIFEST, manifest)
         self.accept(4, OLD, "2026-11-25T00:00:00+00:00", "2026-12-15T00:00:00+00:00")
         self.assertEqual([x["appid"] for x in self.project()["ordered_items"]], ["3", "2", "1"])
+
+    def test_top150_marker_is_frozen_at_daily_boundary(self):
+        from build_taste_steam_review_dossier_work import build_or_preserve_daily_work
+        from bundle_work_selectivity import FIELD, select
+        from taste_steam_review_dossier_daily import load_contract
+        contract = load_contract(self.root / "config/taste_steam_review_dossier_contract.json")
+        queue = self.root / "queue.jsonl"
+        queue.write_text(json.dumps({"appid": "1", "key": "App_1", "title": "Game 1",
+                          "work_required": ["evaluate_taste_fit"]}) + "\n")
+        members = {"2": {"appid": "2", "title": "Game 2", "offer_ids": ["Sub_1"]}}
+        def metadata(manifest, members, root, now):
+            return select(manifest, members, {}, {}, score=lambda card: 0, now=now)
+        out = self.root / MANIFEST
+        args = dict(contract=contract, queue_path=str(queue), store_dir=self.root / LEGACY,
+                    output_path=out, include_current_bundle_members=True, v3_category_candidates=True)
+        with patch("bundle_member_analysis.current_members", return_value=members), \
+             patch("bundle_work_selectivity.prepare", side_effect=metadata) as prepare:
+            first, transition = build_or_preserve_daily_work(now=NOW, **args)
+            self.assertEqual(transition["mode"], "built_new_daily_snapshot")
+            self.assertIn(FIELD, first)
+            self.write(MANIFEST, first)
+            later, transition = build_or_preserve_daily_work(now=NOW + timedelta(hours=1), **args)
+            self.assertEqual(transition["mode"], "preserved_same_day_snapshot")
+            self.assertEqual(first, later)
+            self.assertEqual(prepare.call_count, 1)
+        from build_taste_steam_review_dossier_work import _snapshot_identity
+        different = {**first, FIELD: {**first[FIELD], "rank_input_sha256": "2" * 64}}
+        self.assertNotEqual(_snapshot_identity(different, contract), first["snapshot_id"])
+
+    def test_top150_defers_only_new_private_preserves_original_scope(self):
+        from bundle_work_selectivity import FIELD, select, deferred_private
+        from site_v3_statistics import manual_progress
+        for aid in range(1, 7):
+            self.add(aid)
+        self.manifest()
+        manifest = json.loads((self.root / MANIFEST).read_text())
+        manifest.update(ordered_appids=[str(a) for a in range(1, 7)],
+                        bundle_member_priority_appids=["1", "3", "4", "5", "6"],
+                        bundle_only_analysis_appids=["3", "4", "5", "6"])
+        members = {a: {"offer_ids": [key]} for a, key in
+                   (("1", "Sub_10"), ("3", "Sub_10"), ("4", "Sub_20"),
+                    ("5", "Sub_30"), ("6", "Sub_40"))}
+        verified = {"1": {"appid": "1", "title": "Game 1", "fit_status": "fit",
+                          "fit_points": 50, "item_id": "verified",
+                          "accepted_at_utc": NOW.isoformat()},
+                    "2": {"appid": "2", "title": "Game 2", "fit_status": "not_fit",
+                          "item_id": "verified-2", "accepted_at_utc": NOW.isoformat()}}
+        manifest[FIELD] = select(manifest, members,
+            {"1": {"title": "Game 1", "wishlist": False},
+             "2": {"title": "Game 2", "wishlist": False}},
+            verified, score=lambda card: card["deep_lite_fit_points"], now=NOW)
+        self.write(MANIFEST, manifest)
+        self.accept(5, CURRENT, "2026-12-01T00:00:00+00:00", "2026-12-21T00:00:00+00:00")
+        self.write(INBOX / f"App_6--{CURRENT}.json", {})
+        before = (self.root / MANIFEST).read_bytes()
+        projection = self.project()
+        self.assertEqual([row["appid"] for row in projection["ordered_items"]], ["1", "2", "3"])
+        self.assertEqual(projection["counts"]["deferred_bundle_only"], 1)
+        self.assertEqual(projection["counts"]["accepted_current_snapshot"], 1)
+        self.assertEqual(projection["counts"]["already_submitted"], 1)
+        self.assertEqual(projection["source_required_count"], 6)
+        self.assertEqual((self.root / MANIFEST).read_bytes(), before)
+        self.assertEqual(deferred_private(manifest, {"1", "3", "4", "7"}), {"4", "7"})
+        stats = manual_progress(projection, snapshot=CURRENT,
+            manifest_blob=projection["source_manifest_blob_sha"],
+            required_count=6, accepted_count=1, accepted_today=1)
+        self.assertEqual((stats["total"], stats["remaining"], stats["deferred_bundle_only"]), (5, 4, 1))
 
     def test_private_expired_history_is_not_fresh_or_reassigned(self):
         for appid in (1, 2, 3, 4, 5):

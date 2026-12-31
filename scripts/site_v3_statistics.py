@@ -26,6 +26,7 @@ MANUAL_COUNT_KEYS = {
     "accepted_current_snapshot", "fresh_v3", "fresh_legacy", "historical_bundle_reuse",
     "historical_ordinary_reuse",
     "refresh_required", "missing_dossier", "already_submitted", "blocked_receipt",
+    "deferred_bundle_only",
 }
 
 
@@ -54,6 +55,13 @@ def manual_progress(queue, *, snapshot, manifest_blob, required_count,
             or type(accepted_today) is not int
             or not 0 <= accepted_today <= accepted_count):
         return unavailable
+    deferred = counts.get("deferred_bundle_only", 0)
+    selection = queue.get("bundle_work_selectivity")
+    if deferred and (not isinstance(selection, dict)
+                     or selection.get("contract") != "BUNDLE-PRIVATE-TOP150-WORK-V1"
+                     or selection.get("deferred_pending_count") != deferred):
+        return unavailable
+    selected_required = required_count - deferred
     refresh = counts.get("refresh_required", 0)
     missing = counts.get("missing_dossier", 0)
     pending = counts.get("already_submitted", 0) + counts.get("blocked_receipt", 0)
@@ -81,11 +89,13 @@ def manual_progress(queue, *, snapshot, manifest_blob, required_count,
             or len(set(category_pending) - refresh_ids) > counts.get("already_submitted", 0)
             or any(not isinstance(evidence.get(aid), dict)
                    or evidence[aid].get("changed") is not True for aid in category_pending)
-            or ready + len(category_pending) > required_count):
+            or ready + len(category_pending) > selected_required):
         return unavailable
     return {
         "state": "partial" if pending else "available",
-        "total": required_count,
+        "total": selected_required,
+        **({"deferred_bundle_only": deferred, "full_required_scope_count": required_count}
+           if deferred else {}),
         "today": accepted_today,
         "fresh": fresh,
         **({"historical_bundle_reuse": historical} if historical else {}),
@@ -96,7 +106,7 @@ def manual_progress(queue, *, snapshot, manifest_blob, required_count,
         "missing": missing,
         "unconfirmed": pending,
         "ready": ready,
-        "remaining": required_count - ready,
+        "remaining": selected_required - ready,
     }
 
 

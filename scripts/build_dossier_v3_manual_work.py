@@ -161,6 +161,10 @@ def build_projection(root, *, now=None):
     # The daily manifest is the existing fixed scope authority. Priority
     # alone is not private scope: ordinary overlaps retain ordinary policy.
     private = set(manifest.get("bundle_only_analysis_appids") or []) & set(by_id)
+    from bundle_work_selectivity import selection_from_manifest, deferred_private
+    selectivity = selection_from_manifest(manifest)
+    deferred = deferred_private(manifest, private)
+
     external_excluded = []
     # Frozen pre-policy worktrees have no native observation field, and do
     # not need the new reader. A present field always requires that reader.
@@ -252,10 +256,15 @@ def build_projection(root, *, now=None):
             dates.append(old_date)
         last = max(dates, default=None)
         reason = "refresh_required" if previous else "missing_dossier"
+        if appid in deferred:
+            # Deferred is not accepted, rejected, or a terminal receipt.
+            counts["deferred_bundle_only"] += 1
+            continue
         counts[reason] += 1
         # All never-researched games first, then oldest known last research.
         # Unknown dates are last among refreshes, never treated as new.
-        key = (appid not in priority, int(previous), int(previous and last is None),
+        key = (bool(selectivity and appid in private), appid not in priority,
+               int(previous), int(previous and last is None),
                last or datetime.min.replace(tzinfo=timezone.utc), index)
         ordered.append((key, {"appid": appid, "title": title, "reason": reason,
                               "last_researched_at_utc": last.isoformat() if last else None}))
@@ -266,6 +275,12 @@ def build_projection(root, *, now=None):
             "status": "work_required" if rows else "scope_exhausted",
             "source_required_count": len(manifest["prepared_required_items"]),
             "work_count": len(rows), "counts": dict(sorted(counts.items())),
+            **({"bundle_work_selectivity": {
+                "contract": selectivity["contract"], "rank_status": selectivity["rank_status"],
+                "deferred_pending_count": counts["deferred_bundle_only"],
+                "ordinary_pending_count": sum(row["appid"] not in private for row in rows),
+                "selected_bundle_pending_count": sum(row["appid"] in private for row in rows),
+            }} if selectivity else {}),
             "external_eligibility_sha256": hashlib.sha256(
                 json.dumps(external_excluded, separators=(",", ":")).encode("utf-8")).hexdigest(),
             **({"review_category_evidence": category_evidence} if category_evidence else {}),

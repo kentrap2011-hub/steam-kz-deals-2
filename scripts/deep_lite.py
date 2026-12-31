@@ -1047,6 +1047,18 @@ def build_work(source=None, current_state=None, at=None, *, verified_inflight=No
     )
     eligible = primary + backfill
     private = private_scope_appids(source, eligible, at or datetime.now(timezone.utc))
+    # The daily manifest is also the new-work gate for private Deep Lite.
+    # Do NOT narrow the source/backfill/matches used for accepted publication
+    # or original reserved-batch intake.
+    from bundle_work_selectivity import selection_from_manifest, deferred_private
+    dossier_manifest = load(ROOT / "data/production/pre_ai/taste_steam_review_dossier_work.json")
+    selectivity = selection_from_manifest(dossier_manifest)
+    deferred = deferred_private(dossier_manifest, private)
+    newly_private = (private - (set(dossier_manifest["ordered_appids"]) -
+                                set(dossier_manifest["bundle_only_analysis_appids"]))
+                     if selectivity else private)
+    deferred_pending = set()
+
     historical_dossier_bindings = {}
     holds = {}
     refreshes = {}
@@ -1074,6 +1086,11 @@ def build_work(source=None, current_state=None, at=None, *, verified_inflight=No
         id_ = item_id(src)
         if src["work_id"] in matches:
             continue
+        if str(src["appid"]) in deferred:
+            from deep_lite_last_accepted import exact_game_item
+            if exact_game_item(src):
+                deferred_pending.add(str(src["appid"]))
+                continue
         if src["work_id"] in holds:
             evidence = holds[src["work_id"]]
             blocked.append({"appid": src["appid"],
@@ -1112,6 +1129,11 @@ def build_work(source=None, current_state=None, at=None, *, verified_inflight=No
     else:
         out.sort(key=lambda row: (str(row["appid"]) not in priority,
                                   str(row["appid"]) in analyzed_appids))
+    if selectivity:
+        # Keep existing relative ranking within ordinary and private groups;
+        # ordinary work (including overlaps) must not wait behind new private work.
+        from deep_lite_last_accepted import exact_game_item
+        out.sort(key=lambda row: exact_game_item(row) and str(row["appid"]) in newly_private)
     manifest = {
         "contract": WORK_CONTRACT, "schema_version": 1,
         "mode": cfg["status"], "active": cfg["active"],
@@ -1122,6 +1144,11 @@ def build_work(source=None, current_state=None, at=None, *, verified_inflight=No
         ]),
         "profile_pin": profile, "semantic_bindings": source.get("semantic_bindings"),
         "items": out, "blocked": blocked,
+        **({"bundle_work_selectivity": {
+            "contract": selectivity["contract"], "rank_status": selectivity["rank_status"],
+            "dossier_snapshot_id": dossier_manifest["snapshot_id"],
+            "deferred_pending_count": len(deferred_pending),
+        }} if selectivity else {}),
     }
     if queue_evidence is not None:
         manifest["queue_policy"] = {k: v for k, v in queue_evidence.items() if k != "items"}

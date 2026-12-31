@@ -77,6 +77,8 @@ def _snapshot_identity(manifest, contract):
         "canonical_group_size": int(contract["checkpointing"]["checkpoint_size"]),
         **({key: manifest[key] for key in ("bundle_member_priority_appids", "bundle_only_analysis_appids")}
            if "bundle_member_priority_appids" in manifest else {}),
+        **({"bundle_work_selectivity": manifest["bundle_work_selectivity"]}
+           if "bundle_work_selectivity" in manifest else {}),
     })
 
 
@@ -232,6 +234,13 @@ def build_or_preserve_daily_work(
         bundle_members=bundle_members,
         v3_category_candidates=v3_category_candidates,
     )
+    if include_current_bundle_members and v3_category_candidates:
+        from bundle_work_selectivity import CONTRACT, FIELD, prepare
+        policy = contract["scope"].get("bundle_work_selectivity")
+        if policy is not None:
+            if policy.get("contract") != CONTRACT or policy.get("owner") != "github_control_plane":
+                raise ValueError("unrecognized bundle work selectivity policy")
+            manifest[FIELD] = prepare(manifest, bundle_members, Path(__file__).resolve().parents[1], now)
     if family_graph_path is not None:
         family_graph = json.loads(Path(family_graph_path).read_text(encoding="utf-8"))
         manifest = bind_package_member_mappings(manifest, contract, family_graph)
