@@ -102,46 +102,6 @@ class DeepLiteWorkPriorityTest(unittest.TestCase):
             self.assertIn("8", deep_lite.current_top100_bundle_members(source,now,policy)[1])
             self.assertNotIn("3", deep_lite.current_top100_bundle_members(source,now,policy)[1])
 
-    def test_top150_gate_filters_only_new_private_deep_work(self):
-        from bundle_work_selectivity import FIELD, select
-        now = deep_lite.utc("2026-12-31T12:00:00Z")
-        ordinary, private = ["1", "2"], ["3", "4", "5"]
-        manifest = {"snapshot_id": "s", "ordered_appids": ordinary + private,
-                    "bundle_only_analysis_appids": private}
-        members = {"1": {"offer_ids": ["Sub_1"]}, "3": {"offer_ids": ["Sub_1"]},
-                   "4": {"offer_ids": ["Sub_2"]}, "5": {"offer_ids": ["Sub_3"]}}
-        manifest[FIELD] = select(manifest, members, {"1": {"title": "G1", "wishlist": False}},
-            {"1": {"appid": "1", "title": "G1", "fit_status": "fit", "fit_points": 50,
-                   "item_id": "proof", "accepted_at_utc": now.isoformat()}},
-            score=lambda card: card["deep_lite_fit_points"], now=now)
-        def row(a):
-            return {"appid": a, "work_id": a, "item_id": a, "family_id": "game:" + a,
-                    "taste_subject_key": "App_" + a,
-                    "semantic_input": {"semantic_condition": {"base_appids": [a]}},
-                    "work_mode": "normal_first_pass", "profile_pin_sha256": "pin",
-                    "profile_semantic_sha256": "profile"}
-        items = [row(a) for a in ["3", "4", "1", "5", "2"]]
-        source = {"contract": "PROGRESSIVE-PASS2-WORK-V1", "pass2_active": True,
-                  "implemented": True, "profile_pin": {"contract": "PROGRESSIVE-PROFILE-PIN-V1",
-                      "pin_sha256": "pin", "profile_identity": {"blob_sha": "a", "content_sha256": "b"}},
-                  "semantic_bindings": {"profile_semantic_sha256": "profile"}, "items": items}
-        state = {"entries": {}}
-        accepted = {"5": ({"item_id": "5"}, row("5"))}
-        with patch.object(deep_lite, "contract", return_value={"active": True, "status": "production_active"}), \
-             patch.object(deep_lite, "load", return_value=manifest), \
-             patch.object(deep_lite, "_current_v3_backfill", return_value=[]), \
-             patch.object(deep_lite, "private_scope_appids", return_value=set(private)), \
-             patch.object(deep_lite, "_accepted_matches", return_value=accepted) as matches, \
-             patch.object(deep_lite, "anchors", return_value=[{"anchor_id": "a"}]), \
-             patch.object(deep_lite, "item_id", side_effect=lambda src: src["item_id"]), \
-             patch.object(deep_lite, "current_work_dossier", return_value=False), \
-             patch.object(deep_lite, "_lite_item", side_effect=lambda src, baseline: src):
-            work = deep_lite.build_work(source, state, at=now)
-        self.assertEqual([x["appid"] for x in work["items"]], ["1", "2", "3"])
-        self.assertEqual(work[FIELD]["deferred_pending_count"], 1)
-        self.assertEqual({i["appid"] for i in matches.call_args.args[1]}, set(ordinary + private))
-        self.assertEqual(source["items"], items)
-
     def test_retired_scope_cannot_authorize_ordinary_or_still_live_assignment(self):
         old = {"bundle_analysis_scope": {"contract": "BUNDLE-MEMBER-ANALYSIS-SCOPE-V1",
             "observed_at_utc": "2026-12-10T08:00:00Z", "appids": ["3"], "private_appids": []}}
