@@ -29,6 +29,16 @@ AFTER = "    # A collection repeats the very same offer observation for many App
 
 CONTINUITY_PAIRS = [["def continuous_bundle_relevance(appid, accepted_at, current, archive, now):","def continuous_bundle_relevance(appid, accepted_at, current, archive, now):\n    return _continuous_bundle_relevance(appid, accepted_at, current, archive, now)\n\n\ndef _continuous_bundle_relevance(appid, accepted_at, current, archive, now, *, _live_member=None):"],["    current = live_members(current, now).get(appid)","    current = (live_members(current, now).get(appid) if _live_member is None\n               else _live_member(appid, now))"],["def current_relevance_proof(appid, accepted_at, source, now, *, head=None):\n    \"\"\"Reconstruct positive continuity from prior canonical work snapshots.\"\"\"","def current_relevance_proof(appid, accepted_at, source, now, *, head=None):\n    \"\"\"Reconstruct positive continuity from prior canonical work snapshots.\"\"\"\n    return _current_relevance_proof(appid, accepted_at, source, now, head=head)\n\n\ndef current_relevance_reader(source):\n    \"\"\"One read-only selection over an independent canonical member snapshot.\n\n    Parse every offer observation once. Only pure, clock-independent facts\n    are shared; each App still proves current liveness at its actual clock,\n    historical observation continuity, and immutable Git provenance.\n    Noncanonical inputs retain the original independent full-reader path.\n    \"\"\"\n    from copy import deepcopy\n    members = source.get(\"analysis_bundle_members\") or {}\n    if type(members) is not dict:\n        return lambda appid, accepted_at, now: current_relevance_proof(appid, accepted_at, source, now)\n    parsed = {}\n    try:\n        for member_id, member in members.items():\n            if type(member_id) is not str or type(member) is not dict:\n                raise TypeError(\"noncanonical member\")\n            rows = member.get(\"offer_observations\") or {}\n            if type(rows) is not dict:\n                raise TypeError(\"noncanonical observations\")\n            facts = []\n            for key, row in rows.items():\n                if type(key) is not str or type(row) is not dict:\n                    raise TypeError(\"noncanonical observation\")\n                observed, expires = row.get(\"observed_at_utc\"), row.get(\"end_utc\")\n                if ((observed is not None and type(observed) is not str)\n                        or (expires is not None and type(expires) is not str)):\n                    raise TypeError(\"noncanonical timestamp\")\n                stamp, end = model.timestamp(observed), model.timestamp(expires)\n                facts.append((key, model.canonical_key(key), stamp, end, expires))\n            parsed[member_id] = tuple(facts)\n        # The selection never modifies source, and the independent copy\n        # prevents mutable aliases from changing an already parsed snapshot.\n        snapshot = deepcopy(members)\n    except (ValueError, KeyError, TypeError, OSError):\n        return lambda appid, accepted_at, now: current_relevance_proof(appid, accepted_at, source, now)\n\n    maximum_age = timedelta(hours=30)\n    def live_member(appid, now):\n        if not isinstance(now, datetime) or now.tzinfo is not timezone.utc:\n            return live_members(snapshot, now).get(appid)\n        member = snapshot.get(appid)\n        if member is None:\n            return None\n        current = {}\n        for key, valid, stamp, end, expires in parsed.get(appid, ()):\n            if (valid and stamp and stamp <= now and now - stamp <= maximum_age\n                    and (not expires or (end and end > now))):\n                current[key] = member[\"offer_observations\"][key]\n        if not current:\n            return None\n        return {**member, \"offer_ids\": sorted(current), \"offer_observations\": current}\n\n    def read(appid, accepted_at, now):\n        return _current_relevance_proof(appid, accepted_at,\n            {\"analysis_bundle_members\": snapshot}, now, _live_member=live_member)\n    return read\n\n\ndef _current_relevance_proof(appid, accepted_at, source, now, *, head=None, _live_member=None):"],["        return continuous_bundle_relevance(appid, accepted, source[\"analysis_bundle_members\"], history, now)","        if _live_member is None:\n            return continuous_bundle_relevance(appid, accepted, source[\"analysis_bundle_members\"], history, now)\n        return _continuous_bundle_relevance(appid, accepted, source[\"analysis_bundle_members\"], history, now,\n                                            _live_member=_live_member)"]]
 DEEP_PATH = "scripts/deep_lite.py"
+# Independently verified git blob identities of the exact pinned source and
+# the exact source patch, not a mutable or ignored output field.
+VISUAL_HELPER_BLOBS = {
+    "pre1035-visual": ("04ab9018643950ec39346d3bd5b82d8bb6ccc812",
+                       "40a0df488522c95467b051bcdf645ee8f789f71e"),
+    "postmerge-visual": ("22e7a4c1bffd7b4e22b7ac5241204c88825f0e10",
+                          "0823557db6c0ab94642d4bfd4fdebab43ecfdcd8"),
+}
+VISUAL_OUTPUT = "visual/current.json"
+VISUAL_HELPER_KEY = "deep_lite_helper_blob_sha"
 DEEP_PAIRS = [["    history = None\n    history_loaded = False\n    out = {}\n    for item in items:","    history = None\n    history_loaded = False\n    bundle_reader = None\n    out = {}\n    for item in items:"],["                    from bundle_member_analysis import current_relevance_proof\n                    bundle_proof = current_relevance_proof(prior[\"appid\"], prior[\"accepted_at_utc\"],\n                                                          source, at or datetime.now(timezone.utc))","                    if bundle_reader is None:\n                        from bundle_member_analysis import current_relevance_reader\n                        bundle_reader = current_relevance_reader(source)\n                    bundle_proof = bundle_reader(prior[\"appid\"], prior[\"accepted_at_utc\"],\n                                                 at or datetime.now(timezone.utc))"]]
 
 def patch_exact(source, pairs, *, winter=False):
@@ -222,11 +232,17 @@ def run(case, mode, out):
                 for name in ("visual/current.json", "site/current_status.json", "visual/ranking_review.jsonl",
                              "site/publication_quarantine.json"):
                     result["outputs"][name] = digest(work / "data/production" / name)
-                # Exact payload retained only inside the paired runner, never
-                # uploaded. It allows field-level evidence after a mismatch.
+                # Prove the recorded lineage against the exact Git blob of
+                # the working-tree helper, itself pinned to the reviewed edit.
+                expected_blob = VISUAL_HELPER_BLOBS[case][int(mode in ("candidate", "profile-candidate"))]
+                actual_blob = git(work, env, "hash-object", DEEP_PATH)
+                raw_visual = (work / "data/production" / VISUAL_OUTPUT).read_bytes()
+                recorded_blob = json.loads(raw_visual)["production_contract"][VISUAL_HELPER_KEY]
+                assert actual_blob == recorded_blob == expected_blob, (case, mode, "helper provenance")
+                result["visual_helper_blob_sha"] = actual_blob
+                # Exact payload retained only inside the paired runner, never uploaded.
                 if mode in ("baseline", "candidate", "baseline-repeat"):
-                    (out / "visual-inspect.json").write_bytes(
-                        (work / "data/production/visual/current.json").read_bytes())
+                    (out / "visual-inspect.json").write_bytes(raw_visual)
                 for file in sorted((work / "data/production/visual/ranking_lookup").rglob("*")):
                     if file.is_file():
                         result["outputs"][str(file.relative_to(work))] = digest(file)
@@ -236,6 +252,18 @@ def run(case, mode, out):
         finally:
             subprocess.run(["git", "worktree", "remove", "--force", str(work)],
                            cwd=checkout, env=env, check=True)
+
+def expected_visual_bytes(case, baseline_raw):
+    """Transform exactly the one required source-lineage field, never content."""
+    old, new = VISUAL_HELPER_BLOBS[case]
+    assert json.loads(baseline_raw)["production_contract"][VISUAL_HELPER_KEY] == old
+    def token(blob):
+        return (json.dumps(VISUAL_HELPER_KEY) + ":" + json.dumps(blob)).encode()
+    assert baseline_raw.count(token(old)) == 1, (case, "expected exactly one bound lineage token")
+    expected = baseline_raw.replace(token(old), token(new), 1)
+    assert json.loads(expected)["production_contract"][VISUAL_HELPER_KEY] == new
+    return expected
+
 
 def diagnose_visual(folder):
     """Report differences, not content; exact byte parity remains mandatory."""
@@ -289,6 +317,21 @@ def diagnose_visual(folder):
     candidate = folder / "jan1-candidate" / "visual-inspect.json"
     repeat = folder / "jan1-baseline-repeat" / "visual-inspect.json"
     report = {"baseline_vs_candidate": inspect(baseline, candidate)}
+    baseline_result = json.loads((baseline.parent / "result.json").read_bytes())
+    candidate_result = json.loads((candidate.parent / "result.json").read_bytes())
+    case = baseline_result["case"]
+    assert candidate_result["case"] == case and case in VISUAL_HELPER_BLOBS
+    old, new = VISUAL_HELPER_BLOBS[case]
+    assert baseline_result["visual_helper_blob_sha"] == old
+    assert candidate_result["visual_helper_blob_sha"] == new
+    assert report["baseline_vs_candidate"]["left_raw_sha256"] == baseline_result["outputs"][VISUAL_OUTPUT]
+    assert report["baseline_vs_candidate"]["right_raw_sha256"] == candidate_result["outputs"][VISUAL_OUTPUT]
+    expected = expected_visual_bytes(case, baseline.read_bytes())
+    report["exact_expected_visual"] = {
+        "baseline_helper_blob_sha": old, "candidate_helper_blob_sha": new,
+        "expected_candidate_sha256": hashlib.sha256(expected).hexdigest(),
+        "candidate_equals_exact_expected_bytes": expected == candidate.read_bytes(),
+    }
     if repeat.is_file():
         report["baseline_vs_baseline_repeat"] = inspect(baseline, repeat)
         report["baseline_repeat_vs_candidate"] = inspect(repeat, candidate)
@@ -303,9 +346,27 @@ def compare(folder):
         baseline, candidate = [json.loads((folder / (case + "-" + mode) / "result.json").read_text())
                                for mode in ("baseline", "candidate")]
         baselines[case] = baseline
-        for key in ("case", "tested", "pin", "clock", "tree", "outputs"):
+        for key in ("case", "tested", "pin", "clock", "tree"):
             if baseline[key] != candidate[key]:
                 failures.append((case, key))
+        expected_outputs = dict(baseline["outputs"])
+        if case in VISUAL_HELPER_BLOBS:
+            old, new = VISUAL_HELPER_BLOBS[case]
+            diagnostic = json.loads((folder / (case + "-candidate") / "visual-diagnostic.json").read_text())
+            lineage = diagnostic["exact_expected_visual"]
+            raw = diagnostic["baseline_vs_candidate"]
+            if not (baseline["visual_helper_blob_sha"] == lineage["baseline_helper_blob_sha"] == old
+                    and candidate["visual_helper_blob_sha"] == lineage["candidate_helper_blob_sha"] == new
+                    and raw["left_raw_sha256"] == baseline["outputs"][VISUAL_OUTPUT]
+                    and raw["right_raw_sha256"] == candidate["outputs"][VISUAL_OUTPUT]
+                    and lineage["candidate_equals_exact_expected_bytes"] is True
+                    and diagnostic["baseline_vs_baseline_repeat"]["exact_bytes_equal"] is True
+                    and diagnostic["baseline_vs_baseline_repeat"]["left_raw_sha256"] == baseline["outputs"][VISUAL_OUTPUT]
+                    and diagnostic["baseline_vs_baseline_repeat"]["right_raw_sha256"] == baseline["outputs"][VISUAL_OUTPUT]):
+                failures.append((case, "exact visual lineage transition or repeat"))
+            expected_outputs[VISUAL_OUTPUT] = lineage["expected_candidate_sha256"]
+        if expected_outputs != candidate["outputs"]:
+            failures.append((case, "outputs"))
         if baseline.get("scope") != candidate.get("scope"):
             failures.append((case, "scope"))
         print("JAN1_COMPARISON", case, json.dumps({"exact_parity": not any(f[0] == case for f in failures),
