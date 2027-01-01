@@ -5,6 +5,9 @@
 
 `DIRECTOR_HANDOFF_CURRENT.md` is the required compact entry point for the next Director chat. Do not reconstruct context by broadly scanning GitHub; read the handoff + current top Board state, then inspect only exact files needed for the user's current request.
 
+## НОВОЕ НАЗНАЧЕНИЕ — остановка обновления сайта, 2027-01-01
+- **НОВЫЙ ЧАТ — ЧАТ 1**: `pre-ai-pass2-publication-recovery-20270101-01` → `WORKER_TASK_PRE_AI_PASS2_PUBLICATION_RECOVERY_20270101_01.md`. Владелец одобрил диагностику и исправление подтверждённых дефектов PASS 2 и публикации. Предыдущая задача завершена PR 1035.
+
 ## НОВОЕ НАЗНАЧЕНИЕ — сокращение Dossier, 2026-12-30
 - **НОВЫЙ ЧАТ — ЧАТ 1**: `dossier-pre-ai-selectivity-recon-20261230-01` → `WORKER_TASK_DOSSIER_PRE_AI_SELECTIVITY_RECON_20261230_01.md`. Владелец одобрил RECON без изменений алгоритма, очереди или глубины исследования. Предыдущая очистка Deep Lite успешно завершена run 52796826188.
 
