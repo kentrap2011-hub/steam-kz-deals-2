@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'scripts/bundle_member_analysis.py'
+      - 'scripts/deep_lite.py'
       - 'scripts/test_jan1_publication_replay.py'
       - '.github/workflows/validate-jan1-publication-replay.yml'
 permissions:
@@ -32,11 +33,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        case: [winter-19, winter-20, winter-21, winter-22, jan1, pre1035-visual, postmerge-visual]
+        case: [winter-19, winter-20, winter-21, winter-22, pre1035-visual]
         mode: [baseline, candidate]
         include:
-          - {case: jan1, mode: profile}
-          - {case: postmerge-visual, mode: profile}
+          - {case: jan1, mode: profile-candidate}
+          - {case: postmerge-visual, mode: profile-candidate}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -55,9 +56,42 @@ jobs:
           name: ${{ matrix.case }}-${{ matrix.mode }}
           path: ${{ runner.temp }}/jan1
           retention-days: 7
+  paired:
+    if: github.head_ref == 'fix/pre-ai-pass2-publication-recovery-20270101-01'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        case: [jan1, postmerge-visual]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install "jsonschema>=4.21,<5"
+      - name: Same runner baseline and candidate; unchanged visual core budget
+        run: |
+          python scripts/test_jan1_publication_replay.py ${{ matrix.case }} baseline "$RUNNER_TEMP/jan1-baseline"
+          python scripts/test_jan1_publication_replay.py ${{ matrix.case }} candidate "$RUNNER_TEMP/jan1-candidate"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ${{ matrix.case }}-baseline
+          path: ${{ runner.temp }}/jan1-baseline
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ${{ matrix.case }}-candidate
+          path: ${{ runner.temp }}/jan1-candidate
+          retention-days: 7
   parity:
     if: github.head_ref == 'fix/pre-ai-pass2-publication-recovery-20270101-01'
-    needs: replay
+    needs: [replay, paired, seal-and-relevance]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

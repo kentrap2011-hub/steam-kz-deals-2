@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Read-only pinned incident rehearsal; candidate/baseline differ by one source edit."""
+"""Read-only pinned incident rehearsal of the exact scoped performance edits."""
 import ast
 from datetime import datetime, timedelta, timezone
 from functools import lru_cache
@@ -26,6 +26,20 @@ CASES = {**{("winter-" + k): (v[0], v[1], "pre-ai") for k, v in INPUTS.items()},
                             "2026-12-31T16:02:54+00:00", "visual")}
 BEFORE = "    result = {}\n    for appid, member in members.items():\n        evidence = member.get(\"offer_observations\") or {}\n        current = {}\n        for key, row in evidence.items():\n            stamp = model.timestamp(row.get(\"observed_at_utc\"))\n            end = model.timestamp(row.get(\"end_utc\"))\n            if (model.canonical_key(key) and stamp and stamp <= now\n                    and now - stamp <= timedelta(hours=30)\n                    and (not row.get(\"end_utc\") or (end and end > now))):\n                current[key] = row"
 AFTER = "    # A collection repeats the very same offer observation for many AppIDs.\n    # Cache only the pure predicate, within this call and its exact clock.\n    # Every row is still visited; no member or historical proof is skipped.\n    maximum_age = timedelta(hours=30)\n\n    @lru_cache(maxsize=8192)\n    def eligible(key, observed, expires):\n        stamp = model.timestamp(observed)\n        end = model.timestamp(expires)\n        return (model.canonical_key(key) and stamp and stamp <= now\n                and now - stamp <= maximum_age\n                and (not expires or (end and end > now)))\n\n    result = {}\n    for appid, member in members.items():\n        evidence = member.get(\"offer_observations\") or {}\n        current = {}\n        for key, row in evidence.items():\n            observed = row.get(\"observed_at_utc\")\n            expires = row.get(\"end_utc\")\n            # Do not cache unexpected types, including unhashable malformed\n            # input: run the same predicate and preserve its failure mode.\n            check = (eligible if type(key) is str\n                     and (type(observed) is str or observed is None)\n                     and (type(expires) is str or expires is None)\n                     else eligible.__wrapped__)\n            if check(key, observed, expires):\n                current[key] = row"
+
+CONTINUITY_PAIRS = [["def continuous_bundle_relevance(appid, accepted_at, current, archive, now):","def continuous_bundle_relevance(appid, accepted_at, current, archive, now):\n    return _continuous_bundle_relevance(appid, accepted_at, current, archive, now)\n\n\ndef _continuous_bundle_relevance(appid, accepted_at, current, archive, now, *, _live_member=None):"],["    current = live_members(current, now).get(appid)","    current = (live_members(current, now).get(appid) if _live_member is None\n               else _live_member(appid, now))"],["def current_relevance_proof(appid, accepted_at, source, now, *, head=None):\n    \"\"\"Reconstruct positive continuity from prior canonical work snapshots.\"\"\"","def current_relevance_proof(appid, accepted_at, source, now, *, head=None):\n    \"\"\"Reconstruct positive continuity from prior canonical work snapshots.\"\"\"\n    return _current_relevance_proof(appid, accepted_at, source, now, head=head)\n\n\ndef current_relevance_reader(source):\n    \"\"\"One read-only selection over an independent canonical member snapshot.\n\n    Parse every offer observation once. Only pure, clock-independent facts\n    are shared; each App still proves current liveness at its actual clock,\n    historical observation continuity, and immutable Git provenance.\n    Noncanonical inputs retain the original independent full-reader path.\n    \"\"\"\n    from copy import deepcopy\n    members = source.get(\"analysis_bundle_members\") or {}\n    if type(members) is not dict:\n        return lambda appid, accepted_at, now: current_relevance_proof(appid, accepted_at, source, now)\n    parsed = {}\n    try:\n        for member_id, member in members.items():\n            if type(member_id) is not str or type(member) is not dict:\n                raise TypeError(\"noncanonical member\")\n            rows = member.get(\"offer_observations\") or {}\n            if type(rows) is not dict:\n                raise TypeError(\"noncanonical observations\")\n            facts = []\n            for key, row in rows.items():\n                if type(key) is not str or type(row) is not dict:\n                    raise TypeError(\"noncanonical observation\")\n                observed, expires = row.get(\"observed_at_utc\"), row.get(\"end_utc\")\n                if ((observed is not None and type(observed) is not str)\n                        or (expires is not None and type(expires) is not str)):\n                    raise TypeError(\"noncanonical timestamp\")\n                stamp, end = model.timestamp(observed), model.timestamp(expires)\n                facts.append((key, model.canonical_key(key), stamp, end, expires))\n            parsed[member_id] = tuple(facts)\n        # The selection never modifies source, and the independent copy\n        # prevents mutable aliases from changing an already parsed snapshot.\n        snapshot = deepcopy(members)\n    except (ValueError, KeyError, TypeError, OSError):\n        return lambda appid, accepted_at, now: current_relevance_proof(appid, accepted_at, source, now)\n\n    maximum_age = timedelta(hours=30)\n    def live_member(appid, now):\n        if not isinstance(now, datetime) or now.tzinfo is not timezone.utc:\n            return live_members(snapshot, now).get(appid)\n        member = snapshot.get(appid)\n        if member is None:\n            return None\n        current = {}\n        for key, valid, stamp, end, expires in parsed.get(appid, ()):\n            if (valid and stamp and stamp <= now and now - stamp <= maximum_age\n                    and (not expires or (end and end > now))):\n                current[key] = member[\"offer_observations\"][key]\n        if not current:\n            return None\n        return {**member, \"offer_ids\": sorted(current), \"offer_observations\": current}\n\n    def read(appid, accepted_at, now):\n        return _current_relevance_proof(appid, accepted_at,\n            {\"analysis_bundle_members\": snapshot}, now, _live_member=live_member)\n    return read\n\n\ndef _current_relevance_proof(appid, accepted_at, source, now, *, head=None, _live_member=None):"],["        return continuous_bundle_relevance(appid, accepted, source[\"analysis_bundle_members\"], history, now)","        if _live_member is None:\n            return continuous_bundle_relevance(appid, accepted, source[\"analysis_bundle_members\"], history, now)\n        return _continuous_bundle_relevance(appid, accepted, source[\"analysis_bundle_members\"], history, now,\n                                            _live_member=_live_member)"]]
+DEEP_PATH = "scripts/deep_lite.py"
+DEEP_PAIRS = [["    history = None\n    history_loaded = False\n    out = {}\n    for item in items:","    history = None\n    history_loaded = False\n    bundle_reader = None\n    out = {}\n    for item in items:"],["                    from bundle_member_analysis import current_relevance_proof\n                    bundle_proof = current_relevance_proof(prior[\"appid\"], prior[\"accepted_at_utc\"],\n                                                          source, at or datetime.now(timezone.utc))","                    if bundle_reader is None:\n                        from bundle_member_analysis import current_relevance_reader\n                        bundle_reader = current_relevance_reader(source)\n                    bundle_proof = bundle_reader(prior[\"appid\"], prior[\"accepted_at_utc\"],\n                                                 at or datetime.now(timezone.utc))"]]
+
+def patch_exact(source, pairs, *, winter=False):
+    for old, new in pairs:
+        if winter:
+            old = old.replace("hours=30", "hours=18")
+            new = new.replace("hours=30", "hours=18")
+        assert source.count(old) == 1, ("unexpected exact replay source", old[:100])
+        source = source.replace(old, new)
+    return source
+
 
 def git(root, env, *args):
     return subprocess.check_output(["git", *args], cwd=root, env=env, text=True).strip()
@@ -67,6 +81,53 @@ def verify_live_members_fixture(old_source, new_source):
                 errors.append((type(exc), str(exc)))
         assert len(errors) == 2 and errors[0] == errors[1], errors
 
+def verify_continuity_fixture(old_source, new_source):
+    from types import SimpleNamespace
+    import purchase_offer_model_v3_shadow as model
+
+    now = datetime(2027, 1, 1, 8, tzinfo=timezone.utc)
+    accepted = datetime(2026, 12, 31, 9, tzinfo=timezone.utc)
+    yesterday = datetime(2026, 12, 31, tzinfo=timezone.utc)
+    today = datetime(2027, 1, 1, tzinfo=timezone.utc)
+    end = datetime(2027, 1, 2, tzinfo=timezone.utc)
+    def member(stamp, until=end):
+        return {"title": "game", "offer_observations": {"Bundle_1": {
+            "observed_at_utc": stamp.isoformat(),
+            "end_utc": until.isoformat() if until else None}}}
+    archive = [(yesterday, {"1": member(yesterday), "2": member(yesterday)})]
+    def namespace(source):
+        names = {"live_members", "continuous_bundle_relevance", "_continuous_bundle_relevance",
+                 "current_relevance_proof", "_current_relevance_proof", "current_relevance_reader"}
+        nodes = [n for n in ast.parse(source).body
+                 if isinstance(n, ast.FunctionDef) and n.name in names]
+        fake_git = SimpleNamespace(check_output=lambda *a, **k: "a"*40,
+                                   CalledProcessError=subprocess.CalledProcessError)
+        env = dict(model=model, timedelta=timedelta, datetime=datetime, timezone=timezone,
+                   lru_cache=lru_cache, Path=Path, __file__=__file__, subprocess=fake_git,
+                   committed_relevance_history=lambda *a: archive)
+        exec(compile(ast.Module(body=nodes, type_ignores=[]), "<relevance>", "exec"), env)
+        return env
+    old, new = namespace(old_source), namespace(new_source)
+    good = {"1": member(today), "2": member(today)}
+    for members in (good, {**good, "2": member(today, None)},
+                    {**good, "9": {"offer_observations": {"Sub_²": {
+                        "observed_at_utc": today.isoformat(), "end_utc": end.isoformat()}}}},
+                    {**good, "9": {"offer_observations": {"Sub_3": None}}}):
+        source = {"analysis_bundle_members": members}
+        reader = new["current_relevance_reader"](source)
+        def outcome(fn):
+            try:
+                return ("result", fn())
+            except Exception as exc:
+                return ("error", type(exc), str(exc))
+        for at in (now, today + timedelta(hours=18), today + timedelta(hours=30), end):
+            for appid in ("1", "2", "missing"):
+                a = outcome(lambda: old["current_relevance_proof"](appid, accepted.isoformat(), source, at))
+                b = outcome(lambda: reader(appid, accepted.isoformat(), at))
+                assert a == b, (appid, at, a, b)
+                if members is good and appid == "1" and at == now:
+                    assert a[0] == "result" and a[1] is not None
+
 def run(case, mode, out):
     pin, stamp, kind = CASES[case]
     checkout = Path.cwd()
@@ -84,8 +145,12 @@ def run(case, mode, out):
         ["git", "show", BASE + ":" + projection], cwd=checkout, env=env), "bound projection must remain exact"
     assert source.count(BEFORE) == 1
     candidate_source = (checkout / PATH).read_text()
-    assert candidate_source == source.replace(BEFORE, AFTER), "unexpected candidate source delta"
+    assert candidate_source == patch_exact(source, [(BEFORE, AFTER), *CONTINUITY_PAIRS]), "unexpected candidate source delta"
+    deep_source = subprocess.check_output(["git", "show", BASE + ":" + DEEP_PATH],
+                                          cwd=checkout, env=env, text=True)
+    assert (checkout / DEEP_PATH).read_text() == patch_exact(deep_source, DEEP_PAIRS)
     verify_live_members_fixture(source, candidate_source)
+    verify_continuity_fixture(source, candidate_source)
     with tempfile.TemporaryDirectory(prefix="jan1-frozen-") as directory:
         root = Path(directory)
         work = root / "work"
@@ -103,25 +168,26 @@ def run(case, mode, out):
             # The winter pins predate the 30h policy; apply only the exact
             # performance edit, retaining each historical 18h freshness gate.
             winter = case.startswith("winter-")
-            old_block = BEFORE.replace("hours=30", "hours=18") if winter else BEFORE
-            new_block = AFTER.replace("hours=30", "hours=18") if winter else AFTER
-            assert original.count(old_block) == 1, (case, "unexpected historical source")
-            patched = original.replace(old_block, new_block)
+            patched = patch_exact(original, [(BEFORE, AFTER), *CONTINUITY_PAIRS], winter=winter)
+            deep_path = work / DEEP_PATH
+            deep_patched = patch_exact(deep_path.read_text(), DEEP_PAIRS)
             verify_live_members_fixture(original, patched)
-            if mode == "candidate":
+            verify_continuity_fixture(original, patched)
+            if mode in ("candidate", "profile-candidate"):
                 path.write_text(patched)
+                deep_path.write_text(deep_patched)
             result = {"case": case, "mode": mode, "tested": tested, "pin": pin,
                       "clock": stamp, "tree": git(work, env, "rev-parse", "HEAD:data"),
                       "timing": {}, "outputs": {}}
             def stage(name, script, *args):
                 cmd = [sys.executable]
-                if mode == "profile":
+                if mode in ("profile", "profile-candidate"):
                     cmd += ["-m", "cProfile", "-o", str(out / (name + ".prof"))]
                 start = time.monotonic()
                 subprocess.run([*cmd, "scripts/" + script, *args], cwd=work, env=env, check=True)
                 result["timing"][name] = time.monotonic() - start
                 print("JAN1_STAGE", case, mode, name, result["timing"][name], flush=True)
-                if mode == "profile":
+                if mode in ("profile", "profile-candidate"):
                     stats = pstats.Stats(str(out / (name + ".prof")))
                     top = sorted(stats.stats.items(), key=lambda p:p[1][3], reverse=True)
                     print("JAN1_PROFILE", name, json.dumps([

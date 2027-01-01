@@ -493,6 +493,7 @@ def _legacy_accepted_matches(source, items, current_state, at, cfg, *, holds=Non
         return sale_context
     history = None
     history_loaded = False
+    bundle_reader = None
     out = {}
     for item in items:
         if item.get("work_mode") != "normal_first_pass":
@@ -528,9 +529,11 @@ def _legacy_accepted_matches(source, items, current_state, at, cfg, *, holds=Non
                     episode = classify_sale_episode(prior["appid"], prior_episode_anchor(prior, inputs), inputs)
                 bundle_proof = None
                 if episode["relation"] == "unknown" and prior["appid"] in (source.get("analysis_bundle_members") or {}):
-                    from bundle_member_analysis import current_relevance_proof
-                    bundle_proof = current_relevance_proof(prior["appid"], prior["accepted_at_utc"],
-                                                          source, at or datetime.now(timezone.utc))
+                    if bundle_reader is None:
+                        from bundle_member_analysis import current_relevance_reader
+                        bundle_reader = current_relevance_reader(source)
+                    bundle_proof = bundle_reader(prior["appid"], prior["accepted_at_utc"],
+                                                 at or datetime.now(timezone.utc))
                 if holds is None and entry is None and episode["relation"] != "same" and not bundle_proof:
                     continue
                 if not history_loaded:
