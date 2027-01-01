@@ -320,6 +320,19 @@ for(const invalid of [undefined,{state:'available',total:10,today:1},{...liveSta
   assert(section.rows.every(row=>row.value===null));
   assert.deepStrictEqual(section.totals,[]);
 }
+// The Jan 1 rollover reclassifies forty same-day prior-snapshot results
+// from fresh_v3 to today. The existing chart still partitions only its scope.
+const rolledDossier=ui.statisticsSections({...liveStats,
+  dossier_v3_today_accepted_count:40,
+  dossier_v3_current_snapshot_today_accepted_count:0,
+  dossier_v3_queue_progress:{state:'available',total:3233,today:40,same_day_reuse:40,
+    fresh:659,historical_bundle_reuse:72,historical_ordinary_reuse:1213,
+    refresh:12,missing:1237,unconfirmed:0,ready:1984,remaining:1249,
+    review_category_pending:2,usable_dossier_count:1986}
+}).find(s=>s.key==='dossier');
+assert.deepStrictEqual(rolledDossier.rows.map(r=>r.value),[40,659,72,1213,12,1237]);
+assert.deepStrictEqual(rolledDossier.totals.map(t=>t.value),[1984,1249,1986]);
+assert(Math.abs(rolledDossier.rows.reduce((sum,row)=>sum+row.percent,0)-100)<1e-8);
 assert.strictEqual(currentDossier.lastWriteAtUtc,'2026-12-01T12:50:00+00:00');
 assert.strictEqual(currentStats.find(section=>section.key==='deep').denominator,708);
 assert.strictEqual(currentStats.find(section=>section.key==='deep_history').denominator,708);

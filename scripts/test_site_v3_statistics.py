@@ -1,9 +1,12 @@
 #!/usr/bin/env python3
 """Narrow regression for accepted V3 counts and current snapshot isolation."""
+import hashlib
 import json
+import subprocess
+import os
 import tempfile
 import unittest
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from unittest.mock import patch
 
@@ -27,7 +30,8 @@ def manifest():
 
 def save(root, appid, snapshot, when=DATE):
     name = f"App_{appid}--{snapshot}.json"
-    doc = {"appid": appid, "generated_at_utc": when, "title": f"Game {appid}"}
+    doc = {"appid": appid, "generated_at_utc": when, "title": f"Game {appid}",
+           "expires_at_utc": (datetime.fromisoformat(when) + timedelta(days=20)).isoformat()}
     for path in (stats.v3.STORE, stats.v3.RECEIPTS):
         dest = root / path / name
         dest.parent.mkdir(parents=True, exist_ok=True)
@@ -63,6 +67,68 @@ class V3CurrentStatsTests(unittest.TestCase):
         self.assertEqual(result["dossier_v3_other_snapshots_accepted_count"], 1)
         self.assertEqual(result["dossier_v3_all_snapshots_accepted_count"], 3)
         self.assertEqual(result["dossier_v3_last_current_accept_at_utc"], DATE)
+        self.assertEqual(result["dossier_v3_today_accepted_count"], 3)
+        self.assertEqual(result["dossier_v3_current_snapshot_today_accepted_count"], 2)
+
+    def test_rollover_duplicate_and_utc_boundary(self):
+        save(self.root, "1", OLD, "2026-12-01T00:00:00+00:00")
+        save(self.root, "1", CURRENT, "2026-12-01T02:00:00+00:00")
+        save(self.root, "2", OLD, "2026-11-30T23:59:59+00:00")
+        save(self.root, "3", OLD, "2026-12-01T00:01:00+00:00")
+        save(self.root, "9", OLD, "2026-12-01T12:00:00+00:00")
+        # A submitted candidate is not an accepted canonical pair.
+        slot = self.root / stats.v3.INBOX / f"App_4--{CURRENT}.json"
+        slot.parent.mkdir(parents=True)
+        slot.write_text("{}")
+        result = stats.build(self.root, now=datetime(2026, 12, 1, 13, tzinfo=timezone.utc))
+        self.assertEqual(result["dossier_v3_today_accepted_count"], 3)
+        self.assertEqual(result["dossier_v3_current_snapshot_today_accepted_count"], 1)
+        self.assertEqual(result["dossier_v3_current_accepted_count"], 1)
+        self.assertEqual(result["dossier_v3_other_snapshots_accepted_count"], 4)
+        rolled = stats.build(self.root, now=datetime(2026, 12, 2, 0, tzinfo=timezone.utc))
+        self.assertEqual(rolled["dossier_v3_today_accepted_count"], 0)
+
+    def write_queue(self, counts, rows, **extra):
+        raw = json.dumps(manifest()).encode()
+        work = self.root / stats.v3.MANIFEST
+        work.parent.mkdir(parents=True, exist_ok=True)
+        work.write_bytes(raw)
+        blob = hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest()
+        queue = {"schema": "DOSSIER-V3-MANUAL-WORK-V1", "owner": "github_control_plane",
+                 "snapshot_id": CURRENT, "source_manifest_blob_sha": blob,
+                 "source_required_count": 5, "counts": counts, "ordered_items": rows,
+                 "status": "work_required" if rows else "scope_exhausted",
+                 "work_count": len(rows), **extra}
+        (self.root / stats.MANUAL_WORK).write_text(json.dumps(queue))
+
+    def test_same_day_prior_reuse_moves_bucket_not_ready_total(self):
+        save(self.root, "1", CURRENT)
+        save(self.root, "1", OLD)
+        save(self.root, "2", OLD)
+        save(self.root, "3", OLD, "2026-11-30T23:59:59+00:00")
+        save(self.root, "9", OLD)
+        save(self.root, "4", OLD)  # category change: research accepted today, but not ready now
+        self.write_queue({"accepted_current_snapshot":1,"fresh_v3":2,
+                          "refresh_required":1,"missing_dossier":1},
+                         [{"appid":"4","reason":"refresh_required"},
+                          {"appid":"5","reason":"missing_dossier"}],
+                         review_category_pending_appids=["4"],
+                         review_category_evidence={"4":{"changed":True}})
+        result = stats.build(self.root, now=datetime(2026, 12, 1, 13, tzinfo=timezone.utc))
+        self.assertEqual(result["dossier_v3_today_accepted_count"], 4)
+        self.assertEqual(result["dossier_v3_current_snapshot_today_accepted_count"], 1)
+        p = result["dossier_v3_queue_progress"]
+        self.assertEqual((p["today"],p["same_day_reuse"],p["fresh"],p["ready"],p["remaining"]),
+                         (2,1,1,3,2))
+        self.assertEqual(p["today"]+p["fresh"]+p["remaining"],p["total"])
+
+    def test_stale_reuse_census_is_not_a_valid_partition(self):
+        save(self.root, "1", OLD)
+        self.write_queue({"fresh_v3":2,"missing_dossier":3},
+                         [{"appid":str(n),"reason":"missing_dossier"} for n in (3,4,5)])
+        result = stats.build(self.root, now=datetime(2026, 12, 1, 13, tzinfo=timezone.utc))
+        self.assertEqual(result["dossier_v3_today_accepted_count"], 1)
+        self.assertEqual(result["dossier_v3_queue_progress"], {"state":"unavailable"})
 
     def test_missing_receipt_fails_closed(self):
         save(self.root, "1", CURRENT)
@@ -121,6 +187,20 @@ class ManualProgressTests(unittest.TestCase):
             "refresh": 0, "missing": 0, "unconfirmed": 3,
             "ready": 9, "remaining": 3})
 
+    def test_prior_snapshot_reuse_does_not_inflate_ready(self):
+        q = self.projection({"fresh_v3":699, "historical_bundle_reuse":72,
+                             "historical_ordinary_reuse":1213,
+                             "refresh_required":12,"missing_dossier":1237,
+                             "deferred_bundle_only":1671})
+        q["bundle_work_selectivity"] = {"contract":"BUNDLE-PRIVATE-TOP150-WORK-V1",
+                                         "deferred_pending_count":1671}
+        p = stats.manual_progress(q,snapshot=CURRENT,manifest_blob="blob",
+                                  required_count=4904,accepted_count=0,accepted_today=0,
+                                  same_day_reuse=40)
+        self.assertEqual((p["total"],p["today"],p["fresh"],p["ready"],p["remaining"]),
+                         (3233,40,659,1984,1249))
+        self.assertEqual(p["refresh"]+p["missing"]+p["unconfirmed"],p["remaining"])
+
     def test_zero_and_unavailable(self):
         q = self.projection({})
         self.assertEqual(self.summarize(q)["total"], 0)
@@ -135,6 +215,88 @@ class ManualProgressTests(unittest.TestCase):
         self.assertEqual(self.summarize(q, 1, 1), {"state": "unavailable"})
         q = self.projection({"unknown": 1})
         self.assertEqual(self.summarize(q), {"state": "unavailable"})
+
+
+class FrozenJan1AcceptanceTests(unittest.TestCase):
+    def test_exact_forty_receipts_and_current_queue(self):
+        """Real immutable incident, no production or semantic replay."""
+        root = Path(__file__).resolve().parents[1]
+        commit = "6624b5d7cf7c40dcb87ccca62ab0bb9023e6319c"
+        post = "99522f0efb9aa54134395bcda98289139a03563e"
+        def git(*args):
+            return subprocess.check_output(["git", "-C", str(root), *args])
+        if not (root / ".git").exists() and not os.getenv("CI"):
+            self.skipTest("local source-only checkout has no frozen Git objects")
+        delta = git("diff-tree", "--no-commit-id", "--name-status", "-r", commit).decode().splitlines()
+        paths = [line.split("\t", 1)[1] for line in delta if line.startswith("A\t")]
+        self.assertEqual(len(delta), len(paths))
+        receipts = sorted(p for p in paths if p.startswith(str(stats.v3.RECEIPTS)+"/"))
+        stores = sorted(p for p in paths if p.startswith(str(stats.v3.STORE)+"/"))
+        self.assertEqual((len(receipts), len(stores)), (40,40))
+        self.assertEqual({Path(p).name for p in receipts}, {Path(p).name for p in stores})
+        manifest_raw = git("show", f"{post}:{stats.v3.MANIFEST}")
+        source = json.loads(manifest_raw)
+        queue = json.loads(git("show", f"{post}:{stats.MANUAL_WORK}"))
+        blob = hashlib.sha1(b"blob "+str(len(manifest_raw)).encode()+b"\0"+manifest_raw).hexdigest()
+        self.assertEqual(queue["source_manifest_blob_sha"],blob)
+        issued = {item["appid"]:item["title"] for item in source["prepared_required_items"]}
+        now = datetime.fromisoformat("2027-01-01T11:19:00+00:00")
+        current_snapshot = source["snapshot_id"]
+        accepted = set()
+        history = {}
+        # The canonical reader verifies actual Git provenance; exact frozen
+        # bytes must still be the immutable accepted pair in this checkout.
+        with stats.v3._read_only_git_scope():
+            for path in receipts:
+                receipt = json.loads(git("show", f"{commit}:{path}"))
+                store = stats.v3.STORE / Path(path).name
+                raw = git("show", f"{commit}:{store}")
+                self.assertEqual(raw, (root/store).read_bytes())
+                self.assertEqual(git("show", f"{commit}:{path}"), (root/path).read_bytes())
+                doc = json.loads(raw)
+                verified = stats.v3.inspect_accepted(
+                    {"path":str(store),"doc":doc,"content_sha256":hashlib.sha256(raw).hexdigest()},
+                    repo_root=root, now=stats._utc(receipt["generated_at_utc"]),
+                    stage="reader", expected_appid=receipt["appid"])
+                self.assertEqual(verified["receipt"],receipt)
+                self.assertEqual(receipt["acceptance_snapshot_id"],current_snapshot)
+                self.assertNotEqual(receipt["snapshot_id"],current_snapshot)
+                self.assertEqual(issued[receipt["appid"]],receipt["title"])
+                accepted_at = stats._utc(receipt["generated_at_utc"])
+                self.assertTrue(accepted_at.date()==now.date() and accepted_at<=now)
+                accepted.add(receipt["appid"])
+                history[receipt["appid"]] = [(accepted_at,stats._utc(doc["expires_at_utc"]),
+                                                receipt["title"],receipt["snapshot_id"])]
+        self.assertEqual(len(accepted),40)
+        self.assertFalse(accepted & {r["appid"] for r in queue["ordered_items"]})
+        self.assertFalse(accepted & set(queue.get("review_category_pending_appids",[])))
+        # Isolate the exact forty historical reuse records from unrelated
+        # census entries, then check the full frozen queue arithmetic.
+        with tempfile.TemporaryDirectory() as folder:
+            self.assertEqual(stats._same_day_fresh_reuse(
+                Path(folder), {**queue,"counts":{"fresh_v3":40}},
+                snapshot=current_snapshot,issued={aid:issued[aid] for aid in accepted},
+                history=history,seen_current=set(),now=now),40)
+        p = stats.manual_progress(queue,snapshot=current_snapshot,manifest_blob=blob,
+                                  required_count=len(issued),accepted_count=0,accepted_today=0,
+                                  same_day_reuse=40)
+        self.assertEqual((p["total"],p["today"],p["fresh"],p["ready"],p["remaining"]),
+                         (3233,40,659,1984,1249))
+
+    def test_existing_status_wakeup_chain(self):
+        root = Path(__file__).resolve().parents[1] / ".github/workflows"
+        status = (root/"build-site-current-status.yml").read_text()
+        for filename in ("ingest-dossier-v3-issue-queue.yml","ingest-dossier-v3-batch.yml"):
+            writer=(root/filename).read_text()
+            name=writer.splitlines()[0].removeprefix("name: ")
+            self.assertIn(f'      - "{name}"',status)
+            self.assertLess(writer.index("Canonical GitHub V3 acceptance"),
+                            writer.index("Refresh current V3 manual work view"))
+        self.assertIn("github.event.workflow_run.conclusion == 'success'",status)
+        self.assertIn("github.event.workflow_run.head_branch == 'main'",status)
+        deploy=(root/"deploy-visual.yml").read_text()
+        self.assertIn('      - "Build site current status"',deploy)
+        self.assertIn("VISUAL_DEPLOY_SCOPE=status_only trigger=site_current_status",deploy)
 
 
 if __name__ == "__main__":
