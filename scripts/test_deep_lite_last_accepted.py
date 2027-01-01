@@ -1848,6 +1848,20 @@ class SaleEpisode(unittest.TestCase):
                                 "scripts/test_deep_lite_last_accepted.py", "config/deep_lite_contract.json",
                                 "config/dossier_v3_canonical_contract.json"):
                         shutil.copyfile(root / rel, frozen / rel)
+                    # Deep Lite now calls the companion pure observation reader.
+                    # Overlay only its exact performance edit on the old module,
+                    # retaining the Dec13 pin's 18h policy and history reader.
+                    from test_jan1_publication_replay import (
+                        BEFORE, AFTER, CONTINUITY_PAIRS, patch_exact,
+                        verify_live_members_fixture, verify_continuity_fixture,
+                    )
+                    bundle = frozen / "scripts/bundle_member_analysis.py"
+                    old_bundle = bundle.read_text(encoding="utf-8")
+                    patched_bundle = patch_exact(
+                        old_bundle, [(BEFORE, AFTER), *CONTINUITY_PAIRS], winter=True)
+                    verify_live_members_fixture(old_bundle, patched_bundle)
+                    verify_continuity_fixture(old_bundle, patched_bundle)
+                    bundle.write_text(patched_bundle, encoding="utf-8")
                     subprocess.run([sys.executable, "scripts/test_deep_lite_last_accepted.py",
                                     "SaleEpisode.test_frozen_refresh_policy_census"],
                                    cwd=frozen, check=True)
