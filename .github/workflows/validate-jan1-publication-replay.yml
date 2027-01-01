@@ -33,7 +33,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        case: [winter-19, winter-20, winter-21, winter-22, pre1035-visual]
+        case: [winter-19, winter-20, winter-21, winter-22]
         mode: [baseline, candidate]
         include:
           - {case: jan1, mode: profile-candidate}
@@ -62,7 +62,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        case: [jan1, postmerge-visual]
+        case: [jan1, pre1035-visual, postmerge-visual]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -77,17 +77,25 @@ jobs:
         run: |
           python scripts/test_jan1_publication_replay.py ${{ matrix.case }} baseline "$RUNNER_TEMP/jan1-baseline"
           python scripts/test_jan1_publication_replay.py ${{ matrix.case }} candidate "$RUNNER_TEMP/jan1-candidate"
+          if [[ "${{ matrix.case }}" == *-visual ]]; then
+            if ! cmp -s "$RUNNER_TEMP/jan1-baseline/visual-inspect.json" "$RUNNER_TEMP/jan1-candidate/visual-inspect.json"; then
+              python scripts/test_jan1_publication_replay.py ${{ matrix.case }} baseline-repeat "$RUNNER_TEMP/jan1-baseline-repeat"
+            fi
+            python scripts/test_jan1_publication_replay.py diagnose "$RUNNER_TEMP"
+          fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: ${{ matrix.case }}-baseline
-          path: ${{ runner.temp }}/jan1-baseline
+          path: ${{ runner.temp }}/jan1-baseline/result.json
           retention-days: 7
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: ${{ matrix.case }}-candidate
-          path: ${{ runner.temp }}/jan1-candidate
+          path: |
+            ${{ runner.temp }}/jan1-candidate/result.json
+            ${{ runner.temp }}/jan1-candidate/visual-diagnostic.json
           retention-days: 7
   parity:
     if: github.head_ref == 'fix/pre-ai-pass2-publication-recovery-20270101-01'

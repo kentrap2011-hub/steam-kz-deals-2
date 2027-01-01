@@ -222,6 +222,11 @@ def run(case, mode, out):
                 for name in ("visual/current.json", "site/current_status.json", "visual/ranking_review.jsonl",
                              "site/publication_quarantine.json"):
                     result["outputs"][name] = digest(work / "data/production" / name)
+                # Exact payload retained only inside the paired runner, never
+                # uploaded. It allows field-level evidence after a mismatch.
+                if mode in ("baseline", "candidate", "baseline-repeat"):
+                    (out / "visual-inspect.json").write_bytes(
+                        (work / "data/production/visual/current.json").read_bytes())
                 for file in sorted((work / "data/production/visual/ranking_lookup").rglob("*")):
                     if file.is_file():
                         result["outputs"][str(file.relative_to(work))] = digest(file)
@@ -232,28 +237,97 @@ def run(case, mode, out):
             subprocess.run(["git", "worktree", "remove", "--force", str(work)],
                            cwd=checkout, env=env, check=True)
 
+def diagnose_visual(folder):
+    """Report differences, not content; exact byte parity remains mandatory."""
+    def inspect(a_path, b_path):
+        a_raw, b_raw = a_path.read_bytes(), b_path.read_bytes()
+        a, b = json.loads(a_raw), json.loads(b_raw)
+        def canon(value):
+            return json.dumps(value, ensure_ascii=False, sort_keys=True,
+                              separators=(",", ":"), allow_nan=False)
+        def sha(value):
+            return hashlib.sha256(canon(value).encode()).hexdigest()
+        changes = []
+        def record(path, kind, a, b):
+            if len(changes) < 80:
+                changes.append({"path": path, "kind": kind,
+                                "left_type": type(a).__name__, "right_type": type(b).__name__,
+                                "left_sha256": sha(a), "right_sha256": sha(b)})
+        def walk(a, b, path):
+            if len(changes) >= 80:
+                return
+            if type(a) is not type(b):
+                record(path, "type", a, b)
+            elif isinstance(a, dict):
+                if list(a) != list(b):
+                    record(path, "object-key-order-or-membership", list(a), list(b))
+                for k in sorted(a.keys() | b.keys()):
+                    child = path + [k]
+                    if k not in a:
+                        record(child, "added", None, b[k])
+                    elif k not in b:
+                        record(child, "removed", a[k], None)
+                    else:
+                        walk(a[k], b[k], child)
+            elif isinstance(a, list):
+                if len(a) != len(b):
+                    record(path, "list-length", len(a), len(b))
+                for i, (x, y) in enumerate(zip(a, b)):
+                    walk(x, y, path + [i])
+            elif canon(a) != canon(b):
+                record(path, "value", a, b)
+        walk(a, b, [])
+        first = next((i for i, (x, y) in enumerate(zip(a_raw, b_raw)) if x != y),
+                     min(len(a_raw), len(b_raw))) if a_raw != b_raw else None
+        return {"exact_bytes_equal": a_raw == b_raw,
+                "canonical_json_equal": sha(a) == sha(b),
+                "left_raw_sha256": hashlib.sha256(a_raw).hexdigest(),
+                "right_raw_sha256": hashlib.sha256(b_raw).hexdigest(),
+                "first_differing_byte": first, "differences": changes,
+                "difference_limit_reached": len(changes) >= 80}
+    baseline = folder / "jan1-baseline" / "visual-inspect.json"
+    candidate = folder / "jan1-candidate" / "visual-inspect.json"
+    repeat = folder / "jan1-baseline-repeat" / "visual-inspect.json"
+    report = {"baseline_vs_candidate": inspect(baseline, candidate)}
+    if repeat.is_file():
+        report["baseline_vs_baseline_repeat"] = inspect(baseline, repeat)
+        report["baseline_repeat_vs_candidate"] = inspect(repeat, candidate)
+    (folder / "jan1-candidate" / "visual-diagnostic.json").write_text(
+        json.dumps(report, ensure_ascii=False, indent=2))
+    print("JAN1_VISUAL_DIAGNOSTIC", json.dumps(report, ensure_ascii=False), flush=True)
+
 def compare(folder):
     baselines = {}
+    failures = []
     for case in CASES:
         baseline, candidate = [json.loads((folder / (case + "-" + mode) / "result.json").read_text())
                                for mode in ("baseline", "candidate")]
         baselines[case] = baseline
         for key in ("case", "tested", "pin", "clock", "tree", "outputs"):
-            assert baseline[key] == candidate[key], (case, key)
-        assert baseline.get("scope") == candidate.get("scope"), (case, "scope")
-        print("JAN1_EXACT_PARITY", case, json.dumps({"baseline": baseline["timing"],
+            if baseline[key] != candidate[key]:
+                failures.append((case, key))
+        if baseline.get("scope") != candidate.get("scope"):
+            failures.append((case, "scope"))
+        print("JAN1_COMPARISON", case, json.dumps({"exact_parity": not any(f[0] == case for f in failures),
+             "baseline": baseline["timing"],
              "candidate": candidate["timing"], "digests": candidate["outputs"]}), flush=True)
         if case == "jan1":
-            assert candidate["timing"]["pass1"] < baseline["timing"]["pass1"], "no measured PASS1 gain"
+            if not candidate["timing"]["pass1"] < baseline["timing"]["pass1"]:
+                failures.append((case, "no measured PASS1 gain"))
         if case == "postmerge-visual":
-            assert sum(candidate["timing"].values()) <= 420, "visual core still exceeds unchanged budget"
+            if sum(candidate["timing"].values()) > 420:
+                failures.append((case, "visual core still exceeds unchanged budget"))
 
     before, after = baselines["pre1035-visual"], baselines["postmerge-visual"]
-    assert before["tree"] == after["tree"], "PR1035 comparison input data changed"
+    if before["tree"] != after["tree"]:
+        failures.append(("PR1035", "comparison input data changed"))
     print("PR1035_VISUAL_SAME_DATA_TIMING", json.dumps({"before": before["timing"], "after": after["timing"]}), flush=True)
+    assert not failures, failures
 
 if __name__ == "__main__":
     if sys.argv[1] == "compare":
         compare(Path(sys.argv[2]))
+    elif sys.argv[1] == "diagnose":
+        diagnose_visual(Path(sys.argv[2]).resolve())
     else:
         run(sys.argv[1], sys.argv[2], Path(sys.argv[3]).resolve())
