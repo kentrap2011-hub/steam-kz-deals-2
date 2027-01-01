@@ -6,6 +6,7 @@ snapshots are historical research, never current-snapshot completions.
 """
 from __future__ import annotations
 
+from collections import defaultdict
 from datetime import datetime, timedelta, timezone
 import hashlib
 import json
@@ -31,7 +32,7 @@ MANUAL_COUNT_KEYS = {
 
 
 def manual_progress(queue, *, snapshot, manifest_blob, required_count,
-                    accepted_count, accepted_today):
+                    accepted_count, accepted_today, same_day_reuse=0):
     """Display-only partition of the GitHub-owned work projection.
 
     Sparse known count keys mean zero. Unknown/unbound/malformed input is not
@@ -53,7 +54,9 @@ def manual_progress(queue, *, snapshot, manifest_blob, required_count,
             or sum(counts.values()) != required_count
             or counts.get("accepted_current_snapshot", 0) != accepted_count
             or type(accepted_today) is not int
-            or not 0 <= accepted_today <= accepted_count):
+            or not 0 <= accepted_today <= accepted_count
+            or type(same_day_reuse) is not int
+            or not 0 <= same_day_reuse <= counts.get("fresh_v3", 0)):
         return unavailable
     deferred = counts.get("deferred_bundle_only", 0)
     selection = queue.get("bundle_work_selectivity")
@@ -75,11 +78,14 @@ def manual_progress(queue, *, snapshot, manifest_blob, required_count,
             or len({row["appid"] for row in rows}) != len(rows)
             or sum(row["reason"] == "refresh_required" for row in rows) != refresh):
         return unavailable
+    # A same-day prior-snapshot result may be reused by the current queue.
+    # Move it from fresh to today, never add it again to ready.
+    current_ready_today = accepted_today + same_day_reuse
     fresh = (counts.get("fresh_v3", 0) + counts.get("fresh_legacy", 0)
-             + accepted_count - accepted_today)
+             + accepted_count - current_ready_today)
     historical = counts.get("historical_bundle_reuse", 0)
     ordinary_history = counts.get("historical_ordinary_reuse", 0)
-    ready = accepted_today + fresh + historical + ordinary_history
+    ready = current_ready_today + fresh + historical + ordinary_history
     category_pending = queue.get("review_category_pending_appids", [])
     evidence = queue.get("review_category_evidence", {})
     refresh_ids = {row["appid"] for row in rows if row["reason"] == "refresh_required"}
@@ -96,7 +102,8 @@ def manual_progress(queue, *, snapshot, manifest_blob, required_count,
         "total": selected_required,
         **({"deferred_bundle_only": deferred, "full_required_scope_count": required_count}
            if deferred else {}),
-        "today": accepted_today,
+        "today": current_ready_today,
+        **({"same_day_reuse": same_day_reuse} if same_day_reuse else {}),
         "fresh": fresh,
         **({"historical_bundle_reuse": historical} if historical else {}),
         **({"historical_ordinary_reuse": ordinary_history} if ordinary_history else {}),
@@ -110,7 +117,38 @@ def manual_progress(queue, *, snapshot, manifest_blob, required_count,
     }
 
 
-def read_manual_progress(root, *, snapshot, required_count, accepted_count, accepted_today):
+def _same_day_fresh_reuse(root, queue, *, snapshot, issued, history, seen_current, now):
+    """Classify only the already verified prior-snapshot fresh_v3 queue bucket.
+
+    No new assignment or eligibility: use the same latest-record, occupied-slot
+    and category-change conditions as build_dossier_v3_manual_work. Reject a
+    stale/contradictory queue census rather than subtracting an assumed overlap.
+    """
+    category_pending = set(queue.get("review_category_pending_appids", []))
+    fresh = set()
+    today = set()
+    for appid, title in issued.items():
+        if appid in seen_current or appid in category_pending:
+            continue
+        slot = root / v3.INBOX / f"App_{appid}--{snapshot}.json"
+        if slot.exists() or slot.is_symlink():
+            continue
+        prior = history.get(appid, [])
+        dated = [record for record in prior if record[0] <= now]
+        latest = max(dated, key=lambda record: (record[0], record[3]), default=None)
+        if (latest and len(dated) == len(prior)
+                and latest[2] == title and latest[1] > now):
+            fresh.add(appid)
+            if latest[0].date() == now.date():
+                today.add(appid)
+    pending = {row["appid"] for row in queue["ordered_items"]}
+    if fresh & pending or len(fresh) != queue["counts"].get("fresh_v3", 0):
+        return None
+    return len(today)
+
+
+def read_manual_progress(root, *, snapshot, required_count, accepted_count, accepted_today,
+                         same_day_reuse=0, issued=None, history=None, seen_current=None, now=None):
     try:
         raw = (root / v3.MANIFEST).read_bytes()
         manifest_blob = hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest()
@@ -120,9 +158,19 @@ def read_manual_progress(root, *, snapshot, required_count, accepted_count, acce
         queue = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return {"state": "unavailable"}
+    base = manual_progress(queue, snapshot=snapshot, manifest_blob=manifest_blob,
+                           required_count=required_count, accepted_count=accepted_count,
+                           accepted_today=accepted_today, same_day_reuse=same_day_reuse)
+    if base["state"] == "unavailable" or history is None:
+        return base
+    same_day_reuse = _same_day_fresh_reuse(
+        root, queue, snapshot=snapshot, issued=issued, history=history,
+        seen_current=seen_current, now=now)
+    if same_day_reuse is None:
+        return {"state": "unavailable"}
     return manual_progress(queue, snapshot=snapshot, manifest_blob=manifest_blob,
                            required_count=required_count, accepted_count=accepted_count,
-                           accepted_today=accepted_today)
+                           accepted_today=accepted_today, same_day_reuse=same_day_reuse)
 
 
 WRITER_EMAIL = "41898282+github-actions[bot]@users.noreply.github.com"
@@ -213,6 +261,8 @@ def build(repo_root=v3.ROOT, *, now=None, reuse_archived_writer_receipts=False):
     current_last_write = None
     latest_accepted = None
     seen_current = set()
+    today_appids = set()
+    reusable_history = defaultdict(list)
     now = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
     introductions = (_writer_introductions(root) if reuse_archived_writer_receipts else {})
     reused_archived = 0
@@ -243,7 +293,13 @@ def build(repo_root=v3.ROOT, *, now=None, reuse_archived_writer_receipts=False):
                 expected_appid=appid,
                 expected_title=issued.get(appid) if record_snapshot == snapshot else None,
             )
-        accepted_at = validated["receipt"]["generated_at_utc"]
+        receipt = validated["receipt"]
+        accepted_at = receipt["generated_at_utc"]
+        accepted_time = _utc(accepted_at)
+        # Preserve the existing UTC calendar day, independent of manifest
+        # rollover and original issuance. Deduplicate research by AppID.
+        if accepted_time <= now and accepted_time.date() == now.date():
+            today_appids.add(appid)
         if latest_accepted is None or accepted_at > latest_accepted:
             latest_accepted = accepted_at
         if record_snapshot == snapshot:
@@ -251,12 +307,15 @@ def build(repo_root=v3.ROOT, *, now=None, reuse_archived_writer_receipts=False):
                 raise ValueError("V3 accepted AppID is unissued or duplicated for current snapshot")
             seen_current.add(appid)
             current_count += 1
-            if _utc(accepted_at).date() == now.date():
+            if accepted_time <= now and accepted_time.date() == now.date():
                 accepted_today += 1
             if current_last_write is None or accepted_at > current_last_write:
                 current_last_write = accepted_at
         else:
             historical_count += 1
+            if "superseded_by" not in receipt:
+                reusable_history[appid].append(
+                    (accepted_time, _utc(doc.get("expires_at_utc")), doc["title"], record_snapshot))
 
     print(f"V3_STATISTICS_ARCHIVE_REUSED={reused_archived} full_verified={len(stored)-reused_archived}")
     # Legacy V2 progress is intentionally NOT rewritten by this projection.
@@ -265,7 +324,10 @@ def build(repo_root=v3.ROOT, *, now=None, reuse_archived_writer_receipts=False):
         "dossier_v3_observability": "available",
         "dossier_v3_queue_progress": read_manual_progress(
             root, snapshot=snapshot, required_count=len(issued),
-            accepted_count=current_count, accepted_today=accepted_today),
+            accepted_count=current_count, accepted_today=accepted_today,
+            issued=issued, history=reusable_history, seen_current=seen_current, now=now),
+        "dossier_v3_today_accepted_count": len(today_appids),
+        "dossier_v3_current_snapshot_today_accepted_count": accepted_today,
         "dossier_v3_current_snapshot_id": snapshot,
         "dossier_v3_current_total": total,
         "dossier_v3_current_accepted_count": current_count,

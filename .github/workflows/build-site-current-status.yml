@@ -3,7 +3,13 @@ name: Build site current status
 on:
   workflow_dispatch:
   workflow_run:
-    workflows: ["Ingest Deep Lite one-pass item"]
+    # Canonical Dossier writers push with GITHUB_TOKEN: those pushes
+    # do not emit push-triggered Actions runs. Wake the existing producer
+    # after either completed, successful main intake, just as for Deep Lite.
+    workflows:
+      - "Ingest Deep Lite one-pass item"
+      - "Durable nonblocking Dossier V3 issue transport and canonical intake"
+      - "Dossier V3 local JSONL batch intake"
     types: [completed]
   push:
     branches: [main]

@@ -624,6 +624,23 @@ def validate_document(doc, *, require_current_bindings=False, _locally_built=Fal
             raise RuntimeError('V3 current site statistics invalid')
         if accepted + pending != total or accepted + previous != all_snapshots:
             raise RuntimeError('V3 current site statistics arithmetic mismatch')
+        # Legacy sealed statuses have neither daily field. New projections
+        # bind a distinct all-snapshot count and exact current-snapshot count.
+        if ('dossier_v3_today_accepted_count' in status or
+                'dossier_v3_current_snapshot_today_accepted_count' in status):
+            daily = status.get('dossier_v3_today_accepted_count')
+            current_daily = status.get('dossier_v3_current_snapshot_today_accepted_count')
+            if (type(daily) is not int or type(current_daily) is not int
+                    or not 0 <= current_daily <= accepted
+                    or not current_daily <= daily <= all_snapshots):
+                raise RuntimeError('V3 daily site statistics invalid')
+            progress = status.get('dossier_v3_queue_progress')
+            if isinstance(progress, dict) and progress.get('state') in ('available', 'partial'):
+                reuse = progress.get('same_day_reuse', 0)
+                if (type(reuse) is not int or reuse < 0
+                        or progress.get('today') != current_daily + reuse
+                        or current_daily + reuse > daily):
+                    raise RuntimeError('V3 daily queue statistics arithmetic mismatch')
         if status.get('dossier_v3_current_snapshot_id') != load_json(
             progressive_pass2.DOSSIER_WORK
         ).get('snapshot_id'):
@@ -647,7 +664,9 @@ def validate_document(doc, *, require_current_bindings=False, _locally_built=Fal
                 ROOT.resolve(), snapshot=manifest['snapshot_id'],
                 required_count=len(manifest['prepared_required_items']),
                 accepted_count=status['dossier_v3_current_accepted_count'],
-                accepted_today=progress.get('today', 0))
+                accepted_today=status.get('dossier_v3_current_snapshot_today_accepted_count',
+                                          progress.get('today', 0)),
+                same_day_reuse=progress.get('same_day_reuse', 0))
             if progress != expected and progress != {'state': 'unavailable'}:
                 raise RuntimeError('V3 queue progress does not match bound queue')
         if _locally_built:

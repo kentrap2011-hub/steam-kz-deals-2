@@ -19,7 +19,7 @@ EXPECTED_MUTATING_WORKFLOW_RUN_JOBS = {
     ("build-feed.yml", "build"),
     ("build-mailing-feed.yml", "build"),
     ("build-pre-ai-store-snapshot.yml", "build"),
-    # Existing independent site-status producer: exact successful main Lite intake only.
+    # Existing independent site-status producer: exact successful main Lite/Dossier intakes only.
     ("build-site-current-status.yml", "build"),
     ("build-steamdb-cache-classification.yml", "build"),
     ("checkpoint-steamdb-history.yml", "checkpoint"),
@@ -115,7 +115,18 @@ def main():
     )
 
     site_status = (WORKFLOWS / "build-site-current-status.yml").read_text(encoding="utf-8")
-    assert 'workflows: ["Ingest Deep Lite one-pass item"]' in site_status
+    for upstream in ("Ingest Deep Lite one-pass item",
+                     "Durable nonblocking Dossier V3 issue transport and canonical intake",
+                     "Dossier V3 local JSONL batch intake"):
+        assert f'      - "{upstream}"' in site_status
+    for filename in ("ingest-dossier-v3-issue-queue.yml", "ingest-dossier-v3-batch.yml"):
+        workflow = (WORKFLOWS / filename).read_text(encoding="utf-8")
+        name = workflow.splitlines()[0].removeprefix("name: ")
+        assert f'      - "{name}"' in site_status
+        assert workflow.index("Canonical GitHub V3 acceptance") < workflow.index("Refresh current V3 manual work view")
+    deploy = (WORKFLOWS / "deploy-visual.yml").read_text(encoding="utf-8")
+    assert '      - "Build site current status"' in deploy
+    assert "VISUAL_DEPLOY_SCOPE=status_only trigger=site_current_status" in deploy
     assert "types: [completed]" in site_status
 
     # PR validation remains enabled, while its collector mutation stays disabled.
