@@ -1,0 +1,55 @@
+name: Jan1 publication incident frozen replay
+on:
+  pull_request:
+    paths:
+      - 'scripts/progressive_personalization.py'
+      - 'scripts/test_jan1_publication_replay.py'
+      - '.github/workflows/validate-jan1-publication-replay.yml'
+permissions:
+  contents: read
+jobs:
+  replay:
+    if: github.head_ref == 'fix/pre-ai-pass2-publication-recovery-20270101-01'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        case: [winter-19, winter-20, winter-21, winter-22, jan1, pre1035-visual, postmerge-visual]
+        mode: [baseline, candidate]
+        include:
+          - {case: jan1, mode: profile}
+          - {case: postmerge-visual, mode: profile}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install "jsonschema>=4.21,<5"
+      - name: Replay pinned input; no external write
+        run: python scripts/test_jan1_publication_replay.py ${{ matrix.case }} ${{ matrix.mode }} "$RUNNER_TEMP/jan1"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ${{ matrix.case }}-${{ matrix.mode }}
+          path: ${{ runner.temp }}/jan1
+          retention-days: 7
+  parity:
+    if: github.head_ref == 'fix/pre-ai-pass2-publication-recovery-20270101-01'
+    needs: replay
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          path: ${{ runner.temp }}/jan1
+      - run: python scripts/test_jan1_publication_replay.py compare "$RUNNER_TEMP/jan1"
