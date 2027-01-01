@@ -2,7 +2,7 @@
   "schema_version": 1,
   "contract": "DIRECTOR-FORWARD-TASK-REGISTRY-V1",
   "source_board": "DIRECTOR_TASK_BOARD.md",
-  "last_curated_on": "2026-12-30",
+  "last_curated_on": "2027-01-01",
   "maintenance": "Director and task tooling must update this canonical forward registry together with the Board's forward sections. Publication validates current Board forward references and the Deep dependency map; historical accepted sections are not current state. Every changed item must receive its actual updated_at_utc timestamp (ISO UTC).",
   "items": [
     {
@@ -5187,6 +5187,24 @@
       "blocker": "",
       "updated_on": "2026-12-30",
       "updated_at_utc": "2026-12-30T17:51:22.561Z",
+      "recent_completion": false
+    },
+    {
+      "id": "pre-ai-pass2-publication-recovery-20270101-01",
+      "title": "Восстановление обновления сайта: PASS 2 и публикация",
+      "goal": "Установить и исправить причины остановки ночного цикла и ошибки проверки публикации",
+      "status": "active",
+      "effort": "высокая",
+      "effort_reason": "Диагностика двух запусков и проверка регрессий на реальных данных",
+      "urgency": "высокая",
+      "urgency_reason": "Свежие скидки не опубликованы",
+      "task_file": "WORKER_TASK_PRE_AI_PASS2_PUBLICATION_RECOVERY_20270101_01.md",
+      "worker_slot": "ЧАТ 1",
+      "order": null,
+      "depends_on": [],
+      "blocker": "",
+      "updated_on": "2027-01-01",
+      "updated_at_utc": "2027-01-01T06:22:35.677Z",
       "recent_completion": false
     }
   ]
