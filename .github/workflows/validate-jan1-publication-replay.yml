@@ -2,7 +2,7 @@ name: Jan1 publication incident frozen replay
 on:
   pull_request:
     paths:
-      - 'scripts/progressive_personalization.py'
+      - 'scripts/bundle_member_analysis.py'
       - 'scripts/test_jan1_publication_replay.py'
       - '.github/workflows/validate-jan1-publication-replay.yml'
 permissions:

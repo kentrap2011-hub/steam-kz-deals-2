@@ -284,22 +284,8 @@ def build_state_index(context_rows=None, projection_doc=None, taste_entries=None
             and deep_lite._current_projection_source(deep_work_doc, generation)):
         lite_matches = _verified_lite_source[1]
     else:
-        # This projection can consume only matches keyed by its own current
-        # family bindings. Private bundle-only AppIDs outside that set are
-        # independently checked by the existing private V3/status/work paths.
-        # Keep the canonical generation, full sale context and exact receipt
-        # checks in accepted_current_index; its existing AppID restriction
-        # excludes unrelated candidates before the expensive Dossier reads.
-        # If a noncanonical binding cannot identify its AppID, fall back to
-        # the unrestricted reader, rather than hide a validation failure.
-        appids = {binding.get('appid') for binding in pass1_bindings.values()}
-        restriction = (
-            {'_only_appids': appids}
-            if all(isinstance(appid, str) and appid.isdigit() for appid in appids)
-            else {}
-        )
         lite_matches = deep_lite.accepted_current_index(
-            deep_work_doc, current_generation=generation, **restriction,
+            deep_work_doc, current_generation=generation,
         )
     # Publication history is a separate read-only authority. Never pass it to
     # work preparation, ingest, current calibration or completion counters.

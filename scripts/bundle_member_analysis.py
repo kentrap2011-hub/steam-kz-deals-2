@@ -180,16 +180,33 @@ def live_members(members, now):
     The canonical builder already proved the exact offer and owner scope.
     A missing expiry is not evidence of continuity beyond a fresh observation.
     """
+    # A collection repeats the very same offer observation for many AppIDs.
+    # Cache only the pure predicate, within this call and its exact clock.
+    # Every row is still visited; no member or historical proof is skipped.
+    maximum_age = timedelta(hours=30)
+
+    @lru_cache(maxsize=8192)
+    def eligible(key, observed, expires):
+        stamp = model.timestamp(observed)
+        end = model.timestamp(expires)
+        return (model.canonical_key(key) and stamp and stamp <= now
+                and now - stamp <= maximum_age
+                and (not expires or (end and end > now)))
+
     result = {}
     for appid, member in members.items():
         evidence = member.get("offer_observations") or {}
         current = {}
         for key, row in evidence.items():
-            stamp = model.timestamp(row.get("observed_at_utc"))
-            end = model.timestamp(row.get("end_utc"))
-            if (model.canonical_key(key) and stamp and stamp <= now
-                    and now - stamp <= timedelta(hours=30)
-                    and (not row.get("end_utc") or (end and end > now))):
+            observed = row.get("observed_at_utc")
+            expires = row.get("end_utc")
+            # Do not cache unexpected types, including unhashable malformed
+            # input: run the same predicate and preserve its failure mode.
+            check = (eligible if type(key) is str
+                     and (type(observed) is str or observed is None)
+                     and (type(expires) is str or expires is None)
+                     else eligible.__wrapped__)
+            if check(key, observed, expires):
                 current[key] = row
         if current:
             result[appid] = {**member, "offer_ids": sorted(current),
