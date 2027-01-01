@@ -5,6 +5,9 @@
 
 `DIRECTOR_HANDOFF_CURRENT.md` is the required compact entry point for the next Director chat. Do not reconstruct context by broadly scanning GitHub; read the handoff + current top Board state, then inspect only exact files needed for the user's current request.
 
+## НОВОЕ НАЗНАЧЕНИЕ — статистика Dossier, 2027-01-01
+- **НОВЫЙ ЧАТ — ЧАТ 1**: `dossier-site-today-statistics-20270101-01` → `WORKER_TASK_DOSSIER_SITE_TODAY_STATISTICS_20270101_01.md`. Владелец одобрил исправление обновления статистики и счётчика сегодня. Предыдущий worker сдал PR 1037.
+
 ## НОВОЕ НАЗНАЧЕНИЕ — остановка обновления сайта, 2027-01-01
 - **НОВЫЙ ЧАТ — ЧАТ 1**: `pre-ai-pass2-publication-recovery-20270101-01` → `WORKER_TASK_PRE_AI_PASS2_PUBLICATION_RECOVERY_20270101_01.md`. Владелец одобрил диагностику и исправление подтверждённых дефектов PASS 2 и публикации. Предыдущая задача завершена PR 1035.
 
