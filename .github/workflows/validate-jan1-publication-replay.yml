@@ -1,0 +1,115 @@
+name: Jan1 publication incident frozen replay
+on:
+  pull_request:
+    paths:
+      - 'scripts/bundle_member_analysis.py'
+      - 'scripts/deep_lite.py'
+      - 'scripts/test_jan1_publication_replay.py'
+      - '.github/workflows/validate-jan1-publication-replay.yml'
+permissions:
+  contents: read
+jobs:
+  seal-and-relevance:
+    if: github.head_ref == 'fix/pre-ai-pass2-publication-recovery-20270101-01'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install requests beautifulsoup4 'jsonschema>=4.21,<5'
+      - name: Exact V3 seals and private relevance checks
+        run: |
+          python scripts/test_purchase_v3_publication.py
+          python scripts/test_deep_lite_last_accepted.py -v SaleEpisode.test_private_inflight_bundle_relevance_preserves_original_comparison SaleEpisode.test_expired_dossier_clock_and_private_authority SaleEpisode.test_private_history_transition_establishes_observed_ordinary_baseline SaleEpisode.test_frozen_bundle_refresh_policy_original_receipts
+  replay:
+    if: github.head_ref == 'fix/pre-ai-pass2-publication-recovery-20270101-01'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        case: [winter-19, winter-20, winter-21, winter-22]
+        mode: [baseline, candidate]
+        include:
+          - {case: jan1, mode: profile-candidate}
+          - {case: postmerge-visual, mode: profile-candidate}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install "jsonschema>=4.21,<5"
+      - name: Replay pinned input; no external write
+        run: python scripts/test_jan1_publication_replay.py ${{ matrix.case }} ${{ matrix.mode }} "$RUNNER_TEMP/jan1"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ${{ matrix.case }}-${{ matrix.mode }}
+          path: ${{ runner.temp }}/jan1
+          retention-days: 7
+  paired:
+    if: github.head_ref == 'fix/pre-ai-pass2-publication-recovery-20270101-01'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        case: [jan1, pre1035-visual, postmerge-visual]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install "jsonschema>=4.21,<5"
+      - name: Same runner baseline and candidate; unchanged visual core budget
+        run: |
+          python scripts/test_jan1_publication_replay.py ${{ matrix.case }} baseline "$RUNNER_TEMP/jan1-baseline"
+          python scripts/test_jan1_publication_replay.py ${{ matrix.case }} candidate "$RUNNER_TEMP/jan1-candidate"
+          if [[ "${{ matrix.case }}" == *-visual ]]; then
+            if ! cmp -s "$RUNNER_TEMP/jan1-baseline/visual-inspect.json" "$RUNNER_TEMP/jan1-candidate/visual-inspect.json"; then
+              python scripts/test_jan1_publication_replay.py ${{ matrix.case }} baseline-repeat "$RUNNER_TEMP/jan1-baseline-repeat"
+            fi
+            python scripts/test_jan1_publication_replay.py diagnose "$RUNNER_TEMP"
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ${{ matrix.case }}-baseline
+          path: ${{ runner.temp }}/jan1-baseline/result.json
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ${{ matrix.case }}-candidate
+          path: |
+            ${{ runner.temp }}/jan1-candidate/result.json
+            ${{ runner.temp }}/jan1-candidate/visual-diagnostic.json
+          retention-days: 7
+  parity:
+    if: github.head_ref == 'fix/pre-ai-pass2-publication-recovery-20270101-01'
+    needs: [replay, paired, seal-and-relevance]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          path: ${{ runner.temp }}/jan1
+      - run: python scripts/test_jan1_publication_replay.py compare "$RUNNER_TEMP/jan1"

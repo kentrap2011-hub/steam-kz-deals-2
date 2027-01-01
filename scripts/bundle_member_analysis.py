@@ -180,16 +180,33 @@ def live_members(members, now):
     The canonical builder already proved the exact offer and owner scope.
     A missing expiry is not evidence of continuity beyond a fresh observation.
     """
+    # A collection repeats the very same offer observation for many AppIDs.
+    # Cache only the pure predicate, within this call and its exact clock.
+    # Every row is still visited; no member or historical proof is skipped.
+    maximum_age = timedelta(hours=30)
+
+    @lru_cache(maxsize=8192)
+    def eligible(key, observed, expires):
+        stamp = model.timestamp(observed)
+        end = model.timestamp(expires)
+        return (model.canonical_key(key) and stamp and stamp <= now
+                and now - stamp <= maximum_age
+                and (not expires or (end and end > now)))
+
     result = {}
     for appid, member in members.items():
         evidence = member.get("offer_observations") or {}
         current = {}
         for key, row in evidence.items():
-            stamp = model.timestamp(row.get("observed_at_utc"))
-            end = model.timestamp(row.get("end_utc"))
-            if (model.canonical_key(key) and stamp and stamp <= now
-                    and now - stamp <= timedelta(hours=30)
-                    and (not row.get("end_utc") or (end and end > now))):
+            observed = row.get("observed_at_utc")
+            expires = row.get("end_utc")
+            # Do not cache unexpected types, including unhashable malformed
+            # input: run the same predicate and preserve its failure mode.
+            check = (eligible if type(key) is str
+                     and (type(observed) is str or observed is None)
+                     and (type(expires) is str or expires is None)
+                     else eligible.__wrapped__)
+            if check(key, observed, expires):
                 current[key] = row
         if current:
             result[appid] = {**member, "offer_ids": sorted(current),
@@ -198,6 +215,10 @@ def live_members(members, now):
 
 
 def continuous_bundle_relevance(appid, accepted_at, current, archive, now):
+    return _continuous_bundle_relevance(appid, accepted_at, current, archive, now)
+
+
+def _continuous_bundle_relevance(appid, accepted_at, current, archive, now, *, _live_member=None):
     """Independent positive bundle relevance, never an App sale observation.
 
     Require the same exact AppID and at least one positively observed eligible
@@ -213,7 +234,8 @@ def continuous_bundle_relevance(appid, accepted_at, current, archive, now):
     # Keep the canonical observation intact for same-stamp equality. Expiry
     # filtering is a current-eligibility check, not a change to history.
     observed_member = current.get(appid) or {}
-    current = live_members(current, now).get(appid)
+    current = (live_members(current, now).get(appid) if _live_member is None
+               else _live_member(appid, now))
     if not current:
         return None
     zone = ZoneInfo("Europe/Samara")
@@ -324,6 +346,69 @@ def _committed_relevance_history(root, head, since):
 
 def current_relevance_proof(appid, accepted_at, source, now, *, head=None):
     """Reconstruct positive continuity from prior canonical work snapshots."""
+    return _current_relevance_proof(appid, accepted_at, source, now, head=head)
+
+
+def current_relevance_reader(source):
+    """One read-only selection over an independent canonical member snapshot.
+
+    Parse every offer observation once. Only pure, clock-independent facts
+    are shared; each App still proves current liveness at its actual clock,
+    historical observation continuity, and immutable Git provenance.
+    Noncanonical inputs retain the original independent full-reader path.
+    """
+    from copy import deepcopy
+    members = source.get("analysis_bundle_members") or {}
+    if type(members) is not dict:
+        return lambda appid, accepted_at, now: current_relevance_proof(appid, accepted_at, source, now)
+    parsed = {}
+    try:
+        for member_id, member in members.items():
+            if type(member_id) is not str or type(member) is not dict:
+                raise TypeError("noncanonical member")
+            rows = member.get("offer_observations") or {}
+            if type(rows) is not dict:
+                raise TypeError("noncanonical observations")
+            facts = []
+            for key, row in rows.items():
+                if type(key) is not str or type(row) is not dict:
+                    raise TypeError("noncanonical observation")
+                observed, expires = row.get("observed_at_utc"), row.get("end_utc")
+                if ((observed is not None and type(observed) is not str)
+                        or (expires is not None and type(expires) is not str)):
+                    raise TypeError("noncanonical timestamp")
+                stamp, end = model.timestamp(observed), model.timestamp(expires)
+                facts.append((key, model.canonical_key(key), stamp, end, expires))
+            parsed[member_id] = tuple(facts)
+        # The selection never modifies source, and the independent copy
+        # prevents mutable aliases from changing an already parsed snapshot.
+        snapshot = deepcopy(members)
+    except (ValueError, KeyError, TypeError, OSError):
+        return lambda appid, accepted_at, now: current_relevance_proof(appid, accepted_at, source, now)
+
+    maximum_age = timedelta(hours=30)
+    def live_member(appid, now):
+        if not isinstance(now, datetime) or now.tzinfo is not timezone.utc:
+            return live_members(snapshot, now).get(appid)
+        member = snapshot.get(appid)
+        if member is None:
+            return None
+        current = {}
+        for key, valid, stamp, end, expires in parsed.get(appid, ()):
+            if (valid and stamp and stamp <= now and now - stamp <= maximum_age
+                    and (not expires or (end and end > now))):
+                current[key] = member["offer_observations"][key]
+        if not current:
+            return None
+        return {**member, "offer_ids": sorted(current), "offer_observations": current}
+
+    def read(appid, accepted_at, now):
+        return _current_relevance_proof(appid, accepted_at,
+            {"analysis_bundle_members": snapshot}, now, _live_member=live_member)
+    return read
+
+
+def _current_relevance_proof(appid, accepted_at, source, now, *, head=None, _live_member=None):
     if appid not in (source.get("analysis_bundle_members") or {}):
         return None
     try:
@@ -341,6 +426,9 @@ def current_relevance_proof(appid, accepted_at, source, now, *, head=None):
         root = str(Path(__file__).resolve().parents[1])
         head = head or subprocess.check_output(["git", "-C", root, "rev-parse", "HEAD"], text=True).strip()
         history = committed_relevance_history(root, head, (accepted - timedelta(days=2)).date().isoformat())
-        return continuous_bundle_relevance(appid, accepted, source["analysis_bundle_members"], history, now)
+        if _live_member is None:
+            return continuous_bundle_relevance(appid, accepted, source["analysis_bundle_members"], history, now)
+        return _continuous_bundle_relevance(appid, accepted, source["analysis_bundle_members"], history, now,
+                                            _live_member=_live_member)
     except (ValueError, KeyError, TypeError, OSError, subprocess.CalledProcessError):
         return None
