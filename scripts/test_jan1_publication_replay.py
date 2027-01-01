@@ -47,7 +47,7 @@ def verify_live_members_fixture(old_source, new_source):
     now = datetime(2027, 1, 1, tzinfo=timezone.utc)
     rows = [{"observed_at_utc": (now - timedelta(hours=i)).isoformat(),
              "end_utc": (now + timedelta(hours=j)).isoformat()}
-            for i in (0, 10, 31, -1) for j in (-1, 0, 1, 10)]
+            for i in (0, 10, 17, 18, 19, 29, 30, 31, -1) for j in (-1, 0, 1, 10)]
     rows += [{"observed_at_utc": "bad", "end_utc": None}]
     rows += [{"observed_at_utc": now.isoformat(), "end_utc": end}
              for end in (None, [], {}, True, 0, "bad")]
@@ -100,9 +100,16 @@ def run(case, mode, out):
             assert git(work, env, "rev-parse", "--is-shallow-repository") == "false"
             path = work / PATH
             original = path.read_text()
-            assert original.count(BEFORE) == 1
+            # The winter pins predate the 30h policy; apply only the exact
+            # performance edit, retaining each historical 18h freshness gate.
+            winter = case.startswith("winter-")
+            old_block = BEFORE.replace("hours=30", "hours=18") if winter else BEFORE
+            new_block = AFTER.replace("hours=30", "hours=18") if winter else AFTER
+            assert original.count(old_block) == 1, (case, "unexpected historical source")
+            patched = original.replace(old_block, new_block)
+            verify_live_members_fixture(original, patched)
             if mode == "candidate":
-                path.write_text(original.replace(BEFORE, AFTER))
+                path.write_text(patched)
             result = {"case": case, "mode": mode, "tested": tested, "pin": pin,
                       "clock": stamp, "tree": git(work, env, "rev-parse", "HEAD:data"),
                       "timing": {}, "outputs": {}}
