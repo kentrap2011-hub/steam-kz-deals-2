@@ -1414,6 +1414,14 @@ class SaleEpisode(unittest.TestCase):
                 historical_legacy_blob(root, git("rev-parse", "HEAD"), path.relative_to(root))
             with self.assertRaises(ValueError):
                 historical_legacy_blob(root, "HEAD", path.relative_to(root))
+            from dossier_v3_canonical import _read_only_git_scope
+            with _read_only_git_scope():
+                for _ in range(3):
+                    self.assertEqual(historical_legacy_blob(root, pin, path.relative_to(root)), original)
+                with self.assertRaises(ValueError):
+                    historical_legacy_blob(root, git("rev-parse", "HEAD"), path.relative_to(root))
+                with self.assertRaises(ValueError):
+                    historical_legacy_blob(root, "0" * 40, path.relative_to(root))
 
     def test_late_reserved_history_after_canonical_prune(self):
         self.test_late_reserved_history_replays_exact_original_after_dossier_and_profile_change(retire=True)

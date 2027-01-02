@@ -1143,14 +1143,28 @@ def historical_legacy_blob(repo_root, ref, path):
     def git(*args):
         return subprocess.check_output(["git", "-C", str(root), *args],
                                        stderr=subprocess.DEVNULL)
-    git("merge-base", "--is-ancestor", ref, "HEAD")
-    rows = git("ls-tree", ref, "--", rel.as_posix()).decode().splitlines()
+    # The existing projection-scoped reader pins HEAD and verifies it again
+    # on scope exit. Reuse its exact immutable Git object reads and positive
+    # ancestry checks, not a Dossier or acceptance verdict. Standalone reads
+    # retain the original independent Git checks.
+    from dossier_v3_canonical import _read_session, _is_ancestor, _immutable_manifest_history, _git_bytes
+    session = _read_session(root)
+    if session is None:
+        git("merge-base", "--is-ancestor", ref, "HEAD")
+        rows = git("ls-tree", ref, "--", rel.as_posix()).decode().splitlines()
+    else:
+        if not _is_ancestor(root, ref, session.head):
+            raise ValueError("historical legacy pin is not an ancestor")
+        rows = _immutable_manifest_history(root, ref, "ls-tree", ref, "--",
+                                           rel.as_posix()).decode().splitlines()
     if len(rows) != 1:
         raise ValueError("historical legacy blob absent")
     meta, name = rows[0].split("\t", 1)
     if name != rel.as_posix() or meta.split()[:2] not in (
             ["100644", "blob"], ["100755", "blob"]):
         raise ValueError("historical legacy path is not a regular blob")
+    if session is not None:
+        return _git_bytes(root, ref, rel.as_posix())
     return git("show", ref + ":" + rel.as_posix())
 
 

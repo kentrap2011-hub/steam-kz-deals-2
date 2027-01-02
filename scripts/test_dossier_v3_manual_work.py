@@ -465,6 +465,55 @@ class NativeReviewCategoryProjection(unittest.TestCase):
     manifest = PriorityProjectionTests.manifest
     old = PriorityProjectionTests.old
     project = PriorityProjectionTests.project
+    def test_original_category_source_reuse_preserves_receipt_specific_checks(self):
+        from dossier_review_category import CategoryHistory, INDEX, MANIFEST
+        from collections import Counter
+        import subprocess
+        calls = Counter()
+        head = 'a' * 40
+        snapshot = 'example'
+        stamp = NOW - timedelta(hours=20)
+        index = {"source_updated_at_utc": stamp.isoformat(),
+                 "native_review_observations": {str(i): {"appid": str(i),
+                     "source": "storebrowse_summary_filtered", "review_score": 8,
+                     "review_count": 500, "observed_at_utc": stamp.isoformat()}
+                     for i in (1, 2)}}
+        def git(*args):
+            calls[args[-1]] += 1
+            if args[0] == 'show':
+                docs = {str(INDEX): index, str(MANIFEST): {"snapshot_id": snapshot},
+                        'config/dossier_v3_canonical_contract.json': {"source_authority": {
+                            "review_category_evidence": {"maximum_observation_age_hours": 18}}}}
+                return json.dumps(docs[args[-1].split(':', 1)[1]]).encode()
+            raise AssertionError(args)
+        # No current index in this fixture: exercise only original source lookup.
+        history = CategoryHistory(self.root / 'absent', NOW)
+        history.head = head
+        history.git = git
+        receipt = {"snapshot_id": snapshot, "original_issuance": {"pin": head,
+                     "issued_at_utc": (stamp + timedelta(hours=17)).isoformat()}}
+        with patch('dossier_review_category.subprocess.run') as ancestor:
+            ancestor.return_value.returncode = 0
+            row = history.original('1', receipt, NOW)
+            self.assertEqual(row['review_score'], 8)
+            row['review_score'] = 1  # caller cannot mutate shared source
+            self.assertEqual(history.original('1', receipt, NOW)['review_score'], 8)
+            self.assertEqual(history.original('2', receipt, NOW)['review_score'], 8)
+            self.assertIsNone(history.original('2', {**receipt, 'snapshot_id': 'wrong'}, NOW))
+            self.assertIsNone(history.original('2', receipt, stamp))
+            late = {**receipt, 'original_issuance': {**receipt['original_issuance'],
+                     'issued_at_utc': (stamp + timedelta(hours=19)).isoformat()}}
+            self.assertIsNone(history.original('2', late, NOW))
+            history.conflicts.add(('2', stamp.isoformat()))
+            self.assertIsNone(history.original('2', receipt, NOW))
+            self.assertEqual(ancestor.call_count, 1)
+            self.assertEqual(sum(calls.values()), 3)
+            # Different source HEAD must not reuse prior ancestry.
+            history.head = 'b' * 40
+            ancestor.return_value.returncode = 1
+            self.assertIsNone(history.original('1', receipt, NOW))
+            self.assertEqual(ancestor.call_count, 2)
+
     def test_native_category_history(self):
         from dossier_review_category import CategoryHistory, INDEX
         self.add(1, True)
