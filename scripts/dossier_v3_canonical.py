@@ -106,6 +106,8 @@ class _GitReadSession:
         # A query from an ancestor on that spine is precisely a suffix of
         # the same first-parent path query from HEAD (not a second authority).
         self.first_parent_positions = None
+        # Complete first-parent candidate additions, only for unique adds.
+        self.candidate_additions = None
         self.first_parent_paths = OrderedDict()
         self.first_parent_path_entries = 0
         self.ancestors = set()
@@ -284,6 +286,89 @@ def _immutable_manifest_history(root, commit, *args):
     return session.history[args]
 
 
+def _ensure_first_parent_positions(root, session):
+    if session.first_parent_positions is None:
+        # Shallow boundaries and off-spine commits retain the original
+        # reader. Bound the spine to 65536 commits, with an overflow sentinel.
+        session.first_parent_positions = {}
+        try:
+            if _git(root, "rev-parse", "--is-shallow-repository").decode().strip() == "false":
+                chain = _git(root, "rev-list", "--first-parent", "--max-count=65537",
+                             session.head).decode().splitlines()
+                if (0 < len(chain) <= 65536 and chain[0] == session.head
+                        and len(chain) == len(set(chain))
+                        and all(re.fullmatch(r"[a-f0-9]{40}", sha) for sha in chain)):
+                    session.first_parent_positions = {sha: i for i, sha in enumerate(chain)}
+        except (ValueError, OSError):
+            pass
+
+
+def _indexed_create_only_origin(root, source, path, session):
+    """One exact candidate addition, indexed from Git's first-parent diff.
+
+    This is only a positive shortcut for a single add in the complete
+    history. Modified/recreated, off-spine, shallow or malformed histories
+    use the unchanged per-path query. The caller still proves exact bytes,
+    candidate commit parent/delta, ancestry and writer authorization.
+    """
+    path = Path(path)
+    def supported(relative):
+        return (relative.parent == INBOX and bool(CANDIDATE.fullmatch(relative.name))
+                or bool(re.fullmatch(r"data/ai_inbox/dossier_v3_batches/[a-f0-9]{64}/[a-f0-9]{40}--[a-f0-9]{64}\.jsonl", relative.as_posix())))
+    if session is None or not supported(path):
+        return None
+    _ensure_first_parent_positions(root, session)
+    positions = session.first_parent_positions
+    if source not in positions:
+        return None
+    if session.candidate_additions is None:
+        session.candidate_additions = {}
+        try:
+            raw = _git(root, "log", "--first-parent", "--diff-merges=first-parent",
+                "--no-renames", "--format=%x00%H", "--name-status", "-z",
+                session.head, "--", str(INBOX), "data/ai_inbox/dossier_v3_batches")
+            if len(raw) > 8 * 1024 * 1024:
+                return None
+            # Git emits NUL + commit + NUL, then status/path NUL pairs;
+            # one leading newline precedes the first status in each commit.
+            fields = iter(raw.split(b"\0"))
+            index, commit, prior_pos = {}, None, -1
+            for field in fields:
+                if not field:
+                    sha = next(fields, None)
+                    if sha is None:
+                        break
+                    commit = sha.decode("ascii")
+                    if commit not in positions or positions[commit] <= prior_pos:
+                        raise ValueError("unexpected first-parent candidate ordering")
+                    prior_pos = positions[commit]
+                    continue
+                status = field.removeprefix(b"\n")
+                if commit is None or status not in (b"A", b"M", b"D", b"T"):
+                    raise ValueError("unexpected first-parent candidate status")
+                relative = Path(next(fields).decode("utf-8"))
+                if not supported(relative):
+                    continue
+                key = str(relative)
+                index[key] = commit if key not in index and status == b"A" else None
+                if len(index) > 32768:
+                    raise ValueError("candidate history exceeds bound")
+            session.candidate_additions = index
+        except (ValueError, StopIteration, OSError):
+            return None
+    origin = session.candidate_additions.get(str(path))
+    if origin is not None and positions[origin] >= positions[source]:
+        return origin
+    return None
+
+
+def _candidate_origin(root, source, path):
+    session = _read_session(root) if re.fullmatch(r"[a-f0-9]{40}", str(source)) else None
+    return (_indexed_create_only_origin(root, source, path, session)
+            or _immutable_manifest_history(root, source, "log", "--first-parent",
+                "--diff-filter=A", "-1", "--format=%H", source, "--", str(path)).decode().strip())
+
+
 def _first_parent_path_history(root, rev, path, *, snapshot=None):
     """Reuse exact Git first-parent path history across different start pins.
 
@@ -304,20 +389,13 @@ def _first_parent_path_history(root, rev, path, *, snapshot=None):
                if re.fullmatch(r"[a-f0-9]{40}", str(rev)) else None)
     if session is None:
         return direct()
-    if session.first_parent_positions is None:
-        # Shallow boundaries and off-spine commits retain the original
-        # reader. Bound the spine to 65536 commits, with an overflow sentinel.
-        session.first_parent_positions = {}
-        try:
-            if _git(root, "rev-parse", "--is-shallow-repository").decode().strip() == "false":
-                chain = _git(root, "rev-list", "--first-parent", "--max-count=65537",
-                             session.head).decode().splitlines()
-                if (0 < len(chain) <= 65536 and chain[0] == session.head
-                        and len(chain) == len(set(chain))
-                        and all(re.fullmatch(r"[a-f0-9]{40}", sha) for sha in chain)):
-                    session.first_parent_positions = {sha: i for i, sha in enumerate(chain)}
-        except (ValueError, OSError):
-            pass
+    # Only a single unique addition can substitute the full path history.
+    # Pickaxe semantics and all modified/ambiguous histories remain untouched.
+    if snapshot is None:
+        origin = _indexed_create_only_origin(root, rev, path, session)
+        if origin is not None:
+            return [origin]
+    _ensure_first_parent_positions(root, session)
     positions = session.first_parent_positions
     if rev not in positions:
         return direct()
@@ -565,8 +643,38 @@ def _same_assignment(original, current, appid, title):
             raise IncompatibleSnapshot("V3 incompatible snapshot: DLC classification changed")
 
 
+def _bounded_snapshot_history(root, prior, snapshot, hint):
+    """Use a receipt authority only as a lower search bound, never proof.
+
+    Search the same Git pickaxe history from HEAD to the parent of the
+    claimed authority, then take the suffix at the exact candidate parent.
+    If it produces no valid assignment the caller searches the full history.
+    Off-spine/shallow/invalid bounds retain the exact unbounded query.
+    """
+    if not isinstance(hint, str) or not re.fullmatch(r"[a-f0-9]{40}", hint):
+        return None
+    session = _read_session(root)
+    if session is None:
+        return None
+    _ensure_first_parent_positions(root, session)
+    positions = session.first_parent_positions
+    if (prior not in positions or hint not in positions
+            or positions[hint] < positions[prior] or positions[hint] >= len(positions) - 1):
+        return None
+    try:
+        raw = _immutable_manifest_history(root, session.head, "log", "--first-parent",
+            "--format=%H", "-S", snapshot, session.head, "^" + hint + "^", "--", str(MANIFEST))
+        history = raw.decode().splitlines()
+        if (any(sha not in positions or positions[sha] > positions[hint] for sha in history)
+                or any(positions[a] >= positions[b] for a, b in zip(history, history[1:]))):
+            return None
+        return [sha for sha in history if positions[sha] >= positions[prior]]
+    except (ValueError, OSError):
+        return None
+
+
 def historical_assignment(root, *, current_commit, prior_commit, snapshot, appid,
-                          title, when, _reuse_immutable=False):
+                          title, when, _reuse_immutable=False, _authority_hint=None):
     """Find exact historical first-parent GitHub work and prove current eligibility.
 
     prior_commit is the current GitHub head before issue publication, or the
@@ -579,8 +687,18 @@ def historical_assignment(root, *, current_commit, prior_commit, snapshot, appid
         root, source_commit=current_commit, _reuse_immutable=_reuse_immutable)
     if not _is_ancestor(root, prior_commit, current_commit):
         raise ValueError("V3 historical authority is not in source history")
-    commits = _first_parent_path_history(root, prior_commit, MANIFEST, snapshot=snapshot)
-    for commit in commits:
+    bounded = (_bounded_snapshot_history(root, prior_commit, snapshot, _authority_hint)
+               if _authority_hint is not None else None)
+    def history():
+        if bounded:
+            yield from bounded
+        # A wrong hint cannot grant authority or silently exclude an older
+        # valid assignment. The original full search is still mandatory on
+        # a miss; the bounded prefix was already checked in the same order.
+        for commit in _first_parent_path_history(root, prior_commit, MANIFEST, snapshot=snapshot):
+            if not bounded or commit not in bounded:
+                yield commit
+    for commit in history():
         try:
             original, original_sha = _current_manifest(
                 root, source_commit=commit, _reuse_immutable=_reuse_immutable)
@@ -686,8 +804,7 @@ def _replay_original_issuance(root, *, candidate_commit, candidate_path, table, 
         delta = _git(root, "diff", "--name-status", parent, candidate_commit).decode().strip()
         if delta != "A\t" + str(candidate_path):
             return None
-        if _git(root, "log", "--first-parent", "--diff-filter=A", "-1", "--format=%H",
-                source_commit, "--", str(candidate_path)).decode().strip() != candidate_commit:
+        if _candidate_origin(root, source_commit, candidate_path) != candidate_commit:
             return None
         # One exact immutable commit read supplies all three existing checks.
         # Do not start separate Git processes for author, clock and trailer.
@@ -1147,9 +1264,7 @@ def inspect_accepted(record, *, repo_root=ROOT, now=None, expected_appid=None,
         head = session.head if session is not None else _git(root, "rev-parse", "HEAD").decode().strip()
         if not _is_ancestor(root, origin_commit, source_commit) or not _is_ancestor(root, source_commit, head):
             raise ValueError("V3 rebound source history mismatch")
-        if _immutable_manifest_history(root, source_commit, "log", "--first-parent",
-                source_commit, "--diff-filter=A", "-1", "--format=%H", "--",
-                str(candidate_path)).decode().strip() != origin_commit:
+        if _candidate_origin(root, source_commit, candidate_path) != origin_commit:
             raise ValueError("V3 rebound candidate origin mismatch")
         prior = _immutable_manifest_history(root, origin_commit, "rev-parse",
             origin_commit + "^").decode().strip()
@@ -1160,7 +1275,7 @@ def inspect_accepted(record, *, repo_root=ROOT, now=None, expected_appid=None,
         manifest, manifest_sha, authority, accepted_sha = historical_assignment(
             root, current_commit=source_commit, prior_commit=prior,
             snapshot=stored_snapshot, appid=appid, title=doc["title"], when=when,
-            _reuse_immutable=True)
+            _reuse_immutable=True, _authority_hint=receipt["manifest_authority_commit"])
         accepted_manifest, _ = _current_manifest(
             root, source_commit=source_commit, _reuse_immutable=True)
         generated = _valid_time(doc.get("generated_at_utc"))

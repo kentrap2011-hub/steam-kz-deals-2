@@ -50,6 +50,44 @@ def legacy_repin_policy(fn):
 
 
 class LastAccepted(unittest.TestCase):
+    def test_scoped_exact_git_inputs_and_negative_queries(self):
+        import subprocess
+        import tempfile
+        from pathlib import Path
+        from dossier_v3_canonical import _read_only_git_scope
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            def direct(*args):
+                return subprocess.check_output(["git", "-C", str(root), *args], stderr=subprocess.DEVNULL)
+            direct("init", "-q")
+            direct("config", "user.name", "Fixture")
+            direct("config", "user.email", "fixture@example.com")
+            path = root / "data/example.json"
+            path.parent.mkdir()
+            path.write_text('{"old":1}')
+            direct("add", ".")
+            direct("commit", "-m", "old")
+            first = direct("rev-parse", "HEAD").decode().strip()
+            path.write_text('{"new":2}')
+            direct("add", ".")
+            direct("commit", "-m", "new")
+            head = direct("rev-parse", "HEAD").decode().strip()
+            queries = [("show", first + ":data/example.json"),
+                       ("show", head + "^:data/example.json"),
+                       ("rev-parse", head + "^"),
+                       ("show", "-s", "--format=%s", head),
+                       ("ls-tree", "-r", "--name-only", head, "--", "data"),
+                       ("log", "--first-parent", "--format=%H", head, "--", "data"),
+                       ("merge-base", "--is-ancestor", first, head)]
+            with patch.object(history, "ROOT", root), _read_only_git_scope():
+                for args in queries:
+                    for _ in range(2):
+                        self.assertEqual(history._git(*args), direct(*args))
+                for args in (("show", head + ":data/missing.json"),
+                             ("merge-base", "--is-ancestor", head, first)):
+                    with self.assertRaises(subprocess.CalledProcessError):
+                        history._git(*args)
+
     def test_latest_definitive_and_exact_identity(self):
         old=entry("1", points=52)
         recent=entry("2", points=30,date="2026-12-03T00:00:00+00:00")

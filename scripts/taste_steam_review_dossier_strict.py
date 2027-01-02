@@ -1218,12 +1218,20 @@ def inspect_accepted_legacy(record, *, repo_root=ROOT, now=None,
     if doc.get("schema") != "TASTE-STEAM-REVIEW-DOSSIER-V2":
         raise ValueError("unsupported legacy canonical Dossier schema")
     if historical_ref is None:
-        committed = subprocess.run(
-            ["git", "-C", str(root), "show", "HEAD:" + path.as_posix()],
-            capture_output=True, check=False,
-        )
-        if committed.returncode or committed.stdout != raw:
-            raise ValueError("legacy Dossier is not exact committed canonical evidence")
+        # Read the same exact committed bytes through the current projection's
+        # Git reader, preserving the independent check of the working file.
+        from dossier_v3_canonical import _read_session, _git_bytes
+        session = _read_session(root)
+        if session is not None:
+            if _git_bytes(root, session.head, path.as_posix()) != raw:
+                raise ValueError("legacy Dossier is not exact committed canonical evidence")
+        else:
+            committed = subprocess.run(
+                ["git", "-C", str(root), "show", "HEAD:" + path.as_posix()],
+                capture_output=True, check=False,
+            )
+            if committed.returncode or committed.stdout != raw:
+                raise ValueError("legacy Dossier is not exact committed canonical evidence")
     current = current_worker_contract_binding()
     observed = doc.get("web_evidence_contract_binding")
     prompt = None

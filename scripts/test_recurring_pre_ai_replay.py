@@ -17,7 +17,8 @@ CASES = {
     "manual": ("870fa8669756ea33d403b2f6848cc7b3c6e0c1a2", "2027-01-01T10:41:26+00:00", "pre"),
     "visual": ("e12791b478d498539f42ee0cde73a1cbc8cae0ba", "2027-01-01T18:43:45+00:00", "visual"),
 }
-PATCH = ("scripts/dossier_review_category.py", "scripts/taste_steam_review_dossier_strict.py")
+PATCH = ("scripts/dossier_review_category.py", "scripts/taste_steam_review_dossier_strict.py",
+         "scripts/dossier_v3_canonical.py", "scripts/deep_lite_last_accepted.py")
 VISUAL = "data/production/visual/current.json"
 VISUAL_STAGES = (
     ("visual", "normalize_visual_media_urls.py", "--build-first"),

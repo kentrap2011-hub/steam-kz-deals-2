@@ -455,6 +455,47 @@ class CanonicalV3Tests(unittest.TestCase):
                     for older in pins for newer in pins}
                 self.assertEqual(actual_ancestry, expected_ancestry)
                 self.assertEqual(called.call_count, len(pins)**2 - (len(pins)-1)**2)
+            # A bounded Git pickaxe must be the exact newest prefix even
+            # across merge/revert history. Off-spine bounds are not shortcuts.
+            positions = v3._read_session(self.root).first_parent_positions
+            for prior in pins:
+                for hint in pins:
+                    bounded = v3._bounded_snapshot_history(self.root, prior, SNAPSHOT, hint)
+                    if bounded is not None:
+                        self.assertEqual(bounded, [sha for sha in direct(prior, v3.MANIFEST, SNAPSHOT)
+                                                  if positions[sha] <= positions[hint]])
+
+    def test_indexed_create_only_origin_matches_direct_git_and_falls_back(self):
+        def commit(label):
+            git(self.root, "add", "-A")
+            git(self.root, "commit", "-qm", label)
+            return git(self.root, "rev-parse", "HEAD")
+        candidate = v3.INBOX / ("App_999999--" + "b"*64 + ".json")
+        batch = Path("data/ai_inbox/dossier_v3_batches") / ("b"*64) / ("c"*40 + "--" + "d"*64 + ".jsonl")
+        before = git(self.root, "rev-parse", "HEAD")
+        write_json(self.root, candidate, {"first": 1})
+        write_json(self.root, batch, {"first": 2})
+        first = commit("two new paths")
+        (self.root / candidate).unlink()
+        absent = commit("delete candidate")
+        write_json(self.root, candidate, {"second": 1})
+        recreated = commit("recreate candidate")
+        git(self.root, "commit", "--allow-empty", "-qm", "unchanged")
+        head = git(self.root, "rev-parse", "HEAD")
+        pins = (before, first, absent, recreated, head)
+        with v3._read_only_git_scope():
+            session = v3._read_session(self.root)
+            for pin in pins:
+                for path in (candidate, batch):
+                    direct = git(self.root, "log", "--first-parent", "--diff-filter=A",
+                                 "-1", "--format=%H", pin, "--", str(path))
+                    self.assertEqual(v3._candidate_origin(self.root, pin, path), direct)
+                    self.assertEqual(v3._first_parent_path_history(self.root, pin, path),
+                        git(self.root, "log", "--first-parent", "--format=%H", pin,
+                            "--", str(path)).splitlines())
+            self.assertIsNone(v3._indexed_create_only_origin(self.root, head, candidate, session))
+            self.assertEqual(v3._indexed_create_only_origin(self.root, head, batch, session), first)
+            self.assertIsNone(v3._indexed_create_only_origin(self.root, before, batch, session))
 
     def test_scoped_git_reads_do_not_cache_mutable_authority_or_ttl(self):
         self.ingest_commit()
