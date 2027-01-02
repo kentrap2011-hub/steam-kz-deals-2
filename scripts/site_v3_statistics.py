@@ -117,13 +117,20 @@ def manual_progress(queue, *, snapshot, manifest_blob, required_count,
     }
 
 
-def _same_day_fresh_reuse(root, queue, *, snapshot, issued, history, seen_current, now):
+def _same_day_fresh_reuse(root, queue, *, snapshot, issued, history, seen_current, now,
+                          projection_at=None):
     """Classify only the already verified prior-snapshot fresh_v3 queue bucket.
 
     No new assignment or eligibility: use the same latest-record, occupied-slot
     and category-change conditions as build_dossier_v3_manual_work. Reject a
     stale/contradictory queue census rather than subtracting an assumed overlap.
     """
+    # Freshness belongs to the persisted queue census, whereas Today uses
+    # the status build's UTC date. Only a proven queue commit may supply an
+    # earlier clock; the default retains the original strict live census.
+    fresh_at = projection_at or now
+    if fresh_at > now:
+        return None
     category_pending = set(queue.get("review_category_pending_appids", []))
     fresh = set()
     today = set()
@@ -137,7 +144,9 @@ def _same_day_fresh_reuse(root, queue, *, snapshot, issued, history, seen_curren
         dated = [record for record in prior if record[0] <= now]
         latest = max(dated, key=lambda record: (record[0], record[3]), default=None)
         if (latest and len(dated) == len(prior)
-                and latest[2] == title and latest[1] > now):
+                and latest[2] == title and latest[1] > fresh_at):
+            if latest[0] > fresh_at:
+                return None  # later acceptance cannot attest an earlier queue
             fresh.add(appid)
             if latest[0].date() == now.date():
                 today.add(appid)
@@ -145,6 +154,30 @@ def _same_day_fresh_reuse(root, queue, *, snapshot, issued, history, seen_curren
     if fresh & pending or len(fresh) != queue["counts"].get("fresh_v3", 0):
         return None
     return len(today)
+
+
+def _committed_projection_clock(root, queue_raw, manifest_raw, now):
+    """Bound a frozen census to the exact first-parent queue publication.
+
+    The legacy projection has no producer clock. Its immutable commit time
+    is a conservative upper bound: if expiry between generation and commit
+    prevents an exact census match, remain unavailable. Do not infer a clock
+    from the status timestamp or choose one just to make counts match.
+    """
+    try:
+        if (v3._git_bytes(root, "HEAD", MANUAL_WORK) != queue_raw
+                or v3._git_bytes(root, "HEAD", v3.MANIFEST) != manifest_raw):
+            return None
+        origin, stamp = v3._git(
+            root, "log", "--first-parent", "-1", "--format=%H%x00%cI",
+            "HEAD", "--", str(MANUAL_WORK)).decode().strip().split("\x00")
+        if (v3._git_bytes(root, origin, MANUAL_WORK) != queue_raw
+                or v3._git_bytes(root, origin, v3.MANIFEST) != manifest_raw):
+            return None
+        clock = _utc(stamp)
+        return clock if clock <= now else None
+    except (ValueError, OSError):
+        return None
 
 
 def read_manual_progress(root, *, snapshot, required_count, accepted_count, accepted_today,
@@ -155,7 +188,8 @@ def read_manual_progress(root, *, snapshot, required_count, accepted_count, acce
         path = root / MANUAL_WORK
         if path.is_symlink():
             return {"state": "unavailable"}
-        queue = json.loads(path.read_text(encoding="utf-8"))
+        queue_raw = path.read_bytes()
+        queue = json.loads(queue_raw.decode("utf-8"))
     except (OSError, ValueError):
         return {"state": "unavailable"}
     base = manual_progress(queue, snapshot=snapshot, manifest_blob=manifest_blob,
@@ -167,7 +201,17 @@ def read_manual_progress(root, *, snapshot, required_count, accepted_count, acce
         root, queue, snapshot=snapshot, issued=issued, history=history,
         seen_current=seen_current, now=now)
     if same_day_reuse is None:
-        return {"state": "unavailable"}
+        # Expiry alone can change the live fresh_v3 count after the queue
+        # was persisted. Reconcile against its exact committed census, not
+        # by relaxing count equality or counting today's global receipts.
+        projection_at = _committed_projection_clock(root, queue_raw, raw, now)
+        if projection_at is None:
+            return {"state": "unavailable"}
+        same_day_reuse = _same_day_fresh_reuse(
+            root, queue, snapshot=snapshot, issued=issued, history=history,
+            seen_current=seen_current, now=now, projection_at=projection_at)
+        if same_day_reuse is None:
+            return {"state": "unavailable"}
     return manual_progress(queue, snapshot=snapshot, manifest_blob=manifest_blob,
                            required_count=required_count, accepted_count=accepted_count,
                            accepted_today=accepted_today, same_day_reuse=same_day_reuse)
