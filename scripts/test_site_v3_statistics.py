@@ -130,6 +130,34 @@ class V3CurrentStatsTests(unittest.TestCase):
         self.assertEqual(result["dossier_v3_today_accepted_count"], 1)
         self.assertEqual(result["dossier_v3_queue_progress"], {"state":"unavailable"})
 
+    def test_expiry_after_queue_clock_reconciles_only_exact_census(self):
+        save(self.root, "1", OLD, "2026-11-11T12:00:00+00:00")
+        save(self.root, "2", OLD)
+        self.write_queue({"fresh_v3":2,"missing_dossier":3},
+                         [{"appid":str(n),"reason":"missing_dossier"} for n in (3,4,5)])
+        now = datetime(2026, 12, 1, 13, tzinfo=timezone.utc)
+        projection_at = datetime(2026, 12, 1, 11, tzinfo=timezone.utc)
+        # Second receipt must already exist at the projection clock.
+        save(self.root, "2", OLD, "2026-12-01T10:00:00+00:00")
+        self.assertEqual(stats.build(self.root, now=now)["dossier_v3_queue_progress"],
+                         {"state":"unavailable"})
+        with patch.object(stats, "_committed_projection_clock", return_value=projection_at):
+            p = stats.build(self.root, now=now)["dossier_v3_queue_progress"]
+            self.assertEqual((p["state"],p["today"],p["fresh"],p["ready"],p["remaining"]),
+                             ("available",1,1,2,3))
+            self.assertEqual(stats.build(self.root, now=now)["dossier_v3_queue_progress"], p)
+            p = stats.build(self.root, now=now+timedelta(days=1))["dossier_v3_queue_progress"]
+            self.assertEqual((p["today"],p["fresh"],p["ready"],p["remaining"]), (0,2,2,3))
+            # Later acceptance cannot be retrospectively placed in this census.
+            save(self.root, "2", OLD, "2026-12-01T12:00:00+00:00")
+            self.assertEqual(stats.build(self.root, now=now)["dossier_v3_queue_progress"],
+                             {"state":"unavailable"})
+            # A count contradiction must still fail with a trusted clock.
+            self.write_queue({"fresh_v3":3,"missing_dossier":2},
+                             [{"appid":str(n),"reason":"missing_dossier"} for n in (4,5)])
+            self.assertEqual(stats.build(self.root, now=now)["dossier_v3_queue_progress"],
+                             {"state":"unavailable"})
+
     def test_missing_receipt_fails_closed(self):
         save(self.root, "1", CURRENT)
         (self.root / stats.v3.RECEIPTS / f"App_1--{CURRENT}.json").unlink()
@@ -217,6 +245,37 @@ class ManualProgressTests(unittest.TestCase):
         self.assertEqual(self.summarize(q), {"state": "unavailable"})
 
 
+class ProjectionClockTests(unittest.TestCase):
+    def test_exact_git_binding_and_first_parent_clock(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            env = dict(os.environ, GIT_AUTHOR_DATE="2027-01-01T11:18:15+00:00",
+                       GIT_COMMITTER_DATE="2027-01-01T11:18:15+00:00")
+            def git(*args):
+                return subprocess.check_output(["git","-C",str(root),*args],env=env)
+            git("init","-q")
+            git("config","user.name","Test")
+            git("config","user.email","test@example.invalid")
+            for path, raw in ((stats.MANUAL_WORK,b"queue"),(stats.v3.MANIFEST,b"manifest")):
+                dest = root/path
+                dest.parent.mkdir(parents=True,exist_ok=True)
+                dest.write_bytes(raw)
+            git("add",".")
+            git("commit","-qm","projection")
+            env.update(GIT_AUTHOR_DATE="2027-01-01T18:00:00+00:00",
+                       GIT_COMMITTER_DATE="2027-01-01T18:00:00+00:00")
+            git("commit","--allow-empty","-qm","later status")
+            now=datetime.fromisoformat("2027-01-01T18:37:30+00:00")
+            clock=datetime.fromisoformat("2027-01-01T11:18:15+00:00")
+            self.assertEqual(stats._committed_projection_clock(root,b"queue",b"manifest",now),clock)
+            self.assertIsNone(stats._committed_projection_clock(root,b"other",b"manifest",now))
+            self.assertIsNone(stats._committed_projection_clock(root,b"queue",b"manifest",clock-timedelta(seconds=1)))
+            (root/stats.v3.MANIFEST).write_bytes(b"new snapshot")
+            git("add",".")
+            git("commit","-qm","changed source")
+            self.assertIsNone(stats._committed_projection_clock(root,b"queue",b"new snapshot",now))
+
+
 class FrozenJan1AcceptanceTests(unittest.TestCase):
     def test_exact_forty_receipts_and_current_queue(self):
         """Real immutable incident, no production or semantic replay."""
@@ -282,6 +341,56 @@ class FrozenJan1AcceptanceTests(unittest.TestCase):
                                   same_day_reuse=40)
         self.assertEqual((p["total"],p["today"],p["fresh"],p["ready"],p["remaining"]),
                          (3233,40,659,1984,1249))
+
+    def test_full_frozen_status_census_after_expiry(self):
+        """Replay the actual 1801-pair status build, not a forty-row subset."""
+        root = Path(__file__).resolve().parents[1]
+        if not (root / ".git").exists() and not os.getenv("CI"):
+            self.skipTest("local source-only checkout has no frozen Git objects")
+        commit = "21cdd987c8c7cea62e816c8b6c293ecb8936a200"
+        now = datetime.fromisoformat("2027-01-01T18:37:30+00:00")
+        with tempfile.TemporaryDirectory() as folder:
+            frozen = Path(folder) / "frozen"
+            def git(*args):
+                return subprocess.check_output(["git","-C",str(root),*args])
+            git("worktree","add","--detach",str(frozen),commit)
+            try:
+                raw = (frozen / stats.v3.MANIFEST).read_bytes()
+                queue_raw = (frozen / stats.MANUAL_WORK).read_bytes()
+                queue = json.loads(queue_raw)
+                self.assertEqual(queue["counts"]["fresh_v3"], 699)
+                self.assertEqual(git("rev-parse",f"{commit}:{stats.v3.STORE}").decode().strip(),
+                                 "44605dced173a92084dbaec23d0271f7fde4397d")
+                self.assertEqual(git("rev-parse",f"{commit}:{stats.v3.RECEIPTS}").decode().strip(),
+                                 "9b8c82cab58f9084c8c72a6e9ee632373740bb43")
+                self.assertEqual(stats._committed_projection_clock(frozen,queue_raw,raw,now),
+                                 datetime.fromisoformat("2027-01-01T11:18:15+00:00"))
+                self.assertIsNone(stats._committed_projection_clock(frozen,queue_raw+b" ",raw,now))
+                calls = []
+                real = stats._same_day_fresh_reuse
+                def observe(*args, **kwargs):
+                    result = real(*args, **kwargs)
+                    calls.append((args,kwargs,result))
+                    return result
+                with patch.object(stats,"_same_day_fresh_reuse",side_effect=observe):
+                    result = stats.build(frozen,now=now,reuse_archived_writer_receipts=True)
+                self.assertEqual(result["dossier_v3_all_snapshots_accepted_count"],1801)
+                self.assertEqual(result["dossier_v3_today_accepted_count"],40)
+                self.assertEqual(result["dossier_v3_current_snapshot_today_accepted_count"],0)
+                self.assertEqual([x[2] for x in calls],[None,40])
+                p = result["dossier_v3_queue_progress"]
+                self.assertEqual((p["state"],p["total"],p["today"],p["fresh"],p["ready"],p["remaining"]),
+                                 ("available",3233,40,659,1984,1249))
+                args, kwargs, _ = calls[-1]
+                replay = dict(kwargs)
+                self.assertEqual(real(*args,**replay),40)
+                replay["now"] = datetime(2027,1,2,0,tzinfo=timezone.utc)
+                self.assertEqual(real(*args,**replay),0)
+                print("FULL_FROZEN_DOSSIER_CENSUS_OK", result["dossier_v3_all_snapshots_accepted_count"],
+                      "scope",p["total"],"today",p["today"],"fresh",p["fresh"],
+                      "ready",p["ready"],"remaining",p["remaining"])
+            finally:
+                git("worktree","remove","--force",str(frozen))
 
     def test_existing_status_wakeup_chain(self):
         root = Path(__file__).resolve().parents[1] / ".github/workflows"
