@@ -25,6 +25,50 @@ DEFINITIVE = {"fit", "not_fit"}
 
 
 def _git(*args):
+    # The existing snapshot scope already binds its HEAD and refuses a
+    # changed/broken reader at exit. Only exact immutable Git inputs may be
+    # reused; never cache a current result, mutable work, or negative proof.
+    from dossier_v3_canonical import _read_session, _git_bytes, _is_ancestor
+    exact = lambda rev: bool(re.fullmatch(r"[0-9a-f]{40}\^?", rev))
+    revision = None
+    if len(args) == 2 and args[0] == "show" and ":" in args[1]:
+        rev, path = args[1].split(":", 1)
+        if exact(rev) and re.fullmatch(r"data/[A-Za-z0-9_./-]+", path):
+            if _read_session(ROOT) is not None:
+                try:
+                    return _git_bytes(ROOT, rev, path)
+                except ValueError:
+                    pass  # Keep Git's original error/type for a missing object.
+    elif len(args) == 2 and args[0] == "rev-parse" and exact(args[1]):
+        revision = args[1]
+    elif len(args) == 4 and args[:2] == ("show", "-s") and args[2] in (
+            "--format=%ae", "--format=%s", "--format=%cI") and exact(args[3]):
+        revision = args[3]
+    elif (len(args) == 6 and args[:3] == ("ls-tree", "-r", "--name-only")
+          and exact(args[3]) and args[4] == "--"):
+        revision = args[3]
+    elif (args and args[0] == "log" and len(args) >= 5 and args[-2] == "--"
+          and exact(args[-3]) and all(arg.startswith("-") for arg in args[1:-3])):
+        revision = args[-3]
+    elif len(args) == 4 and args[:2] == ("merge-base", "--is-ancestor") and all(
+            exact(rev) for rev in args[2:]):
+        if _read_session(ROOT) is not None:
+            older, newer = (rev if not rev.endswith("^") else
+                            _git("rev-parse", rev).decode().strip() for rev in args[2:])
+            if _is_ancestor(ROOT, older, newer):
+                return b""
+    if revision is not None:
+        session = _read_session(ROOT)
+        if session is not None:
+            if args in session.history:
+                session.history.move_to_end(args)
+                return session.history[args]
+            raw = subprocess.check_output(["git", "-C", str(ROOT), *args], stderr=subprocess.DEVNULL)
+            if len(raw) <= 64 * 1024:
+                session.history[args] = raw
+                while len(session.history) > 2048:
+                    session.history.popitem(last=False)
+            return raw
     return subprocess.check_output(
         ["git", "-C", str(ROOT), *args], stderr=subprocess.DEVNULL
     )

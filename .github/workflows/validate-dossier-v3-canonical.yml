@@ -98,12 +98,18 @@ jobs:
           import json
           from build_dossier_v3_manual_work import ROOT, MANIFEST, build_projection
           result = build_projection(ROOT)
-          priority = set(json.loads((ROOT / MANIFEST).read_text()).get("bundle_member_priority_appids") or [])
+          manifest = json.loads((ROOT / MANIFEST).read_text())
+          priority = set(manifest.get("bundle_member_priority_appids") or [])
+          private = set(manifest.get("bundle_only_analysis_appids") or [])
           print({k: v for k, v in result.items() if k != "ordered_items"})
           assert result["work_count"] == len(result["ordered_items"])
           assert sum(result["counts"].values()) == result["source_required_count"]
-          order = [(r["appid"] not in priority, r["reason"]) for r in result["ordered_items"]]
-          assert order == sorted(order), "bundle priority first, then missing before refresh within each group"
+          # Existing BUNDLE-PRIVATE-TOP150-WORK-V1 puts selected private
+          # scope after ordinary scope. Keep priority and missing-before-
+          # refresh checks within each canonical group, not across them.
+          order = [(bool(manifest.get("bundle_work_selectivity") and r["appid"] in private),
+                    r["appid"] not in priority, r["reason"]) for r in result["ordered_items"]]
+          assert order == sorted(order), "ordinary before selected private, priority then missing before refresh within group"
           assert len({r["appid"] for r in result["ordered_items"]}) == result["work_count"]
           print("First ten assignments:", result["ordered_items"][:10])
           PY

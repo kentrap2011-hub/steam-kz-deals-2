@@ -5,6 +5,7 @@ The original native enum is authoritative; percentages are not categories.
 """
 from collections import defaultdict
 from datetime import datetime, timedelta, timezone
+from functools import lru_cache
 import json
 from pathlib import Path
 import re
@@ -74,6 +75,11 @@ class CategoryHistory:
         self.history = defaultdict(dict)
         self.conflicts = set()
         self.head = None
+        # All original source reads are immutable, with ancestry bound to
+        # this instance's exact HEAD. Cache only source facts, not an App's
+        # acceptance, conflict, freshness, or refresh decision.
+        self._authority_reader = lru_cache(maxsize=64)(self._original_authority)
+        self._index_reader = lru_cache(maxsize=8)(self._original_index)
         try:
             raw = (self.root / INDEX).read_bytes()
             doc = json.loads(raw)
@@ -124,36 +130,56 @@ class CategoryHistory:
         return subprocess.check_output(["git", "-C", str(self.root), *args],
                                        stderr=subprocess.DEVNULL)
 
+    def _original_authority(self, head, pin, issued):
+        if subprocess.run(["git", "-C", str(self.root), "merge-base", "--is-ancestor",
+                           pin, head], stdout=subprocess.DEVNULL,
+                          stderr=subprocess.DEVNULL).returncode != 0:
+            raise ValueError("original authority is not an ancestor")
+        authority = (pin if issued else
+                     self.git("log", "-1", "--format=%H", pin, "--", str(MANIFEST)).decode().strip())
+        if not SHA.fullmatch(authority):
+            raise ValueError("original authority must be immutable")
+        manifest = json.loads(self.git("show", authority + ":" + str(MANIFEST)))
+        return authority, manifest.get("snapshot_id"), manifest.get("prepared_at_utc")
+
+    def _original_index(self, authority):
+        index = json.loads(self.git("show", authority + ":" + str(INDEX)))
+        # Bind issuance-time validation to the contract committed at that
+        # authority, never retroactively extend an earlier 18h issuance.
+        contract = json.loads(self.git("show", authority + ":config/dossier_v3_canonical_contract.json"))
+        hours = contract.get("source_authority", {}).get("review_category_evidence", {}).get("maximum_observation_age_hours")
+        if hours not in (18, 30) or type(hours) is not int:
+            raise ValueError("unknown original observation age")
+        return index, timedelta(hours=hours)
+
     def original(self, appid, receipt, accepted_at):
         """Use only the original committed assignment source, not today's score."""
         if not isinstance(receipt, dict) or not self.head:
             return None
         try:
             issuance = receipt.get("original_issuance")
-            pin = (issuance.get("pin") if isinstance(issuance, dict) else
+            issued = isinstance(issuance, dict)
+            pin = (issuance.get("pin") if issued else
                    receipt.get("manifest_authority_commit") or receipt.get("source_commit"))
             if not isinstance(pin, str) or not SHA.fullmatch(pin):
                 return None
-            if subprocess.run(["git", "-C", str(self.root), "merge-base", "--is-ancestor",
-                               pin, self.head], stdout=subprocess.DEVNULL,
-                              stderr=subprocess.DEVNULL).returncode != 0:
+            read_authority = getattr(self, "_authority_reader", self._original_authority)
+            authority, snapshot, prepared_stamp = read_authority(self.head, pin, issued)
+            prepared = utc(issuance.get("issued_at_utc") if issued else prepared_stamp)
+            if (snapshot != receipt.get("snapshot_id") or prepared is None or prepared > accepted_at):
                 return None
-            authority = (pin if isinstance(issuance, dict) else
-                         self.git("log", "-1", "--format=%H", pin, "--", str(MANIFEST)).decode().strip())
-            manifest = json.loads(self.git("show", authority + ":" + str(MANIFEST)))
-            prepared = (utc(issuance.get("issued_at_utc")) if isinstance(issuance, dict)
-                        else utc(manifest.get("prepared_at_utc")))
-            if (manifest.get("snapshot_id") != receipt.get("snapshot_id")
-                    or prepared is None or prepared > accepted_at):
+            read_index = getattr(self, "_index_reader", self._original_index)
+            index, max_age = read_index(authority)
+            # Observation validation is row-local after the global source
+            # clock/type guard. Keep that exact guard and validate the same
+            # row at this receipt's actual issuance clock, not a cached clock.
+            if not isinstance(index, dict) or not isinstance(index.get(FIELD), dict):
                 return None
-            index = json.loads(self.git("show", authority + ":" + str(INDEX)))
-            # Bind issuance-time validation to the contract committed at that
-            # authority, never retroactively extend an earlier 18h issuance.
-            contract = json.loads(self.git("show", authority + ":config/dossier_v3_canonical_contract.json"))
-            hours = contract.get("source_authority", {}).get("review_category_evidence", {}).get("maximum_observation_age_hours")
-            if hours not in (18, 30) or type(hours) is not int:
+            if not isinstance(appid, str) or appid not in index[FIELD]:
                 return None
-            row = observations(index, at=prepared, commit=authority, max_age=timedelta(hours=hours)).get(appid)
+            single = {"source_updated_at_utc": index.get("source_updated_at_utc"),
+                      FIELD: {appid: index[FIELD][appid]}}
+            row = observations(single, at=prepared, commit=authority, max_age=max_age).get(appid)
             if row and (appid, row["observed_at_utc"]) not in self.conflicts:
                 return {**row, "kind": "original_assignment"}
         except (ValueError, TypeError, KeyError, OSError, AttributeError, subprocess.SubprocessError):
