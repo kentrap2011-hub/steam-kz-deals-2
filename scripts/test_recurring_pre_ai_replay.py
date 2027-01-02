@@ -87,6 +87,8 @@ def run(case, out):
         print("RECURRING_PARITY", json.dumps({"case": case, "pin": pin, "tested": tested,
             "files": len(results['baseline']['outputs']), "before": before, "after": after,
             "visual_core_margin": 420 - after if kind == 'visual' else None}), flush=True)
+        if kind == "visual":
+            assert after < 420, "candidate exceeded unchanged visual core budget"
 
 
 if __name__ == '__main__':
