@@ -5,6 +5,11 @@
 
 `DIRECTOR_HANDOFF_CURRENT.md` is the required compact entry point for the next Director chat. Do not reconstruct context by broadly scanning GitHub; read the handoff + current top Board state, then inspect only exact files needed for the user's current request.
 
+## НОВЫЕ НАЗНАЧЕНИЯ — Dossier и Pre-AI, 2027-01-02 (Самара)
+- **НОВЫЙ ЧАТ — ЧАТ 1**: `dossier-site-queue-progress-regression-20270102-01` → `WORKER_TASK_DOSSIER_SITE_QUEUE_PROGRESS_REGRESSION_20270102_01.md`. Владелец одобрил ограниченную диагностику и исправление. Исправить недоступность прогресса очереди Dossier после обновления счётчика принятых результатов.
+- **НОВЫЙ ЧАТ — ЧАТ 2**: `pre-ai-recurring-timeout-20270102-01` → `WORKER_TASK_PRE_AI_RECURRING_TIMEOUT_20270102_01.md`. Владелец одобрил ограниченную диагностику и исправление. Устранить повторный сбой штатного Pre-AI и подтвердить прохождение цепочки публикации на воспроизводимых входах.
+- Работы изолированы; пересечение файлов согласовывать с директором. Визуал не менять без согласия.
+
 ## НОВОЕ НАЗНАЧЕНИЕ — статистика Dossier, 2027-01-01
 - **НОВЫЙ ЧАТ — ЧАТ 1**: `dossier-site-today-statistics-20270101-01` → `WORKER_TASK_DOSSIER_SITE_TODAY_STATISTICS_20270101_01.md`. Владелец одобрил исправление обновления статистики и счётчика сегодня. Предыдущий worker сдал PR 1037.
 

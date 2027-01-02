@@ -5224,6 +5224,42 @@
       "updated_on": "2027-01-01",
       "updated_at_utc": "2027-01-01T13:27:34.694Z",
       "recent_completion": false
+    },
+    {
+      "id": "dossier-site-queue-progress-regression-20270102-01",
+      "title": "Восстановление статистики очереди Dossier",
+      "goal": "Исправить недоступность прогресса очереди Dossier после обновления счётчика принятых результатов.",
+      "status": "active",
+      "effort": "высокая",
+      "effort_reason": "Нужна сверка полного набора production данных и детерминированных классификаций.",
+      "urgency": "высокая",
+      "urgency_reason": "На сайте отсутствует достоверный прогресс очереди.",
+      "task_file": "WORKER_TASK_DOSSIER_SITE_QUEUE_PROGRESS_REGRESSION_20270102_01.md",
+      "worker_slot": "ЧАТ 1",
+      "order": null,
+      "depends_on": [],
+      "blocker": "",
+      "updated_on": "2027-01-01",
+      "updated_at_utc": "2027-01-01T22:23:39.553Z",
+      "recent_completion": false
+    },
+    {
+      "id": "pre-ai-recurring-timeout-20270102-01",
+      "title": "Повторный таймаут Pre-AI и обновление витрины",
+      "goal": "Устранить повторный сбой штатного Pre-AI и подтвердить прохождение цепочки публикации на воспроизводимых входах.",
+      "status": "active",
+      "effort": "высокая",
+      "effort_reason": "Нужна диагностика времени стадий и регрессионные измерения полного пути.",
+      "urgency": "критическая",
+      "urgency_reason": "Сбой штатного цикла мешает обновлению скидок.",
+      "task_file": "WORKER_TASK_PRE_AI_RECURRING_TIMEOUT_20270102_01.md",
+      "worker_slot": "ЧАТ 2",
+      "order": null,
+      "depends_on": [],
+      "blocker": "",
+      "updated_on": "2027-01-01",
+      "updated_at_utc": "2027-01-01T22:23:39.553Z",
+      "recent_completion": false
     }
   ]
 }
